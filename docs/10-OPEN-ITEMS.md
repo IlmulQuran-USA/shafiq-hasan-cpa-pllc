@@ -20,7 +20,7 @@ The firm's own full checklist (51 items when the package was made) is `docs/hand
 
 - Short bio (3–4 sentences) and the year licensed → `pages/about.json`
 - **Real photo of Shafiq Hasan** → `public/images/photos/shafiq-hasan-cpa.jpg`. Required: production will not build without it
-- Logo files (color and white). Until then the logo is styled text
+- White (reversed) version of the logo, and vector (SVG) files of both versions. The colour PNG is in place.
 - Official AICPA and Intuit ProAdvisor badge files, if the firm wants logos instead of text
 - Team members: name, role, one line, photo (the Team section stays hidden until given)
 - Number of clients served (the number stays hidden until given)

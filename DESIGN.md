@@ -1,80 +1,213 @@
-# DESIGN.md — Shafiq Hasan CPA PLLC
+# DESIGN.md — Shafiq Hasan CPA P.L.L.C.
 
-> Sources: `docs/handoff/06-Design-Guide.md`, the firm's design brief `docs/handoff/design-briefs/00_GLOBAL_Header_Menu_Footer_Design.md`, and the handoff stylesheet. Values are copied from them, not invented.
+> **Brand source (owner, 2026-12-07):** the firm's new logo, its four brand colors, its color-usage rule and its CSS variables. Originals are in `docs/brand-source/`. This replaces the red brand (`#910508`) of the handoff package; wherever `docs/handoff/` shows red, this file wins.
+> **Unchanged from the handoff package and the firm's design brief:** fonts, sizes, spacing, layout, breakpoints, wireframes.
 > All values live once as theme tokens in `src/app/globals.css`. Components use the tokens, never raw values.
 
-## 1. Colors
+## 1. Brand in one line
+
+Mostly white, some blue, very little orange. Calm, clear and trustworthy: a CPA firm, not a startup.
+
+## 2. Logo
+
+| File | Use |
+|---|---|
+| `public/images/brand/shafiq-hasan-cpa-logo.png` (1021×268, transparent) | Header logo. Full logo: mark + "SHAFIQ HASAN CPA P.L.L.C." |
+| `public/images/brand/shafiq-hasan-cpa-mark.png` (264×264, transparent) | The mark alone, where the full logo does not fit |
+| `src/app/icon.png`, `src/app/apple-icon.png` | Browser tab icon and phone home-screen icon (Next.js reads them automatically) |
+| `src/app/opengraph-image.png` (1200×630) | Image shown when a link to the site is shared |
+
+Rules:
+
+- Show the logo through `next/image`, 48px tall in the header (40px on phones), width automatic. `alt` = `business.name`. It links to `/`.
+- **Only on white or `--bg-secondary`.** The logo's dark blue lettering disappears on `--bg-dark` and on `--color-primary`. On those backgrounds (footer, CTA band) write the firm name as white text instead, until the firm supplies a white version of the logo.
+- Keep clear space around it of at least half the height of the mark. Never stretch, recolor, rotate, crop, or add a shadow or outline.
+- Do not redraw the logo as SVG or CSS. Use the files.
+
+## 3. Colors
+
+### Brand colors (from the firm)
+
+| Token | Value | Share of a page | Use |
+|---|---|---|---|
+| `--color-primary` | `#005CA1` | about 15% | Top bar, links, outline buttons, icons, card titles, eyebrow labels, active menu item, stats band |
+| `--color-secondary` | `#0076BE` | about 7% | Hover state of links and blue elements, secondary icons |
+| `--color-tertiary` | `#019DD6` | about 3% | Decoration only: accent lines, large icons, illustration |
+| `--color-accent` | `#FF7E27` | about 5% | The main call-to-action button, the short eyebrow dash, a few key highlights |
+
+### Backgrounds, text, lines (from the firm)
 
 | Token | Value | Use |
 |---|---|---|
-| `--brand` | `#910508` | Buttons, top bar, icons, highlights, CTA band (the firm's logo color) |
-| `--brand-dark` | `#6f0406` | Primary button hover |
-| `--brand-tint` | `#f8eded` | Icon backgrounds, quote and pricing boxes, outline button hover |
-| `--text` | `#1f2937` | All text |
-| `--muted` | `#5b6472` | Secondary text |
-| `--line` | `#e3e3e3` | Borders and dividers |
-| `--bg-alt` | `#f5f5f4` | Alternate sections |
-| `--white` | `#ffffff` | Page and card background |
-| `--footer` | `#1f2937` | Footer background (white text, `#d1d5db` for secondary text) |
-| `--focus` | `#f2b705` | Keyboard focus ring: 3px solid, 2px offset |
+| `--bg-primary` | `#FFFFFF` | Page and card background |
+| `--bg-secondary` | `#F3F8FC` | Alternate sections, hero and banner background, icon tiles, quote and pricing boxes |
+| `--bg-dark` | `#102A43` | CTA band and footer |
+| `--text-heading` | `#102A43` | Headings |
+| `--text-body` | `#334155` | Paragraphs |
+| `--text-muted` | `#64748B` | Secondary text, on white only |
+| `--text-inverse` | `#FFFFFF` | Text on `--bg-dark` and `--color-primary` |
+| `--border-color` | `#DCE7EF` | Card borders and dividers (decorative) |
+| `--cta-background` | `#FF7E27` | Primary button background (same as `--color-accent`) |
+| `--cta-text` | `#102A43` | Primary button text |
+| `--link-color` | `#005CA1` | Links |
+| `--hover-color` | `#0076BE` | Link hover |
 
-No gradients on text. No other accent colors. Industry tiles may use one icon color per industry group.
+Neutral backgrounds (`--bg-primary`, `--bg-secondary`) make up about 70% of every page.
 
-## 2. Typography
+### State tokens (added for states the firm's palette does not cover)
+
+Each one was chosen to pass WCAG AA with the colors above. They are not brand colors; use them only for the purpose listed.
+
+| Token | Value | Use | Contrast |
+|---|---|---|---|
+| `--cta-hover` | `#F0700F` | Primary button hover | 4.9:1 with `--cta-text` |
+| `--field-border` | `#64748B` | Border of inputs, selects, checkboxes | 4.8:1 on white |
+| `--error` | `#B42318` | Error text, invalid field border, required `*` | 6.6:1 on white |
+| `--text-inverse-muted` | `#CBD5E1` | Secondary text on `--bg-dark` | 9.9:1 |
+| `--inverse-hover` | `rgba(255, 255, 255, 0.12)` | Hover fill of outline buttons on dark bands | |
+| `--focus` | `#005CA1` | Focus ring on light backgrounds: 3px solid, 2px offset | 6.9:1 on white |
+| `--focus-inverse` | `#FFFFFF` | Focus ring on `--bg-dark` and `--color-primary` | |
+
+### Contrast rules (measured, WCAG 2.1)
+
+| Pair | Ratio | Rule |
+|---|---|---|
+| `#102A43` on `#FF7E27` | 5.8:1 | Text on orange is always `--cta-text` |
+| `#FFFFFF` on `#FF7E27` | 2.5:1 | **Never white text on orange** |
+| `#FF7E27` on `#FFFFFF` | 2.5:1 | **Never orange text or thin orange icons on a light background** |
+| `#019DD6` on `#FFFFFF` | 3.1:1 | Tertiary blue is never used for text; icons 24px or larger only |
+| `#0076BE` on `#FFFFFF` | 4.8:1 | Fine for links and text |
+| `#005CA1` on `#FFFFFF` | 6.9:1 | Fine everywhere |
+| `#FFFFFF` on `#005CA1` | 6.9:1 | Fine (top bar, stats band) |
+| `#64748B` on `#F3F8FC` | 4.45:1 | Just under AA: on `--bg-secondary` use `--text-body` for small text, not `--text-muted` |
+| `#DCE7EF` on `#FFFFFF` | 1.3:1 | Decorative borders only; never the only boundary of a form field |
+
+No gradients on text. No other colors, except the two preview markers in section 7.
+
+## 4. Typography
 
 - **Headings and menu:** Lato Bold (700). **Paragraphs and forms:** Source Sans 3. Load both through `next/font` (self-hosted by Next.js, no request to Google at runtime), `latin` subset, `display: swap`, with a system fallback. No other families or decorative weights (`docs/00-PERFORMANCE.md`).
-- Body 17px (16px on phones), line height 1.65.
-- H1 `clamp(30px, 4.2vw, 48px)`. H2 `clamp(25px, 3vw, 34px)`. H3 19px. Heading line height 1.2.
-- Small text 14px in `--muted`. Do not use tiny grey text for anything a visitor must read.
-- Menu text: UPPERCASE, 15px, `--text`; `--brand` when active or hovered.
-- Section label ("eyebrow"): small UPPERCASE `--brand` text, letter spacing 1.5px, above the heading.
+- Body 17px (16px on phones), line height 1.65, color `--text-body`.
+- H1 `clamp(30px, 4.2vw, 48px)`. H2 `clamp(25px, 3vw, 34px)`. H3 19px. Heading line height 1.2, color `--text-heading`. Card titles (H3) may use `--color-primary`.
+- Small text 14px. Do not use tiny grey text for anything a visitor must read.
+- Menu text: UPPERCASE, 15px, `--text-heading`; `--color-primary` when active or hovered.
+- Section label ("eyebrow"): a short orange dash (32×4px, 2px corners) followed by small UPPERCASE `--color-primary` text, letter spacing 1.5px, above the heading. The dash is decoration (`aria-hidden`).
+- Links inside paragraphs are `--link-color` and underlined, so they do not rely on color alone.
 
-## 3. Layout and spacing
+## 5. Layout and spacing
 
 - Max content width 1200px, side padding 24px. Narrow text column 820px.
 - Section spacing 80px top and bottom (54px on phones).
 - Breakpoints: tablet ≤ 1080px (menu becomes a button), phone ≤ 760px (single column, bottom contact bar).
 - Top bar 36px tall, desktop only. Header 80px tall, sticky, light shadow when scrolled.
+- Sections alternate `--bg-primary` and `--bg-secondary`. Dark and blue bands are the exception, not the rhythm: at most the top bar, one stats band, the CTA band and the footer on a page.
 
-## 4. Radius and shadow
+## 6. Radius and shadow
 
 | Token | Value | Use |
 |---|---|---|
 | `--radius-button` | 6px | Buttons |
-| `--radius` | 8px | Inputs, small boxes |
+| `--radius` | 8px | Inputs, small boxes, icon tiles |
 | `--radius-card` | 12px | Cards |
-| `--shadow` | `0 1px 2px rgba(0,0,0,.05), 0 4px 14px rgba(0,0,0,.06)` | Cards, sticky header |
+| `--shadow` | `0 1px 2px rgba(16,42,67,.05), 0 4px 14px rgba(16,42,67,.06)` | Cards, sticky header |
 
-## 5. Components
+## 7. Components
 
-- **Buttons:** min height 48px, padding 13px 22px, 15px bold UPPERCASE, letter spacing .3px, 2px border.
-  - Primary: `--brand` background, white text; hover `--brand-dark`.
-  - Outline: white background, `--brand` border and text; hover `--brand-tint`.
-  - Light (on red bands): white background, `--brand` text. Outline-light: white border and text.
-  - One primary button per section.
-- **Cards:** white, 12px corners, 1px `--line` border, `--shadow`; lift slightly on hover.
+**Buttons** — min height 48px, padding 13px 22px, 15px bold UPPERCASE, letter spacing .3px, 2px border. One primary button per section.
+
+| Variant | Look | Hover |
+|---|---|---|
+| Primary (the call to action) | `--cta-background`, text `--cta-text` | `--cta-hover` |
+| Outline | white, border and text `--color-primary` | background `--bg-secondary` |
+| Outline-light (on `--bg-dark` and `--color-primary`) | transparent, border and text white | `--inverse-hover` |
+| Text link ("Learn more →") | `--link-color`, no box | `--hover-color`, underline |
+
+Disabled: 50% opacity, no hover. Loading: spinner in the text color, text stays.
+
+**Other parts**
+
+- **Top bar (desktop):** `--color-primary`, white text. Phone and email on the left; real social links and Client Login on the right. No orange here.
+- **Header:** white. Logo left, menu right, search icon, then the Free Consultation button (Primary).
+- **Hero and banners:** `--bg-secondary`. Eyebrow, H1 in `--text-heading`, text in `--text-body`, Primary button + Outline button. Do not color part of a heading unless the content file marks it.
+- **Cards:** white, 12px corners, 1px `--border-color`, `--shadow`; hover as in section 9. Icon tile 44×44, 8px corners, `--bg-secondary` with a `--color-primary` icon. Title in `--color-primary`.
+- **Stats band:** `--color-primary`, white numbers and labels.
+- **Steps:** number in a `--color-primary` circle with white text.
+- **Quote and pricing boxes:** `--bg-secondary` with a 4px left line in `--color-tertiary`.
+- **FAQ:** `<details>`; question in `--text-heading`, chevron in `--color-primary`.
+- **Industry tiles:** icons in `--color-primary` and `--color-secondary`, alternating by group. No other hues.
+- **CTA band:** `--bg-dark`, white heading, `--text-inverse-muted` text, Primary button + Outline-light button. Not on pages with `no_cta`.
+- **Footer:** `--bg-dark`, white headings, `--text-inverse-muted` text, white links (underline on hover), firm name as white text, 4 columns, stacked on phones.
+- **Mobile bottom bar (phones, always visible):** white with a top border. Call · Email in `--color-primary`; Free Consult as the Primary button.
+- **Forms:** large fields on white, 1px `--field-border`, 8px corners, visible labels in `--text-heading`, required fields marked `*` in `--error`. An error shows an icon and plain-language text in `--error`, and the field border turns `--error`. Submit is the Primary button with a spinner while sending.
 - **Icons:** Lucide only, one consistent line style. No emoji icons.
-- **Forms:** large fields, visible labels, required fields marked `*`, plain-language error messages, a spinner on the submit button while sending.
-- **Top bar (desktop):** phone and email on the left; real social links and Client Login on the right.
-- **Mobile bottom bar (phones, always visible):** Call · Email · Free Consult.
-- **CTA band:** full-width `--brand` band, white centered text, Light + Outline-light buttons. Not on pages with `no_cta`.
-- **Footer:** `--footer` background, 4 columns, stacked on phones.
-- **Preview markers (preview mode only):** missing information in yellow (`#ffff00` background, black text); "needs review" note in a dashed blue box (`#e8f0fe` background, `#174ea6` text).
+- **Preview markers (preview mode only, not brand colors):** missing information in yellow (`#ffff00` background, black text); "needs review" note in a dashed blue box (`#e8f0fe` background, `#174ea6` text).
 
-## 6. Speed
+## 8. The idea template
 
-Design choices must fit the performance budget in `docs/00-PERFORMANCE.md`: no background video, no heavy animation, no carousel, no layout that shifts while loading. Every image has fixed dimensions. Hover and sticky effects use CSS, not JavaScript.
+`docs/brand-source/color-idea-template.jpg` is a small mock-up from the owner. It shows how the colors should feel together: blue top bar, white header, light-blue hero, orange main button beside a blue outline button, white cards with thin borders, dark navy band with an orange button.
 
-## 7. Do / Don't
+Take from it: the color placement and the calm, airy mood.
+Do not take from it: its wording, its menu, its section list, its chart drawing, or its exact sizes. Text comes only from `content/`, structure from `docs/02-SITE-STRUCTURE.md`, sizes from this file.
 
-**Do:** real photos of Shafiq Hasan and the office; short sentences; one main button per section; the same spacing rhythm on every page.
+## 9. Motion
 
-**Don't:** sliders or carousels; countdown timers; animated "0+" counters; tiny grey text; images copied from other websites; any WhatsApp button, link, icon or contact option (the firm has no WhatsApp, so leave it out wherever a brief or wireframe shows one).
+The site should feel alive and smooth: things respond when touched and arrive gently when scrolled into view. Motion is quiet and quick, in keeping with a CPA firm. It never delays reading, never moves the layout, and never costs speed.
 
-## 8. Accessibility
+### Tokens
 
-Skip-to-content link, visible keyboard focus, a label on every form field, alt text on images (already in the content files), color contrast at WCAG AA, reduced-motion support, real `<button>` elements for menus, semantic headings, tap targets at least 44×44px on phones. Never disable browser zoom.
+| Token | Value | Use |
+|---|---|---|
+| `--dur-fast` | 150ms | Hover, press, focus, color changes |
+| `--dur` | 250ms | Cards, menus, dropdowns, FAQ, page cross-fade |
+| `--dur-slow` | 500ms | Scroll reveals |
+| `--ease-out` | `cubic-bezier(0.22, 1, 0.36, 1)` | Things arriving or responding |
+| `--ease-in-out` | `cubic-bezier(0.65, 0, 0.35, 1)` | Things moving from one place to another |
+| `--reveal-distance` | 16px | How far an element rises as it appears |
+| `--stagger` | 60ms | Delay between items of a group (at most 6 steps) |
 
-## 9. Wireframes
+### Where motion is used
 
-`docs/handoff/design/wireframes/` holds layout drawings of every page (numbers match the sections in `docs/handoff/01-Site-Structure.md`). They show layout, not final styling.
+| Part | Motion |
+|---|---|
+| Buttons | Background and border color fade (`--dur-fast`). Hover: rise 1px with a soft shadow. Press: scale to 0.98. Loading: spinner |
+| Text links, "Learn more →" | Underline grows from the left; the arrow slides 4px right on hover |
+| Menu items | Color fade; a 2px `--color-primary` line grows under the hovered and the active item |
+| Cards | Hover: rise 4px, stronger shadow, border turns `--color-primary` (`--dur`). The icon tile scales to 1.05. A card photo zooms to 1.03 inside its frame |
+| Header | Its shadow fades in once the page is scrolled |
+| Services dropdown | Fades in and drops 4px (`--dur-fast`) |
+| Mobile menu, search box | Fade and slide in (`--dur`); the page behind dims |
+| FAQ | The answer opens and closes smoothly; the chevron turns 180° |
+| Form fields | Border color and focus ring fade in. An error message fades and slides down 4px |
+| Sections on scroll | Heading, text and cards fade in and rise `--reveal-distance` as they enter the screen (`--dur-slow`), once. Cards, steps, features and industry tiles arrive one after another (`--stagger`) |
+| Eyebrow dash | Grows from 0 to its full 32px width as its section appears |
+| Stats band | Numbers fade and rise like any other content. They do not count up |
+| Page change | A short cross-fade of the page content (`--dur`); header and footer stay still |
+
+### Rules
+
+1. **CSS first.** Hover, press, focus and reveals are plain CSS. Scroll reveals use CSS scroll-driven animations inside `@supports`; in a browser without them the content is simply visible. Page cross-fade uses React's built-in `<ViewTransition>` (see `node_modules/next/dist/docs/app/guides/view-transitions.md`). **No animation library** (no Motion, GSAP, AOS or similar).
+2. **Only `transform` and `opacity` move.** Colors and shadows may fade. Never animate width, height, margin, padding, top or left: that shifts the layout.
+3. **Content is visible by default.** Nothing starts hidden and waits for JavaScript to show it. If a script or an animation fails, every word is still on the page.
+4. **The first screen does not animate in.** The header, the hero or banner heading and its image appear at once: fading them in would slow the measured loading time (LCP).
+5. **Short and once.** Nothing longer than 500ms. Nothing loops, except the loading spinner. A reveal plays once, not every time the visitor scrolls back.
+6. **Reduced motion.** Under `prefers-reduced-motion: reduce`, movement and scaling are switched off everywhere; only quick color and opacity fades remain.
+7. **Never:** number count-ups, sliders or carousels, parallax, scroll-jacking, auto-playing motion, background video, cursor effects, text typing effects, bouncing or pulsing attention-seekers.
+8. The performance budget in `docs/00-PERFORMANCE.md` §4 does not change. If a motion costs score, the motion goes.
+
+## 10. Speed
+
+Design choices must fit the performance budget in `docs/00-PERFORMANCE.md`: no background video, no carousel, no layout that shifts while loading, and motion only as section 9 allows. Every image has fixed dimensions. Hover and sticky effects use CSS, not JavaScript.
+
+## 11. Do / Don't
+
+**Do:** real photos of Shafiq Hasan and the office; short sentences; one main button per section; the same spacing rhythm on every page; plenty of white space; smooth, quiet motion as in section 9.
+
+**Don't:** large orange areas; orange text on light backgrounds; white text on orange; blue text in `--color-tertiary`; the logo on dark or blue backgrounds; any red from the old brand; sliders or carousels; countdown timers; animated "0+" counters; tiny grey text; images copied from other websites; any WhatsApp button, link, icon or contact option (the firm has no WhatsApp, so leave it out wherever a brief or wireframe shows one).
+
+## 12. Accessibility
+
+Skip-to-content link, visible keyboard focus (`--focus` / `--focus-inverse`), a label on every form field, alt text on images (already in the content files), color contrast at WCAG AA using the rules in section 3, reduced-motion support, real `<button>` elements for menus, semantic headings, tap targets at least 44×44px on phones. Never disable browser zoom. Never signal anything by color alone.
+
+## 13. Wireframes
+
+`docs/handoff/design/wireframes/` holds layout drawings of every page (numbers match the sections in `docs/handoff/01-Site-Structure.md`). They show layout, not final styling, and they predate the new brand.

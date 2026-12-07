@@ -10,7 +10,10 @@
     "typecheck": "next typegen && tsc --noEmit",
     "test": "vitest run",
     "e2e": "playwright test",
-    "format": "prettier --write ."
+    "format": "prettier --write .",
+    "content:check": "tsx scripts/check-content.ts",
+    "prebuild": "npm run content:check",
+    "predev": "npm run content:check"
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",
@@ -35,6 +38,7 @@
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",
+    "@lhci/cli": "^0.16.1",
     "@playwright/test": "^1.65.2",
     "@tailwindcss/turbopack": "4.3.3",
     "@testing-library/jest-dom": "^8.0.0",

@@ -46,3 +46,9 @@ CLAUDE.old.md
 
 .vercel
 .env*
+
+# Lighthouse CI output
+/.lighthouseci/
+
+# Playwright MCP screenshots and logs
+/.playwright-mcp/

@@ -15,8 +15,22 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      # Content gate: schema, variables, and the three lists (docs/03-CONTENT.md).
+      - run: npm run content:check
       - run: npm run lint
       - run: npm run typecheck
-      - run: npm run test -- --passWithNoTests
+      - run: npm run test
+      # prebuild runs the content gate again; ensureStatic fails the build if a public page turns dynamic.
       - run: npm run build
+      # Performance budget, docs/00-PERFORMANCE.md §4 (assertions in lighthouserc.json).
+      - name: Lighthouse CI
+        run: npx lhci autorun
+      - name: Upload Lighthouse reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: lighthouse-reports
+          path: .lighthouseci/
+          if-no-files-found: ignore
+          retention-days: 14
       - run: npm audit --audit-level=high

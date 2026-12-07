@@ -65,6 +65,7 @@ Not used from the old site: the second phone 214-529-3544 and Suite 1020 (old ad
 | 2026-12-07 | Google Business Profile share link: not available yet. `links.google_profile` stays a TODO |
 | 2026-12-07 | Fax number is shown in the footer and on the Contact page |
 | 2026-12-07 | CPA license number, years of experience, languages and Career details will come from files the owner sends |
+| 2026-12-07 | Lighthouse CI skips the `is-crawlable` audit: preview pages (and every Vercel preview) are `noindex` by design. SEO must still score 95+ on every other audit; crawlability is checked on the production domain at launch |
 
 ## Changes made to the handoff content
 

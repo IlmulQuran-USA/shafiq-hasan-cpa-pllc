@@ -66,6 +66,8 @@ Not used from the old site: the second phone 214-529-3544 and Suite 1020 (old ad
 | 2026-12-07 | Fax number is shown in the footer and on the Contact page |
 | 2026-12-07 | CPA license number, years of experience, languages and Career details will come from files the owner sends |
 | 2026-12-07 | Lighthouse CI skips the `is-crawlable` audit: preview pages (and every Vercel preview) are `noindex` by design. SEO must still score 95+ on every other audit; crawlability is checked on the production domain at launch |
+| 2026-12-07 | New logo and brand colours (blue + orange, see DESIGN.md) replace the red brand of the handoff package. Logo files are in public/images/brand/ |
+| 2026-12-08 | Motion: the site should feel alive with smooth motion wherever it helps (DESIGN.md §9). CSS and React's built-in `<ViewTransition>` only, no animation library; the performance budget is unchanged |
 
 ## Changes made to the handoff content
 

@@ -1,19 +1,22 @@
-"use client"
+import type { ComponentProps } from "react";
+import { cn } from "@/lib/utils";
 
-import * as React from "react"
-import { cn } from "cn"
-
-function Label({ className, ...props }: React.ComponentProps<"label">) {
+/** Visible field label in --text-heading. `required` adds a `*` in --error (DESIGN.md §7);
+ *  the control itself carries `required`, so screen readers announce it once. */
+export function Label({
+  required = false,
+  className,
+  children,
+  ...props
+}: ComponentProps<"label"> & { required?: boolean }) {
   return (
-    <label
-      data-slot="label"
-      className={cn(
-        "flex items-center gap-2 text-sm leading-none font-medium select-none group-data-[disabled=true]:pointer-events-none group-data-[disabled=true]:opacity-50 peer-disabled:cursor-not-allowed peer-disabled:opacity-50",
-        className
+    <label className={cn("field-label", className)} {...props}>
+      {children}
+      {required && (
+        <span aria-hidden="true" className="field-required">
+          *
+        </span>
       )}
-      {...props}
-    />
-  )
+    </label>
+  );
 }
-
-export { Label }

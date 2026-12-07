@@ -68,6 +68,7 @@ Add a remote cache only if one of these becomes true: a public page must show da
 - Server Components by default. `"use client"` only where the browser must react: mobile menu, services dropdown, search box, the forms.
 - Prefer HTML and CSS over JavaScript: `<details>` for FAQs, CSS for hover and sticky effects.
 - No animation, carousel, date or utility libraries. A new client-side dependency needs a stated reason and its gzip size in the pull request.
+- Motion follows DESIGN.md §9: CSS and the built-in View Transitions only; transform and opacity only.
 - Third-party code loads late and only where used:
   - Cloudflare Turnstile: load its script when the form scrolls into view or gets focus, not on page load.
   - Booking calendar: show a button or light placeholder first; load the iframe when the section is in view or the visitor clicks.

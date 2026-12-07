@@ -31,6 +31,8 @@ jobs:
         with:
           name: lighthouse-reports
           path: .lighthouseci/
+          # upload-artifact v4 skips hidden folders such as .lighthouseci/ unless told otherwise.
+          include-hidden-files: true
           if-no-files-found: ignore
           retention-days: 14
       - run: npm audit --audit-level=high

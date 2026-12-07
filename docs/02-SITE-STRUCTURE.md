@@ -29,7 +29,7 @@ All public pages are static. Only the form Server Actions and `/admin` run on th
 
 ## Navigation
 
-- **Menu** (`site.json` → `nav`): HOME · ABOUT · SERVICES ▾ · INDUSTRIES · CONTACT · search icon · **FREE CONSULTATION** (red button, `nav_button`).
+- **Menu** (`site.json` → `nav`): HOME · ABOUT · SERVICES ▾ · INDUSTRIES · CONTACT · search icon · **FREE CONSULTATION** (orange button, `nav_button`).
 - **Services dropdown:** the 5 service pages, from `nav[].children`.
 - **Footer only:** Career, Privacy Policy, Disclaimer, Client Login.
 
@@ -44,7 +44,7 @@ All public pages are static. Only the form Server Actions and `/admin` run on th
 | CTA band | `site.json` → `cta_band`: heading, text, Free Consultation button, Call button. Skipped on pages with `"no_cta": true` (Contact, Free Consultation, Thank You, 404) |
 | Footer | `footer.about`, `business.license_line`, `business.credentials`, service links, `footer.quick_links` + Client Login, address, phone, fax, email, hours, "Get directions" (`business.map_link`), copyright with `site.copyright_year`, social links |
 
-The logo is styled text ("Shafiq Hasan CPA PLLC" + `business.tagline`) until the firm supplies logo files.
+The header logo is public/images/brand/shafiq-hasan-cpa-logo.png (alt = business.name). On dark backgrounds the firm name is white text until the firm supplies a white version of the logo.
 
 ## Sections per page
 

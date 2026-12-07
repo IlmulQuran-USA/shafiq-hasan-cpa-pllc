@@ -178,7 +178,7 @@ The site should feel alive and smooth: things respond when touched and arrive ge
 | Mobile menu, search box | Fade and slide in (`--dur`); the page behind dims |
 | FAQ | The answer opens and closes smoothly; the chevron turns 180° |
 | Form fields | Border color and focus ring fade in. An error message fades and slides down 4px |
-| Sections on scroll | Heading, text and cards fade in and rise `--reveal-distance` as they enter the screen (`--dur-slow`), once. Cards, steps, features and industry tiles arrive one after another (`--stagger`) |
+| Sections on scroll | Heading, text and cards fade in and rise `--reveal-distance` as they enter the screen (`--dur-slow`). Cards, steps, features and industry tiles arrive one after another (`--stagger`) |
 | Eyebrow dash | Grows from 0 to its full 32px width as its section appears |
 | Stats band | Numbers fade and rise like any other content. They do not count up |
 | Page change | A short cross-fade of the page content (`--dur`); header and footer stay still |
@@ -189,7 +189,7 @@ The site should feel alive and smooth: things respond when touched and arrive ge
 2. **Only `transform` and `opacity` move.** Colors and shadows may fade. Never animate width, height, margin, padding, top or left: that shifts the layout.
 3. **Content is visible by default.** Nothing starts hidden and waits for JavaScript to show it. If a script or an animation fails, every word is still on the page.
 4. **The first screen does not animate in.** The header, the hero or banner heading and its image appear at once: fading them in would slow the measured loading time (LCP).
-5. **Short and once.** Nothing longer than 500ms. Nothing loops, except the loading spinner. A reveal plays once, not every time the visitor scrolls back.
+5. **Short and once.** Nothing longer than 500ms. Nothing loops, except the loading spinner. A reveal follows the scroll position, so it may play again if the visitor scrolls far back up.
 6. **Reduced motion.** Under `prefers-reduced-motion: reduce`, movement and scaling are switched off everywhere; only quick color and opacity fades remain.
 7. **Never:** number count-ups, sliders or carousels, parallax, scroll-jacking, auto-playing motion, background video, cursor effects, text typing effects, bouncing or pulsing attention-seekers.
 8. The performance budget in `docs/00-PERFORMANCE.md` §4 does not change. If a motion costs score, the motion goes.

@@ -247,6 +247,7 @@ export interface GlobalContent {
   nav_button: Site["nav_button"];
   footer: Site["footer"];
   cta_band: Site["cta_band"];
+  ui: Omit<Site["ui"], "_help">;
   industries: Site["industries"];
 }
 
@@ -435,6 +436,11 @@ export function preparePage(key: PageKey, page: Page, ctx: RuleContext): Prepare
 
 const SOCIAL: SocialLink["name"][] = ["facebook", "instagram", "linkedin"];
 
+const withoutHelp = <T extends { _help?: string }>({ _help, ...rest }: T): Omit<T, "_help"> => {
+  void _help;
+  return rest;
+};
+
 export function prepareGlobal(site: Site, ctx: RuleContext): PreparedGlobal {
   const b = site.business;
   const source = {
@@ -466,6 +472,7 @@ export function prepareGlobal(site: Site, ctx: RuleContext): PreparedGlobal {
     nav_button: site.nav_button,
     footer: site.footer,
     cta_band: site.cta_band,
+    ui: withoutHelp(site.ui),
     industries: site.industries,
   };
 

@@ -1,0 +1,34 @@
+import { defineConfig } from "@playwright/test";
+
+/*
+ * End-to-end tests against the production build (`npm run build` first).
+ * Chromium and WebKit (Safari's engine: many visitors use an iPhone), each at a
+ * phone width (375) and a desktop width (1440).
+ */
+const port = Number(process.env.PLAYWRIGHT_PORT ?? 3100);
+const baseURL = `http://127.0.0.1:${port}`;
+
+const phone = { viewport: { width: 375, height: 812 }, isMobile: true, hasTouch: true };
+const desktop = { viewport: { width: 1440, height: 900 } };
+
+export default defineConfig({
+  testDir: "tests/e2e",
+  fullyParallel: true,
+  forbidOnly: !!process.env.CI,
+  retries: process.env.CI ? 1 : 0,
+  reporter: process.env.CI ? [["list"], ["html", { open: "never" }]] : "list",
+  use: { baseURL, trace: "retain-on-failure" },
+  projects: [
+    { name: "chromium-375", use: { browserName: "chromium", ...phone } },
+    { name: "chromium-1440", use: { browserName: "chromium", ...desktop } },
+    { name: "webkit-375", use: { browserName: "webkit", ...phone } },
+    { name: "webkit-1440", use: { browserName: "webkit", ...desktop } },
+  ],
+  webServer: {
+    // 127.0.0.1: `next start` may otherwise listen on IPv6 only.
+    command: `npx next start -H 127.0.0.1 -p ${port}`,
+    url: baseURL,
+    reuseExistingServer: !process.env.CI,
+    timeout: 120_000,
+  },
+});

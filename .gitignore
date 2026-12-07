@@ -52,3 +52,7 @@ CLAUDE.old.md
 
 # Playwright MCP screenshots and logs
 /.playwright-mcp/
+
+# Playwright e2e output
+/test-results/
+/playwright-report/

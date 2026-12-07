@@ -17,6 +17,8 @@ The old ProSites site stays online until the new site has been tested. Before ch
 - [ ] Every public page meets the performance budget (`00-PERFORMANCE.md` §4) in Lighthouse mobile mode; axe run on every page
 - [ ] `npm run build` lists every public route as static
 - [ ] `/dev/components` removed or blocked
+- [ ] **GitHub repo made private** (it is public during development so the free Vercel plan can deploy it): `gh repo edit IlmulQuran-USA/shafiq-hasan-cpa-pllc --visibility private --accept-visibility-change-consequences`, then confirm deploys still work (Vercel Pro)
+- [ ] GitHub repo, Vercel project and Supabase project transferred to the firm's own accounts
 
 ## Launch day
 

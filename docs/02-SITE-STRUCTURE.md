@@ -1,0 +1,130 @@
+# 02 · Site structure
+
+Based on `docs/handoff/01-Site-Structure.md`, adapted to Next.js and to the owner's decisions (no WhatsApp, fax shown). URLs have no trailing slash.
+
+## Routes
+
+| Page | URL | Route file (inside `src/app/`) | Content file (inside `content/`) |
+|---|---|---|---|
+| Home | `/` | `(site)/page.tsx` | `pages/index.json` |
+| About | `/about` | `(site)/about/page.tsx` | `pages/about.json` |
+| Services | `/services` | `(site)/services/page.tsx` | `pages/services.json` |
+| 5 service pages | `/services/[slug]` | `(site)/services/[slug]/page.tsx` | `pages/services/*.json` |
+| Industries | `/industries` | `(site)/industries/page.tsx` | `pages/industries.json` + `site.json` → `industries` |
+| Contact | `/contact` | `(site)/contact/page.tsx` | `pages/contact.json` |
+| Free Consultation | `/free-consultation` | `(site)/free-consultation/page.tsx` | `pages/free-consultation.json` |
+| Career | `/career` | `(site)/career/page.tsx` | `pages/career.json` |
+| Privacy Policy | `/privacy` | `(site)/privacy/page.tsx` | `pages/privacy.json` |
+| Disclaimer | `/disclaimer` | `(site)/disclaimer/page.tsx` | `pages/disclaimer.json` |
+| Thank You (noindex) | `/thank-you` | `(site)/thank-you/page.tsx` | `pages/thank-you.json` |
+| 404 | any unknown URL | `not-found.tsx` | `pages/404.json` |
+| Admin login | `/admin/login` | `admin/login/page.tsx` | none |
+| Leads inbox | `/admin` | `admin/(protected)/page.tsx` | none |
+| One lead | `/admin/leads/[id]` | `admin/(protected)/leads/[id]/page.tsx` | none |
+| Sitemap, robots | `/sitemap.xml`, `/robots.txt` | `sitemap.ts`, `robots.ts` | `site.json` |
+
+Service slugs: `accounting-bookkeeping`, `tax`, `payroll`, `irs-representation`, `business-formation-consulting`. Generate them with `generateStaticParams`; any other slug is a 404.
+
+All public pages are static. Only the form Server Actions and `/admin` run on the server. `/admin` is `noindex` and disallowed in `robots.txt`.
+
+## Navigation
+
+- **Menu** (`site.json` → `nav`): HOME · ABOUT · SERVICES ▾ · INDUSTRIES · CONTACT · search icon · **FREE CONSULTATION** (red button, `nav_button`).
+- **Services dropdown:** the 5 service pages, from `nav[].children`.
+- **Footer only:** Career, Privacy Policy, Disclaimer, Client Login.
+
+## Parts on every page — `(site)/layout.tsx`
+
+| Part | Content |
+|---|---|
+| Top bar (desktop) | Left: phone (`tel:` link) and email (`mailto:` link). Right: social links that are real URLs (`links.facebook`, `links.instagram`; `NONE` or TODO shows nothing in production) and Client Login (`links.client_portal`, new tab) |
+| Header | Logo, menu, search, Free Consultation button. Sticky |
+| Mobile menu | Menu button opens a full-screen menu with large tap areas |
+| Mobile bottom bar | Fixed, phones only: **Call · Email · Free Consult** |
+| CTA band | `site.json` → `cta_band`: heading, text, Free Consultation button, Call button. Skipped on pages with `"no_cta": true` (Contact, Free Consultation, Thank You, 404) |
+| Footer | `footer.about`, `business.license_line`, `business.credentials`, service links, `footer.quick_links` + Client Login, address, phone, fax, email, hours, "Get directions" (`business.map_link`), copyright with `site.copyright_year`, social links |
+
+The logo is styled text ("Shafiq Hasan CPA PLLC" + `business.tagline`) until the firm supplies logo files.
+
+## Sections per page
+
+Read from the content files. `[R]` = needs the firm's review. `[H]` = `hide_if_todo`.
+
+| Page | Sections, top to bottom |
+|---|---|
+| Home | hero · stats · text[R] · split[R] · cards · icon_grid · steps[R] · features[R] · reviews[H] · states[R] · faq[R] · contact_form (short) |
+| About | banner · text · split[R] · profile · features · team[H] |
+| Services | banner · text[R] · cards · steps · text |
+| Each service page | banner · quotes · checklist[R] · steps · pricing_note · faq[R] |
+| Industries | banner · icon_grid · text · highlights[H] |
+| Contact | banner · contact_form (full, with contact details) · states[R] |
+| Free Consultation | banner · booking · contact_form (callback) |
+| Career | banner · text |
+| Privacy Policy | banner · prose[R] |
+| Disclaimer | banner · prose[R] |
+| Thank You | banner |
+| 404 | banner |
+
+## Section types → components
+
+One component per `type`, in `src/components/sections/`. A page renders its `sections` array in order through one `SectionRenderer`.
+
+| `type` | Component | Fields in the JSON |
+|---|---|---|
+| `hero` | `Hero` | eyebrow, heading, text, buttons, trust, image |
+| `banner` | `Banner` | eyebrow, heading, text, button, image |
+| `stats` | `StatsBand` | items (value, label, optional) |
+| `text` | `TextBlock` | eyebrow, heading, paragraphs, link, center |
+| `split` | `Split` | eyebrow, heading, paragraphs, quote, image, flip |
+| `cards` | `CardGrid` | eyebrow, heading, intro, items |
+| `icon_grid` | `IconGrid` | eyebrow, heading, intro, link, grouped, only (industries come from `site.json`) |
+| `steps` | `Steps` | heading, items |
+| `features` | `Features` | heading, items, cols |
+| `reviews` | `Reviews` | heading, items, link |
+| `states` | `States` | heading, text (states from `business.states_served`) |
+| `faq` | `Faq` | heading, items |
+| `contact_form` | `ContactFormSection` | heading, text, variant, with_details, image |
+| `profile` | `Profile` | heading, subtitle, paragraphs, facts, quote, image |
+| `team` | `Team` | heading, items |
+| `booking` | `Booking` | heading, text |
+| `quotes` | `Quotes` | heading, items |
+| `checklist` | `Checklist` | heading, items |
+| `pricing_note` | `PricingNote` | heading, text |
+| `prose` | `Prose` | blocks (pairs such as `["h2", "..."]`, `["p", "..."]`) |
+| `highlights` | `Highlights` | heading, items |
+
+## Forms
+
+Three variants of one lead form. Every variant also has: hidden `form` name, hidden timestamp, the honeypot field `website`, a Turnstile widget, and this line above the button: "By sending this form you agree that we may contact you about your request. Please do not include Social Security numbers or tax documents."
+
+| | Contact (`variant: "full"`) | Home (`variant: "short"`) | Call-back (`variant: "callback"`) |
+|---|---|---|---|
+| Page | `/contact` | `/` | `/free-consultation` |
+| Stored as `leads.form` | `contact` | `home` | `callback` |
+| Fields | First name\*, Last name\*, Company name, Email\*, Phone\*, Preferred contact\*, Service needed\*, Industry, Message, How did you hear about us?, "Send me tax deadline reminders and tips" (checkbox) | Name\*, Email\*, Phone\*, Service needed\*, Preferred contact\*, Message | Name\*, Phone\*, Service needed\*, Best time to call |
+| Button | Send Message | Send Message | Request a Call |
+
+Options:
+
+- **Preferred contact:** Phone, Email, Zoom.
+- **Service needed:** Accounting & Bookkeeping, Tax Services, Payroll Services, IRS Problem, Business Formation & Consulting, Other.
+- **Industry:** Individual / Family, then every industry in `site.json` → `industries` in A–Z order, then Other.
+- **How did you hear about us?:** Google, Friend / Referral, Facebook, Community, Other.
+
+After a successful submit the visitor goes to `/thank-you`. Server steps and limits: `04-ARCHITECTURE.md` and `06-SECURITY.md`.
+
+**Booking section** (`/free-consultation`): embeds `links.booking_url` in an iframe with an "Open booking page" button, and below it "Prefer to talk now?" with a Call button. While `booking_url` is a TODO, the preview shows the yellow marker in its place.
+
+## Search
+
+The header search icon opens a search box. It searches a small static index built from each page's `title` and `description` (pages marked `noindex` are left out). No external search service.
+
+## SEO
+
+- `title` and `description` of each page come from its JSON (`{{TODO}}` text stripped). Open Graph uses the same values and `src/app/opengraph-image.png`.
+- `AccountingService` schema (JSON-LD) in the root layout: name, url, telephone, email, address, opening hours, area served (`states_served`), founder (Shafiq Hasan, President, CPA), and `sameAs` from `links.google_profile`, `facebook`, `linkedin`, `instagram` (skip TODO and `NONE`).
+- `sitemap.xml` lists every page that is not `noindex`. `robots.txt` allows indexing only in production mode (see `03-CONTENT.md`).
+
+## Old-site redirects
+
+Every address of the old site (`*.php`) redirects with a 301 to the closest new page. The rules are in `next.config.ts` (source: `docs/setup/next.config.ts.txt`) and were checked against all 85 old pages. The original Apache version is `docs/handoff/old-site-redirects.htaccess`.

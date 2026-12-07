@@ -1,0 +1,17 @@
+{
+ "title": "Thank You | Shafiq Hasan CPA PLLC",
+ "description": "Thank you for contacting Shafiq Hasan CPA PLLC.",
+ "noindex": true,
+ "no_cta": true,
+ "sections": [
+  {
+   "type": "banner",
+   "heading": "Thank you!",
+   "text": "We received your message and will reply soon.",
+   "button": {
+    "label": "Back to home",
+    "page": "index"
+   }
+  }
+ ]
+}

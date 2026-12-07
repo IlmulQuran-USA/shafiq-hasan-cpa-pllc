@@ -1,0 +1,81 @@
+{
+ "title": "IRS Representation & Tax Problem Help | Shafiq Hasan CPA",
+ "description": "Help with IRS letters, audits, back taxes and payment plans.",
+ "sections": [
+  {
+   "type": "banner",
+   "eyebrow": "Services",
+   "heading": "IRS Representation in Richardson, TX",
+   "text": "Help with IRS letters, audits and tax problems.",
+   "button": {
+    "label": "Free Consultation",
+    "page": "free-consultation"
+   },
+   "image": {
+    "file": "photos/irs-representation-help.jpg",
+    "alt": "IRS Representation",
+    "ref": "AI-07"
+   }
+  },
+  {
+   "type": "quotes",
+   "heading": "Sound familiar?",
+   "items": [
+    "I got a letter from the IRS.",
+    "The IRS is auditing me.",
+    "I owe back taxes."
+   ]
+  },
+  {
+   "type": "checklist",
+   "heading": "What's included",
+   "items": [
+    "IRS letter review and response",
+    "Audit representation (with power of attorney)",
+    "Back taxes and payment plans",
+    "Unfiled returns",
+    "Help with liens, levies and wage garnishment",
+    "Penalty relief requests"
+   ],
+   "review": "Service list — confirm each item is offered"
+  },
+  {
+   "type": "steps",
+   "heading": "How it works",
+   "items": [
+    {
+     "title": "Send the letter",
+     "text": "Send us a copy of the IRS letter."
+    },
+    {
+     "title": "Review options",
+     "text": "We review your situation and explain your options."
+    },
+    {
+     "title": "We help you respond",
+     "text": "We prepare the response and, with your permission, contact the IRS for you."
+    }
+   ]
+  },
+  {
+   "type": "pricing_note",
+   "heading": "Pricing",
+   "text": "{{TODO: Pricing text for IRS Representation (e.g. 'Starts at $___ per month' or 'Fixed fee after a free review')}}"
+  },
+  {
+   "type": "faq",
+   "heading": "Questions",
+   "items": [
+    {
+     "q": "What if I ignore an IRS letter?",
+     "a": "Problems can grow over time. It is best to respond early."
+    },
+    {
+     "q": "Can you contact the IRS for me?",
+     "a": "Yes, when you authorize us with the correct IRS form."
+    }
+   ],
+   "review": "Tax/accounting answers — CPA must review"
+  }
+ ]
+}

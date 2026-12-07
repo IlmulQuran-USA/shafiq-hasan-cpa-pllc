@@ -1,0 +1,78 @@
+{
+ "title": "Payroll Services Richardson TX | Shafiq Hasan CPA",
+ "description": "Payroll processing, direct deposit and payroll tax filings for small businesses.",
+ "sections": [
+  {
+   "type": "banner",
+   "eyebrow": "Services",
+   "heading": "Payroll Services in Richardson, TX",
+   "text": "On-time payroll and payroll tax filings for your business.",
+   "button": {
+    "label": "Free Consultation",
+    "page": "free-consultation"
+   },
+   "image": {
+    "file": "photos/payroll-services-small-business.jpg",
+    "alt": "Payroll Services",
+    "ref": "AI-06"
+   }
+  },
+  {
+   "type": "quotes",
+   "heading": "Sound familiar?",
+   "items": [
+    "Payroll takes too much of my time.",
+    "I'm worried about payroll tax penalties."
+   ]
+  },
+  {
+   "type": "checklist",
+   "heading": "What's included",
+   "items": [
+    "Payroll processing (weekly, every two weeks or monthly)",
+    "Direct deposit",
+    "Federal and state payroll tax filings",
+    "Year-end W-2 and 1099 forms"
+   ],
+   "review": "Service list — confirm each item is offered"
+  },
+  {
+   "type": "steps",
+   "heading": "How it works",
+   "items": [
+    {
+     "title": "Free call",
+     "text": "We learn about your team and pay schedule."
+    },
+    {
+     "title": "Set up",
+     "text": "We set up payroll for your business."
+    },
+    {
+     "title": "Run payroll",
+     "text": "We run payroll and file payroll taxes."
+    }
+   ]
+  },
+  {
+   "type": "pricing_note",
+   "heading": "Pricing",
+   "text": "{{TODO: Pricing text for Payroll Services (e.g. 'Starts at $___ per month' or 'Fixed fee after a free review')}}"
+  },
+  {
+   "type": "faq",
+   "heading": "Questions",
+   "items": [
+    {
+     "q": "Which payroll software do you use?",
+     "a": "{{TODO: Payroll software used (e.g. Gusto, QuickBooks Payroll)}}"
+    },
+    {
+     "q": "Do you handle contractors?",
+     "a": "{{TODO: Confirm whether 1099 contractor payments are handled}}"
+    }
+   ],
+   "review": "Tax/accounting answers — CPA must review"
+  }
+ ]
+}

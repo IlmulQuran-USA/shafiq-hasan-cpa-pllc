@@ -1,0 +1,40 @@
+# 09 · Launch checklist
+
+The old ProSites site stays online until the new site has been tested. Before changing DNS, save a copy of every current DNS record.
+
+## Before launch
+
+- [ ] `CONTENT_MODE=production npm run content:check` passes: no TODO left, all 21 review sections approved by the firm in writing, the required photo is in place
+- [ ] The Google rating in `site.json` matches the firm's Google Business Profile on that day
+- [ ] No yellow marker, review note or preview bar on any page in production mode
+- [ ] Every page opens on desktop, tablet and phone; menu and dropdown work
+- [ ] Phone and email links work; the bottom bar shows on phones; no WhatsApp anywhere
+- [ ] Fax number shows in the footer and on Contact
+- [ ] All three forms send the email (check the spam folder too), store the lead, and show Thank You
+- [ ] Booking calendar opens; Client Login opens the existing portal in a new tab
+- [ ] Every row of `06-SECURITY.md` checked
+- [ ] Supabase moved to Pro; each staff member has MFA set up and a row in `staff`
+- [ ] Every public page meets the performance budget (`00-PERFORMANCE.md` §4) in Lighthouse mobile mode; axe run on every page
+- [ ] `npm run build` lists every public route as static
+- [ ] `/dev/components` removed or blocked
+
+## Launch day
+
+- [ ] DNS TTL lowered the day before (300 seconds)
+- [ ] Domain added in Vercel; A and `www` records changed. **MX records untouched**
+- [ ] Resend SPF and DKIM records added; DMARC checked
+- [ ] `CONTENT_MODE=production` set in Vercel's Production environment, then redeploy
+- [ ] HTTPS on every page; `http` redirects to `https`
+- [ ] 5 to 10 old `.php` addresses land on the right new page
+- [ ] A wrong URL shows the 404 page
+- [ ] `robots.txt` allows indexing; `sitemap.xml` uses the real domain
+
+## After launch
+
+- [ ] Google Search Console (the firm's account) verified, sitemap submitted
+- [ ] Google Business Profile shows the same name, address, phone, website and booking link
+- [ ] Performance budget checked again on the production domain (PageSpeed Insights, mobile)
+- [ ] Schema checked with the Rich Results Test
+- [ ] Search Console's 404 list and Core Web Vitals report watched for 2 to 4 weeks
+- [ ] The firm holds ownership of every account and one backup
+- [ ] ProSites cancelled only after the new site, the email and the client portal all work (the current portal and newsletter are ProSites / CPA Site Solutions services)

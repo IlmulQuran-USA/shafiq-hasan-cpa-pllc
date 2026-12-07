@@ -1,0 +1,23 @@
+# 07 · Build plan
+
+Eleven phases. Each ends with a condition that can be checked. Phase 8 depends on the firm, so `10-OPEN-ITEMS.md` goes to the firm on day one.
+
+| Phase | Work | Done when |
+|---|---|---|
+| 0. Setup | `08-SETUP.md` steps; then the content loader with Zod schemas, `scripts/check-content.ts`, the `content:check` and `prebuild` npm scripts; `(site)/layout.tsx` with `ensureStatic = "navigation"`; Lighthouse CI (`@lhci/cli`) in GitHub Actions with the budget of `00-PERFORMANCE.md` §4 | An empty site opens on a Vercel preview, CI is green (including Lighthouse CI), `npm run content:check` prints the three lists |
+| 1. Design system | `DESIGN.md` tokens in `globals.css`, fonts through `next/font`, Button, Card, section label, form fields; a `/dev/components` page showing every component in every state | Every `DESIGN.md` value is a token; no loose hex in the code |
+| 2. Global layout | Top bar, sticky header + dropdown, mobile menu + bottom bar, CTA band, footer, search | Matches `wireframes/global.png` on desktop, tablet and phone; no WhatsApp anywhere |
+| 3. Pages | All section components and the `SectionRenderer`; Home (12 sections), About, Services + service template, Industries, Contact, Free Consultation, Career, Privacy, Disclaimer, Thank You, 404 | Every page renders from its JSON; missing information shows in yellow in preview mode; every page is static and meets the performance budget |
+| 4. Forms and backend | The 3 form variants, Zod, Turnstile, Resend, Supabase `leads`, redirect to Thank You | A test submission arrives by email and is stored in the database |
+| 5. Admin | Login + MFA, leads list, status, notes, CSV export, audit log | No lead can be read without MFA |
+| 6. Security | CSP, rate limit, RLS tests, dependency audit, secret scan | Every row of `06-SECURITY.md` passes |
+| 7. SEO, speed, accessibility | Metadata, schema, sitemap, robots, redirect tests, a full Lighthouse pass on every page with real photos, axe | Every page has its own title and description; every page meets the budget of `00-PERFORMANCE.md` §4; axe shows zero serious issues |
+| 8. Information and approval | Remaining TODO values, photos, written approval of the 21 review sections | `CONTENT_MODE=production npm run content:check` passes |
+| 9. Launch | Domain, DNS, email DNS, redirect tests, Search Console | `09-LAUNCH-CHECKLIST.md` complete |
+| 10. Handover | All accounts owned by the firm, documents, backup | The firm can log in and see a lead by itself |
+
+Speed is checked in every phase, not only in phase 7: a page that misses the budget is not done.
+
+Rules for every phase: `CLAUDE.md` §0 and §3 (plan → build → review → browser QA → checks → finish), one branch and one pull request per piece of work.
+
+Delete `/dev/components` (or block it in production mode) before launch.

@@ -1,0 +1,64 @@
+{
+ "title": "Industries We Serve | Shafiq Hasan CPA PLLC",
+ "description": "Accounting and tax for convenience stores, gas stations, restaurants, law firms, medical practices and more.",
+ "sections": [
+  {
+   "type": "banner",
+   "eyebrow": "Industries",
+   "heading": "Industries We Serve",
+   "text": "We understand the numbers behind your business."
+  },
+  {
+   "type": "icon_grid",
+   "heading": "40 industries",
+   "intro": "From corner stores to law firms, we work with businesses of many kinds.",
+   "grouped": true
+  },
+  {
+   "type": "text",
+   "center": true,
+   "heading": "Don't see your industry?",
+   "paragraphs": [
+    "We work with many other types of businesses. Contact us and tell us about yours."
+   ],
+   "link": {
+    "label": "Contact us",
+    "page": "contact"
+   }
+  },
+  {
+   "type": "highlights",
+   "heading": "Industries we know well",
+   "hide_if_todo": true,
+   "items": [
+    {
+     "title": "{{TODO: Main industry #1 (e.g. Convenience Stores & Gas Stations)}}",
+     "text": "{{TODO: 2–3 sentences: common money problems in this industry and how the firm helps}}",
+     "image": {
+      "file": "photos/industry-1.jpg",
+      "alt": "Industry photo",
+      "ref": "AI-15"
+     }
+    },
+    {
+     "title": "{{TODO: Main industry #2 (e.g. Restaurants)}}",
+     "text": "{{TODO: 2–3 sentences}}",
+     "image": {
+      "file": "photos/industry-2.jpg",
+      "alt": "Industry photo",
+      "ref": "AI-16"
+     }
+    },
+    {
+     "title": "{{TODO: Main industry #3 (e.g. Law Firms)}}",
+     "text": "{{TODO: 2–3 sentences}}",
+     "image": {
+      "file": "photos/industry-3.jpg",
+      "alt": "Industry photo",
+      "ref": "AI-17"
+     }
+    }
+   ]
+  }
+ ]
+}

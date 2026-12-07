@@ -1,0 +1,102 @@
+# 00 · Performance and caching — priority 1
+
+The site must be superfast on phones and computers. In every design and engineering decision, speed is the first priority. Only two things outrank it: the security rules and the content rules in `CLAUDE.md`, because those are limits, not preferences.
+
+The Next.js facts below come from the documentation that ships with the installed version (`node_modules/next/dist/docs/`). Read the page named there before using an API; this version differs from older ones.
+
+## 1. The rule that makes the site fast
+
+**Every public page is static.** It is built once, stored on Vercel's CDN, and served from the location nearest the visitor. No public page runs server code or touches the database when someone opens it.
+
+This is enforced by the build, not by habit:
+
+```tsx
+// src/app/(site)/layout.tsx
+export const ensureStatic = "navigation";
+```
+
+With this line, `next build` (and `next dev`) fails if any public page reads `cookies()`, `headers()`, server-side `searchParams`, or data that is not cached. Tested on 2026-12-07 with Next.js 16.5.0: a page that read request headers stopped the build. Never remove this line and never set it to a weaker value to get a build through.
+
+What follows from it:
+
+- Load content with a static `import` of the JSON files. No file or network reads while rendering.
+- `/services/[slug]` exports `generateStaticParams()` with all 5 slugs.
+- Forms use Server Actions. The action runs only when a form is sent; the page that shows the form stays static.
+- `/admin` lives outside `(site)` and is the only dynamic part.
+- `src/proxy.ts` matches `/admin/:path*` only. A public request never runs the proxy.
+- Public pages get their Content Security Policy as a static header in `next.config.ts`. A nonce-based policy forces every page to render per request, so nonces are used on `/admin` only (see `06-SECURITY.md`).
+
+## 2. Cache at every layer
+
+| Layer | What is cached | How |
+|---|---|---|
+| Build | All 16 public pages as finished HTML | `ensureStatic = "navigation"` |
+| CDN (Vercel) | HTML, JS, CSS, fonts, optimized images, near the visitor | Automatic for static output. Do not add headers that turn it off (`no-store`, `private`) on public routes |
+| Browser | JS, CSS and fonts under `/_next/static/` (hashed file names, cached for a year, automatic). Optimized images for 31 days (`images.minimumCacheTTL` in `next.config.ts`) | Next.js defaults + `next.config.ts` |
+| Client navigation | The shell of each route is prefetched and kept in the browser, so moving between pages feels instant | `cacheComponents` + `partialPrefetching` (already on). Use `<Link>` for every internal link, never a plain `<a>` |
+| Server functions | Anything computed on the server that is the same for everyone (for example the search index) | `"use cache"` with `cacheLife`. The result is computed at build time and becomes part of the static output |
+| Localhost | The same server cache as production, in memory and on disk under `.next/cache`. The dev server also keeps its compile cache on disk, so restarts are warm | Built in. To see real cache behavior locally, run `npm run build && npm run start`; `npm run dev` re-renders on purpose |
+| Database | Public pages make zero queries, which is faster than any cache. Admin queries use the two indexes (`created_at desc`, `status`), fetch one page of rows at a time (25), and select only the columns shown | `05-DATABASE.md` |
+
+### No separate cache server (Redis), and why
+
+- Public pages never reach the database, so there is nothing for a cache server to speed up.
+- The only database data is leads: names, phones, emails, messages. Putting that in a shared cache would create a second copy of private data with weaker protection than RLS + MFA. Lead data is never cached in any shared cache. Admin responses are sent with `Cache-Control: private, no-store`.
+- The Next.js server cache already works on localhost and on Vercel without one.
+
+Add a remote cache only if one of these becomes true: a public page must show data that changes in the database (for example reviews managed in the admin), or the site moves off Vercel to several self-hosted servers. Then use `"use cache: remote"` with `cacheHandlers` (a Redis handler), for public data only. Ask the owner first.
+
+## 3. Assets
+
+**Images**
+
+- Every photo goes through `next/image`, with `width` and `height` (or `fill` in a sized box) and a correct `sizes` value.
+- Formats AVIF then WebP (`images.formats` in `next.config.ts`).
+- The one image at the top of a page (hero or banner) gets `preload`. Everything else lazy-loads. (`priority` is deprecated in Next.js 16.)
+- Source files: JPG, at most 2000px wide (hero 2400×1200), under 300 KB.
+- A replaced photo keeps showing for returning visitors for up to 31 days. For an immediate change, give the new photo a new file name and update the content file.
+- Icons are inline SVG from Lucide, imported one by one. No icon font.
+
+**Fonts**
+
+- `next/font` only: self-hosted, preloaded, `display: "swap"`, `latin` subset.
+- Two families, few weights: Lato 700 for headings and the menu; Source Sans 3 (variable) for text.
+- Give both a system fallback so the text does not jump when the font arrives.
+
+**JavaScript**
+
+- Server Components by default. `"use client"` only where the browser must react: mobile menu, services dropdown, search box, the forms.
+- Prefer HTML and CSS over JavaScript: `<details>` for FAQs, CSS for hover and sticky effects.
+- No animation, carousel, date or utility libraries. A new client-side dependency needs a stated reason and its gzip size in the pull request.
+- Third-party code loads late and only where used:
+  - Cloudflare Turnstile: load its script when the form scrolls into view or gets focus, not on page load.
+  - Booking calendar: show a button or light placeholder first; load the iframe when the section is in view or the visitor clicks.
+  - Google Analytics: off unless the owner asks.
+- The search index loads when the search box opens, not before.
+
+**No layout shift**
+
+Reserve the space before content arrives: image dimensions, the booking iframe's height, the Turnstile widget's box (65px tall), the sticky header (80px) and the mobile bottom bar.
+
+## 4. Budget
+
+Measured with Lighthouse in mobile mode on the Vercel preview, for every public page.
+
+| Metric | Budget |
+|---|---|
+| Lighthouse Performance | 95 or higher |
+| Largest Contentful Paint (LCP) | 2.0 s or less |
+| Cumulative Layout Shift (CLS) | 0.05 or less |
+| Total Blocking Time (TBT) | 150 ms or less |
+| Lighthouse Accessibility, Best Practices, SEO | 95 or higher each |
+
+After launch, real-visitor Core Web Vitals in Google Search Console must stay "Good" (LCP ≤ 2.5 s, INP ≤ 200 ms, CLS ≤ 0.1).
+
+A page that misses the budget is not done. Find the cause and fix it; do not raise the budget.
+
+## 5. How it is enforced
+
+1. `ensureStatic = "navigation"` fails the build when a public page stops being static.
+2. Lighthouse CI (`@lhci/cli`) runs in GitHub Actions on every pull request against the built site, with the budget above as assertions. Set up in Phase 0 (`07-BUILD-PLAN.md`).
+3. `CLAUDE.md` §3: every page gets a Lighthouse mobile run before it is called done, and the scores go in the pull request.
+4. `09-LAUNCH-CHECKLIST.md`: the budget is checked again on the production domain.

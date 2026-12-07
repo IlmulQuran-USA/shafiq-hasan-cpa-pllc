@@ -1,0 +1,100 @@
+{
+ "title": "Privacy Policy | Shafiq Hasan CPA PLLC",
+ "description": "How Shafiq Hasan CPA PLLC handles information collected on this website.",
+ "sections": [
+  {
+   "type": "banner",
+   "heading": "Privacy Policy"
+  },
+  {
+   "type": "prose",
+   "review": "LEGAL TEXT — draft only. Must be reviewed by the firm (and an attorney if needed) before publishing.",
+   "blocks": [
+    [
+     "p",
+     "Last updated: {{TODO: Date the policy is approved}}"
+    ],
+    [
+     "p",
+     "This policy explains how SHAFIQ HASAN CPA PLLC (\"we\") handles information collected through this website."
+    ],
+    [
+     "h2",
+     "Client information (Gramm-Leach-Bliley Act notice)"
+    ],
+    [
+     "p",
+     "Here is our Privacy Policy required by the Gramm-Leach-Bliley Act of 1999."
+    ],
+    [
+     "p",
+     "We collect nonpublic personal information about you from the following sources:"
+    ],
+    [
+     "p",
+     "Information we receive from you on applications, tax organizers, worksheets and other documents;"
+    ],
+    [
+     "p",
+     "Information about your transactions with us, our affiliates, or others;"
+    ],
+    [
+     "p",
+     "Information we receive from a consumer-reporting agency."
+    ],
+    [
+     "p",
+     "We do not disclose any nonpublic personal information about our clients or former clients to anyone, except as permitted by law."
+    ],
+    [
+     "p",
+     "We restrict access to nonpublic personal information about you to those members of our firm who need to know that information to provide services to you. We maintain physical, electronic, and procedural safeguards that comply with federal regulations to guard your nonpublic personal information."
+    ],
+    [
+     "h2",
+     "Information we collect"
+    ],
+    [
+     "p",
+     "When you send a form or book a consultation, we collect the details you enter, such as your name, email address, phone number, company, and message."
+    ],
+    [
+     "p",
+     "If website analytics is turned on, we collect general usage information such as pages visited, device type and approximate location. This information does not identify you by name."
+    ],
+    [
+     "h2",
+     "How we use it"
+    ],
+    [
+     "p",
+     "We use your information to reply to you, schedule consultations and provide the services you ask for. We do not sell your personal information."
+    ],
+    [
+     "h2",
+     "Tax documents"
+    ],
+    [
+     "p",
+     "Please do not send tax documents or sensitive numbers (such as Social Security numbers) through website forms or regular email. We provide a secure client portal for documents."
+    ],
+    [
+     "h2",
+     "Third-party services"
+    ],
+    [
+     "p",
+     "{{TODO: List the services actually used (e.g. booking tool, form service, Google Analytics, client portal) and link to their privacy policies}}"
+    ],
+    [
+     "h2",
+     "Contact"
+    ],
+    [
+     "p",
+     "Questions about this policy: {{business.email}} or {{business.phone}}."
+    ]
+   ]
+  }
+ ]
+}

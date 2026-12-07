@@ -1,0 +1,102 @@
+{
+  "_help": "Business details and site-wide settings. Edit values here, then run: python3 src/build.py  (see docs/02-Deployment-and-Maintenance-Guide.md). Any value written as {{TODO: ...}} is missing information: it shows YELLOW in the preview and blocks the production build until replaced.",
+
+  "business": {
+    "name": "Shafiq Hasan CPA PLLC",
+    "name_display": "SHAFIQ HASAN CPA PLLC",
+    "tagline": "Certified Public Accountant",
+    "owner": "Shafiq Hasan, CPA",
+    "owner_title": "President",
+    "phone": "214-256-4111",
+    "phone_link": "+12142564111",
+    "fax": "214-279-0011",
+    "whatsapp_number": "NONE",
+    "email": "info@shafiqhasancpa.com",
+    "street": "100 North Central Expressway, Suite 914",
+    "city": "Richardson",
+    "state": "TX",
+    "zip": "75080",
+    "country": "US",
+    "hours": "Mon–Fri 9:00 AM–5:00 PM",
+    "hours_schema": "Mo-Fr 09:00-17:00",
+    "states_served": ["Texas", "Florida", "Arkansas", "New York", "Kansas", "Alabama", "California", "Mississippi", "Delaware"],
+    "map_link": "https://www.google.com/maps/search/?api=1&query=100+North+Central+Expressway+Richardson+TX+75080",
+    "license_line": "{{TODO: CPA license line (e.g. Licensed Texas CPA, License #____)}}",
+    "credentials": ["Member of AICPA", "Intuit Certified ProAdvisor (QuickBooks)"],
+    "years_experience": "{{TODO: Years of experience (number only, e.g. 18)}}",
+    "clients_served": "{{TODO: Number of clients served (e.g. 500), or leave the TODO and the number will be hidden}}",
+    "google_rating": "4.2 from 14 reviews",
+    "languages": "{{TODO: Languages spoken (e.g. English, Bengali, Hindi)}}"
+  },
+
+  "site": {
+    "domain": "https://www.shafiqhasancpa.com",
+    "language": "en",
+    "default_og_image": "assets/img/og-image.png",
+    "copyright_year": "2026"
+  },
+
+  "links": {
+    "client_portal": "https://www.securefirmportal.com/Account/Login/18672",
+    "booking_url": "{{TODO: Online booking link (Calendly or Google Calendar appointment page)}}",
+    "facebook": "https://facebook.com/shafiqhasancpa",
+    "linkedin": "NONE",
+    "instagram": "https://www.instagram.com/shafiq_hasan_dallas",
+    "google_profile": "{{TODO: Google Business Profile URL}}"
+  },
+
+  "forms": {
+    "_help": "form_action = where the contact form is sent. Default 'contact.php' works on most PHP hosting (cPanel, etc.). Or use a form service URL (e.g. Formspree). See deployment guide section 5.",
+    "form_action": "contact.php",
+    "notify_email": "info@shafiqhasancpa.com",
+    "thank_you_page": "thank-you/"
+  },
+
+  "analytics": {
+    "_help": "Leave empty to disable. Paste a Google Analytics 4 Measurement ID (G-XXXXXXX) to enable.",
+    "ga4_id": ""
+  },
+
+  "nav": [
+    {"label": "Home", "page": "index"},
+    {"label": "About", "page": "about"},
+    {"label": "Services", "page": "services", "children": [
+      {"label": "Accounting & Bookkeeping", "page": "services/accounting-bookkeeping"},
+      {"label": "Tax Services", "page": "services/tax"},
+      {"label": "Payroll Services", "page": "services/payroll"},
+      {"label": "IRS Representation", "page": "services/irs-representation"},
+      {"label": "Business Formation & Consulting", "page": "services/business-formation-consulting"}
+    ]},
+    {"label": "Industries", "page": "industries"},
+    {"label": "Contact", "page": "contact"}
+  ],
+  "nav_button": {"label": "Free Consultation", "page": "free-consultation"},
+
+  "footer": {
+    "about": "Licensed Texas CPA firm in Richardson serving individuals, families and businesses.",
+    "quick_links": [
+      {"label": "About", "page": "about"},
+      {"label": "Industries", "page": "industries"},
+      {"label": "Career", "page": "career"},
+      {"label": "Free Consultation", "page": "free-consultation"},
+      {"label": "Privacy Policy", "page": "privacy"},
+      {"label": "Disclaimer", "page": "disclaimer"}
+    ]
+  },
+
+  "cta_band": {
+    "heading": "Ready to get started?",
+    "text": "Book your free consultation with Shafiq Hasan, CPA.",
+    "button": "Free Consultation"
+  },
+
+  "industries": [
+    {"group": "Professional services", "icon": "briefcase", "items": ["Law Firm", "Medical & Health Care", "IT Consulting", "Marketing & Advertising", "Staffing Services", "Security Services", "Real Estate", "Event Management"]},
+    {"group": "Retail & stores", "icon": "store", "items": ["Convenience Store", "Gas Station", "Liquor Store", "Vape Shop", "Retail Store", "Supermarket", "Jewelry Shop", "Boutique Shop", "Book Shop", "Cell Phone & Repair", "Pharmacy", "Check Cashing", "E-Commerce", "Wholesale", "Buying House"]},
+    {"group": "Food & hospitality", "icon": "utensils", "items": ["Restaurant & Bar", "Hotel & Motel", "Salon & Spa"]},
+    {"group": "Transport & trades", "icon": "truck", "items": ["Automobile Service", "Transportation", "Logistics Services", "Shipping & Delivery", "Construction"]},
+    {"group": "Education, faith & community", "icon": "community", "items": ["Montessori School", "Islamic School", "Masjid", "Temple", "Cultural Programs", "Non-Profit", "Funeral Services"]},
+    {"group": "Other", "icon": "paw", "items": ["Pet Care & Animal Hospital"]}
+  ],
+  "industries_to_confirm": "YES"
+}

@@ -1,0 +1,91 @@
+{
+ "title": "Tax Preparation & Planning Richardson TX | Shafiq Hasan CPA",
+ "description": "Individual and business tax returns, tax planning, sales tax and multi-state filing.",
+ "sections": [
+  {
+   "type": "banner",
+   "eyebrow": "Services",
+   "heading": "Tax Services in Richardson, TX",
+   "text": "Tax returns and planning for individuals, families and businesses.",
+   "button": {
+    "label": "Free Consultation",
+    "page": "free-consultation"
+   },
+   "image": {
+    "file": "photos/tax-preparation-services.jpg",
+    "alt": "Tax Services",
+    "ref": "AI-04"
+   }
+  },
+  {
+   "type": "quotes",
+   "heading": "Sound familiar?",
+   "items": [
+    "I'm worried I'm paying too much tax.",
+    "I need my business return filed on time.",
+    "I haven't filed in a few years."
+   ]
+  },
+  {
+   "type": "checklist",
+   "heading": "What's included",
+   "items": [
+    "Individual and business tax return preparation",
+    "Federal and state tax filing",
+    "Tax planning and strategy",
+    "Amended tax returns",
+    "Sales tax filing and compliance",
+    "Estimated tax calculations",
+    "Year-end tax planning",
+    "Self-employed and 1099 tax support",
+    "Multi-state and back tax filing",
+    "Non-profit returns (Form 990)",
+    "Corporate tax",
+    "Individual tax calculation and advance tax payments"
+   ],
+   "review": "Service list — confirm each item is offered"
+  },
+  {
+   "type": "steps",
+   "heading": "How it works",
+   "items": [
+    {
+     "title": "Free review",
+     "text": "We look at your situation and last year's return."
+    },
+    {
+     "title": "Send documents",
+     "text": "Upload your documents to our secure portal."
+    },
+    {
+     "title": "Prepare and file",
+     "text": "We prepare, explain and file your return."
+    }
+   ]
+  },
+  {
+   "type": "pricing_note",
+   "heading": "Pricing",
+   "text": "{{TODO: Pricing text for Tax Services (e.g. 'Starts at $___ per month' or 'Fixed fee after a free review')}}"
+  },
+  {
+   "type": "faq",
+   "heading": "Questions",
+   "items": [
+    {
+     "q": "When should I send my documents?",
+     "a": "As soon as you have them. We will send you a checklist."
+    },
+    {
+     "q": "Can you file an extension?",
+     "a": "{{TODO: Confirm answer about extensions}}"
+    },
+    {
+     "q": "Do you offer tax planning during the year?",
+     "a": "Yes. Tax planning is available all year."
+    }
+   ],
+   "review": "Tax/accounting answers — CPA must review"
+  }
+ ]
+}

@@ -1,0 +1,17 @@
+{
+ "title": "Page Not Found | Shafiq Hasan CPA PLLC",
+ "description": "Page not found.",
+ "noindex": true,
+ "no_cta": true,
+ "sections": [
+  {
+   "type": "banner",
+   "heading": "Page not found",
+   "text": "Sorry, we couldn't find that page.",
+   "button": {
+    "label": "Go to home page",
+    "page": "index"
+   }
+  }
+ ]
+}

@@ -1,0 +1,82 @@
+{
+ "title": "LLC Formation & Business Consulting | Shafiq Hasan CPA",
+ "description": "Start your LLC or corporation the right way, plus cash flow and growth advice.",
+ "sections": [
+  {
+   "type": "banner",
+   "eyebrow": "Services",
+   "heading": "Business Formation & Consulting in Richardson, TX",
+   "text": "Start your business the right way and plan for growth.",
+   "button": {
+    "label": "Free Consultation",
+    "page": "free-consultation"
+   },
+   "image": {
+    "file": "photos/business-formation-llc.jpg",
+    "alt": "Business Formation & Consulting",
+    "ref": "AI-08"
+   }
+  },
+  {
+   "type": "quotes",
+   "heading": "Sound familiar?",
+   "items": [
+    "Should I be an LLC or an S-corp?",
+    "I need financial statements for a bank loan.",
+    "Cash is always tight."
+   ]
+  },
+  {
+   "type": "checklist",
+   "heading": "What's included",
+   "items": [
+    "Help choosing a business structure (LLC, S-corp, C-corp)",
+    "State registration and EIN",
+    "Sales tax and payroll registration",
+    "Books set up from day one",
+    "Cash flow forecasts and budgets",
+    "Bank loan preparation",
+    "Regular business consulting meetings"
+   ],
+   "review": "Service list — confirm each item is offered"
+  },
+  {
+   "type": "steps",
+   "heading": "How it works",
+   "items": [
+    {
+     "title": "Free call",
+     "text": "We learn about your plans or business."
+    },
+    {
+     "title": "Review",
+     "text": "We review your numbers or business plan."
+    },
+    {
+     "title": "Set up and advise",
+     "text": "We set things up and give clear advice."
+    }
+   ]
+  },
+  {
+   "type": "pricing_note",
+   "heading": "Pricing",
+   "text": "{{TODO: Pricing text for Business Formation & Consulting (e.g. 'Starts at $___ per month' or 'Fixed fee after a free review')}}"
+  },
+  {
+   "type": "faq",
+   "heading": "Questions",
+   "items": [
+    {
+     "q": "Which structure is best for me?",
+     "a": "It depends on your situation. We compare the options with you."
+    },
+    {
+     "q": "How often do we meet?",
+     "a": "{{TODO: Typical meeting frequency for consulting clients}}"
+    }
+   ],
+   "review": "Tax/accounting answers — CPA must review"
+  }
+ ]
+}

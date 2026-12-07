@@ -1,0 +1,203 @@
+# 08 · Setup (one time)
+
+Run everything in Git Bash, from the project folder `F:/Shafiq Hasan CPA PLLC/shafiq-hasan-cpa-pllc`. Values in CAPITALS (`FIRM-ORG`, `YOUR_PROJECT_REF`) are yours to replace.
+
+Steps 1, 2, 7 and 8 were rehearsed on 2026-12-07 with Next.js 16.5.0: lint, type-check and build passed, the redirects and security headers answered correctly, and the static-pages guard stopped a build that read request data. (The rehearsal build ran without the default web fonts, because the test machine could not reach Google Fonts.)
+
+## Step 0 — Tools
+
+```bash
+node -v      # 20.9 or newer
+npm -v
+git --version
+gh --version # if missing: winget install GitHub.cli
+claude --version
+```
+
+## Step 1 — Create the Next.js project
+
+The folder already holds `.claude/`, so the project is created in a temporary folder and moved in.
+
+```bash
+cd "/f/Shafiq Hasan CPA PLLC/shafiq-hasan-cpa-pllc"
+npx create-next-app@latest web-tmp --ts --tailwind --eslint --app --src-dir --import-alias "@/*" --use-npm --skip-install --disable-git --no-agent-feedback --yes
+shopt -s dotglob
+mv -n web-tmp/* .
+shopt -u dotglob
+rmdir web-tmp || ls -A web-tmp
+npm pkg set name=shafiq-hasan-cpa-pllc
+npm install
+```
+
+If `rmdir` lists leftover files, a file of the same name was already in the folder; look at both before deleting `web-tmp`.
+
+## Step 2 — Unpack the starter pack
+
+Put `shafiq-hasan-cpa-starter.zip` in `F:/Shafiq Hasan CPA PLLC/` (one level above the project), then:
+
+```bash
+[ -f CLAUDE.md ] && mv CLAUDE.md CLAUDE.old.md
+unzip -o "../shafiq-hasan-cpa-starter.zip" -d .
+rm -f src/app/favicon.ico
+```
+
+This adds `CLAUDE.md`, `DESIGN.md`, `.env.example`, `.github/workflows/ci.yml`, `content/`, `docs/` (starting with `00-PERFORMANCE.md`), `src/app/icon.svg` and `src/app/opengraph-image.png`. The new `CLAUDE.md` already contains the earlier frontend rules, so `CLAUDE.old.md` can be deleted after a look. Run this step once only: running it again would overwrite later edits to `content/`.
+
+## Step 3 — Packages
+
+```bash
+npm install @supabase/supabase-js @supabase/ssr zod react-hook-form @hookform/resolvers resend @marsidev/react-turnstile server-only
+npm install -D vitest @vitejs/plugin-react jsdom @testing-library/react @testing-library/jest-dom @playwright/test @axe-core/playwright prettier prettier-plugin-tailwindcss tsx supabase
+npx playwright install chromium
+npm pkg set scripts.typecheck="next typegen && tsc --noEmit" scripts.test="vitest run" scripts.e2e="playwright test" scripts.format="prettier --write ."
+```
+
+## Step 4 — shadcn/ui
+
+```bash
+npx shadcn@latest init
+npx shadcn@latest add button card input textarea select checkbox label accordion sheet navigation-menu dialog table badge dropdown-menu sonner
+```
+
+## Step 5 — Claude Code skills and tools
+
+```bash
+bash docs/setup/install-skills.sh
+```
+
+It installs 16 skills and the Playwright MCP server, and skips whatever is already installed. Then these three, one at a time (they hit GitHub's rate limit when run quickly; if one fails with 403, wait a few minutes and run it again):
+
+```bash
+npx claude-code-templates@latest --command testing/generate-tests
+npx claude-code-templates@latest --hook security/secret-scanner
+npx claude-code-templates@latest --setting environment/dependency-cooldown
+```
+
+## Step 6 — Environment file and .gitignore
+
+```bash
+cp .env.example .env.local
+printf '\n!.env.example\n.claude/settings.local.json\nCLAUDE.old.md\n' >> .gitignore
+```
+
+Fill `.env.local` as the accounts are created (steps 9 and 10, Resend, Cloudflare Turnstile).
+
+## Step 7 — ESLint: skip skills and documents
+
+Without this, ESLint also checks the scripts inside `.claude/skills/` and the lint step fails.
+
+`eslint.config.mjs` — existing:
+
+```js
+    "next-env.d.ts",
+  ]),
+```
+
+New:
+
+```js
+    "next-env.d.ts",
+    // Claude Code skills and project documents are not app code:
+    ".claude/**",
+    ".agents/**",
+    "docs/**",
+  ]),
+```
+
+## Step 8 — next.config.ts: redirects, security headers, image cache
+
+`next.config.ts` — existing (as create-next-app 16.5.0 writes it):
+
+```ts
+import type { NextConfig } from "next";
+
+const nextConfig: NextConfig = {
+  /* config options here */
+  cacheComponents: true,
+  partialPrefetching: true,
+  turbopack: {
+    rules: {
+      "*.css": {
+        loaders: ["@tailwindcss/turbopack"],
+        as: "*.css",
+      },
+    },
+  },
+};
+
+export default nextConfig;
+```
+
+New: the whole of `docs/setup/next.config.ts.txt`. It keeps every option above and adds the image settings (AVIF/WebP, 31-day cache), the old-site redirects and the security headers. If your file matches the "existing" block exactly:
+
+```bash
+cp docs/setup/next.config.ts.txt next.config.ts
+```
+
+If it differs (a newer Next.js version), keep your file and copy in only three things from `docs/setup/next.config.ts.txt`: the block from `const to =` to the end of `securityHeaders` above `const nextConfig`, and inside it the `images` block and the `redirects()` and `headers()` functions. `cacheComponents: true` and `partialPrefetching: true` must both stay on.
+
+Check:
+
+```bash
+npm run lint
+npm run typecheck
+npm run build
+npm run dev
+```
+
+Open http://localhost:3000/taxprep.php: it must land on `/services/tax` (a 404 page for now, since the page is not built yet).
+
+## Step 9 — Git and GitHub
+
+```bash
+git init -b main
+git add -A
+git status          # .env.local must NOT be in the list
+git commit -m "chore: Next.js scaffold, content, docs, CI"
+gh auth login
+gh repo create FIRM-ORG/shafiq-hasan-cpa-website --private --source=. --remote=origin --push
+```
+
+## Step 10 — Supabase
+
+Create the project in the dashboard first (in the firm's organization), then:
+
+```bash
+npx supabase login
+npx supabase init
+npx supabase link --project-ref YOUR_PROJECT_REF
+npx supabase migration new init_leads
+cp docs/database/init_leads.sql supabase/migrations/*_init_leads.sql
+npx supabase db push
+npx supabase gen types typescript --linked > src/lib/supabase/database.types.ts
+```
+
+In the Supabase dashboard: Authentication → public sign-up **off**; MFA (TOTP) **on**; invite staff by email, then add each one to `public.staff`. Copy the project URL, publishable key and secret key into `.env.local`.
+
+## Step 11 — Vercel
+
+```bash
+npx vercel login
+npx vercel link
+```
+
+In the Vercel dashboard add every variable of `.env.example` for Production and Preview. Keep `CONTENT_MODE=preview` in both until launch day. A CPA firm's site is commercial, so the team needs the Pro plan. Do not run `vercel env pull`.
+
+## Step 12 — Start Claude Code
+
+```bash
+claude
+```
+
+Check `/mcp` shows Playwright, then give the first task:
+
+```text
+Read CLAUDE.md, AGENTS.md, DESIGN.md and everything in docs/ numbered 00 to 07. docs/00-PERFORMANCE.md is priority 1.
+Do Phase 0 of docs/07-BUILD-PLAN.md, the part after setup:
+1. src/lib/content/: typed loader (static JSON imports) + Zod schemas for content/site.json and every file in content/pages, with the resolve / hide rules of docs/03-CONTENT.md in one shared module.
+2. scripts/check-content.ts exactly as docs/03-CONTENT.md describes, plus the npm scripts "content:check" and "prebuild".
+3. src/app/(site)/layout.tsx with ensureStatic = "navigation"; move the home page into (site).
+4. Lighthouse CI in .github/workflows/ci.yml with the budget of docs/00-PERFORMANCE.md §4.
+5. Unit tests for the resolve / hide rules and the gate.
+Step 1 is plan only: show me the files you will create and the schema for each section type, then wait for my approval. Do not build any page yet.
+```

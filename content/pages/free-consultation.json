@@ -1,0 +1,29 @@
+{
+ "title": "Book a Free Consultation | Shafiq Hasan CPA",
+ "description": "Book a free consultation with Shafiq Hasan, CPA, in person or online.",
+ "no_cta": true,
+ "sections": [
+  {
+   "type": "banner",
+   "eyebrow": "Free consultation",
+   "heading": "Book Your Free Consultation",
+   "text": "{{TODO: Consultation length and format (e.g. '20 minutes with Shafiq Hasan, CPA. In person or online.')}}"
+  },
+  {
+   "type": "booking",
+   "heading": "Pick a time",
+   "text": "Choose a time that works for you. You will get a confirmation email."
+  },
+  {
+   "type": "contact_form",
+   "variant": "callback",
+   "heading": "Prefer we call you?",
+   "text": "Leave your number and we will call you back.",
+   "image": {
+    "file": "photos/client-support-team.jpg",
+    "alt": "Friendly client support team",
+    "ref": "AI-10"
+   }
+  }
+ ]
+}

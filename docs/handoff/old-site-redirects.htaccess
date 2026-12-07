@@ -1,0 +1,49 @@
+# Shafiq Hasan CPA PLLC — Apache settings (most shared hosting). For Nginx see docs/02 section 9.
+Options -Indexes
+ErrorDocument 404 /404.html
+DirectoryIndex index.html
+
+<IfModule mod_rewrite.c>
+RewriteEngine On
+# Force HTTPS (turn on after SSL is installed)
+RewriteCond %{HTTPS} !=on
+RewriteCond %{HTTP:X-Forwarded-Proto} !=https
+RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
+# Block direct access to the form settings file
+RewriteRule ^contact-config\.php$ - [F,L]
+
+# ---- Old website URLs -> new pages (keeps old links and Google results working)
+RewriteRule ^index\.php$ / [R=301,L]
+RewriteRule ^(about|firmprofile)\.php$ /about/ [R=301,L]
+RewriteRule ^(services|bizservices|indservices)\.php$ /services/ [R=301,L]
+RewriteRule ^(smallbiz|auditing|qbmain|whyquickbooks|quickbookssetup|qbtraining|quickanswers|quicktuneup|quickbookstips|buyquickbooks|nonprofit|internalcontrols|forensic_accounting|litigation_support)\.php$ /services/accounting-bookkeeping/ [R=301,L]
+RewriteRule ^(taxservices|taxprep|taxplanning|taxcenter2|taxduedates|taxrates2|taxpublications|taxrefunds|taxretention|statetaxforms|personalfinplan|retirementplanning|estateplan|eldercare)\.php$ /services/tax/ [R=301,L]
+RewriteRule ^payrollservice\.php$ /services/payroll/ [R=301,L]
+RewriteRule ^(taxproblems|irs-[a-z]+)\.php$ /services/irs-representation/ [R=301,L]
+RewriteRule ^(formation|cfoservices|bizplan|bankfinancing|valuation|succession|cashmanagement)\.php$ /services/business-formation-consulting/ [R=301,L]
+RewriteRule ^contact\.php$ /contact/ [R=301,L]
+RewriteRule ^employment_opportunities\.php$ /career/ [R=301,L]
+RewriteRule ^(privacy|disclaimer)\.php$ /$1/ [R=301,L]
+RewriteRule ^(clientportal|quick-send|blog|newsletter|archive|dailynews|books|links|calc-section|sitemap|search|reports|resources|life-events|business-strategies|investment-strategies|taxstrategies-[a-z]+|frequently-asked-questions)\.php$ / [R=301,L]
+</IfModule>
+
+<IfModule mod_headers.c>
+Header always set X-Content-Type-Options "nosniff"
+Header always set X-Frame-Options "SAMEORIGIN"
+Header always set Referrer-Policy "strict-origin-when-cross-origin"
+Header always set Permissions-Policy "camera=(), microphone=(), geolocation=()"
+# Turn on only after HTTPS works everywhere:
+# Header always set Strict-Transport-Security "max-age=31536000"
+</IfModule>
+
+<IfModule mod_expires.c>
+ExpiresActive On
+ExpiresByType text/css "access plus 30 days"
+ExpiresByType application/javascript "access plus 30 days"
+ExpiresByType image/jpeg "access plus 90 days"
+ExpiresByType image/png "access plus 90 days"
+ExpiresByType image/svg+xml "access plus 90 days"
+</IfModule>
+<IfModule mod_deflate.c>
+AddOutputFilterByType DEFLATE text/html text/css application/javascript image/svg+xml
+</IfModule>

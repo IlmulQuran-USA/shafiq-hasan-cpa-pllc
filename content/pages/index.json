@@ -1,0 +1,287 @@
+{
+ "title": "Dallas CPA for Individuals & Small Business | Shafiq Hasan CPA",
+ "description": "Tax preparation, bookkeeping, payroll and IRS help from Shafiq Hasan, CPA in Richardson, TX. Book a free consultation.",
+ "sections": [
+  {
+   "type": "hero",
+   "eyebrow": "Licensed Texas CPA · Richardson, TX",
+   "heading": "Trusted CPA for Individuals and Small Businesses in Dallas–Fort Worth",
+   "text": "Tax preparation, bookkeeping, payroll and IRS help from Shafiq Hasan, CPA. In person in Richardson or online.",
+   "buttons": [
+    {
+     "label": "Free Consultation",
+     "page": "free-consultation",
+     "style": "primary"
+    },
+    {
+     "label": "Call {{business.phone}}",
+     "action": "call",
+     "style": "outline-light"
+    }
+   ],
+   "trust": [
+    "{{business.years_experience}}+ years experience",
+    "Clients in 9 states",
+    "{{business.google_rating}} on Google"
+   ],
+   "image": {
+    "file": "photos/hero-cpa-client-meeting-dallas.jpg",
+    "alt": "CPA meeting with small business owners in a Dallas office",
+    "ref": "AI-01"
+   }
+  },
+  {
+   "type": "stats",
+   "items": [
+    {
+     "value": "{{business.years_experience}}+",
+     "label": "Years experience"
+    },
+    {
+     "value": "{{business.clients_served}}+",
+     "label": "Clients served",
+     "optional": true
+    },
+    {
+     "value": "9",
+     "label": "States served"
+    },
+    {
+     "value": "40",
+     "label": "Industries"
+    }
+   ]
+  },
+  {
+   "type": "text",
+   "eyebrow": "Who we are",
+   "heading": "Accounting and tax services you can trust",
+   "center": true,
+   "paragraphs": [
+    "At SHAFIQ HASAN CPA PLLC, we offer a full range of accounting and tax services including individual and business tax return preparation, tax planning, IRS representation, bookkeeping, payroll services, financial statement preparation, sales tax filing, and new business formation support. We also handle complex tax issues, amended returns, and provide advisory services to help clients make informed financial decisions with confidence and compliance."
+   ],
+   "link": {
+    "label": "About us",
+    "page": "about"
+   },
+   "review": "Service claims — confirm all listed services are offered"
+  },
+  {
+   "type": "split",
+   "eyebrow": "Our approach",
+   "heading": "Counting is our passion",
+   "paragraphs": [
+    "At SHAFIQ HASAN CPA PLLC, our goal is to support our clients in every aspect of their financial lives by offering highly personalized, attentive service. We are committed to helping you build lasting financial stability and security with the ultimate aim of achieving financial independence.",
+    "Our approach is rooted in financial education—we believe that informed clients make smarter decisions. We empower you with the knowledge and tools necessary to take control of both your personal and business finances.",
+    "We also coordinate with your investment, legal, and insurance advisors to develop a comprehensive, integrated financial plan that aligns with your goals."
+   ],
+   "quote": {
+    "text": "Financial freedom is not a matter of luck. It is the result of deliberate planning, disciplined habits, and informed decisions.",
+    "by": "Shafiq Hasan, President"
+   },
+   "image": {
+    "file": "photos/shafiq-hasan-client-meeting.jpg",
+    "alt": "Shafiq Hasan, CPA, meeting a client",
+    "ref": "REAL-02 (real photo) or AI-03"
+   },
+   "review": "Financial-planning claims (coordination with investment/legal/insurance advisors) — confirm the firm offers this"
+  },
+  {
+   "type": "cards",
+   "eyebrow": "What we do",
+   "heading": "Our CPA services",
+   "intro": "Everything individuals and businesses need, from one CPA firm.",
+   "items": [
+    {
+     "title": "Tax Services",
+     "text": "Individual and business returns, prepared accurately and on time.",
+     "page": "services/tax",
+     "icon": "file"
+    },
+    {
+     "title": "Accounting & Bookkeeping",
+     "text": "Clean monthly books so you always know where you stand.",
+     "page": "services/accounting-bookkeeping",
+     "icon": "ledger"
+    },
+    {
+     "title": "Payroll Services",
+     "text": "On-time payroll and payroll tax filings.",
+     "page": "services/payroll",
+     "icon": "payroll"
+    },
+    {
+     "title": "IRS Representation",
+     "text": "Help with IRS letters, audits, back taxes and payment plans.",
+     "page": "services/irs-representation",
+     "icon": "shield"
+    },
+    {
+     "title": "Business Formation",
+     "text": "Start your LLC or corporation the right way.",
+     "page": "services/business-formation-consulting",
+     "icon": "building"
+    },
+    {
+     "title": "Business Consulting",
+     "text": "Cash flow, growth planning and financial advice.",
+     "page": "services/business-formation-consulting",
+     "icon": "chart"
+    }
+   ]
+  },
+  {
+   "type": "icon_grid",
+   "eyebrow": "Who we help",
+   "heading": "Industries we serve",
+   "only": [
+    "Law Firm",
+    "Medical & Health Care",
+    "Convenience Store",
+    "Gas Station",
+    "Restaurant & Bar",
+    "Real Estate",
+    "Construction",
+    "E-Commerce",
+    "Hotel & Motel",
+    "Non-Profit"
+   ],
+   "link": {
+    "label": "View all 40 industries",
+    "page": "industries"
+   }
+  },
+  {
+   "type": "steps",
+   "heading": "How it works",
+   "items": [
+    {
+     "title": "Free consultation",
+     "text": "Call or book online."
+    },
+    {
+     "title": "Send documents securely",
+     "text": "Use our secure client portal. No office visit needed."
+    },
+    {
+     "title": "We do the work",
+     "text": "We prepare everything and ask questions when needed."
+    },
+    {
+     "title": "Review and file",
+     "text": "We explain the results, you sign, we file."
+    }
+   ],
+   "review": "Process — confirm this matches how the firm works (portal, e-sign)"
+  },
+  {
+   "type": "features",
+   "heading": "Why choose us",
+   "items": [
+    {
+     "title": "Work directly with a CPA",
+     "text": "Your questions go to a licensed CPA.",
+     "icon": "user"
+    },
+    {
+     "title": "{{TODO: Pricing promise (e.g. 'Fixed fees quoted up front') — confirm or remove}}",
+     "text": "",
+     "icon": "tag",
+     "optional": true
+    },
+    {
+     "title": "Year-round support",
+     "text": "Help all year, not just in tax season.",
+     "icon": "calendar"
+    },
+    {
+     "title": "In person or online",
+     "text": "Meet in Richardson or work with us remotely.",
+     "icon": "laptop"
+    },
+    {
+     "title": "9 states, 40 industries",
+     "text": "Experience with many kinds of clients.",
+     "icon": "map"
+    },
+    {
+     "title": "We speak your language",
+     "text": "{{business.languages}}",
+     "icon": "chat",
+     "optional": true
+    }
+   ],
+   "review": "Marketing claims — confirm each statement is accurate"
+  },
+  {
+   "type": "reviews",
+   "heading": "What our clients say",
+   "hide_if_todo": true,
+   "items": [
+    {
+     "quote": "{{TODO: Real client review #1 (with client permission)}}",
+     "name": "{{TODO: Client first name}}",
+     "detail": "{{TODO: Business type}}"
+    },
+    {
+     "quote": "{{TODO: Real client review #2}}",
+     "name": "{{TODO: Client first name}}",
+     "detail": "{{TODO: Business type}}"
+    },
+    {
+     "quote": "{{TODO: Real client review #3}}",
+     "name": "{{TODO: Client first name}}",
+     "detail": "{{TODO: Business type}}"
+    }
+   ],
+   "link": {
+    "label": "See all reviews on Google",
+    "href": "{{links.google_profile}}"
+   }
+  },
+  {
+   "type": "states",
+   "heading": "Serving clients across the U.S.",
+   "text": "Our office is in Richardson, Texas. We have served clients in these states:",
+   "review": "Out-of-state service statement — confirm wording is appropriate for licensing"
+  },
+  {
+   "type": "faq",
+   "heading": "Frequently asked questions",
+   "items": [
+    {
+     "q": "Is the first consultation free?",
+     "a": "Yes. The first consultation is free."
+    },
+    {
+     "q": "How do your fees work?",
+     "a": "{{TODO: Short answer about how fees are set (e.g. fixed fee quoted before work starts)}}"
+    },
+    {
+     "q": "Do I need to visit the office?",
+     "a": "No. Most clients work with us online. You are also welcome to visit our Richardson office."
+    },
+    {
+     "q": "Can you help with an IRS letter?",
+     "a": "Yes. Send us a copy and we will review it and explain your options."
+    },
+    {
+     "q": "Do you work with clients outside Texas?",
+     "a": "Yes. We have served clients in 9 states."
+    }
+   ],
+   "review": "FAQ answers — confirm accuracy"
+  },
+  {
+   "type": "contact_form",
+   "variant": "short",
+   "heading": "Tell us what you need",
+   "text": "Send a message and we will get back to you.",
+   "image": {
+    "file": "photos/contact-client-support.jpg",
+    "alt": "Accountant answering client messages",
+    "ref": "AI-18"
+   }
+  }
+ ]
+}

@@ -1,0 +1,86 @@
+{
+ "title": "Accounting & Bookkeeping Richardson TX | Shafiq Hasan CPA",
+ "description": "Monthly bookkeeping, financial statements and QuickBooks help for small businesses.",
+ "sections": [
+  {
+   "type": "banner",
+   "eyebrow": "Services",
+   "heading": "Accounting & Bookkeeping in Richardson, TX",
+   "text": "Accurate monthly books, so you always know where your business stands.",
+   "button": {
+    "label": "Free Consultation",
+    "page": "free-consultation"
+   },
+   "image": {
+    "file": "photos/accounting-bookkeeping-services.jpg",
+    "alt": "Accounting & Bookkeeping",
+    "ref": "AI-05"
+   }
+  },
+  {
+   "type": "quotes",
+   "heading": "Sound familiar?",
+   "items": [
+    "My books are months behind.",
+    "I don't know if I'm making a profit.",
+    "My QuickBooks file is a mess."
+   ]
+  },
+  {
+   "type": "checklist",
+   "heading": "What's included",
+   "items": [
+    "Small business accounting and bookkeeping",
+    "Bank and credit card reconciliation",
+    "Monthly profit and loss statement and balance sheet",
+    "Financial statement preparation",
+    "QuickBooks setup, clean-up and training",
+    "Non-profit accounting",
+    "Tax-ready books at year end"
+   ],
+   "review": "Service list — confirm each item is offered"
+  },
+  {
+   "type": "steps",
+   "heading": "How it works",
+   "items": [
+    {
+     "title": "Free call",
+     "text": "We learn about your business."
+    },
+    {
+     "title": "Clean-up",
+     "text": "We bring past months up to date if needed."
+    },
+    {
+     "title": "Monthly reports",
+     "text": "You receive your reports every month."
+    }
+   ]
+  },
+  {
+   "type": "pricing_note",
+   "heading": "Pricing",
+   "text": "{{TODO: Pricing text for Accounting & Bookkeeping (e.g. 'Starts at $___ per month' or 'Fixed fee after a free review')}}"
+  },
+  {
+   "type": "faq",
+   "heading": "Questions",
+   "items": [
+    {
+     "q": "Can you fix books that are behind?",
+     "a": "Yes. We start with a one-time clean-up, then keep your books current."
+    },
+    {
+     "q": "Do you work with QuickBooks?",
+     "a": "{{TODO: Accounting software the firm supports (e.g. QuickBooks Online, Desktop, Xero)}}"
+    },
+    {
+     "q": "How do I send documents?",
+     "a": "Through our secure client portal."
+    }
+   ],
+   "review": "Tax/accounting answers — CPA must review"
+  }
+ ]
+}

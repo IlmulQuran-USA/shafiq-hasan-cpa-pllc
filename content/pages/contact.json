@@ -1,0 +1,26 @@
+{
+ "title": "Contact Shafiq Hasan CPA PLLC | Richardson, TX",
+ "description": "Call 214-256-4111 or send us a message. Office in Richardson, TX.",
+ "no_cta": true,
+ "sections": [
+  {
+   "type": "banner",
+   "eyebrow": "Contact",
+   "heading": "Contact Us",
+   "text": "Call, email or send us a message."
+  },
+  {
+   "type": "contact_form",
+   "variant": "full",
+   "heading": "Send us a message",
+   "text": "Please don't send tax documents through this form. We will share a secure upload link.",
+   "with_details": true
+  },
+  {
+   "type": "states",
+   "heading": "Areas we serve",
+   "text": "Our office is in Richardson, Texas. We have served clients in these states:",
+   "review": "Out-of-state service statement — confirm wording"
+  }
+ ]
+}

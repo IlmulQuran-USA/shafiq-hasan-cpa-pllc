@@ -1,0 +1,94 @@
+{
+ "title": "Accounting & Tax Services Richardson TX | Shafiq Hasan CPA",
+ "description": "Accounting, tax, payroll, IRS representation and business formation for individuals and businesses.",
+ "sections": [
+  {
+   "type": "banner",
+   "eyebrow": "Services",
+   "heading": "Our CPA Services",
+   "text": "Accounting, tax and payroll help for individuals, families and businesses."
+  },
+  {
+   "type": "text",
+   "center": true,
+   "eyebrow": "What we do",
+   "heading": "One firm for your accounting and tax needs",
+   "paragraphs": [
+    "At SHAFIQ HASAN CPA PLLC, we offer comprehensive tax services designed to minimize your tax burden and keep you fully compliant with federal and state regulations. Whether you're an individual, a small business owner, or a corporation, we provide accurate, timely, and personalized tax solutions to meet your needs."
+   ],
+   "review": "Tax claims — confirm wording"
+  },
+  {
+   "type": "cards",
+   "heading": "Choose a service",
+   "items": [
+    {
+     "title": "Accounting & Bookkeeping",
+     "text": "Monthly books, financial statements and QuickBooks help.",
+     "page": "services/accounting-bookkeeping",
+     "icon": "ledger"
+    },
+    {
+     "title": "Tax Services",
+     "text": "Returns, planning, sales tax and multi-state filing.",
+     "page": "services/tax",
+     "icon": "file"
+    },
+    {
+     "title": "Payroll Services",
+     "text": "Payroll processing and payroll tax filings.",
+     "page": "services/payroll",
+     "icon": "payroll"
+    },
+    {
+     "title": "IRS Representation",
+     "text": "IRS letters, audits, back taxes and payment plans.",
+     "page": "services/irs-representation",
+     "icon": "shield"
+    },
+    {
+     "title": "Business Formation & Consulting",
+     "text": "Start your business right and plan for growth.",
+     "page": "services/business-formation-consulting",
+     "icon": "building"
+    },
+    {
+     "title": "Free Consultation",
+     "text": "Not sure what you need? Talk to us first.",
+     "page": "free-consultation",
+     "icon": "chat"
+    }
+   ]
+  },
+  {
+   "type": "steps",
+   "heading": "How it works",
+   "items": [
+    {
+     "title": "Free consultation",
+     "text": "Call or book online."
+    },
+    {
+     "title": "Send documents securely",
+     "text": "Use our secure client portal."
+    },
+    {
+     "title": "We do the work",
+     "text": "We prepare everything and ask questions when needed."
+    },
+    {
+     "title": "Review and file",
+     "text": "We explain the results, you sign, we file."
+    }
+   ]
+  },
+  {
+   "type": "text",
+   "center": true,
+   "heading": "Staying current for you",
+   "paragraphs": [
+    "We stay current with the ever-changing tax laws so you don't have to. Let us help you keep more of what you earn while ensuring peace of mind and full compliance."
+   ]
+  }
+ ]
+}

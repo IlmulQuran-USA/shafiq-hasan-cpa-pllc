@@ -1,0 +1,78 @@
+# 01 · Project
+
+## What this is
+
+A new website for **Shafiq Hasan CPA PLLC**, replacing the firm's ProSites site at https://www.shafiqhasancpa.com.
+
+- **Goal 1:** build trust in the firm.
+- **Goal 2:** bring in Free Consultation requests (booking, call-back form, contact form, phone).
+- **Standard:** an American CPA firm's site. Professional quality and security are the first requirements.
+- **Rule for all data:** nothing is filled in by guessing. A fact is either confirmed (table below) or stays a `{{TODO}}` marker.
+
+Developer: Muhammad Nurul Ahsan. Content approval: the firm only (see `03-CONTENT.md`).
+
+## Scope
+
+**In**
+
+- 16 public pages: Home, About, Services, 5 service pages, Industries, Contact, Free Consultation, Career, Privacy Policy, Disclaimer, Thank You, 404.
+- 3 forms (Contact, Home short form, Call-back): emailed to the firm and stored as leads.
+- Staff admin at `/admin`: leads inbox only (list, status, notes, CSV export, audit log), login with MFA.
+- Redirects from every old `.php` address, security headers, SEO basics.
+
+**Out**
+
+- No file upload and no field for SSN, date of birth, bank or tax details, anywhere.
+- No client document storage and no own client portal. The site links to the firm's existing portal.
+- No blog, newsletter, calculators or tax-library pages from the old site.
+- No content editing from the admin. Text changes go through `content/` and Git.
+- No WhatsApp.
+
+## Confirmed facts
+
+Every value below is already in `content/site.json`.
+
+| Fact | Value | Source |
+|---|---|---|
+| Legal name | SHAFIQ HASAN CPA PLLC | Owner, 2026-12-07 |
+| Address | 100 North Central Expressway, Suite 914, Richardson, TX 75080 | Owner, 2026-12-07 (Suite 914 is current; the old Suite 1020 is dropped) |
+| Phone | 214-256-4111 (+12142564111) | Owner; old site |
+| Fax | 214-279-0011 | Old site; owner confirmed it stays |
+| Email (shown, and receives form messages) | info@shafiqhasancpa.com | Old site (its only email address) |
+| Office hours | Mon–Fri 9:00 AM–5:00 PM, closed Sat and Sun | Firm's Google Business Profile, 2026-12-07 |
+| Google rating | 4.2 from 14 reviews | Google Business Profile, 2026-12-07. A snapshot: re-check before launch |
+| Domain | https://www.shafiqhasancpa.com | Owner |
+| Client portal | https://www.securefirmportal.com/Account/Login/18672 | Old site |
+| Facebook | https://facebook.com/shafiqhasancpa | Owner |
+| Instagram | https://www.instagram.com/shafiq_hasan_dallas | Owner |
+| LinkedIn | NONE | Owner, 2026-12-07 |
+| WhatsApp | NONE | Owner, 2026-12-07 |
+| Credentials | Member of AICPA; Intuit Certified ProAdvisor (QuickBooks) | Old site; owner confirmed both are genuine |
+| Industries to keep | Staffing Services, Security Services, Non-Profit, Funeral Services stay in the list | Owner, 2026-12-07 |
+| States served | Texas, Florida, Arkansas, New York, Kansas, Alabama, California, Mississippi, Delaware | Handoff package (from the firm's demo file) |
+
+Not used from the old site: the second phone 214-529-3544 and Suite 1020 (old address block), its tax-library text, its prices, guarantees and settlement claims.
+
+## Owner decisions
+
+| Date | Decision |
+|---|---|
+| 2026-12-07 | Stack: Next.js 16, Tailwind + shadcn/ui, Supabase, Resend, Cloudflare Turnstile, Vercel |
+| 2026-12-07 | Database: Supabase (free plan to start, Pro at launch) |
+| 2026-12-07 | Fonts: Lato + Source Sans 3 (from the firm's design brief), not the system font of the static handoff |
+| 2026-12-07 | Client portal: keep linking to the existing portal. The site stores no client files. Revisit at the very end, when the firm's admin gives details |
+| 2026-12-07 | Booking: Calendly, not set up yet. `links.booking_url` stays a TODO until the link exists |
+| 2026-12-07 | Google Business Profile share link: not available yet. `links.google_profile` stays a TODO |
+| 2026-12-07 | Fax number is shown in the footer and on the Contact page |
+| 2026-12-07 | CPA license number, years of experience, languages and Career details will come from files the owner sends |
+
+## Changes made to the handoff content
+
+The `content/` folder is the handoff package's content with these changes only:
+
+- `site.json`: 13 of 19 missing values filled from the facts above; `fax` and `credentials` added.
+- `pages/privacy.json`: the old site's Gramm-Leach-Bliley client-information notice added word for word, minus one sentence about the old vendor's data centers. Still flagged for review.
+- `pages/disclaimer.json`: draft paragraphs replaced with the old site's own disclaimer text, minus the old vendor's phone line. Still flagged for review.
+- `pages/contact.json`, `pages/index.json`, `pages/services.json`: WhatsApp wording removed.
+
+Everything else is unchanged from the package.

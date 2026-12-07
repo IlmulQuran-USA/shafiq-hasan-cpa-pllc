@@ -77,3 +77,15 @@ create policy "staff can read audit log" on public.audit_log
 create policy "staff can write audit log" on public.audit_log
   for insert to authenticated
   with check (public.is_staff_mfa() and user_id = (select auth.uid()));
+
+-- Data API access. New Supabase projects no longer grant table access to the API
+-- roles automatically, so each role gets exactly what it needs and nothing more.
+-- anon gets nothing.
+revoke all on function public.is_staff_mfa() from public, anon;
+grant execute on function public.is_staff_mfa() to authenticated;
+
+grant select, update on public.leads to authenticated;      -- limited further by RLS (staff + MFA)
+grant select on public.staff to authenticated;              -- own row only (RLS)
+grant select, insert on public.audit_log to authenticated;  -- staff + MFA (RLS)
+
+grant select, insert on public.leads to service_role;       -- the server action that stores a lead

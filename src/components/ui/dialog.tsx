@@ -63,10 +63,9 @@ function DialogContent({
           <DialogPrimitive.Close
             data-slot="dialog-close"
             render={
-              <Button
-                variant="ghost"
-                className="absolute top-4 right-4"
-                size="icon-sm"
+              <button
+                type="button"
+                className="absolute top-2 right-2 inline-flex size-11 items-center justify-center rounded-button text-heading transition-colors hover:bg-surface"
               />
             }
           >

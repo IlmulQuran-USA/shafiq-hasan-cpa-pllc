@@ -97,6 +97,6 @@ A page that misses the budget is not done. Find the cause and fix it; do not rai
 ## 5. How it is enforced
 
 1. `ensureStatic = "navigation"` fails the build when a public page stops being static.
-2. Lighthouse CI (`@lhci/cli`) runs in GitHub Actions on every pull request against the built site, with the budget above as assertions. Set up in Phase 0 (`07-BUILD-PLAN.md`).
+2. Lighthouse CI (`@lhci/cli`) runs in GitHub Actions on every pull request against the built site, with the budget above as assertions (`lighthouserc.json`, median of 3 runs). Set up in Phase 0 (`07-BUILD-PLAN.md`). The `is-crawlable` audit is skipped because preview pages are `noindex` by design; crawlability is checked on the production domain at launch (`09-LAUNCH-CHECKLIST.md`).
 3. `CLAUDE.md` §3: every page gets a Lighthouse mobile run before it is called done, and the scores go in the pull request.
 4. `09-LAUNCH-CHECKLIST.md`: the budget is checked again on the production domain.

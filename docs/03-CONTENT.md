@@ -48,7 +48,9 @@ The mode comes from the environment variable `CONTENT_MODE`: `preview` (default)
 
 - `npm run content:check` — prints three lists (missing information by page, sections awaiting review, photos not added) and writes them to `docs/generated/`. Exit code 0 in preview mode.
 - With `CONTENT_MODE=production` the same script exits with code 1 if any of these remain: a rendered TODO, an unreviewed `review` section that is rendered, a missing `required` image, a TODO in `site.domain` or `forms.notify_email`.
-- `npm run build` runs the gate first (`prebuild`). CI runs it on every pull request.
+- `npm run build` runs the gate first (`prebuild`), and so does `npm run dev` (`predev`). CI runs it on every pull request.
+- The gate also writes `src/lib/content/generated/images.json`, the list of files in `public/images/`. Pages read it through a static import to know which photos exist, so no page reads the file system while rendering. Commit it with new photos.
+- Code: schemas `src/lib/content/schema.ts`, rules `src/lib/content/rules.ts` (the shared module), gate logic `src/lib/content/audit.ts`, page loader `src/lib/content/index.ts`.
 - The gate and the page renderer must use the same resolve / hide rules, from one shared module in `src/lib/content/`, so they cannot disagree.
 - Never add a "force" switch.
 

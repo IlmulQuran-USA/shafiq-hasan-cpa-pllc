@@ -6,7 +6,11 @@
    "type": "banner",
    "eyebrow": "Industries",
    "heading": "Industries We Serve",
-   "text": "We understand the numbers behind your business."
+   "text": "We understand the numbers behind your business.",
+   "button": {
+    "label": "Free Consultation",
+    "page": "free-consultation"
+   }
   },
   {
    "type": "icon_grid",

@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { expect, test, type Page } from "@playwright/test";
-import { isPhone, revealed, settled } from "./helpers";
+import { isPhone, revealed, settled, stuckOnFirstScreen } from "./helpers";
 
 /*
  * The Home page against the production build, in preview mode (the default
@@ -43,7 +43,7 @@ test("every section of index.json, in order, with its own title and one H1", asy
   await expect(page.getByText(/^Needs review before publishing:/)).toHaveCount(home.sections.filter((s) => s.review).length);
   await expect(page.getByText("hidden on the live site until the yellow items are filled")).toHaveCount(1);
   // The CTA band follows the sections (index.json has no "no_cta").
-  await expect(page.locator("#cta-band-title")).toBeVisible();
+  await expect(page.locator("[data-cta-band] h2")).toBeVisible();
 });
 
 test("the first screen is there at once: nothing in the hero animates in", async ({ page }) => {
@@ -56,6 +56,8 @@ test("the first screen is there at once: nothing in the hero animates in", async
   // The main call to action and the phone number are on the first screen.
   await expect(hero.getByRole("link", { name: "Free Consultation" })).toBeInViewport();
   await expect(hero.getByRole("link", { name: /Call 214-256-4111/ })).toHaveAttribute("href", "tel:+12142564111");
+  // Whatever peeks in under the hero is fully there too, not stuck mid-fade.
+  expect(await stuckOnFirstScreen(page)).toEqual([]);
 });
 
 test("sections fade in as they are scrolled to, and end fully visible", async ({ page }) => {

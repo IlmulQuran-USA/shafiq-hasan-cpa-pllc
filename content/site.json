@@ -144,6 +144,8 @@
     "directions": "Get directions",
     "copyright": "© {{site.copyright_year}} {{business.name}}. All rights reserved.",
     "new_tab": "(opens in a new tab)",
+    "breadcrumb": "Breadcrumb",
+    "other_services": "Other services",
     "social": {
       "facebook": "Facebook",
       "instagram": "Instagram",

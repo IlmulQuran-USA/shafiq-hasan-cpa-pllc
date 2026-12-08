@@ -40,3 +40,18 @@ export function accountingServiceJsonLd(site: GlobalContent) {
 export function serializeJsonLd(data: unknown): string {
   return JSON.stringify(data).replace(/</g, "\\u003c");
 }
+
+/** schema.org `BreadcrumbList` for a page's breadcrumb trail, with absolute URLs. */
+export function breadcrumbJsonLd(site: GlobalContent, crumbs: readonly { label: string; href: string }[]) {
+  const origin = site.site.domain.replace(/\/+$/, "");
+  return {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    itemListElement: crumbs.map((crumb, i) => ({
+      "@type": "ListItem",
+      position: i + 1,
+      name: crumb.label,
+      item: crumb.href === "/" ? origin : `${origin}${crumb.href}`,
+    })),
+  };
+}

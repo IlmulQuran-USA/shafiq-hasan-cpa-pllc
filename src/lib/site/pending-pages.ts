@@ -7,14 +7,6 @@
  * Phase 3 adds the pages, delete this file and its use in nav-link.tsx.
  */
 export const PENDING_PAGES: ReadonlySet<string> = new Set([
-  "/about",
-  "/services",
-  "/services/accounting-bookkeeping",
-  "/services/tax",
-  "/services/payroll",
-  "/services/irs-representation",
-  "/services/business-formation-consulting",
-  "/industries",
   "/contact",
   "/free-consultation",
   "/career",

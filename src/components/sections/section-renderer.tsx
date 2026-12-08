@@ -3,22 +3,36 @@ import type { ContentMode, GlobalContent, PreparedPage } from "@/lib/content";
 import { HiddenOnLiveNote } from "@/components/preview/hidden-on-live-note";
 import { ReviewNote } from "@/components/preview/review-note";
 import { cn } from "@/lib/utils";
+import { Banner } from "./banner";
 import { CardGrid } from "./card-grid";
+import { Checklist } from "./checklist";
 import { ContactFormSection } from "./contact-form-section";
 import { Faq } from "./faq";
 import { Features } from "./features";
 import { Hero } from "./hero";
+import { Highlights } from "./highlights";
 import { IconGrid } from "./icon-grid";
 import { notBuilt } from "./not-built";
+import { PricingNote } from "./pricing-note";
+import { Profile } from "./profile";
+import { Quotes } from "./quotes";
+import { RelatedLinks } from "./related-links";
 import { Reviews } from "./reviews";
 import { Split } from "./split";
 import { States } from "./states";
 import { StatsBand } from "./stats-band";
 import { Steps } from "./steps";
+import { Team } from "./team";
 import { TextBlock } from "./text-block";
-import type { SectionType, Tone } from "./types";
+import type { PageExtras, SectionType, Tone } from "./types";
 
 type PreparedSectionEntry = PreparedPage["sections"][number];
+
+/** What the page shows, in order: its content sections, plus the related-links row. */
+type Slot = { kind: "content"; entry: PreparedSectionEntry } | { kind: "related" };
+
+/** Kinds of section for the background rhythm: content types and the related-links row. */
+export type ToneKind = SectionType | "related";
 
 /**
  * Background of each section shown (DESIGN.md §5): hero and banner are light blue,
@@ -27,7 +41,7 @@ type PreparedSectionEntry = PreparedPage["sections"][number];
  * rendered, so a section hidden on the live site never leaves two neighbours with
  * the same background.
  */
-export function sectionTones(types: readonly SectionType[]): Tone[] {
+export function sectionTones(types: readonly ToneKind[]): Tone[] {
   const tones: Tone[] = [];
   let previous: Tone = "band";
   for (const type of types) {
@@ -59,17 +73,44 @@ export function SectionRenderer({
   sections,
   site,
   mode,
+  extras = {},
+  idPrefix = "section",
 }: {
   sections: readonly PreparedSectionEntry[];
   site: GlobalContent;
   mode: ContentMode;
+  /**
+   * Start of every heading id (and the form field ids built on it). Unique per page:
+   * with Cache Components, Next.js keeps up to three earlier pages in the document,
+   * hidden by <Activity>, so ids shared between pages would collide and a section
+   * could be labelled by a hidden page's heading.
+   */
+  idPrefix?: string;
+  /** Breadcrumbs, banner credentials and related links (service pages). */
+  extras?: PageExtras;
 }) {
-  const tones = sectionTones(sections.map((s) => s.section.type));
+  const slots = withRelated(sections, extras);
+  const tones = sectionTones(slots.map((s) => (s.kind === "related" ? "related" : s.entry.section.type)));
   return (
     <>
-      {sections.map((entry, index) => {
+      {slots.map((slot, index) => {
+        const headingId = `${idPrefix}-${index + 1}-title`;
+        if (slot.kind === "related") {
+          return (
+            <section
+              key={index}
+              aria-labelledby={headingId}
+              data-extra="related"
+              className={cn("page-section section-related", `tone-${tones[index]}`)}
+            >
+              <div className="container-site">
+                <RelatedLinks related={extras.related!} headingId={headingId} />
+              </div>
+            </section>
+          );
+        }
+        const entry = slot.entry;
         const type = entry.section.type;
-        const headingId = `section-${index + 1}-title`;
         const labelled = hasHeading(entry);
         return (
           <section
@@ -81,13 +122,22 @@ export function SectionRenderer({
             <div className="container-site">
               {mode === "preview" && entry.needsReview && <ReviewNote reason={entry.needsReview} />}
               {mode === "preview" && entry.hiddenOnLive && <HiddenOnLiveNote />}
-              {renderSection(entry, { headingId, site, mode })}
+              {renderSection(entry, { headingId, site, mode }, extras)}
             </div>
           </section>
         );
       })}
     </>
   );
+}
+
+/** The content sections, with the related-links row before the first FAQ (or last). */
+function withRelated(sections: readonly PreparedSectionEntry[], extras: PageExtras): Slot[] {
+  const slots: Slot[] = sections.map((entry) => ({ kind: "content", entry }));
+  if (!extras.related || extras.related.links.length === 0) return slots;
+  const faq = slots.findIndex((s) => s.kind === "content" && s.entry.section.type === "faq");
+  slots.splice(faq === -1 ? slots.length : faq, 0, { kind: "related" });
+  return slots;
 }
 
 function hasHeading(entry: PreparedSectionEntry): boolean {
@@ -98,6 +148,7 @@ function hasHeading(entry: PreparedSectionEntry): boolean {
 function renderSection(
   entry: PreparedSectionEntry,
   shared: { headingId: string; site: GlobalContent; mode: ContentMode },
+  extras: PageExtras,
 ): ReactNode {
   const section = entry.section;
   switch (section.type) {
@@ -125,16 +176,23 @@ function renderSection(
       return <Faq section={section} {...shared} />;
     case "contact_form":
       return <ContactFormSection section={section} {...shared} />;
-    // Built in Phase 3b / 3c. Rendering one before then fails the build.
     case "banner":
+      return <Banner section={section} {...shared} extras={extras} />;
     case "profile":
+      return <Profile section={section} {...shared} />;
     case "team":
-    case "booking":
+      return <Team section={section} {...shared} />;
     case "quotes":
+      return <Quotes section={section} {...shared} />;
     case "checklist":
+      return <Checklist section={section} {...shared} />;
     case "pricing_note":
-    case "prose":
+      return <PricingNote section={section} {...shared} />;
     case "highlights":
+      return <Highlights section={section} {...shared} />;
+    // Built in Phase 3c. Rendering one before then fails the build.
+    case "booking":
+    case "prose":
       return notBuilt(section.type);
     default: {
       const unknown: never = section;

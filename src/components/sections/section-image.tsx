@@ -1,15 +1,23 @@
 import Image from "next/image";
+import { UserRound } from "lucide-react";
 import type { ContentMode } from "@/lib/content";
 import { Todo } from "@/components/preview/todo";
 import { cn } from "@/lib/utils";
 import type { SectionImageData } from "./types";
 
 /** Shape of a photo slot. Each one is a CSS class, so the box is sized before the photo loads. */
-export type ImageRatio = "4/3" | "3/2";
-const RATIO: Record<ImageRatio, { className: string; width: number; height: number }> = {
+export type ImageRatio = "4/3" | "3/2" | "4/5" | "1/1";
+export const RATIO: Record<ImageRatio, { className: string; width: number; height: number }> = {
   "4/3": { className: "ratio-4-3", width: 1200, height: 900 },
   "3/2": { className: "ratio-3-2", width: 1200, height: 800 },
+  /** Portrait headshot (REAL-01 is 1200×1500). */
+  "4/5": { className: "ratio-4-5", width: 1200, height: 1500 },
+  /** Team headshot (REAL-04 is 800×800). */
+  "1/1": { className: "ratio-1-1", width: 800, height: 800 },
 };
+
+/** What stands in for a photo that is not required and not there yet. */
+export type ImagePlaceholder = "illustration" | "person";
 
 /**
  * A photo slot (docs/03-CONTENT.md "Image file missing"):
@@ -17,7 +25,9 @@ const RATIO: Record<ImageRatio, { className: string; width: number; height: numb
  *   the one image at the top of a page, all others lazy-load;
  * - missing and `required`: yellow placeholder naming the file (preview only; the
  *   production build refuses it);
- * - missing and not required: a neutral illustration, decorative, no request.
+ * - missing and not required: a neutral illustration, decorative, no request; for a
+ *   person (`placeholder="person"`) a plain outline icon, never a stock or AI face
+ *   (CLAUDE.md §4).
  * The box has the same shape in all three cases, so nothing shifts.
  */
 export function SectionImage({
@@ -26,6 +36,7 @@ export function SectionImage({
   sizes,
   preload = false,
   mode,
+  placeholder = "illustration",
   className,
 }: {
   image: SectionImageData;
@@ -33,6 +44,7 @@ export function SectionImage({
   sizes: string;
   preload?: boolean;
   mode: ContentMode;
+  placeholder?: ImagePlaceholder;
   className?: string;
 }) {
   const r = RATIO[ratio];
@@ -64,7 +76,11 @@ export function SectionImage({
 
   return (
     <div aria-hidden="true" className={cn(box, "image-placeholder")}>
-      <PlaceholderIllustration />
+      {placeholder === "person" ? (
+        <UserRound focusable="false" className="image-placeholder-person" />
+      ) : (
+        <PlaceholderIllustration />
+      )}
     </div>
   );
 }

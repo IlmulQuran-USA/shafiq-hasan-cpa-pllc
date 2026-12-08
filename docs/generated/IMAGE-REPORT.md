@@ -12,7 +12,7 @@ Save each photo in `public/images/` with the exact file name below (JPG, at most
 | index | photos/hero-cpa-client-meeting-dallas.jpg | AI-01 | recommended | CPA meeting with small business owners in a Dallas office | no |
 | index | photos/shafiq-hasan-client-meeting.jpg | REAL-02 (real photo) or AI-03 | recommended | Shafiq Hasan, CPA, meeting a client | no |
 | index | photos/contact-client-support.jpg | AI-18 | recommended | Accountant answering client messages | no |
-| about | photos/accounting-team-working-environment.jpg | AI-11 | recommended | Accounting team working together | no |
+| about | photos/accounting-team-working-environment.jpg | REAL-03 | recommended | The office of Shafiq Hasan CPA PLLC in Richardson, Texas | no |
 | about | photos/shafiq-hasan-cpa.jpg | REAL-01 | YES | Shafiq Hasan, CPA, President | **yes** |
 | about | photos/team-1.jpg | REAL-04 | recommended | Team member photo | no |
 | services/accounting-bookkeeping | photos/accounting-bookkeeping-services.jpg | AI-05 | recommended | Accounting & Bookkeeping | no |

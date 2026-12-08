@@ -8,13 +8,15 @@ import { NavLink } from "./nav-link";
 /**
  * Dark call-to-action band above the footer. Each page renders it at the end of its
  * content unless its JSON says "no_cta": true (the JSON decides, not the folder).
+ * `headingId` is unique per page (PageSections), because earlier pages stay in the
+ * document, hidden, after a client-side navigation.
  */
-export function CtaBand({ site }: { site: GlobalContent }) {
+export function CtaBand({ site, headingId = "cta-band-title" }: { site: GlobalContent; headingId?: string }) {
   const cta = site.cta_band;
   return (
-    <section aria-labelledby="cta-band-title" className="on-dark bg-dark section-y text-center">
+    <section aria-labelledby={headingId} data-cta-band className="on-dark bg-dark section-y text-center">
       <div className="container-site narrow">
-        <h2 id="cta-band-title" className="text-inverse">
+        <h2 id={headingId} className="text-inverse">
           <ContentText text={cta.heading} />
         </h2>
         <p className="mt-3 text-inverse-muted">

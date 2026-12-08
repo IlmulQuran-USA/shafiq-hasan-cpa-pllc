@@ -80,7 +80,11 @@ describe("prose (Privacy Policy, Disclaimer)", () => {
     const { container } = renderReal("privacy", realPrivacy);
     const prose = section(container, "prose");
     expect(prose.querySelectorAll("mark.todo").length).toBe(2);
-    expect(within(prose).getByText(/info@shafiqhasancpa\.com or 214-256-4111/)).toBeTruthy();
+    // Variables are filled; the firm's email and phone are tap links inside the sentence (critique F5).
+    const contact = [...prose.querySelectorAll("p")].find((p) => p.textContent?.includes("info@shafiqhasancpa.com or 214-256-4111"));
+    expect(contact).toBeTruthy();
+    expect(within(contact!).getByRole("link", { name: "info@shafiqhasancpa.com" }).getAttribute("href")).toBe("mailto:info@shafiqhasancpa.com");
+    expect(within(contact!).getByRole("link", { name: "214-256-4111" }).getAttribute("href")).toBe("tel:+12142564111");
   });
 
   it("no blocks: nothing is drawn", () => {

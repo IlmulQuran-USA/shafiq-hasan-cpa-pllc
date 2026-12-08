@@ -33,13 +33,16 @@ export interface Crumb {
 
 /**
  * Parts a page adds around its content sections, built from site.json only (never
- * new copy): the service pages use all three.
+ * new copy): the service pages use breadcrumbs, credentials and related links; the
+ * Services overview the credentials; the 404 page the banner links.
  */
 export interface PageExtras {
   /** Breadcrumb trail at the top of the banner; the last step is the page itself. */
   breadcrumbs?: Crumb[];
   /** Show `business.credentials` as text under the banner buttons. */
   bannerCredentials?: boolean;
+  /** Text links under the banner buttons (the 404 page: Services and Contact). */
+  bannerLinks?: Crumb[];
   /** A row of links to related pages, placed before the FAQ (or last, without one). */
   related?: { heading: string; links: Crumb[] };
 }

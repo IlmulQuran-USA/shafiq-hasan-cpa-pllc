@@ -707,11 +707,17 @@
     color: var(--text-heading);
     cursor: pointer;
   }
-  .checkbox {
-    position: relative;
+  .checkbox-box {
     display: inline-grid;
-    place-content: center;
     flex-shrink: 0;
+    width: 24px;
+    height: 24px;
+  }
+  .checkbox-box > * {
+    grid-area: 1 / 1;
+  }
+  .checkbox {
+    display: block;
     width: 24px;
     height: 24px;
     margin: 0;
@@ -725,12 +731,13 @@
       border-color var(--dur-fast) var(--ease-out),
       outline-color var(--dur-fast) var(--ease-out);
   }
-  .checkbox::before {
-    content: "";
+  /* The check mark: an inline SVG over the box (checkbox.tsx), so nothing is fetched */
+  .checkbox-mark {
+    place-self: center;
     width: 16px;
     height: 16px;
-    background-color: var(--text-inverse);
-    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E") center / contain no-repeat;
+    color: var(--text-inverse);
+    pointer-events: none;
     scale: 0;
     transition: scale calc(var(--dur-fast) * var(--move)) var(--ease-out);
   }
@@ -738,7 +745,7 @@
     background-color: var(--color-primary);
     border-color: var(--color-primary);
   }
-  .checkbox:checked::before {
+  .checkbox:checked + .checkbox-mark {
     scale: 1;
   }
   .checkbox[aria-invalid="true"] {

@@ -105,7 +105,8 @@ test.describe("404", () => {
   });
 
   test("no overflow, large enough tap targets, the way back works", async ({ page }) => {
-    await page.goto("/no-such-page");
+    // Wait for the page to settle (hydrated) before clicking, like the other tests.
+    await open(page, "/no-such-page");
     const { overflow, small } = await layoutProblems(page);
     expect(overflow).toBe(false);
     expect(small).toEqual([]);

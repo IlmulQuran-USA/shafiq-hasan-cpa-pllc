@@ -54,6 +54,7 @@ Build order and "done" conditions: `docs/07-BUILD-PLAN.md`.
 4. **Browser QA (Playwright MCP)** — open `http://localhost:3000/<route>` at 375 and 1440. Screenshot, check that everything the page's content file calls for is present (the wireframe is a content checklist, not a pixel target), click every button and link, tab through for focus order, check nothing overflows or overlaps. Fix before continuing.
 5. **Checks** — `npm run lint`, `npm run typecheck`, `npm run test`, `npm run content:check`, `npm run build` (the build must list every public route as static). Then Lighthouse in mobile mode on the page: it must meet the budget in §0. Put the scores in the pull request.
 6. **Finish** — `/impeccable polish`; for forms also `/impeccable harden`. Work on a branch and open a pull request. Do not push to `main`.
+   - **Detector, once per phase:** after polish and before opening the pull request, run the Impeccable detector by hand on the UI files the phase changed (`.claude/skills/impeccable/scripts/impeccable detect $(git diff --name-only main...HEAD -- '*.tsx' '*.css')`), fix real findings, and list what it reported in the pull request. The automatic design hook stays off.
 
 **Done** = all states built (default, hover, focus-visible, active, disabled, loading, error, empty), checks green, performance budget met, screenshots at 375 and 1440 reviewed.
 

@@ -94,12 +94,12 @@ describe("SectionRenderer with the real Home content (preview)", () => {
     expect(hero.querySelector(".image-placeholder")?.getAttribute("aria-hidden")).toBe("true");
   });
 
-  it("service cards: the title is the link, to an unbuilt page without prefetch", () => {
+  it("service cards: the title is the link, to a built page that is prefetched", () => {
     const { container } = render(<SectionRenderer sections={page.sections} site={global} mode="preview" />);
     const cards = container.querySelector('[data-section="cards"]') as HTMLElement;
     const link = within(cards).getByRole("link", { name: "Tax Services" });
     expect(link.getAttribute("href")).toBe("/services/tax");
-    expect(link.getAttribute("data-prefetch")).toBe("off");
+    expect(link.getAttribute("data-prefetch")).toBe("on");
     expect(within(cards).queryByText(/learn more/i)).toBeNull();
   });
 
@@ -131,7 +131,7 @@ describe("SectionRenderer rules", () => {
   });
 
   it("a section type without a component fails (the page cannot build)", () => {
-    expect(() => renderPage([{ type: "banner", heading: "Hi" }], "preview")).toThrow(/no component yet/);
+    expect(() => renderPage([{ type: "booking", heading: "Hi" }], "preview")).toThrow(/no component yet/);
   });
 
   it("a hero button style that is white on the light hero fails", () => {

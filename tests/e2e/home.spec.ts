@@ -43,7 +43,7 @@ test("every section of index.json, in order, with its own title and one H1", asy
   await expect(page.getByText(/^Needs review before publishing:/)).toHaveCount(home.sections.filter((s) => s.review).length);
   await expect(page.getByText("hidden on the live site until the yellow items are filled")).toHaveCount(1);
   // The CTA band follows the sections (index.json has no "no_cta").
-  await expect(page.locator("#cta-band-title")).toBeVisible();
+  await expect(page.locator("[data-cta-band] h2")).toBeVisible();
 });
 
 test("the first screen is there at once: nothing in the hero animates in", async ({ page }) => {

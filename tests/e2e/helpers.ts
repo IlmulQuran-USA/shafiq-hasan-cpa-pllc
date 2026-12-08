@@ -63,3 +63,45 @@ export async function revealed(locator: Locator) {
     .toBe(true);
   await settled(locator.page());
 }
+
+/**
+ * Open a page and collect what goes wrong while it is used: console errors, page
+ * errors and failed responses (400 or more). Returns the list, filled as it happens.
+ */
+export async function open(page: Page, url: string, errors: string[] = []) {
+  page.on("console", (m) => m.type() === "error" && errors.push(m.text()));
+  page.on("pageerror", (e) => errors.push(String(e)));
+  page.on("response", (r) => r.status() >= 400 && errors.push(`${r.status()} ${r.url()}`));
+  await page.goto(url);
+  await page.waitForLoadState("networkidle");
+  return errors;
+}
+
+/** Scroll through the whole page so every reveal has played. */
+export async function scrollThrough(page: Page) {
+  const height = await page.evaluate(() => document.documentElement.scrollHeight);
+  for (let y = 0; y <= height; y += 300) {
+    await page.evaluate((top) => window.scrollTo({ top, behavior: "instant" }), y);
+  }
+}
+
+/**
+ * The tap-target and overflow check of every page: nothing wider than the screen,
+ * and every link, button and summary in <main> at least 44×44 on phones and 24×24
+ * on desktops (DESIGN.md §12). A whole card that is a link counts as one target.
+ */
+export async function layoutProblems(page: Page) {
+  return page.evaluate((phone) => {
+    const vw = document.documentElement.clientWidth;
+    const min = phone ? 44 : 24;
+    const small = [...document.querySelectorAll("main a, main button, main summary")]
+      .filter((el) => (el as HTMLElement).offsetParent !== null || el.tagName === "SUMMARY")
+      .map((el) => {
+        const target = el.closest(".card:has(.card-link)") ?? el;
+        const r = target.getBoundingClientRect();
+        return { el: `${el.tagName} ${(el.textContent ?? "").trim().slice(0, 30)}`, w: r.width, h: r.height };
+      })
+      .filter((t) => t.w < min || t.h < min);
+    return { overflow: document.documentElement.scrollWidth > vw, small };
+  }, isPhone(page));
+}

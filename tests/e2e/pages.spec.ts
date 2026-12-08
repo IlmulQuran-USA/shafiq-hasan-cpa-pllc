@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
-import { expect, test, type Page } from "@playwright/test";
-import { isPhone, revealed, settled, stuckOnFirstScreen } from "./helpers";
+import { expect, test } from "@playwright/test";
+import { isPhone, open, revealed, scrollThrough, settled, stuckOnFirstScreen } from "./helpers";
 
 /*
  * Phase 3b pages against the production build, in preview mode (the default
@@ -22,23 +22,6 @@ const PAGES = [
 ] as const;
 
 const SERVICE_SLUGS = ["accounting-bookkeeping", "tax", "payroll", "irs-representation", "business-formation-consulting"];
-
-async function open(page: Page, url: string, errors: string[] = []) {
-  page.on("console", (m) => m.type() === "error" && errors.push(m.text()));
-  page.on("pageerror", (e) => errors.push(String(e)));
-  page.on("response", (r) => r.status() >= 400 && errors.push(`${r.status()} ${r.url()}`));
-  await page.goto(url);
-  await page.waitForLoadState("networkidle");
-  return errors;
-}
-
-/** Scroll through the whole page so every reveal has played. */
-async function scrollThrough(page: Page) {
-  const height = await page.evaluate(() => document.documentElement.scrollHeight);
-  for (let y = 0; y <= height; y += 300) {
-    await page.evaluate((top) => window.scrollTo({ top, behavior: "instant" }), y);
-  }
-}
 
 for (const { path: url, json, reveal } of PAGES) {
   test.describe(url, () => {

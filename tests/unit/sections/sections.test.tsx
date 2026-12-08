@@ -1,0 +1,227 @@
+// @vitest-environment jsdom
+import { cleanup, render, screen, within } from "@testing-library/react";
+import type { ComponentProps } from "react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import realHome from "../../../content/pages/index.json";
+import realSiteJson from "../../../content/site.json";
+import { ICON_KEYS, PageSchema, SiteSchema, type Section } from "@/lib/content/schema";
+import { ContentError, prepareGlobal, preparePage, type ContentMode } from "@/lib/content/rules";
+import { TODO, makeCtx, makePage, makeSite } from "../content/fixtures";
+
+vi.mock("next/link", () => ({
+  default: ({ href, prefetch, ...props }: ComponentProps<"a"> & { href: string; prefetch?: boolean }) => (
+    <a href={href} data-prefetch={prefetch === false ? "off" : "on"} {...props} />
+  ),
+}));
+vi.mock("next/image", () => ({
+  default: ({ alt, src, width, height, sizes, preload }: ComponentProps<"img"> & { preload?: boolean }) => (
+    // eslint-disable-next-line @next/next/no-img-element -- a stand-in for next/image in tests
+    <img alt={alt} src={String(src)} width={width} height={height} sizes={sizes} data-preload={preload ? "yes" : "no"} />
+  ),
+}));
+
+const { SectionRenderer, sectionTones } = await import("@/components/sections/section-renderer");
+const { SectionImage } = await import("@/components/sections/section-image");
+const { ICONS } = await import("@/components/sections/icons");
+
+afterEach(cleanup);
+
+function renderPage(sections: Section[], mode: ContentMode, site = makeSite(), files: string[] = []) {
+  const ctx = makeCtx(mode, site, files);
+  const page = preparePage("index", makePage(sections), ctx);
+  const global = prepareGlobal(site, ctx).value;
+  return render(<SectionRenderer sections={page.sections} site={global} mode={mode} />);
+}
+
+const types = (container: HTMLElement) =>
+  [...container.querySelectorAll("[data-section]")].map((el) => el.getAttribute("data-section"));
+
+describe("sectionTones", () => {
+  it("hero light, stats a blue band, then white and light alternate, restarting after a band", () => {
+    expect(sectionTones(["hero", "stats", "text", "split", "cards", "stats", "faq"])).toEqual([
+      "light",
+      "band",
+      "white",
+      "light",
+      "white",
+      "band",
+      "white",
+    ]);
+  });
+
+  it("never gives two neighbours the same background when a section is left out", () => {
+    const all = ["hero", "stats", "text", "split", "cards", "icon_grid", "steps", "features", "reviews", "states", "faq", "contact_form"] as const;
+    const live = all.filter((t) => t !== "reviews");
+    const tones = sectionTones(live);
+    for (let i = 1; i < tones.length; i++) {
+      if (tones[i] !== "band") expect(tones[i]).not.toBe(tones[i - 1]);
+    }
+  });
+});
+
+describe("SectionRenderer with the real Home content (preview)", () => {
+  const site = SiteSchema.parse(realSiteJson);
+  const ctx = makeCtx("preview", site);
+  const page = preparePage("index", PageSchema.parse(realHome), ctx);
+  const global = prepareGlobal(site, ctx).value;
+
+  it("renders every section of index.json in order, with one H1", () => {
+    const { container } = render(<SectionRenderer sections={page.sections} site={global} mode="preview" />);
+    expect(types(container)).toEqual(realHome.sections.map((s) => s.type));
+    expect(container.querySelectorAll("h1")).toHaveLength(1);
+    // Every section with a heading is labelled by it.
+    for (const section of container.querySelectorAll("section[aria-labelledby]")) {
+      expect(container.querySelector(`#${section.getAttribute("aria-labelledby")}`)).not.toBeNull();
+    }
+  });
+
+  it("shows a review note on each section awaiting review and the hidden-on-live note on Reviews", () => {
+    render(<SectionRenderer sections={page.sections} site={global} mode="preview" />);
+    const reviewed = realHome.sections.filter((s) => "review" in s).length;
+    expect(screen.getAllByText(/^Needs review before publishing:/)).toHaveLength(reviewed);
+    expect(screen.getAllByText(/hidden on the live site/)).toHaveLength(1);
+  });
+
+  it("hero: one primary button, the phone as a tel: link, trust line and credentials", () => {
+    const { container } = render(<SectionRenderer sections={page.sections} site={global} mode="preview" />);
+    const hero = container.querySelector('[data-section="hero"]') as HTMLElement;
+    expect(hero.querySelectorAll(".btn-primary")).toHaveLength(1);
+    expect(within(hero).getByRole("link", { name: /Call 214-256-4111/ }).getAttribute("href")).toBe("tel:+12142564111");
+    for (const credential of site.business.credentials) expect(within(hero).getByText(credential)).toBeTruthy();
+    expect(within(hero).getByText(/on Google/)).toBeTruthy();
+    // No photo yet: the neutral placeholder, not an <img>.
+    expect(hero.querySelector("img")).toBeNull();
+    expect(hero.querySelector(".image-placeholder")?.getAttribute("aria-hidden")).toBe("true");
+  });
+
+  it("service cards: the title is the link, to an unbuilt page without prefetch", () => {
+    const { container } = render(<SectionRenderer sections={page.sections} site={global} mode="preview" />);
+    const cards = container.querySelector('[data-section="cards"]') as HTMLElement;
+    const link = within(cards).getByRole("link", { name: "Tax Services" });
+    expect(link.getAttribute("href")).toBe("/services/tax");
+    expect(link.getAttribute("data-prefetch")).toBe("off");
+    expect(within(cards).queryByText(/learn more/i)).toBeNull();
+  });
+
+  it("missing information shows as yellow markers", () => {
+    const { container } = render(<SectionRenderer sections={page.sections} site={global} mode="preview" />);
+    expect(container.querySelectorAll("mark.todo").length).toBeGreaterThan(0);
+  });
+});
+
+describe("SectionRenderer rules", () => {
+  it("production: no preview notes, hidden sections and optional items left out", () => {
+    const sections: Section[] = [
+      { type: "text", heading: "About", paragraphs: ["Hello."], review: "check", reviewed: true },
+      { type: "reviews", heading: "Reviews", hide_if_todo: true, items: [{ quote: TODO("q"), name: "A", detail: "B" }] },
+      {
+        type: "features",
+        heading: "Why us",
+        items: [
+          { title: "Kept", text: "Yes.", icon: "user" },
+          { title: TODO("promise"), text: "", icon: "tag", optional: true },
+        ],
+      },
+    ];
+    const { container } = renderPage(sections, "production");
+    expect(types(container)).toEqual(["text", "features"]);
+    expect(container.querySelector(".review-note")).toBeNull();
+    expect(container.querySelectorAll(".feature-item")).toHaveLength(1);
+    expect(container.querySelector("mark.todo")).toBeNull();
+  });
+
+  it("a section type without a component fails (the page cannot build)", () => {
+    expect(() => renderPage([{ type: "banner", heading: "Hi" }], "preview")).toThrow(/no component yet/);
+  });
+
+  it("a hero button style that is white on the light hero fails", () => {
+    const hero: Section = {
+      type: "hero",
+      heading: "Hi",
+      buttons: [{ label: "Call", action: "call", style: "outline-light" }],
+    };
+    expect(() => renderPage([hero], "preview")).toThrow(ContentError);
+  });
+});
+
+describe("contact form (short, Phase 3a)", () => {
+  const form: Section = { type: "contact_form", variant: "short", heading: "Tell us what you need", text: "Send a message." };
+
+  it("has every field of the short form, labelled, with the required ones marked", () => {
+    renderPage([form], "preview");
+    // Accessible names, as a screen reader hears them (the "*" is aria-hidden).
+    for (const name of ["Name", "Email", "Phone"]) {
+      expect(screen.getByRole("textbox", { name }).hasAttribute("required")).toBe(true);
+    }
+    expect(screen.getByRole("combobox", { name: "Service needed" }).hasAttribute("required")).toBe(true);
+    const message = screen.getByRole("textbox", { name: "Message" }) as HTMLTextAreaElement;
+    expect(message.required).toBe(false);
+    expect(message.maxLength).toBe(2000);
+    const group = screen.getByRole("group", { name: /Preferred contact/ });
+    expect(within(group).getAllByRole("radio").map((r) => (r as HTMLInputElement).value)).toEqual(["Phone", "Email", "Zoom"]);
+    const service = screen.getByRole("combobox", { name: "Service needed" }) as HTMLSelectElement;
+    expect([...service.options].map((o) => o.text)).toEqual([
+      "Select a service",
+      "Accounting & Bookkeeping",
+      "Tax Services",
+      "Payroll Services",
+      "IRS Problem",
+      "Business Formation & Consulting",
+      "Other",
+    ]);
+    expect(screen.getByText(/Please do not include Social Security numbers or tax documents\./)).toBeTruthy();
+  });
+
+  it("cannot send yet: disabled button, preview marker, hidden form name, honeypot hidden", () => {
+    const { container } = renderPage([form], "preview");
+    const button = screen.getByRole("button", { name: "Send Message" }) as HTMLButtonElement;
+    expect(button.type).toBe("submit");
+    expect(button.disabled).toBe(true);
+    expect(screen.getByText("[Sending is connected in Phase 4]")).toBeTruthy();
+    expect(container.querySelector('input[type="hidden"][name="form"]')?.getAttribute("value")).toBe("home");
+    expect(container.querySelector('input[name="website"]')?.closest("[hidden]")).not.toBeNull();
+    expect(container.querySelector("form")?.getAttribute("method")).toBe("post");
+    expect(container.querySelector("form")?.hasAttribute("action")).toBe(false);
+  });
+
+  it("a production build is refused until the form can send", () => {
+    expect(() => renderPage([form], "production")).toThrow(/cannot send yet/);
+  });
+
+  it("the other variants are built in Phase 3b", () => {
+    expect(() => renderPage([{ ...form, variant: "full" } as Section], "preview")).toThrow(/Phase 3b/);
+  });
+});
+
+describe("SectionImage", () => {
+  const image = { file: "photos/a.jpg", alt: "A photo", ref: "AI-01" };
+
+  it("an existing photo: next/image with its alt text, sizes and preload when asked", () => {
+    render(<SectionImage image={{ ...image, exists: true }} ratio="4/3" sizes="500px" preload mode="preview" />);
+    const img = screen.getByRole("img", { name: "A photo" });
+    expect(img.getAttribute("src")).toBe("/images/photos/a.jpg");
+    expect(img.getAttribute("sizes")).toBe("500px");
+    expect(img.getAttribute("data-preload")).toBe("yes");
+  });
+
+  it("a missing required photo: yellow placeholder naming the file (preview)", () => {
+    render(<SectionImage image={{ ...image, required: true, exists: false }} ratio="4/3" sizes="500px" mode="preview" />);
+    expect(screen.getByText("[Photo missing: public/images/photos/a.jpg]")).toBeTruthy();
+  });
+
+  it("a missing optional photo: decorative illustration, no image, same box", () => {
+    const { container } = render(
+      <SectionImage image={{ ...image, exists: false }} ratio="3/2" sizes="500px" mode="production" />,
+    );
+    const box = container.firstElementChild as HTMLElement;
+    expect(box.getAttribute("aria-hidden")).toBe("true");
+    expect(box.className).toContain("ratio-3-2");
+    expect(container.querySelector("img")).toBeNull();
+  });
+});
+
+describe("icons", () => {
+  it("every icon key in the schema has a Lucide icon", () => {
+    for (const key of ICON_KEYS) expect(ICONS[key], key).toBeTruthy();
+  });
+});

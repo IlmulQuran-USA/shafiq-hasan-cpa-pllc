@@ -1,4 +1,5 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
+import { isPhone, settled } from "./helpers";
 
 /*
  * The three popovers of the shared layout: mobile menu, Services dropdown, search.
@@ -7,28 +8,11 @@ import { expect, test, type Locator, type Page } from "@playwright/test";
  */
 
 const isOpen = (popover: Locator) => popover.evaluate((el) => el.matches(":popover-open"));
-const isPhone = (page: Page) => (page.viewportSize()?.width ?? 0) <= 760;
 
 /** Start on a page that exists, so a link to "/" is a real client-side navigation. */
 async function start(page: Page) {
   await page.goto("/dev/components/transition");
   await page.waitForLoadState("networkidle");
-}
-
-/**
- * Wait until the open transition (`@starting-style` fade and slide) has finished.
- * Measured mid-slide, a panel is still a few pixels off screen; on a slow CI runner
- * that is what the first measurement sees. Only time-based animations count: the
- * header shadow runs on a scroll timeline and is always "running", and the spinner
- * loops forever.
- */
-async function settled(page: Page) {
-  await page.waitForFunction(() =>
-    document
-      .getAnimations()
-      .filter((a) => a.timeline === document.timeline && a.playState === "running")
-      .every((a) => a.effect?.getComputedTiming().iterations === Infinity),
-  );
 }
 
 /** Fully inside the viewport, with a real size, once the open transition is over. */
@@ -54,7 +38,11 @@ test.describe("mobile menu", () => {
 
     await openButton.click();
     await expect.poll(() => isOpen(menu)).toBe(true);
-    await expectUsablyPlaced(page, menu.getByRole("navigation"));
+    // The sheet fills the screen and scrolls; its last row (Client Login) can be reached.
+    await expectUsablyPlaced(page, menu);
+    const lastRow = menu.getByRole("link", { name: /Client Login/ });
+    await lastRow.scrollIntoViewIfNeeded();
+    await expect(lastRow).toBeInViewport();
 
     await page.keyboard.press("Escape");
     await expect.poll(() => isOpen(menu)).toBe(false);

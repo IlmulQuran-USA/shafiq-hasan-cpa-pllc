@@ -22,3 +22,8 @@ export const PENDING_PAGES: ReadonlySet<string> = new Set([
   "/disclaimer",
   "/thank-you",
 ]);
+
+/** Props for a next/link: no prefetch for a page that does not exist yet. */
+export function prefetchFor(href: string): { prefetch?: false } {
+  return PENDING_PAGES.has(href) ? { prefetch: false } : {};
+}

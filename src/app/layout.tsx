@@ -24,8 +24,9 @@ const sourceSans = Source_Sans_3({
 });
 
 /**
- * Site-wide defaults (docs/02-SITE-STRUCTURE.md "SEO"). Pages set their own title and
- * description from their JSON in Phase 3; until then the home page's are the default.
+ * Site-wide defaults (docs/02-SITE-STRUCTURE.md "SEO"). Each page sets its own title,
+ * description, canonical URL and Open Graph values from its JSON (src/lib/site/metadata.ts);
+ * the home page's are the fallback.
  * Preview deployments are never indexed (docs/03-CONTENT.md "Two modes").
  */
 export function generateMetadata(): Metadata {

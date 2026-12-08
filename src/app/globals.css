@@ -1360,3 +1360,653 @@ html:has(.menu-sheet:popover-open, .search-sheet:popover-open) {
     opacity: 0.4;
   }
 }
+
+/* ── 8. Page sections (src/components/sections) ── */
+@layer components {
+  .menu-sheet-icon {
+    width: 20px;
+    height: 20px;
+    margin-right: 10px;
+    color: var(--color-primary);
+  }
+
+  /* Section frame and background rhythm (DESIGN.md §5) */
+  .page-section {
+    padding-block: var(--section-y);
+  }
+  .tone-white {
+    background-color: var(--bg-primary);
+  }
+  .tone-light {
+    background-color: var(--bg-secondary);
+  }
+  .tone-band {
+    --focus-ring: var(--focus-inverse);
+    background-color: var(--color-primary);
+    color: var(--text-inverse);
+  }
+
+  /* Preview notes at the top of a section keep clear of its heading */
+  .page-section > .container-site > .review-note {
+    margin: 0 0 24px;
+  }
+
+  .section-header {
+    max-width: var(--narrow);
+    margin-bottom: 40px;
+  }
+  .section-header-center {
+    margin-inline: auto;
+    text-align: center;
+  }
+  .section-intro {
+    margin-top: 12px;
+    color: var(--text-body);
+  }
+  .section-text .section-header,
+  .split-copy .section-header,
+  .contact-copy .section-header,
+  .states-grid .section-header {
+    margin-bottom: 20px;
+  }
+  .prose-block > p + p {
+    margin-top: 16px;
+  }
+  .section-link {
+    display: flex;
+    margin-top: 20px;
+  }
+  .section-link-center {
+    justify-content: center;
+    margin-top: 32px;
+  }
+  /* A content link whose address is still missing (preview only): the label, no link */
+  .link-pending {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--tap-min);
+    color: var(--text-body);
+    font-weight: 600;
+  }
+
+  /* Photo slots: the box has its shape before the photo arrives (no layout shift) */
+  .section-media {
+    position: relative;
+    overflow: hidden;
+    width: 100%;
+    border-radius: var(--radius-card);
+  }
+  .ratio-4-3 {
+    aspect-ratio: 4 / 3;
+  }
+  .ratio-3-2 {
+    aspect-ratio: 3 / 2;
+  }
+  .section-media-img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  .image-placeholder {
+    display: grid;
+    place-items: center;
+    border: 1px solid var(--border-color);
+    background-color: var(--bg-secondary);
+  }
+  .tone-light .image-placeholder {
+    background-color: var(--bg-primary);
+  }
+  .image-placeholder-art {
+    width: 62%;
+    max-width: 300px;
+    height: auto;
+  }
+  .art-primary {
+    fill: var(--color-primary);
+  }
+  .art-secondary {
+    fill: var(--color-secondary);
+  }
+  .art-tertiary {
+    fill: var(--color-tertiary);
+  }
+  .art-line {
+    fill: none;
+    stroke: var(--color-tertiary);
+    stroke-width: 4;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .art-base {
+    stroke: var(--border-color);
+    stroke-width: 2;
+  }
+  .image-missing {
+    display: grid;
+    place-items: center;
+    padding: 16px;
+    border: 2px dashed var(--todo-text);
+    background-color: var(--bg-primary);
+    text-align: center;
+  }
+
+  /* Hero (DESIGN.md §7): light blue, H1, text, Primary + Outline, trust line */
+  .hero-grid {
+    display: grid;
+    gap: 40px;
+    align-items: center;
+  }
+  .hero-text {
+    max-width: 60ch;
+    margin-top: 16px;
+  }
+  .hero-actions {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    margin-top: 28px;
+  }
+  .hero-trust {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 24px;
+    margin-top: 28px;
+    color: var(--text-heading);
+    font-weight: 600;
+  }
+  .hero-credentials {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 24px;
+    margin-top: 12px;
+    color: var(--text-body); /* small text on light blue: never --text-muted (DESIGN.md §3) */
+    font-size: var(--text-small);
+  }
+  .hero-trust li,
+  .hero-credentials li {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .hero-trust svg,
+  .hero-credentials svg {
+    flex-shrink: 0;
+    width: 20px;
+    height: 20px;
+    color: var(--color-primary);
+  }
+  .hero-media {
+    max-width: 640px;
+  }
+
+  /* Stats band (DESIGN.md §7): blue, white numbers and labels */
+  .stats-list {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    row-gap: 32px;
+  }
+  .stats-item {
+    flex: 0 0 50%;
+    padding-inline: 12px;
+    text-align: center;
+  }
+  .stats-value {
+    color: var(--text-inverse);
+    font-family: var(--font-family-heading);
+    font-size: var(--text-h1);
+    font-weight: 700;
+    line-height: var(--heading-leading);
+  }
+  .stats-label {
+    margin-top: 4px;
+    color: var(--text-inverse);
+  }
+  /* Preview only: a missing number is a sentence, not a number, so it is not drawn at H1 size */
+  .stats-value:has(.todo) {
+    font-family: var(--font-family-body);
+    font-size: var(--text-small);
+    line-height: 1.5;
+  }
+
+  /* Split: photo beside text, quote box (DESIGN.md §7) */
+  .split-grid {
+    display: grid;
+    gap: 32px;
+    align-items: center;
+  }
+  .quote-box {
+    padding: 20px 24px;
+    border-left: 4px solid var(--color-tertiary);
+    border-radius: var(--radius);
+    background-color: var(--bg-secondary);
+  }
+  .tone-light .quote-box {
+    background-color: var(--bg-primary);
+  }
+  .quote-box blockquote p {
+    color: var(--text-heading);
+    font-style: italic;
+  }
+  .quote-box figcaption {
+    margin-top: 12px;
+    color: var(--text-body);
+    font-size: var(--text-small);
+    font-weight: 600;
+  }
+  .split-copy .quote-box {
+    margin-top: 24px;
+  }
+  .split-copy .quote-box figcaption::before {
+    content: "— ";
+  }
+
+  /* Service cards */
+  .card-grid {
+    display: grid;
+    gap: 24px;
+  }
+  .card-title {
+    color: var(--color-primary);
+  }
+  .card-title-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    color: inherit;
+    text-decoration: none;
+  }
+  .card-interactive:where(:hover, :focus-within) .card-title-link .link-arrow {
+    translate: var(--nudge-arrow) 0;
+  }
+
+  /* Industry tiles (DESIGN.md §7: primary and secondary icons, alternating by group) */
+  .industry-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+  .industry-tile {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    min-height: 112px;
+    padding: 16px 12px;
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-card);
+    background-color: var(--bg-primary);
+    box-shadow: var(--shadow);
+    color: var(--text-heading);
+    font-weight: 600;
+    line-height: 1.3;
+    text-align: center;
+  }
+  .industry-icon {
+    width: 32px;
+    height: 32px;
+  }
+  .industry-icon-primary {
+    color: var(--color-primary);
+  }
+  .industry-icon-secondary {
+    color: var(--color-secondary);
+  }
+  .industry-group + .industry-group {
+    margin-top: 40px;
+  }
+  .industry-group-title {
+    margin-bottom: 16px;
+  }
+
+  /* Steps (DESIGN.md §7: number in a primary circle with white text) */
+  .steps-list {
+    --steps-gap: 32px;
+    display: grid;
+    gap: var(--steps-gap);
+  }
+  .step {
+    position: relative;
+    display: grid;
+    grid-template-columns: 48px minmax(0, 1fr);
+    gap: 16px;
+  }
+  .step-number {
+    position: relative;
+    z-index: 1;
+    display: grid;
+    place-items: center;
+    width: 48px;
+    height: 48px;
+    border-radius: 50%;
+    background-color: var(--color-primary);
+    color: var(--text-inverse);
+    font-family: var(--font-family-heading);
+    font-size: var(--text-h3);
+    font-weight: 700;
+  }
+  /* The line joining the numbers: down on phones and tablets, across on desktops */
+  .step:not(:last-child)::before {
+    content: "";
+    position: absolute;
+    top: 56px;
+    bottom: calc(8px - var(--steps-gap));
+    left: 23px;
+    width: 2px;
+    background-color: var(--border-color);
+  }
+  .step-copy h3 {
+    margin-top: 10px;
+  }
+  .step-copy p {
+    margin-top: 6px;
+  }
+
+  /* Features */
+  .feature-list {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 24px;
+  }
+  .feature-item {
+    flex: 0 0 100%;
+  }
+
+  /* Reviews */
+  .review-list {
+    display: grid;
+    gap: 24px;
+  }
+  .review-name {
+    display: block;
+    color: var(--text-heading);
+    font-weight: 700;
+  }
+  .review-detail {
+    display: block;
+    font-weight: 400;
+  }
+
+  /* States served */
+  .states-grid {
+    display: grid;
+    gap: 32px;
+  }
+  .states-list {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+  .state-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 52px;
+    padding: 12px 16px;
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius);
+    background-color: var(--bg-primary);
+    color: var(--text-heading);
+    font-weight: 600;
+  }
+  .tone-white .state-item {
+    background-color: var(--bg-secondary);
+  }
+  .state-item svg {
+    flex-shrink: 0;
+    width: 20px;
+    height: 20px;
+    color: var(--color-primary);
+  }
+
+  /* FAQ (DESIGN.md §7: question in --text-heading, chevron in --color-primary) */
+  .faq-list {
+    display: grid;
+    gap: 12px;
+  }
+  .faq-item {
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius);
+    background-color: var(--bg-primary);
+  }
+  .faq-question {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    min-height: 56px;
+    padding: 14px 20px;
+    border-radius: var(--radius);
+    color: var(--text-heading);
+    font-family: var(--font-family-heading);
+    font-size: var(--text-field);
+    font-weight: 700;
+    line-height: 1.35;
+    transition: color var(--dur-fast) var(--ease-out), outline-color var(--dur-fast) var(--ease-out);
+  }
+  .faq-question:hover {
+    color: var(--color-primary);
+  }
+  .faq-question svg {
+    flex-shrink: 0;
+    width: 22px;
+    height: 22px;
+    color: var(--color-primary);
+  }
+  .faq-answer {
+    padding: 0 20px 18px;
+  }
+
+  /* Lead form (DESIGN.md §7 forms) */
+  .contact-grid {
+    display: grid;
+    gap: 48px;
+  }
+  .contact-media {
+    display: none; /* phones and tablets: the form alone */
+  }
+  .lead-form {
+    display: grid;
+    gap: 20px;
+    padding: 24px;
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-card);
+    background-color: var(--bg-primary);
+    box-shadow: var(--shadow);
+  }
+  .lead-form-pair {
+    display: grid;
+    gap: 20px;
+  }
+  .radio-group {
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+  .radio-options {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 24px;
+  }
+  .radio-row {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    min-height: var(--tap-min);
+    color: var(--text-heading);
+    cursor: pointer;
+  }
+  .radio {
+    display: inline-grid;
+    place-content: center;
+    flex-shrink: 0;
+    width: 24px;
+    height: 24px;
+    margin: 0;
+    appearance: none;
+    border: 1px solid var(--field-border);
+    border-radius: 50%;
+    background-color: var(--bg-primary);
+    cursor: pointer;
+    transition:
+      border-color var(--dur-fast) var(--ease-out),
+      outline-color var(--dur-fast) var(--ease-out);
+  }
+  .radio::before {
+    content: "";
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    background-color: var(--color-primary);
+    scale: 0;
+    transition: scale calc(var(--dur-fast) * var(--move)) var(--ease-out);
+  }
+  .radio:hover:not(:disabled, :checked) {
+    border-color: var(--text-heading);
+  }
+  .radio:checked {
+    border-color: var(--color-primary);
+  }
+  .radio:checked::before {
+    scale: 1;
+  }
+  .radio:disabled {
+    background-color: var(--bg-secondary);
+    cursor: not-allowed;
+  }
+  .lead-form-consent {
+    color: var(--text-body);
+    font-size: var(--text-small);
+  }
+  .lead-form-submit {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px 16px;
+  }
+}
+
+@media (max-width: 760px) {
+  .lead-form-submit .btn {
+    width: 100%;
+  }
+}
+
+@media (min-width: 761px) {
+  .hero-actions {
+    flex-direction: row;
+    flex-wrap: wrap;
+    gap: 16px;
+  }
+  .stats-item {
+    flex: 1 1 0;
+  }
+  .split-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 48px;
+  }
+  .split-flip .split-media {
+    order: 2;
+  }
+  .card-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .industry-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 16px;
+  }
+  .feature-item {
+    flex-basis: calc((100% - 24px) / 2);
+  }
+  .review-list {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .states-list {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .lead-form {
+    padding: 32px;
+  }
+  .lead-form-pair {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 1081px) {
+  .hero-grid {
+    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+    gap: 64px;
+  }
+  .split-grid {
+    gap: 64px;
+  }
+  .card-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .industry-grid {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+  .steps-list {
+    --steps-gap: 24px;
+    grid-auto-columns: minmax(0, 1fr);
+    grid-auto-flow: column;
+  }
+  .step {
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: center;
+    text-align: center;
+  }
+  .step:not(:last-child)::before {
+    top: 23px;
+    bottom: auto;
+    left: calc(50% + 32px);
+    width: calc(100% + var(--steps-gap) - 64px);
+    height: 2px;
+  }
+  .step-copy h3 {
+    margin-top: 0;
+  }
+  .feature-cols-3 .feature-item {
+    flex-basis: calc((100% - 48px) / 3);
+  }
+  .feature-cols-4 .feature-item {
+    flex-basis: calc((100% - 72px) / 4);
+  }
+  .review-list {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .states-grid {
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+    gap: 64px;
+    align-items: start;
+  }
+  .contact-grid {
+    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+    gap: 64px;
+    align-items: start;
+  }
+  .contact-media {
+    display: block;
+    position: sticky;
+    top: calc(var(--header-h) + 24px);
+  }
+}
+
+/* Stats band: on phones it is below the first screen, so it fades in with the scroll
+   like other content; on wider screens it is part of the first screen and does not
+   animate in (DESIGN.md §9 rule 4). */
+@supports (animation-timeline: view()) {
+  @media (max-width: 760px) {
+    .reveal-group-phone > * {
+      animation: reveal linear both;
+      animation-timeline: view();
+      animation-range: entry calc(var(--i, 0) * 8%) entry calc(60% + var(--i, 0) * 8%);
+    }
+    .reveal-group-phone > :nth-child(2) { --i: 1; }
+    .reveal-group-phone > :nth-child(3) { --i: 2; }
+    .reveal-group-phone > :nth-child(n + 4) { --i: 3; }
+  }
+}

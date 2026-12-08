@@ -158,6 +158,18 @@ EXCLUDED_DIRS = [
     'env/',
 ]
 
+# Known false positives: (exact file path, rule name).
+# Only the named rule is skipped for these files. Every other rule still scans them.
+# Checked 2026-12-08: all 88 matches sit inside longer encoded strings (font metrics, a base64 image preview).
+KNOWN_FALSE_POSITIVES = {
+    ('.claude/skills/impeccable/scripts/data/font-index.json', 'Cloudflare API Token'),
+    ('.claude/skills/design-taste-frontend/assets/photos/photos.json', 'Cloudflare API Token'),
+    ('.agents/skills/impeccable/scripts/data/font-index.json', 'Cloudflare API Token'),
+    ('.agents/skills/design-taste-frontend/assets/photos/photos.json', 'Cloudflare API Token'),
+    # This file's own rule text (the line that defines the rule) matches the rule.
+    ('.claude/hooks/secret-scanner.py', 'OpenSSH Private Key'),
+}
+
 def should_skip_file(file_path):
     """Check if file should be skipped"""
     # Skip if file doesn't exist (might be deleted)
@@ -209,8 +221,14 @@ def scan_file(file_path):
         with open(file_path, 'r', encoding='utf-8', errors='ignore') as f:
             content = f.read()
 
+        rel_path = file_path.replace('\\', '/')
+        if rel_path.startswith('./'):
+            rel_path = rel_path[2:]
+
         for line_num, line in enumerate(content.split('\n'), 1):
             for pattern, description, severity in SECRET_PATTERNS:
+                if (rel_path, description) in KNOWN_FALSE_POSITIVES:
+                    continue
                 matches = re.finditer(pattern, line)
                 for match in matches:
                     # Skip if it looks like a comment or example

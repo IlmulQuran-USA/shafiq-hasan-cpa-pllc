@@ -15,7 +15,7 @@ The site's strongest protection is what it does not hold: no tax documents, no S
 | Rate limit | A Vercel Firewall rate-limit rule on form POST requests |
 | Database | RLS on every table; the public has no access; the secret key only in `server-only` code (`05-DATABASE.md`) |
 | Admin | Invitation only; public sign-up off; MFA required (`aal2`); every view, change and export in `audit_log`; `/admin` is `noindex` and disallowed in `robots.txt` |
-| Secrets | Only in Vercel environment variables and the local `.env.local`. `.env*` is never committed (only `.env.example`). Secret-scanner hook and GitHub push protection on |
+| Secrets | Only in Vercel environment variables and the local `.env.local`. `.env*` is never committed (only `.env.example`). Secret-scanner hook and GitHub push protection on. The hook's `KNOWN_FALSE_POSITIVES` list (`.claude/hooks/secret-scanner.py`) skips one named rule for one exact file path, never a whole file; add an entry only after checking every match by hand |
 | Logging | Never log secrets or the contents of a lead |
 | Dependencies | `package-lock.json` committed; CI runs `npm ci` and `npm audit --audit-level=high`; Dependabot on; dependency cooldown setting on |
 | Accounts | GitHub, Vercel, Supabase, Resend, Cloudflare and the domain registrar are all in the firm's name, each with 2FA |

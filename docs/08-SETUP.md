@@ -73,6 +73,8 @@ npx claude-code-templates@latest --hook security/secret-scanner
 npx claude-code-templates@latest --setting environment/dependency-cooldown
 ```
 
+**Windows:** the skills CLI cannot create the link from `.claude/skills` to `.agents/skills`, so it leaves the skills only in `.agents/skills`. Claude Code loads only `.claude/skills`. After installing, copy every skill that is missing across (`cp -r .agents/skills/<name> .claude/skills/`), then check with `ls .claude/skills` that every skill in `.agents/skills` is there.
+
 ## Step 6 — Environment file and .gitignore
 
 ```bash

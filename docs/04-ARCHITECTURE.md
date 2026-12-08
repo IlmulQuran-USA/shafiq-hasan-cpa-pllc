@@ -70,7 +70,7 @@ Rules and reasons: `00-PERFORMANCE.md`. In short:
 
 1. The visitor fills a form. The browser validates with the Zod schema and gets a Turnstile token.
 2. The Server Action `submitLead` (`src/actions/submit-lead.ts`) runs on the server:
-   1. honeypot `website` filled, or sent in under 3 seconds → pretend success, store nothing;
+   1. honeypot `website` filled, or sent under 3 seconds after the form appeared (a duration measured in the browser, so a wrong clock on the visitor's computer does not matter) → pretend success, store nothing;
    2. Zod validation with length limits → on failure return field errors;
    3. verify the Turnstile token with Cloudflare → on failure return an error;
    4. send the email to `LEADS_NOTIFY_EMAIL` through Resend;

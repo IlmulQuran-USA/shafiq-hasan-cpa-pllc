@@ -21,7 +21,7 @@ const LOG = process.env.STUB_LOG;
 if (LOG) mkdirSync(path.dirname(LOG), { recursive: true });
 const SUPABASE = process.env.NEXT_PUBLIC_SUPABASE_URL ?? "";
 /** Cloudflare's documented testing secret ("always passes") and its dummy token. */
-const TEST_SECRET = `1x${"0".repeat(33)}AA`;
+const TEST_SECRET = "1x0000000000000000000000000000000AA";
 const DUMMY_TOKEN = "XXXX.DUMMY.TOKEN.XXXX";
 
 const json = (status, body) => new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } });

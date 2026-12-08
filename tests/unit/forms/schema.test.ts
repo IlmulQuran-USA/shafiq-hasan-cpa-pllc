@@ -50,6 +50,11 @@ describe("lead schema (one schema, browser and server)", () => {
 
   it("email and phone formats", () => {
     expect(errorsOf({ ...validHome, email: "not-an-email" })).toEqual({ email: "email" });
+    // The address becomes Reply-To: no lists, quoted names or angle brackets.
+    for (const bad of ["a,b@example.com", "a@example.com;b@x.co", "Name <a@example.com>", '"a"@example.com', "a@(x).com", String.raw`a\b@example.com`]) {
+      expect(errorsOf({ ...validHome, email: bad })).toEqual({ email: "email" });
+    }
+    expect(errorsOf({ ...validHome, email: "first.last+tax@mail.example.co" })).toEqual({});
     expect(errorsOf({ ...validHome, phone: "call me" })).toEqual({ phone: "phone" });
     expect(errorsOf({ ...validHome, phone: "12345" })).toEqual({ phone: "phone" });
     expect(errorsOf({ ...validHome, phone: "1234567890123456" })).toEqual({ phone: "phone" });
@@ -102,5 +107,23 @@ describe("lead schema (one schema, browser and server)", () => {
         { path: ["name"], message: "Invalid input" },
       ]),
     ).toEqual({ email: "email", name: "required" });
+  });
+});
+
+describe("lead schema: hostile input", () => {
+  it("a huge email-like value is refused quickly (no slow pattern before the spam check)", () => {
+    const huge = `a@${".".repeat(200_000)} x`;
+    const t0 = performance.now();
+    expect(errorsOf({ ...validHome, email: huge, phone: `1${" 2".repeat(100_000)}` })).toEqual({ email: "too_long", phone: "too_long" });
+    expect(performance.now() - t0).toBeLessThan(200);
+  });
+
+  it("control characters and direction overrides are removed; line breaks in a message are kept", () => {
+    const r = schema.safeParse({ ...validContact, first_name: "Jo\u0000hn\u202E", message: "Line one\r\nLine\u0007 two" });
+    expect(r.success).toBe(true);
+    if (r.success && r.data.form === "contact") {
+      expect(r.data.first_name).toBe("John");
+      expect(r.data.message).toBe("Line one\nLine two");
+    }
   });
 });

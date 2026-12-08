@@ -35,7 +35,7 @@ vi.mock("@/lib/forms/turnstile", () => ({ verifyTurnstile: (...args: unknown[]) 
 const { submitLead } = await import("@/actions/submit-lead");
 
 const NOW = Date.UTC(2026, 11, 9, 12, 0, 0);
-const envelope = { website: "", started: NOW - 10_000, token: "XXXX.DUMMY.TOKEN.XXXX" };
+const envelope = { website: "", elapsed: 10_000, token: "XXXX.DUMMY.TOKEN.XXXX" };
 
 /** Runs the action; a redirect comes back as { redirect: url }. */
 async function run(input: unknown) {
@@ -76,12 +76,12 @@ describe("submitLead: step 1, bots get a pretend success and nothing is stored",
   });
 
   it("sent under 3 seconds after the form showed → /thank-you, nothing sent or stored", async () => {
-    expect(await run({ ...validHome, ...envelope, started: NOW - 2_999 })).toEqual({ redirect: "/thank-you" });
+    expect(await run({ ...validHome, ...envelope, elapsed: 2_999 })).toEqual({ redirect: "/thank-you" });
     nothingHappened();
   });
 
-  it("no start time, a start time in the future, or no honeypot field at all → treated as a bot", async () => {
-    for (const bad of [{ started: undefined }, { started: "yesterday" }, { started: NOW + 60_000 }, { website: undefined }]) {
+  it("no fill time, a fill time that is not a number or is negative, or no honeypot field at all → treated as a bot", async () => {
+    for (const bad of [{ elapsed: undefined }, { elapsed: "10000" }, { elapsed: Number.NaN }, { elapsed: -5_000 }, { website: undefined }]) {
       expect(await run({ ...validHome, ...envelope, ...bad })).toEqual({ redirect: "/thank-you" });
     }
     nothingHappened();

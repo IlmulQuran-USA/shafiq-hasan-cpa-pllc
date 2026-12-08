@@ -64,6 +64,8 @@ export async function storeLead(lead: Lead): Promise<StoreResult> {
   try {
     const supabase = createClient<Database>(env.supabaseUrl, env.supabaseSecret, {
       auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
+      // A paused or slow project fails after 8 seconds instead of holding the visitor.
+      db: { timeout: 8_000 },
     });
     const { error } = await supabase.from("leads").insert(leadRow(lead));
     if (error) return { ok: false, reason: `db:${String(error.code ?? "error").slice(0, 20)}` };

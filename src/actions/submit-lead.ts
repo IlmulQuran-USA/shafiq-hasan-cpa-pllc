@@ -41,9 +41,9 @@ function clientIp(h: Headers): string | null {
  */
 export async function submitLead(input: unknown): Promise<SubmitLeadResult> {
   const thankYou = pageHref("thank-you");
-  const { website, started, token, ...fields } = isRecord(input) ? input : {};
+  const { website, elapsed, token, ...fields } = isRecord(input) ? input : {};
 
-  if (looksLikeBot({ website, started }, Date.now())) redirect(thankYou);
+  if (looksLikeBot({ website, elapsed })) redirect(thankYou);
 
   const site = getSite();
   const parsed = leadSchema(leadOptions(site)).safeParse(fields);

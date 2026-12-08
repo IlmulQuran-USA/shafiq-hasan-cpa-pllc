@@ -59,6 +59,11 @@ const nextConfig: NextConfig = {
   /* config options here */
   cacheComponents: true,
   partialPrefetching: true,
+  experimental: {
+    // The only Server Action is the lead form (largest valid lead about 3 KB). The
+    // default 1 MB lets one request carry far more work than any form needs.
+    serverActions: { bodySizeLimit: "64kb" },
+  },
   turbopack: {
     rules: {
       "*.css": {

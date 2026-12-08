@@ -158,7 +158,7 @@ for (const f of FORMS) {
       expect(email?.replyTo ?? null).toBe(f.variant === "callback" ? null : "visitor@example.com");
       expect(row?.form).toBe(f.stored);
       // Only the table's columns; never an SSN, a date of birth, an address or a file.
-      for (const key of row?.keys ?? []) expect(key).not.toMatch(/ssn|birth|address|file|website|token|started/);
+      for (const key of row?.keys ?? []) expect(key).not.toMatch(/ssn|birth|address|file|website|token|elapsed/);
     });
 
     test("honeypot filled: the visitor sees Thank You, nothing is sent or stored", async ({ page }, info) => {
@@ -172,6 +172,24 @@ for (const f of FORMS) {
       await send(form, f.button);
       await expect(page).toHaveURL(/\/thank-you$/);
       expect(received(name)).toEqual([]);
+    });
+
+    test("connection lost while sending: the same error with the phone number, not a crash page", async ({ page }, info) => {
+      await open(page, f.url);
+      const form = formOf(page);
+      await revealed(form);
+      await f.fill(form, uniqueName(info, "Offline"));
+      await humanPause(page);
+      // The Server Action request never reaches the server.
+      await page.route(`**${f.url === "/" ? "/" : f.url}`, (route) =>
+        route.request().method() === "POST" ? route.abort("internetdisconnected") : route.fallback(),
+      );
+      await send(form, f.button);
+      const alert = form.getByRole("alert");
+      await expect(alert).toContainText("Sorry, we could not send your request. Please call us instead.");
+      await expect(alert.getByRole("link", { name: /Call 214-256-4111/ })).toHaveAttribute("href", "tel:+12142564111");
+      await expect(form.getByRole("textbox", { name: f.firstField })).not.toHaveValue("");
+      await expect(form.getByRole("button", { name: f.button })).toBeEnabled();
     });
 
     test("email and database both fail: an error with the phone number; the entries stay", async ({ page }, info) => {

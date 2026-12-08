@@ -84,6 +84,15 @@ Design findings of the same review that no one has decided yet (not wording, so 
 - Review of the Privacy Policy and the Disclaimer, by an attorney if the firm wants
 - The date the Privacy Policy is approved, and the list of services it must name
 - Any extra disclaimer wording required by the Texas State Board of Public Accountancy
+- The lead forms (Phase 4) use Cloudflare Turnstile (spam check: Cloudflare sees the visitor's IP address and browser details when the form is used), Resend (sends the request to the firm by email) and Supabase (stores it). The Privacy Policy should name them; the wording comes from the firm
+- The new form messages in `content/site.json` (`forms.labels.errors`, `error_summary`, `sending`, `verify_failed`, `send_failed`, and `forms.email`) were written for Phase 4 and wait for the firm's review
+
+## For Phase 5 (admin): found in the Phase 4 security review
+
+- `leads`: grant `update` only on the columns staff change (`grant update (status, staff_note) …`), not on every column, so a staff session cannot rewrite a lead's email, message or date. New migration; the applied one is not edited
+- `audit_log`: written by a trigger, not by the staff session itself, so entries cannot be skipped or forged
+- CSV export: neutralise cells that start with `= + - @`, tab or carriage return (a name like `=HYPERLINK(…)` is valid form input)
+- Revoke the default privileges from `authenticated` before the grants, so no unused INSERT/DELETE/TRUNCATE grant remains
 
 ## Decisions for this project
 

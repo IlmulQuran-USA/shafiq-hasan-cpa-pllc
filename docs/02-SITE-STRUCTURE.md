@@ -102,7 +102,7 @@ One component per `type`, in `src/components/sections/`. A page renders its `sec
 
 ## Forms
 
-Three variants of one lead form. Every variant also has: hidden `form` name, hidden timestamp, the honeypot field `website`, a Turnstile widget, and this line above the button: "By sending this form you agree that we may contact you about your request. Please do not include Social Security numbers or tax documents."
+Three variants of one lead form. Every variant also has: hidden `form` name, the time the form was open (measured in the browser and sent with it, for the 3-second check), the honeypot field `website`, a Turnstile widget, and this line above the button: "By sending this form you agree that we may contact you about your request. Please do not include Social Security numbers or tax documents."
 
 | | Contact (`variant: "full"`) | Home (`variant: "short"`) | Call-back (`variant: "callback"`) |
 |---|---|---|---|

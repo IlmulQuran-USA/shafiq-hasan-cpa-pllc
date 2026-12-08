@@ -41,12 +41,26 @@ export interface LeadOptions {
   bestTime: readonly string[];
 }
 
+/**
+ * Invisible characters nobody types: control characters (NUL included, which Postgres
+ * refuses), and the bidirectional overrides that can make a name read differently in
+ * the firm's inbox. Removed from every text value; tabs and line breaks are kept here
+ * and handled by `oneLine` / `multiLine`.
+ */
+const INVISIBLE = /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F-\u009F‎‏‪-‮⁦-⁩]/g;
+const clean = (v: string) => v.replace(INVISIBLE, "");
 /** One line: any run of whitespace, line breaks included, becomes one space; trimmed. */
-const oneLine = (v: string) => v.replace(/\s+/g, " ").trim();
+const oneLine = (v: string) => clean(v).replace(/\s+/g, " ").trim();
 /** Several lines: Windows and old Mac line breaks become "\n"; trimmed. */
-const multiLine = (v: string) => v.replace(/\r\n?/g, "\n").trim();
+const multiLine = (v: string) => clean(v).replace(/\r\n?/g, "\n").trim();
 
-const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+/**
+ * One plain address: local part, "@", then dot-separated domain labels. The value
+ * becomes the email's Reply-To, so characters that make a header hold a list or a
+ * quoted name (`, ; : < > " ( ) [ ] \`) are refused. Linear time: no part can match
+ * the same characters two ways (a domain label holds no dot).
+ */
+const EMAIL = /^[^\s@<>()[\]\\,;:"]+@[^\s@<>()[\]\\,;:".]+(?:\.[^\s@<>()[\]\\,;:".]+)+$/;
 const PHONE_CHARS = /^[0-9+().\-\s]+$/;
 
 function text(max: number, required: boolean) {
@@ -58,7 +72,11 @@ function email(required: boolean) {
   return string({ error: "required" }).check(
     overwrite(oneLine),
     maxLength(FIELD_LIMITS.email, "too_long"),
-    refine((v) => (v === "" ? !required : EMAIL.test(v)), { error: (i) => (i.input === "" ? "required" : "email") }),
+    // The format check runs even after "too long" failed, so it checks the length
+    // itself first: a huge value is refused without being scanned.
+    refine((v) => (v === "" ? !required : v.length <= FIELD_LIMITS.email && EMAIL.test(v)), {
+      error: (i) => (i.input === "" ? "required" : "email"),
+    }),
   );
 }
 
@@ -68,6 +86,7 @@ const phone = string({ error: "required" }).check(
   minLength(1, "required"),
   maxLength(FIELD_LIMITS.phone, "too_long"),
   refine((v) => {
+    if (v.length > FIELD_LIMITS.phone) return true; // already "too long"; not scanned
     const digits = v.replace(/\D/g, "").length;
     return PHONE_CHARS.test(v) && digits >= 7 && digits <= 15;
   }, "phone"),

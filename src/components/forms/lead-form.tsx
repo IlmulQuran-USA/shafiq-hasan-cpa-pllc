@@ -4,7 +4,8 @@ import Link from "next/link";
 import { useEffect, useMemo, useRef, useState, useTransition, type ReactNode } from "react";
 import { useForm, type FieldErrors, type UseFormRegister } from "react-hook-form";
 import { CircleAlert, Phone } from "lucide-react";
-import { submitLead } from "@/actions/submit-lead";
+import { unstable_rethrow } from "next/navigation";
+import { submitLead, type SubmitLeadResult } from "@/actions/submit-lead";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Field } from "@/components/ui/field";
@@ -117,8 +118,9 @@ export function LeadForm(props: LeadFormProps) {
 
   const formRef = useRef<HTMLFormElement>(null);
   const honeypot = useRef<HTMLInputElement>(null);
-  const started = useRef<number | null>(null);
-  const startedInput = useRef<HTMLInputElement>(null);
+  const shownAt = useRef<number | null>(null);
+  const sending = useRef(false);
+  const tokenLost = useRef(false);
   const token = useRef<string | null>(null);
   const waiters = useRef<((t: string | null) => void)[]>([]);
   const [active, setActive] = useState(false);
@@ -129,8 +131,7 @@ export function LeadForm(props: LeadFormProps) {
 
   // The fill-time check starts when the form is on screen and working.
   useEffect(() => {
-    started.current = Date.now();
-    if (startedInput.current) startedInput.current.value = String(started.current);
+    shownAt.current = performance.now();
   }, []);
 
   // Load the spam check only once the visitor shows interest: focus or touch the form,
@@ -160,6 +161,7 @@ export function LeadForm(props: LeadFormProps) {
 
   const settle = (value: string | null) => {
     token.current = value;
+    tokenLost.current = value === null;
     const list = waiters.current;
     waiters.current = [];
     for (const resolve of list) resolve(value);
@@ -180,34 +182,60 @@ export function LeadForm(props: LeadFormProps) {
   };
 
   const onValid = (values: Values) => {
+    // One send at a time: Enter in a field while sending does not send again.
+    if (sending.current) return;
+    sending.current = true;
     setFormError(null);
     setActive(true);
+    // The spam check failed to load or its token expired: try again now, not after the wait.
+    if (tokenLost.current) freshToken();
     startTransition(async () => {
-      setWaiting(true);
-      const t = await waitForToken();
-      setWaiting(false);
-      if (!t) {
-        setFormError("verify_failed");
+      try {
+        setWaiting(true);
+        const t = await waitForToken();
+        setWaiting(false);
+        if (!t) {
+          setFormError("verify_failed");
+          freshToken();
+          return;
+        }
+        let result: SubmitLeadResult | undefined;
+        try {
+          result = await submitLead({
+            ...values,
+            website: honeypot.current?.value ?? "",
+            elapsed: shownAt.current === null ? null : Math.round(performance.now() - shownAt.current),
+            token: t,
+          });
+        } catch (err) {
+          // The redirect to /thank-you is Next.js's to handle; anything else (offline,
+          // a server error) shows the error with the phone number, entries kept.
+          unstable_rethrow(err);
+          freshToken();
+          setFormError("send_failed");
+          return;
+        }
+        // On success the server redirects to /thank-you and this line is not reached.
         freshToken();
-        return;
+        if (!result) return;
+        if (result.status === "invalid") {
+          const wrong = ORDER[variant].filter((name) => result.fields[name]);
+          // A field this form does not show (a page left open across an update): the
+          // visitor cannot fix it, so offer the phone instead of an empty summary.
+          if (wrong.length === 0) {
+            setFormError("send_failed");
+            return;
+          }
+          for (const name of wrong) setError(name, { type: "server", message: result.fields[name] });
+          setFormError("summary");
+          focusFirst(wrong);
+          return;
+        }
+        setFormError(result.status);
+      } finally {
+        setWaiting(false);
+        sending.current = false;
       }
-      const result = await submitLead({
-        ...values,
-        website: honeypot.current?.value ?? "",
-        started: started.current,
-        token: t,
-      });
-      // On success the server redirects to /thank-you and this line is not reached.
-      freshToken();
-      if (!result) return;
-      if (result.status === "invalid") {
-        const wrong = ORDER[variant].filter((name) => result.fields[name]);
-        for (const name of wrong) setError(name, { type: "server", message: result.fields[name] });
-        setFormError("summary");
-        focusFirst(wrong);
-        return;
-      }
-      setFormError(result.status);
     });
   };
 
@@ -240,10 +268,9 @@ export function LeadForm(props: LeadFormProps) {
       className="lead-form reveal"
       onSubmit={(event) => handleSubmit(onValid, onInvalid)(event)}
     >
-      {/* The form's name (stored as leads.form) and when the form was shown (the
-          3-second check), as docs/02 "Forms" lists them. */}
+      {/* The form's name, stored as leads.form (docs/02 "Forms"). The fill time for the
+          3-second check is measured in the browser and sent with the form (onValid). */}
       <input type="hidden" {...register("form")} />
-      <input ref={startedInput} type="hidden" name="started" />
       {/* Honeypot (CLAUDE.md §5): people never see it; a bot that fills it is dropped. */}
       <div hidden>
         <input ref={honeypot} type="text" name="website" tabIndex={-1} autoComplete="off" defaultValue="" aria-hidden="true" />

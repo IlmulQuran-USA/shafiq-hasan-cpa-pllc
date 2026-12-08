@@ -102,6 +102,9 @@ export type SendResult = { ok: true } | { ok: false; reason: string };
  * Sends the lead email through Resend to LEADS_NOTIFY_EMAIL. Never throws. The
  * failure reason is a short code safe to log (no lead contents, no key).
  */
+/** Longest wait for Resend; the database insert still runs after it. */
+const SEND_TIMEOUT_MS = 8_000;
+
 export async function sendLeadEmail(email: LeadEmail): Promise<SendResult> {
   const env = formEnv();
   if (!env.resendKey || !env.from || !env.notify) return { ok: false, reason: "email-not-configured" };
@@ -114,7 +117,9 @@ export async function sendLeadEmail(email: LeadEmail): Promise<SendResult> {
       text: email.text,
       html: email.html,
       ...(email.replyTo ? { replyTo: email.replyTo } : {}),
-    });
+    },
+    // A slow Resend must not use up the function's time before the lead is stored.
+    { signal: AbortSignal.timeout(SEND_TIMEOUT_MS) });
     if (error) return { ok: false, reason: `resend:${headerSafe(String(error.name ?? "error")).slice(0, 60)}` };
     return { ok: true };
   } catch (err) {

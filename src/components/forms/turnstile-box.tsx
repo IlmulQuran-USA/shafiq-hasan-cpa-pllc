@@ -41,7 +41,8 @@ function loadTurnstile(): Promise<TurnstileApi> {
  * The Turnstile widget in its reserved box (65px tall, docs/00-PERFORMANCE.md §3), so
  * nothing shifts when it appears. Nothing loads until `active` turns true: the form
  * sets it when a visitor focuses or touches it, or scrolls it into view. Never on page
- * load. A new `resetKey` asks for a fresh token (tokens are single-use).
+ * load. A new `resetKey` renders a fresh widget: a new token (tokens are single-use),
+ * and a new try at loading the script if it failed.
  */
 export function TurnstileBox({
   siteKey,
@@ -88,11 +89,9 @@ export function TurnstileBox({
       if (widget.current) window.turnstile?.remove(widget.current);
       widget.current = undefined;
     };
-  }, [active, siteKey]);
-
-  useEffect(() => {
-    if (resetKey > 0 && widget.current) window.turnstile?.reset(widget.current);
-  }, [resetKey]);
+    // A new resetKey removes the widget and renders a fresh one: a new token, and a
+    // new try at loading the script if it failed before (no page reload needed).
+  }, [active, siteKey, resetKey]);
 
   return <div ref={box} className="turnstile-box" />;
 }

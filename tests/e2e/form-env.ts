@@ -10,7 +10,7 @@ import path from "node:path";
  */
 export const STUB_LOG = path.join(process.cwd(), ".e2e-stub", "outside-services.jsonl");
 /** Cloudflare's testing sitekey: also needed at build time (`npm run build`), CI sets it. */
-export const TURNSTILE_TEST_SITE_KEY = `1x${"0".repeat(20)}AA`;
+export const TURNSTILE_TEST_SITE_KEY = "1x00000000000000000000AA";
 export const TURNSTILE_DUMMY_TOKEN = "XXXX.DUMMY.TOKEN.XXXX";
 
 export const formEnv = {
@@ -22,5 +22,5 @@ export const formEnv = {
   LEADS_FROM_EMAIL: "Website <leads@example.test>",
   LEADS_NOTIFY_EMAIL: "inbox@example.test",
   NEXT_PUBLIC_TURNSTILE_SITE_KEY: TURNSTILE_TEST_SITE_KEY,
-  TURNSTILE_SECRET_KEY: `1x${"0".repeat(33)}AA`,
+  TURNSTILE_SECRET_KEY: "1x0000000000000000000000000000000AA",
 };

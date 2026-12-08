@@ -1,3 +1,4 @@
+import "server-only";
 import type { ReactNode } from "react";
 import { ContentText } from "@/components/preview/content-text";
 import { Todo } from "@/components/preview/todo";

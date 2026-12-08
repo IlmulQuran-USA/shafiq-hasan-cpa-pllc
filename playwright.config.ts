@@ -29,7 +29,9 @@ export default defineConfig({
     // 127.0.0.1: `next start` may otherwise listen on IPv6 only.
     command: `npx next start -H 127.0.0.1 -p ${port}`,
     url: baseURL,
-    reuseExistingServer: !process.env.CI,
+    // Never reuse a running server: it would not have the stubs of the outside services,
+    // and the form tests would send real email and write real rows.
+    reuseExistingServer: false,
     timeout: 120_000,
     // The forms' outside services are stubbed in the server process (tests/e2e/form-env.ts).
     env: formEnv,

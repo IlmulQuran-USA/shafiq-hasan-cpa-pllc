@@ -17,6 +17,7 @@ import { TODO, makeCtx, makePage, makeSite } from "../content/fixtures";
  * Tax Services and Industries, plus the rules each one must keep.
  */
 
+vi.mock("server-only", () => ({}));
 // The form's Server Action is never called here (tests/unit/forms covers it).
 vi.mock("@/actions/submit-lead", () => ({ submitLead: vi.fn() }));
 vi.mock("next/link", () => ({

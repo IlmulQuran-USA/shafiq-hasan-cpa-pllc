@@ -8,6 +8,7 @@ import { ICON_KEYS, PageSchema, SiteSchema, type Section } from "@/lib/content/s
 import { ContentError, prepareGlobal, preparePage, type ContentMode } from "@/lib/content/rules";
 import { TODO, makeCtx, makePage, makeSite } from "../content/fixtures";
 
+vi.mock("server-only", () => ({}));
 // The form's Server Action is never called here (tests/unit/forms covers it).
 vi.mock("@/actions/submit-lead", () => ({ submitLead: vi.fn() }));
 vi.mock("next/link", () => ({
@@ -184,14 +185,13 @@ describe("contact form (short, Home)", () => {
     expect(screen.getByText(/Please do not include Social Security numbers or tax documents\./)).toBeTruthy();
   });
 
-  it("sends (Phase 4): enabled submit button, hidden form name and start time, honeypot hidden, spam check box reserved", () => {
+  it("sends (Phase 4): enabled submit button, hidden form name, honeypot hidden, spam check box reserved", () => {
     const { container } = renderPage([form], "preview");
     const button = screen.getByRole("button", { name: "Send Message" }) as HTMLButtonElement;
     expect(button.type).toBe("submit");
     expect(button.disabled).toBe(false);
     expect(screen.queryByText("[Sending is connected in Phase 4]")).toBeNull();
     expect(container.querySelector('input[type="hidden"][name="form"]')?.getAttribute("value")).toBe("home");
-    expect(container.querySelector('input[type="hidden"][name="started"]')).not.toBeNull();
     expect(container.querySelector('input[name="website"]')?.closest("[hidden]")).not.toBeNull();
     expect(container.querySelector("form")?.getAttribute("method")).toBe("post");
     expect(container.querySelector("form")?.hasAttribute("action")).toBe(false);

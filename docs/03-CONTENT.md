@@ -38,9 +38,9 @@ The mode comes from the environment variable `CONTENT_MODE`: `preview` (default)
 | Item with `optional` and a TODO | Shown in yellow | Not rendered, not a failure |
 | Section with `review` and no `reviewed: true` | Shown, with a blue note "Needs review before publishing: …" | Build fails |
 | Image file missing, `required: true` | Yellow placeholder naming the file | Build fails |
-| Image file missing, not required | Neutral illustration placeholder | Neutral illustration placeholder |
+| Image file missing, not required | Neutral illustration placeholder (a plain person outline for a team photo) | Not rendered: the section drops its image column (owner decision F1, 2026-12-08) |
 | Social link `NONE` | Nothing | Nothing |
-| Search engines | `noindex` on every page, `robots.txt` disallows everything | Indexing allowed, `sitemap.xml` served |
+| Search engines | `noindex` on every page, `robots.txt` disallows everything, `sitemap.xml` empty | Indexing allowed (except pages marked `noindex`), `robots.txt` names the sitemap, `sitemap.xml` lists every indexable page |
 | Preview bar at the top of the page | Shown | None |
 
 `CONTENT_MODE=production` is set in Vercel's Production environment **only on launch day**. Until then every deployment is a preview, so an unfinished site can never be indexed or mistaken for the live one.
@@ -57,7 +57,7 @@ The mode comes from the environment variable `CONTENT_MODE`: `preview` (default)
 
 ## State of the content (2026-12-07)
 
-- `site.json`: 6 values still TODO — `business.license_line`, `business.years_experience`, `business.clients_served` (hidden while missing), `business.languages`, `links.booking_url`, `links.google_profile`.
+- `site.json`: 6 values still TODO — `business.license_line`, `business.years_experience`, `business.clients_served` (hidden while missing), `business.languages`, `links.booking_url`, `links.google_profile`. Plus `links.map_embed_url` (added 2026-12-08), which is optional: while it is a TODO the Contact page map is left out in both modes and it never blocks launch.
 - Page files: 37 TODO markers (About 5, Home 11, Industries 6, Payroll 3, Accounting 2, Business Formation 2, Tax 2, Privacy 2, Disclaimer 1, Free Consultation 1, Career 1, IRS Representation 1).
 - 21 sections await the firm's review (list: `docs/handoff/04-Content-Review-Checklist.md`).
 - 1 required photo is missing: `public/images/photos/shafiq-hasan-cpa.jpg` (the real photo of Shafiq Hasan, About page).

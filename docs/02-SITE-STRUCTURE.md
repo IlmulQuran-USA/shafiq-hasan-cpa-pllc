@@ -17,7 +17,7 @@ Based on `docs/handoff/01-Site-Structure.md`, adapted to Next.js and to the owne
 | Privacy Policy | `/privacy` | `(site)/privacy/page.tsx` | `pages/privacy.json` |
 | Disclaimer | `/disclaimer` | `(site)/disclaimer/page.tsx` | `pages/disclaimer.json` |
 | Thank You (noindex) | `/thank-you` | `(site)/thank-you/page.tsx` | `pages/thank-you.json` |
-| 404 | any unknown URL | `not-found.tsx` | `pages/404.json` |
+| 404 | any unknown URL | `not-found.tsx` (root; wraps itself in the shared `SiteChrome`, so it has the full header and footer; static, 404 status) | `pages/404.json` |
 | Admin login | `/admin/login` | `admin/login/page.tsx` | none |
 | Leads inbox | `/admin` | `admin/(protected)/page.tsx` | none |
 | One lead | `/admin/leads/[id]` | `admin/(protected)/leads/[id]/page.tsx` | none |
@@ -53,9 +53,9 @@ Read from the content files. `[R]` = needs the firm's review. `[H]` = `hide_if_t
 | Page | Sections, top to bottom |
 |---|---|
 | Home | hero · stats · text[R] · split[R] · cards · icon_grid · steps[R] · features[R] · reviews[H] · states[R] · faq[R] · contact_form (short) |
-| About | banner · text · split[R] · profile · features · team[H] |
+| About | banner · profile · text · split[R] · features · team[H] (profile before the firm story: owner decision F6) |
 | Services | banner · text[R] · cards · steps · text |
-| Each service page | banner (with breadcrumbs and credentials) · quotes · checklist[R] · steps · pricing_note · "Other services" links · faq[R] |
+| Each service page | banner (with breadcrumbs and credentials) · quotes · checklist[R] · steps · pricing_note (with the Free Consultation button, `nav_button`: owner decision F12) · "Other services" links · faq[R] |
 | Industries | banner · icon_grid · text · highlights[H] |
 | Contact | banner · contact_form (full, with contact details) · states[R] |
 | Free Consultation | banner · booking · contact_form (callback) |
@@ -69,14 +69,7 @@ Banner rules (owner decisions, 2026-12-08):
 
 - A banner with a `button` also shows an Outline Call button (`ui.cta_call`, a `tel:` link). About, Services and Industries have the Free Consultation button in their JSON.
 - The banner photo is for screens wider than 760px only: phones download nothing (a `<picture>` whose only source has `media="(min-width: 761px)"`, and a preload with the same media query).
-- Service pages add, from `site.json` → `nav` only: breadcrumbs (Home › Services › the service) with `BreadcrumbList` JSON-LD, `business.credentials` as text under the banner buttons, and an "Other services" row (`ui.other_services`) with the four other service pages, placed before the FAQ.
-- Heading ids start with the page key (`page-services-tax-1-title`): Next.js keeps up to three earlier pages in the document, hidden, after a client-side navigation, so ids must not repeat between pages.
-
-Banner rules (owner decisions, 2026-12-08):
-
-- A banner with a `button` also shows an Outline Call button (`ui.cta_call`, a `tel:` link). About, Services and Industries have the Free Consultation button in their JSON.
-- The banner photo is for screens wider than 760px only: phones download nothing (a `<picture>` whose only source has `media="(min-width: 761px)"`, and a preload with the same media query).
-- Service pages add, from `site.json` → `nav` only: breadcrumbs (Home › Services › the service) with `BreadcrumbList` JSON-LD, `business.credentials` as text under the banner buttons, and an "Other services" row (`ui.other_services`) with the four other service pages, placed before the FAQ.
+- Service pages add, from `site.json` → `nav` only: breadcrumbs (Home › Services › the service) with `BreadcrumbList` JSON-LD, `business.credentials` as text under the banner buttons (no license line: owner decision F3), and an "Other services" row (`ui.other_services`) with the four other service pages, placed before the FAQ.
 - Heading ids start with the page key (`page-services-tax-1-title`): Next.js keeps up to three earlier pages in the document, hidden, after a client-side navigation, so ids must not repeat between pages.
 
 ## Section types → components
@@ -115,7 +108,7 @@ Three variants of one lead form. Every variant also has: hidden `form` name, hid
 |---|---|---|---|
 | Page | `/contact` | `/` | `/free-consultation` |
 | Stored as `leads.form` | `contact` | `home` | `callback` |
-| Fields | First name\*, Last name\*, Company name, Email\*, Phone\*, Preferred contact\*, Service needed\*, Industry, Message, How did you hear about us?, "Send me tax deadline reminders and tips" (checkbox) | Name\*, Email\*, Phone\*, Service needed\*, Preferred contact\*, Message | Name\*, Phone\*, Service needed\*, Best time to call |
+| Fields | First name\*, Last name\*, Company name, Email\*, Phone\*, Preferred contact\*, Service needed\*, Industry, Message, How did you hear about us?, "Send me tax deadline reminders and tips" (checkbox) | Name\*, Email\*, Phone\*, Service needed\*, Preferred contact\*, Message | Name\*, Phone\*, Service needed\*, Best time to call (select) |
 | Button | Send Message | Send Message | Request a Call |
 
 Options:
@@ -124,10 +117,15 @@ Options:
 - **Service needed:** Accounting & Bookkeeping, Tax Services, Payroll Services, IRS Problem, Business Formation & Consulting, Other.
 - **Industry:** Individual / Family, then every industry in `site.json` → `industries` in A–Z order, then Other.
 - **How did you hear about us?:** Google, Friend / Referral, Facebook, Community, Other.
+- **Best time to call:** Any time (the default), Morning, Afternoon (`forms.labels.best_time_options`). Not required.
+
+Under the consent line of every variant: a link to `/privacy` with the footer's label "Privacy Policy".
+
+**Contact details** (`with_details`, `/contact`): beside the full form, from `site.json` → `business`: address, phone (`tel:`), fax, email (`mailto:`), hours, and "Get directions" (`business.map_link`, new tab). Under them, optionally, the map: a closed `<details>` with the summary `ui.map_show` holding a Google Maps iframe (`links.map_embed_url`, `loading="lazy"`, title `ui.map_frame_title`, fixed height). Nothing is fetched from the map host until the visitor opens it (e2e: `tests/e2e/contact.spec.ts`). While `map_embed_url` is a TODO the map is left out in both modes and does not block launch.
 
 After a successful submit the visitor goes to `/thank-you`. Server steps and limits: `04-ARCHITECTURE.md` and `06-SECURITY.md`.
 
-**Booking section** (`/free-consultation`): embeds `links.booking_url` in an iframe with an "Open booking page" button, and below it "Prefer to talk now?" with a Call button. While `booking_url` is a TODO, the preview shows the yellow marker in its place.
+**Booking section** (`/free-consultation`): embeds `links.booking_url` in an iframe (`loading="lazy"`, fixed height, title `ui.booking_frame_title`) with an "Open booking page" button (`ui.booking_open`, new tab), and below it "Prefer to talk now?" (`ui.booking_talk_now`) with a Call button. While `booking_url` is a TODO, the preview shows the yellow marker in its place and a production build is refused.
 
 ## Search
 
@@ -137,7 +135,8 @@ The header search icon opens a search box. It searches a small static index buil
 
 - `title` and `description` of each page come from its JSON (`{{TODO}}` text stripped). Open Graph uses the same values and `src/app/opengraph-image.png`.
 - `AccountingService` schema (JSON-LD) in the root layout: name, url, telephone, email, address, opening hours, area served (`states_served`), founder (Shafiq Hasan, President, CPA), and `sameAs` from `links.google_profile`, `facebook`, `linkedin`, `instagram` (skip TODO and `NONE`).
-- `sitemap.xml` lists every page that is not `noindex`. `robots.txt` allows indexing only in production mode (see `03-CONTENT.md`).
+- `sitemap.xml` (`src/app/sitemap.ts`) lists every page that is not `noindex` (not Thank You, not the 404 page) at `site.domain`, in production mode; in preview it is empty. `robots.txt` (`src/app/robots.ts`): production allows indexing except `/admin` and names the sitemap; preview disallows everything (see `03-CONTENT.md`). Both are static.
+- A page marked `noindex` in its JSON (Thank You) gets `noindex` in every mode; the 404 page too.
 
 ## Old-site redirects
 

@@ -78,5 +78,7 @@ The `content/` folder is the handoff package's content with these changes only:
 - `pages/disclaimer.json`: draft paragraphs replaced with the old site's own disclaimer text, minus the old vendor's phone line. Still flagged for review.
 - `pages/contact.json`, `pages/index.json`, `pages/services.json`: WhatsApp wording removed.
 - `site.json`: `ui` block added (2026-12-08, owner-approved wording): the labels of the shared layout — skip link, menu and search buttons, search messages, Client Login, mobile bar, CTA band call button, footer headings and contact labels, copyright line, the "opens in a new tab" note and the social network names.
+- `pages/index.json`: the hero Call button style changed from `outline-light` to `outline` (2026-12-08, owner-approved). The hero has a light background (DESIGN.md §7), where white outline-light text would not show. Style only; no wording changed.
+- `site.json`: `forms.labels` added (2026-12-08, owner-approved): the field labels, options, consent line and button texts of the three lead forms, word for word from `docs/02-SITE-STRUCTURE.md` "Forms", plus "Select a service" as the empty first option of the Service dropdown.
 
 Everything else is unchanged from the package.

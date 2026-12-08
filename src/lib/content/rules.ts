@@ -248,6 +248,8 @@ export interface GlobalContent {
   footer: Site["footer"];
   cta_band: Site["cta_band"];
   ui: Omit<Site["ui"], "_help">;
+  /** Labels of the lead forms. */
+  form: Omit<Site["forms"]["labels"], "_help">;
   industries: Site["industries"];
 }
 
@@ -351,6 +353,18 @@ function withDerived(section: Section, site: Site): Record<string, unknown> {
       return { ...section, states: site.business.states_served };
     case "icon_grid": {
       const only = section.only ? new Set(section.only) : null;
+      if (only) {
+        // A name that is not in site.json would otherwise vanish without a trace.
+        const known = new Set(site.industries.flatMap((g) => g.items));
+        const unknown = [...only].filter((name) => !known.has(name));
+        if (unknown.length > 0) {
+          throw new ContentError(
+            `icon_grid "only" names industries that are not in site.json → industries: ${unknown
+              .map((n) => `"${n}"`)
+              .join(", ")}. Use the exact names from site.json.`,
+          );
+        }
+      }
       const industries = site.industries
         .map((g) => ({ ...g, items: only ? g.items.filter((i) => only.has(i)) : g.items }))
         .filter((g) => g.items.length > 0);
@@ -473,6 +487,7 @@ export function prepareGlobal(site: Site, ctx: RuleContext): PreparedGlobal {
     footer: site.footer,
     cta_band: site.cta_band,
     ui: withoutHelp(site.ui),
+    form: withoutHelp(site.forms.labels),
     industries: site.industries,
   };
 

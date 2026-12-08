@@ -49,7 +49,32 @@
     "_help": "form_action = where the contact form is sent. Default 'contact.php' works on most PHP hosting (cPanel, etc.). Or use a form service URL (e.g. Formspree). See deployment guide section 5.",
     "form_action": "contact.php",
     "notify_email": "info@shafiqhasancpa.com",
-    "thank_you_page": "thank-you/"
+    "thank_you_page": "thank-you/",
+    "labels": {
+      "_help": "Labels of the three lead forms, word for word from docs/02-SITE-STRUCTURE.md \"Forms\". service_placeholder is the empty first option of the Service dropdown.",
+      "name": "Name",
+      "first_name": "First name",
+      "last_name": "Last name",
+      "company": "Company name",
+      "email": "Email",
+      "phone": "Phone",
+      "preferred_contact": "Preferred contact",
+      "service": "Service needed",
+      "service_placeholder": "Select a service",
+      "industry": "Industry",
+      "message": "Message",
+      "heard_about": "How did you hear about us?",
+      "reminders": "Send me tax deadline reminders and tips",
+      "best_time": "Best time to call",
+      "consent": "By sending this form you agree that we may contact you about your request. Please do not include Social Security numbers or tax documents.",
+      "send_message": "Send Message",
+      "request_call": "Request a Call",
+      "preferred_contact_options": ["Phone", "Email", "Zoom"],
+      "service_options": ["Accounting & Bookkeeping", "Tax Services", "Payroll Services", "IRS Problem", "Business Formation & Consulting", "Other"],
+      "industry_first": "Individual / Family",
+      "industry_last": "Other",
+      "heard_about_options": ["Google", "Friend / Referral", "Facebook", "Community", "Other"]
+    }
   },
 
   "analytics": {

@@ -15,8 +15,25 @@ async function start(page: Page) {
   await page.waitForLoadState("networkidle");
 }
 
-/** Fully inside the viewport, with a real size. */
+/**
+ * Wait until the open transition (`@starting-style` fade and slide) has finished.
+ * Measured mid-slide, a panel is still a few pixels off screen; on a slow CI runner
+ * that is what the first measurement sees. Only time-based animations count: the
+ * header shadow runs on a scroll timeline and is always "running", and the spinner
+ * loops forever.
+ */
+async function settled(page: Page) {
+  await page.waitForFunction(() =>
+    document
+      .getAnimations()
+      .filter((a) => a.timeline === document.timeline && a.playState === "running")
+      .every((a) => a.effect?.getComputedTiming().iterations === Infinity),
+  );
+}
+
+/** Fully inside the viewport, with a real size, once the open transition is over. */
 async function expectUsablyPlaced(page: Page, panel: Locator) {
+  await settled(page);
   const box = await panel.boundingBox();
   const vp = page.viewportSize()!;
   expect(box, "panel has a box").not.toBeNull();
@@ -157,6 +174,7 @@ test.describe("search", () => {
     await openButton.click();
     await expect.poll(() => isOpen(panel)).toBe(true);
     // Outside: below the panel, on the dimmed page.
+    await settled(page);
     const box = (await panel.boundingBox())!;
     await page.mouse.click(10, Math.min(box.y + box.height + 40, page.viewportSize()!.height - 10));
     await expect.poll(() => isOpen(panel)).toBe(false);

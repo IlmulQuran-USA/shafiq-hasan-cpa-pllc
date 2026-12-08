@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { expect, test, type Page } from "@playwright/test";
-import { isPhone, revealed, settled } from "./helpers";
+import { isPhone, revealed, settled, stuckOnFirstScreen } from "./helpers";
 
 /*
  * The Home page against the production build, in preview mode (the default
@@ -56,6 +56,8 @@ test("the first screen is there at once: nothing in the hero animates in", async
   // The main call to action and the phone number are on the first screen.
   await expect(hero.getByRole("link", { name: "Free Consultation" })).toBeInViewport();
   await expect(hero.getByRole("link", { name: /Call 214-256-4111/ })).toHaveAttribute("href", "tel:+12142564111");
+  // Whatever peeks in under the hero is fully there too, not stuck mid-fade.
+  expect(await stuckOnFirstScreen(page)).toEqual([]);
 });
 
 test("sections fade in as they are scrolled to, and end fully visible", async ({ page }) => {

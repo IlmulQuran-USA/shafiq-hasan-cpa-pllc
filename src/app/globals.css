@@ -2350,3 +2350,11 @@ html:has(.menu-sheet:popover-open, .search-sheet:popover-open) {
     .reveal-group-phone > :nth-child(n + 4) { --i: 3; }
   }
 }
+
+/* The section right after a page banner starts on the first screen at every width
+   (banners are short), so it is there at once, like the banner (DESIGN.md §9 rule 4).
+   A scroll-driven reveal there would sit part-faded until the visitor scrolls: on
+   /services the intro paragraph stayed at 4.3:1 contrast (Lighthouse, CI 2026-12-08). */
+[data-section="banner"] + .page-section :is(.reveal, .reveal-group > *, .eyebrow-reveal .eyebrow-dash) {
+  animation: none;
+}

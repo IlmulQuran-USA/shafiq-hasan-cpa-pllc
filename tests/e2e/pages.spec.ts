@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { expect, test, type Page } from "@playwright/test";
-import { isPhone, revealed, settled } from "./helpers";
+import { isPhone, revealed, settled, stuckOnFirstScreen } from "./helpers";
 
 /*
  * Phase 3b pages against the production build, in preview mode (the default
@@ -66,6 +66,8 @@ for (const { path: url, json, reveal } of PAGES) {
       await expect(banner.getByRole("link", { name: "Free Consultation" })).toBeInViewport();
       await expect(banner.getByRole("link", { name: /Call 214-256-4111/ })).toHaveAttribute("href", "tel:+12142564111");
       await expect(banner.getByRole("link", { name: /Call 214-256-4111/ })).toBeInViewport();
+      // Whatever peeks in under the banner is fully there too, not stuck mid-fade.
+      expect(await stuckOnFirstScreen(page)).toEqual([]);
     });
 
     test("sections fade in as they are scrolled to, and end fully visible", async ({ page }) => {

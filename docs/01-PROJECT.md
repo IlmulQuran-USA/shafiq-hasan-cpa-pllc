@@ -79,6 +79,9 @@ Not used from the old site: the second phone 214-529-3544 and Suite 1020 (old ad
 | 2026-12-08 | F8, F9: phone density. About values: a compact list on phones (icon beside the title and line). Industries (grouped): the icon once beside each group heading and compact two-column rows of names on phones; tiles stay on wider screens |
 | 2026-12-08 | F12: the pricing note on each service page carries a Free Consultation button (label and page of `nav_button`) |
 | 2026-12-08 | F16–F26: no wording changed; the wording comments are listed for the firm in `10-OPEN-ITEMS.md` |
+| 2026-12-09 | 404: text links to Services and Contact under the button (the menu's labels). No search box on the page; the header has one |
+| 2026-12-09 | F25: the Services overview banner shows the credentials, as the service pages do. F19: on a light section the pricing box gets the card edge and shadow. F16: no change until the firm sends its team details |
+| 2026-12-09 | No accessibility statement and no Terms of Use page: legal text must come from the firm. Career keeps the email-your-resume line, no form. No Zoom wording on Contact or Free Consultation |
 
 ## Changes made to the handoff content
 

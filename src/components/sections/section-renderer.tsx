@@ -4,6 +4,7 @@ import { HiddenOnLiveNote } from "@/components/preview/hidden-on-live-note";
 import { ReviewNote } from "@/components/preview/review-note";
 import { cn } from "@/lib/utils";
 import { Banner } from "./banner";
+import { Booking } from "./booking";
 import { CardGrid } from "./card-grid";
 import { Checklist } from "./checklist";
 import { ContactFormSection } from "./contact-form-section";
@@ -12,9 +13,9 @@ import { Features } from "./features";
 import { Hero } from "./hero";
 import { Highlights } from "./highlights";
 import { IconGrid } from "./icon-grid";
-import { notBuilt } from "./not-built";
 import { PricingNote } from "./pricing-note";
 import { Profile } from "./profile";
+import { Prose } from "./prose";
 import { Quotes } from "./quotes";
 import { RelatedLinks } from "./related-links";
 import { Reviews } from "./reviews";
@@ -66,8 +67,7 @@ export function sectionTones(types: readonly ToneKind[]): Tone[] {
  * `hide_if_todo` section gets the "hidden on the live site" note.
  *
  * An unknown section type cannot get through: the schema refuses it when the content
- * is parsed, the `switch` below must cover every type (typecheck), and a type that is
- * not built yet throws while the page is prerendered, which fails the build.
+ * is parsed, and the `switch` below must cover every type (typecheck).
  */
 export function SectionRenderer({
   sections,
@@ -190,10 +190,10 @@ function renderSection(
       return <PricingNote section={section} {...shared} />;
     case "highlights":
       return <Highlights section={section} {...shared} />;
-    // Built in Phase 3c. Rendering one before then fails the build.
     case "booking":
+      return <Booking section={section} {...shared} />;
     case "prose":
-      return notBuilt(section.type);
+      return <Prose section={section} {...shared} />;
     default: {
       const unknown: never = section;
       throw new Error(`Unknown section type: ${JSON.stringify((unknown as { type?: unknown }).type)}`);

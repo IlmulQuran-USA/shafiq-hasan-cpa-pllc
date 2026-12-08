@@ -130,8 +130,15 @@ describe("SectionRenderer rules", () => {
     expect(container.querySelector("mark.todo")).toBeNull();
   });
 
-  it("a section type without a component fails (the page cannot build)", () => {
-    expect(() => renderPage([{ type: "booking", heading: "Hi" }], "preview")).toThrow(/no component yet/);
+  it("every section type of the schema has a component (none is left unbuilt)", () => {
+    const { container } = renderPage(
+      [
+        { type: "booking", heading: "Pick a time" },
+        { type: "prose", blocks: [["h2", "Heading"], ["p", "Text."]] },
+      ],
+      "preview",
+    );
+    expect(types(container)).toEqual(["booking", "prose"]);
   });
 
   it("a hero button style that is white on the light hero fails", () => {
@@ -144,7 +151,7 @@ describe("SectionRenderer rules", () => {
   });
 });
 
-describe("contact form (short, Phase 3a)", () => {
+describe("contact form (short, Home)", () => {
   const form: Section = { type: "contact_form", variant: "short", heading: "Tell us what you need", text: "Send a message." };
 
   it("has every field of the short form, labelled, with the required ones marked", () => {
@@ -188,9 +195,6 @@ describe("contact form (short, Phase 3a)", () => {
     expect(() => renderPage([form], "production")).toThrow(/cannot send yet/);
   });
 
-  it("the other variants are built in Phase 3b", () => {
-    expect(() => renderPage([{ ...form, variant: "full" } as Section], "preview")).toThrow(/Phase 3b/);
-  });
 });
 
 describe("SectionImage", () => {
@@ -209,14 +213,21 @@ describe("SectionImage", () => {
     expect(screen.getByText("[Photo missing: public/images/photos/a.jpg]")).toBeTruthy();
   });
 
-  it("a missing optional photo: decorative illustration, no image, same box", () => {
+  it("a missing optional photo, preview: decorative illustration, no image, same box", () => {
     const { container } = render(
-      <SectionImage image={{ ...image, exists: false }} ratio="3/2" sizes="500px" mode="production" />,
+      <SectionImage image={{ ...image, exists: false }} ratio="3/2" sizes="500px" mode="preview" />,
     );
     const box = container.firstElementChild as HTMLElement;
     expect(box.getAttribute("aria-hidden")).toBe("true");
     expect(box.className).toContain("ratio-3-2");
     expect(container.querySelector("img")).toBeNull();
+  });
+
+  it("a missing optional photo, production: nothing at all (owner decision F1)", () => {
+    const { container } = render(
+      <SectionImage image={{ ...image, exists: false }} ratio="3/2" sizes="500px" mode="production" />,
+    );
+    expect(container.innerHTML).toBe("");
   });
 });
 

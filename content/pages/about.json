@@ -3,6 +3,11 @@
   "description": "Meet Shafiq Hasan, CPA. Personalized accounting and tax services for individuals, families and businesses.",
   "sections": [
     {"type": "banner", "eyebrow": "About us", "heading": "About SHAFIQ HASAN CPA PLLC", "button": {"label": "Free Consultation", "page": "free-consultation"}},
+    {"type": "profile", "heading": "Meet Shafiq Hasan, CPA", "subtitle": "President",
+     "paragraphs": ["{{TODO: Short bio of Shafiq Hasan: background, education, experience (3–4 sentences)}}"],
+     "facts": [{"value": "{{TODO: Year licensed}}", "label": "Licensed CPA since"}, {"value": "{{business.years_experience}}+", "label": "Years experience"}, {"value": "{{business.languages}}", "label": "Languages"}, {"value": "In person or online", "label": "How we work"}],
+     "quote": {"text": "Financial freedom is not a matter of luck. It is the result of deliberate planning, disciplined habits, and informed decisions.", "by": "Shafiq Hasan, President"},
+     "image": {"file": "photos/shafiq-hasan-cpa.jpg", "alt": "Shafiq Hasan, CPA, President", "ref": "REAL-01", "required": true}},
     {"type": "text", "heading": "Our mission", "center": true, "paragraphs": ["At SHAFIQ HASAN CPA PLLC, our vision is to deliver accurate, timely, and personalized accounting and tax solutions that help individuals and businesses navigate financial challenges with confidence. We specialize in comprehensive tax return preparation, tax filing, and resolving complex tax issues, offering dependable support rooted in integrity, professionalism, and a commitment to client success. Whether you're an individual taxpayer or a growing business, we are here to simplify the process and maximize your financial potential."]},
     {"type": "split", "eyebrow": "Company overview", "heading": "Who we are", "flip": true, "paragraphs": [
       "SHAFIQ HASAN CPA PLLC is a trusted accounting firm dedicated to delivering high-quality, personalized financial services to individuals, families, and small to mid-sized businesses. Founded by Shafiq Hasan, CPA, our firm is built on a foundation of integrity, professionalism, and a deep commitment to client success.",
@@ -10,11 +15,6 @@
       "At SHAFIQ HASAN CPA PLLC, we believe that financial empowerment begins with education and personalized support—helping you build stability, grow your wealth, and achieve lasting financial independence."],
      "image": {"file": "photos/accounting-team-working-environment.jpg", "alt": "The office of Shafiq Hasan CPA PLLC in Richardson, Texas", "ref": "REAL-03"},
      "review": "Advisory service claims — confirm"},
-    {"type": "profile", "heading": "Meet Shafiq Hasan, CPA", "subtitle": "President",
-     "paragraphs": ["{{TODO: Short bio of Shafiq Hasan: background, education, experience (3–4 sentences)}}"],
-     "facts": [{"value": "{{TODO: Year licensed}}", "label": "Licensed CPA since"}, {"value": "{{business.years_experience}}+", "label": "Years experience"}, {"value": "{{business.languages}}", "label": "Languages"}, {"value": "In person or online", "label": "How we work"}],
-     "quote": {"text": "Financial freedom is not a matter of luck. It is the result of deliberate planning, disciplined habits, and informed decisions.", "by": "Shafiq Hasan, President"},
-     "image": {"file": "photos/shafiq-hasan-cpa.jpg", "alt": "Shafiq Hasan, CPA, President", "ref": "REAL-01", "required": true}},
     {"type": "features", "heading": "Our values", "cols": 4, "items": [
       {"title": "Integrity", "text": "Honest advice, every time.", "icon": "shield"},
       {"title": "Professionalism", "text": "Accurate, careful work.", "icon": "briefcase"},

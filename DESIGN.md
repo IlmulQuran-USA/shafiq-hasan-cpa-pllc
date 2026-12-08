@@ -134,7 +134,8 @@ Disabled: 50% opacity, no hover. Loading: spinner in the text color, text stays.
 - **Steps:** number in a `--color-primary` circle with white text.
 - **Quote and pricing boxes:** `--bg-secondary` with a 4px left line in `--color-tertiary`.
 - **FAQ:** `<details>`; question in `--text-heading`, chevron in `--color-primary`.
-- **Industry tiles:** icons in `--color-primary` and `--color-secondary`, alternating by group. No other hues.
+- **Industry tiles:** icons in `--color-primary` and `--color-secondary`, alternating by group. No other hues. On phones, a grouped list (Industries page) shows each group's icon once, beside its heading, and the industries as compact two-column rows of names (owner decision F9, 2026-12-08).
+- **Values (About, four-column features):** on phones a compact list, the icon tile beside the title and line, instead of four full-width cards (owner decision F8, 2026-12-08).
 - **CTA band:** `--bg-dark`, white heading, `--text-inverse-muted` text, Primary button + Outline-light button. Not on pages with `no_cta`.
 - **Footer:** `--bg-dark`, white headings, `--text-inverse-muted` text, white links (underline on hover), firm name as white text, 4 columns, stacked on phones.
 - **Mobile bottom bar (phones, always visible):** white with a top border. Call · Email in `--color-primary`; Free Consult as the Primary button.

@@ -42,7 +42,8 @@
     "facebook": "https://facebook.com/shafiqhasancpa",
     "linkedin": "NONE",
     "instagram": "https://www.instagram.com/shafiq_hasan_dallas",
-    "google_profile": "{{TODO: Google Business Profile URL}}"
+    "google_profile": "{{TODO: Google Business Profile URL}}",
+    "map_embed_url": "{{TODO: Google Maps embed link (Google Maps > Share > Embed a map > the src address)}}"
   },
 
   "forms": {
@@ -66,6 +67,7 @@
       "heard_about": "How did you hear about us?",
       "reminders": "Send me tax deadline reminders and tips",
       "best_time": "Best time to call",
+      "best_time_options": ["Any time", "Morning", "Afternoon"],
       "consent": "By sending this form you agree that we may contact you about your request. Please do not include Social Security numbers or tax documents.",
       "send_message": "Send Message",
       "request_call": "Request a Call",
@@ -146,6 +148,11 @@
     "new_tab": "(opens in a new tab)",
     "breadcrumb": "Breadcrumb",
     "other_services": "Other services",
+    "booking_open": "Open booking page",
+    "booking_talk_now": "Prefer to talk now?",
+    "booking_frame_title": "Booking calendar",
+    "map_show": "Show map",
+    "map_frame_title": "Map of our office",
     "social": {
       "facebook": "Facebook",
       "instagram": "Instagram",

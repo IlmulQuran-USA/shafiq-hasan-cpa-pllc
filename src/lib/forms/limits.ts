@@ -5,6 +5,7 @@
  */
 export const FIELD_LIMITS = {
   name: 100,
+  company: 150,
   email: 254,
   phone: 30,
   message: 2000,

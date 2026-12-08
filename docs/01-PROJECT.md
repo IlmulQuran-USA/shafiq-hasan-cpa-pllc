@@ -68,6 +68,17 @@ Not used from the old site: the second phone 214-529-3544 and Suite 1020 (old ad
 | 2026-12-07 | Lighthouse CI skips the `is-crawlable` audit: preview pages (and every Vercel preview) are `noindex` by design. SEO must still score 95+ on every other audit; crawlability is checked on the production domain at launch |
 | 2026-12-07 | New logo and brand colours (blue + orange, see DESIGN.md) replace the red brand of the handoff package. Logo files are in public/images/brand/ |
 | 2026-12-08 | Motion: the site should feel alive with smooth motion wherever it helps (DESIGN.md §9). CSS and React's built-in `<ViewTransition>` only, no animation library; the performance budget is unchanged |
+| 2026-12-08 | 404 page: a root `not-found.tsx` with the full site header and footer (shared `SiteChrome`). Static, real 404 status |
+| 2026-12-08 | Contact page map: optional. A closed `<details>` "Show map" under "Get directions" holds a lazy Google Maps iframe, so it costs nothing until a visitor opens it. Source `links.map_embed_url`; while it is a TODO the map is left out in both modes and does not block launch |
+| 2026-12-08 | Call-back form "Best time to call": a select, not required, "Any time" (default), "Morning", "Afternoon" |
+| 2026-12-08 | Every lead form has a link to the Privacy Policy under its consent line, with the footer's label "Privacy Policy" |
+| 2026-12-08 | `sitemap.xml` and `robots.txt` built in Phase 3 (moved from Phase 7), with the preview and production behaviour of `03-CONTENT.md` |
+| 2026-12-08 | Phase 3b design review, F1: in production a missing optional photo is left out and the section drops its image column; preview keeps the placeholder |
+| 2026-12-08 | F3: no license line on the service banners (credentials only). F10: Industries order unchanged until the firm supplies the highlights |
+| 2026-12-08 | F6: on About, the owner's profile comes right after the banner, before the firm story (sections reordered, no wording changed) |
+| 2026-12-08 | F8, F9: phone density. About values: a compact list on phones (icon beside the title and line). Industries (grouped): the icon once beside each group heading and compact two-column rows of names on phones; tiles stay on wider screens |
+| 2026-12-08 | F12: the pricing note on each service page carries a Free Consultation button (label and page of `nav_button`) |
+| 2026-12-08 | F16–F26: no wording changed; the wording comments are listed for the firm in `10-OPEN-ITEMS.md` |
 
 ## Changes made to the handoff content
 
@@ -84,5 +95,8 @@ The `content/` folder is the handoff package's content with these changes only:
 - `pages/about.json`: the eyebrow "Our mission" removed from the mission section, where it repeated the heading "Our mission" (2026-12-08, owner-approved). No wording changed.
 - `pages/about.json`: the "Who we are" photo slot now asks for the firm's real office photo: `ref` AI-11 → REAL-03, alt "Accounting team working together" → "The office of Shafiq Hasan CPA PLLC in Richardson, Texas" (2026-12-08, owner-approved). Beside "Who we are", people in an AI image would be read as the firm's staff (CLAUDE.md §4). The alt text is updated when the real photo arrives, to describe what it shows.
 - `site.json`: `ui.other_services` = "Other services" (2026-12-08, owner-approved wording), the heading of the links to the other services on each service page; and `ui.breadcrumb` = "Breadcrumb", the accessible name of the breadcrumb trail on the service pages (read by screen readers, not shown).
+- `site.json` (2026-12-08, owner-approved wording): `ui.booking_open` "Open booking page", `ui.booking_talk_now` "Prefer to talk now?" (both from `02-SITE-STRUCTURE.md` "Booking section"), `ui.booking_frame_title` "Booking calendar" (the booking iframe's accessible name), `ui.map_show` "Show map", `ui.map_frame_title` "Map of our office"; `forms.labels.best_time_options` "Any time", "Morning", "Afternoon"; `links.map_embed_url` added as a TODO (optional).
+- `pages/free-consultation.json`: the call-back form photo is the real photo of Shafiq Hasan, not the AI support-team image: file `photos/client-support-team.jpg` → `photos/shafiq-hasan-cpa.jpg`, alt "Friendly client support team" → "Shafiq Hasan, CPA, President", `ref` AI-10 → REAL-01, not required (2026-12-08, owner-approved). Beside "Prefer we call you?", people in an AI image would be read as the firm's staff (CLAUDE.md §4); the wireframe shows his photo there.
+- `pages/about.json`: sections reordered to banner, profile, mission, "Who we are", values, team (2026-12-08, owner decision F6). No wording changed.
 
 Everything else is unchanged from the package.

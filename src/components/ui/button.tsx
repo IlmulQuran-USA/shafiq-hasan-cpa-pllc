@@ -1,6 +1,5 @@
 import Link from "next/link";
 import type { ComponentProps, ReactNode } from "react";
-import { prefetchFor } from "@/lib/site/pending-pages";
 import { cn } from "@/lib/utils";
 import { Spinner } from "./spinner";
 
@@ -53,7 +52,7 @@ type ButtonLinkProps = Omit<ComponentProps<"a">, "href"> & {
  *  and external URLs use a plain <a>; external ones open in a new tab. */
 export function ButtonLink({ href, variant = "primary", className, ...props }: ButtonLinkProps) {
   const classes = buttonVariants({ variant, className });
-  if (isInternal(href)) return <Link href={href} className={classes} {...prefetchFor(href)} {...props} />;
+  if (isInternal(href)) return <Link href={href} className={classes} {...props} />;
   const external = /^https?:\/\//.test(href);
   return (
     <a

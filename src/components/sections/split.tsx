@@ -1,18 +1,20 @@
 import { ContentText } from "@/components/preview/content-text";
 import { cn } from "@/lib/utils";
 import { SectionHeader } from "./section-header";
-import { SectionImage } from "./section-image";
+import { SectionImage, imageShown } from "./section-image";
 import type { SectionProps } from "./types";
 
 /**
  * Photo beside text, with an optional quote box (DESIGN.md §7: light blue, 4px
  * tertiary line). The photo comes first on phones; on wider screens it is on the left,
- * or on the right with `flip`.
+ * or on the right with `flip`. Without a photo (production, optional photo missing:
+ * owner decision F1) the text stands alone in the narrow column.
  */
 export function Split({ section, headingId, mode }: SectionProps<"split">) {
+  const media = imageShown(section.image, mode);
   return (
-    <div className={cn("split-grid", section.flip && "split-flip")}>
-      {section.image && (
+    <div className={cn(media ? "split-grid" : "split-text-only narrow", media && section.flip && "split-flip")}>
+      {media && section.image && (
         <SectionImage
           image={section.image}
           ratio="4/3"

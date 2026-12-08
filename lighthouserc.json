@@ -10,6 +10,12 @@
         "http://localhost:3000/services",
         "http://localhost:3000/services/tax",
         "http://localhost:3000/industries",
+        "http://localhost:3000/contact",
+        "http://localhost:3000/free-consultation",
+        "http://localhost:3000/career",
+        "http://localhost:3000/privacy",
+        "http://localhost:3000/disclaimer",
+        "http://localhost:3000/thank-you",
         "http://localhost:3000/dev/components"
       ],
       "numberOfRuns": 3,

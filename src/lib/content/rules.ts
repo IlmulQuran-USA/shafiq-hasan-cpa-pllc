@@ -243,6 +243,11 @@ export interface GlobalContent {
   social: SocialLink[];
   /** Real profile URLs for the JSON-LD `sameAs` list (TODO and NONE are left out). */
   sameAs: string[];
+  /**
+   * The Contact page map's embed address, or null while it is a TODO or NONE. The map
+   * is optional (owner decision, 2026-12-08): left out in both modes, never a launch blocker.
+   */
+  mapEmbedUrl: string | null;
   nav: Site["nav"];
   nav_button: Site["nav_button"];
   footer: Site["footer"];
@@ -492,7 +497,7 @@ export function prepareGlobal(site: Site, ctx: RuleContext): PreparedGlobal {
   };
 
   const st: WalkState = { ctx, page: "global", where: "every page", live: true, findings: [] };
-  const resolved = walk(source, "", "", st) as Omit<GlobalContent, "social" | "sameAs">;
+  const resolved = walk(source, "", "", st) as Omit<GlobalContent, "social" | "sameAs" | "mapEmbedUrl">;
 
   // Social links and profile URLs: a TODO or NONE renders nothing (not a launch blocker).
   const profile = (name: keyof Site["links"], where: string): string | null => {
@@ -514,6 +519,7 @@ export function prepareGlobal(site: Site, ctx: RuleContext): PreparedGlobal {
   }
   const google = profile("google_profile", "search-engine profile links (schema)");
   const sameAs = [google, ...social.map((s) => s.url)].filter((u): u is string => !!u);
+  const mapEmbedUrl = profile("map_embed_url", "map (Contact page)");
 
   // Where leads are sent: not shown, but the site cannot launch without it.
   const notify = resolveVars(site.forms.notify_email, site);
@@ -528,7 +534,7 @@ export function prepareGlobal(site: Site, ctx: RuleContext): PreparedGlobal {
     });
   }
 
-  return { value: { ...resolved, social, sameAs }, findings: st.findings };
+  return { value: { ...resolved, social, sameAs, mapEmbedUrl }, findings: st.findings };
 }
 
 /** Throws in production mode if anything the live site would render is unfinished. */

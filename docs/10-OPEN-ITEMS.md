@@ -15,6 +15,8 @@ The firm's own full checklist (51 items when the package was made) is `docs/hand
 
 - Calendly booking link (not set up yet), and the days and times for consultations → `links.booking_url`
 - Google Business Profile share link → `links.google_profile` (used for "See all reviews on Google" and the schema)
+- Google Maps embed link for the Contact page map (Google Maps › Share › Embed a map › the `src` address) → `links.map_embed_url`. Optional: until it is filled the map is simply left out, and the site can launch without it (owner decision, 2026-12-08)
+- When the booking link exists: its domain goes into the Content Security Policy as a frame host (`06-SECURITY.md`), together with `https://www.google.com` for the map
 
 ## Shafiq Hasan and the team
 
@@ -39,6 +41,35 @@ The firm's own full checklist (51 items when the package was made) is `docs/hand
 - Industries: short examples for the main industries, and whether the firm wants a page per industry later (standards check, 2026-12-08)
 - Services overview intro (`pages/services.json`, "What we do"): the heading says accounting and tax, but the paragraph only talks about tax. The firm may want to reword it when it reviews the section (standards check, 2026-12-08)
 - The 3 industries to highlight, with 2–3 sentences each (the Highlights section stays hidden until given)
+
+## Pages built in Phase 3c: what a leading CPA firm site has that we cannot fill yet
+
+Standards check of 2026-12-08 (Contact, Free Consultation, Career, Privacy Policy, Disclaimer, Thank You, 404). Nothing here was invented or built; each needs the firm's information or the owner's decision.
+
+- **Contact:** how quickly the firm replies to a message or call (for example "We reply within one business day"), shown near the form.
+- **Contact:** visiting details: parking, building entrance, suite access. The wireframe has a "Visit us" block (address, hours, parking, Google Map); address, hours, directions and the optional map are built, parking is not.
+- **Contact and Free Consultation:** whether to mention Zoom meetings for clients outside Richardson (Zoom is already a "Preferred contact" option).
+- **Free Consultation:** what happens in the consultation and what to bring or prepare (in addition to its length and format, already open above).
+- **Free Consultation:** the consultation days and times (already open with the booking link).
+- **Thank You:** what happens next (who replies, how soon) and a link to the client portal for existing clients.
+- **404:** more ways forward than Home and Call, such as links to Services and Contact, or the search box. Needs the owner's decision and labels.
+- **Career:** how the firm hires (an equal-opportunity line, if the firm uses one), and whether to keep the email-your-resume line or add a form later (a form would need the owner's decision: no file upload is allowed on this site).
+- **Privacy Policy and Disclaimer:** an accessibility statement (many US firms publish one), and whether a separate Terms of Use page is wanted. Owner's decision.
+
+## Wording comments from the Phase 3b design review (for the firm; nothing changed)
+
+The owner decided not to change any wording for findings F16 to F26 (2026-12-08). These comments are for the firm when it reviews the text:
+
+- **F17, service pages:** the breadcrumb, the eyebrow "SERVICES" and the heading say the same thing three times at the top. The firm may prefer no eyebrow on the service pages.
+- **F18, eyebrows:** the small label above a heading is used on some sections and not others (below the banners, About has one only on "Who we are", "Company overview"; Services only on its intro, "What we do"). The firm may want one rule, for example an eyebrow on the banner and on the photo sections only.
+- **F20, process wording:** the Services page says "Free consultation", "We do the work", "Review and file" (4 steps); the Tax page says "Free review", "Prepare and file" (3 steps); the phone bar says "Free Consult". "Free review" and "Free consultation" may read as two different offers. One set of words, matching the "Free Consultation" button, would be clearer.
+- **F21, Services intro ("What we do"):** it covers tax only, while the page covers five services, and "minimize your tax burden" reads as an outcome promise (already open above; awaiting review).
+- **F22, firm name:** written three ways: "SHAFIQ HASAN CPA PLLC" (About heading and text, Services text), "Shafiq Hasan CPA PLLC" (footer, page titles) and "P.L.L.C." in the logo. The all-capitals heading "About SHAFIQ HASAN CPA PLLC" reads as shouting. Related to the open question on the name above.
+- **F23, Services closing section ("Staying current for you"):** two general sentences in a full section just before the closing band. The firm may merge them into the intro, or replace them once it approves a trust line.
+- **F24, Industries group "Other":** one industry only (Pet Care & Animal Hospital). The firm may move it into an existing group or rename the group.
+- **F26, photo descriptions:** the service banner photos are described only by the service name ("Tax Services") and the industry photos as "Industry photo". When the photos arrive, each needs a short description of what it shows.
+
+Design findings of the same review that no one has decided yet (not wording, so not for the firm): F16 (a single team card centred alone), F19 (pricing box colour on a light section), F25 (no credentials line under the Services overview banner).
 
 ## To confirm with the firm
 

@@ -71,7 +71,8 @@ Add a remote cache only if one of these becomes true: a public page must show da
 - Motion follows DESIGN.md §9: CSS and the built-in View Transitions only; transform and opacity only.
 - Third-party code loads late and only where used:
   - Cloudflare Turnstile: load its script when the form scrolls into view or gets focus, not on page load.
-  - Booking calendar: show a button or light placeholder first; load the iframe when the section is in view or the visitor clicks.
+  - Booking calendar: show a button or light placeholder first; load the iframe when the section is in view or the visitor clicks. Built as a native `loading="lazy"` iframe in a box of fixed height (no JavaScript).
+  - Contact page map (optional): inside a closed `<details>` "Show map", a `loading="lazy"` iframe in a box of fixed height. Nothing is fetched from the map host until the visitor opens it; `tests/e2e/contact.spec.ts` proves it in Chromium and WebKit.
   - Google Analytics: off unless the owner asks.
 - The search index loads when the search box opens, not before.
 

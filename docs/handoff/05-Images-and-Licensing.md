@@ -14,13 +14,12 @@
 
 | File (save in src/assets/img/) | Where | Required? | Source |
 |---|---|---|---|
-| photos/shafiq-hasan-cpa.jpg | About – Meet Shafiq Hasan | **YES (blocks live build)** | REAL-01 real photo |
+| photos/shafiq-hasan-cpa.jpg | About – Meet Shafiq Hasan; Free Consultation – beside "Prefer we call you?" | **YES on About (blocks live build)**; not required on Free Consultation | REAL-01 real photo |
 | photos/hero-cpa-client-meeting-dallas.jpg | Home – hero background | Recommended | AI-01 or real photo |
 | photos/shafiq-hasan-client-meeting.jpg | Home – Counting is our passion | Recommended | REAL-02 real photo (best) or AI-03 |
 | photos/contact-client-support.jpg | Home – contact form | Recommended | AI-18 or real photo |
 | photos/accounting-team-working-environment.jpg | About – company overview | Recommended | AI-11 or real photo |
 | photos/team-1.jpg (team-2.jpg …) | About – team | With team section | REAL-04 real photos |
-| photos/client-support-team.jpg | Free Consultation page | Recommended | AI-10 or real photo |
 | photos/industry-1.jpg, industry-2.jpg, industry-3.jpg | Industries – highlights | With highlights | AI-15/16/17 |
 | photos/logo.svg (optional) | Header/footer | Optional | REAL-05 official logo file — the header currently shows the name as styled text |
 
@@ -28,7 +27,7 @@ Note: the hero currently uses the drawn skyline even when no photo exists. To us
 
 Photo specs: JPG, max 2000 px wide (hero 2400×1200), under 300 KB, sharp, bright, no text in the image. Compress with squoosh.app or similar. Every image already has alt text in the content files.
 
-Prompts AI-04 to AI-09, AI-12 to AI-14, AI-19 and AI-20 are not used by the current pages. They are optional extras, for example if service pages get photos later (the developer would add an image to that page's banner).
+Prompts AI-04 to AI-10, AI-12 to AI-14, AI-19 and AI-20 are not used by the current pages. AI-10 was the Free Consultation photo; that slot now uses the real photo of Shafiq Hasan (REAL-01), because people in an AI image beside "Prefer we call you?" would be taken for the firm's staff (owner decision, 2026-12-08). They are optional extras, for example if service pages get photos later (the developer would add an image to that page's banner).
 
 To use an official logo image instead of the styled text logo, the developer edits `logo()` in `src/build.py` to output an `<img>`.
 
@@ -85,7 +84,7 @@ Paste a prompt into an AI image tool, generate 3–4 versions, pick the most nat
 
 > A business advisor wearing a light headset smiling during a video consultation on a large monitor showing a small-business client, notes and charts on the desk, bright office. Photorealistic photograph, natural daylight, bright modern office, warm and trustworthy mood, business-casual clothing, diverse adults, genuine relaxed expressions, shot on a full-frame camera with 35mm lens, shallow depth of field, subtle deep-red (#910508) accent in the decor, clean composition, high resolution.
 
-### AI-10 — Home – Client support banner; About; Free Consultation
+### AI-10 — Not used (the Free Consultation slot uses REAL-01 since 2026-12-08)
 - Theme: Client support · Size: 2400×900 (wide banner) · Save as: `photos/client-support-team.jpg` · Alt text: Friendly client support team
 
 > A friendly client-support team member at a modern reception desk answering a phone call with a warm smile while a second colleague helps a walk-in client in the background, welcoming bright office lobby. Photorealistic photograph, natural daylight, bright modern office, warm and trustworthy mood, business-casual clothing, diverse adults, genuine relaxed expressions, shot on a full-frame camera with 35mm lens, shallow depth of field, subtle deep-red (#910508) accent in the decor, clean composition, high resolution.

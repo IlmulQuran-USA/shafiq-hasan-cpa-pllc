@@ -1,6 +1,7 @@
 import { ContentText } from "@/components/preview/content-text";
 import { SectionHeader } from "./section-header";
-import { SectionImage } from "./section-image";
+import { cn } from "@/lib/utils";
+import { SectionImage, imageShown } from "./section-image";
 import type { SectionProps } from "./types";
 
 /**
@@ -14,8 +15,8 @@ export function Highlights({ section, headingId, mode }: SectionProps<"highlight
       <SectionHeader heading={section.heading} headingId={headingId} center />
       <ul className="highlight-list">
         {section.items.map((item, i) => (
-          <li key={i} className="highlight-row">
-            {item.image && (
+          <li key={i} className={cn("highlight-row", !imageShown(item.image, mode) && "highlight-row-text")}>
+            {imageShown(item.image, mode) && (
               <SectionImage
                 image={item.image}
                 ratio="4/3"

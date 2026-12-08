@@ -44,6 +44,7 @@ export function makeSite(patch: (s: Site) => void = () => {}): Site {
       linkedin: "NONE",
       instagram: "https://instagram.com/example",
       google_profile: "https://g.example.com",
+      map_embed_url: "https://www.google.com/maps/embed?pb=test",
     },
     // The form labels are plain wording too.
     forms: { notify_email: "info@example.com", labels: structuredClone(realSite.forms.labels) },

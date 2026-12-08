@@ -3,7 +3,6 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { ComponentProps, MouseEvent } from "react";
-import { prefetchFor } from "@/lib/site/pending-pages";
 import { isCurrent } from "@/lib/site/routes";
 
 type NavLinkProps = Omit<ComponentProps<typeof Link>, "href" | "prefix"> & {
@@ -34,8 +33,6 @@ export function NavLink({ href, matchPrefix = false, onClick, ...props }: NavLin
       href={href}
       aria-current={current ? "page" : undefined}
       onClick={handleClick}
-      // TEMPORARY (Phase 3 removes it): no prefetch for pages that do not exist yet.
-      {...prefetchFor(href)}
       {...props}
     />
   );

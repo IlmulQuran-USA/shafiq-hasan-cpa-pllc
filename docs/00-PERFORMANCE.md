@@ -20,7 +20,7 @@ With this line, `next build` (and `next dev`) fails if any public page reads `co
 What follows from it:
 
 - Load content with a static `import` of the JSON files. No file or network reads while rendering.
-- `/services/[slug]` exports `generateStaticParams()` with all 5 slugs.
+- The 5 service pages are 5 static route files (`(site)/services/<slug>/page.tsx`), each naming its content key and rendering the shared `ServicePage`. There is no `/services/[slug]` route: with Cache Components, `dynamicParams = false` is not available, so a dynamic route would render an unknown slug on the server. With explicit routes an unknown address gets the static 404 and no server code runs (owner decision, 2026-12-08). `tests/unit/site/service-routes.test.ts` keeps the route files and `content/pages/services/*.json` in step.
 - Forms use Server Actions. The action runs only when a form is sent; the page that shows the form stays static.
 - `/admin` lives outside `(site)` and is the only dynamic part.
 - `src/proxy.ts` matches `/admin/:path*` only. A public request never runs the proxy.

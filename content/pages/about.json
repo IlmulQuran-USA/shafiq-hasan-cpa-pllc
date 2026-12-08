@@ -2,13 +2,13 @@
   "title": "About Shafiq Hasan CPA PLLC | Richardson, TX CPA Firm",
   "description": "Meet Shafiq Hasan, CPA. Personalized accounting and tax services for individuals, families and businesses.",
   "sections": [
-    {"type": "banner", "eyebrow": "About us", "heading": "About SHAFIQ HASAN CPA PLLC"},
-    {"type": "text", "eyebrow": "Our mission", "heading": "Our mission", "center": true, "paragraphs": ["At SHAFIQ HASAN CPA PLLC, our vision is to deliver accurate, timely, and personalized accounting and tax solutions that help individuals and businesses navigate financial challenges with confidence. We specialize in comprehensive tax return preparation, tax filing, and resolving complex tax issues, offering dependable support rooted in integrity, professionalism, and a commitment to client success. Whether you're an individual taxpayer or a growing business, we are here to simplify the process and maximize your financial potential."]},
+    {"type": "banner", "eyebrow": "About us", "heading": "About SHAFIQ HASAN CPA PLLC", "button": {"label": "Free Consultation", "page": "free-consultation"}},
+    {"type": "text", "heading": "Our mission", "center": true, "paragraphs": ["At SHAFIQ HASAN CPA PLLC, our vision is to deliver accurate, timely, and personalized accounting and tax solutions that help individuals and businesses navigate financial challenges with confidence. We specialize in comprehensive tax return preparation, tax filing, and resolving complex tax issues, offering dependable support rooted in integrity, professionalism, and a commitment to client success. Whether you're an individual taxpayer or a growing business, we are here to simplify the process and maximize your financial potential."]},
     {"type": "split", "eyebrow": "Company overview", "heading": "Who we are", "flip": true, "paragraphs": [
       "SHAFIQ HASAN CPA PLLC is a trusted accounting firm dedicated to delivering high-quality, personalized financial services to individuals, families, and small to mid-sized businesses. Founded by Shafiq Hasan, CPA, our firm is built on a foundation of integrity, professionalism, and a deep commitment to client success.",
       "We specialize in tax return preparation, tax planning, IRS issue resolution, bookkeeping, payroll, sales tax filing, and financial advisory services. Whether you are navigating complex tax issues or planning for future growth, we provide clear, honest guidance tailored to your unique financial situation.",
       "At SHAFIQ HASAN CPA PLLC, we believe that financial empowerment begins with education and personalized support—helping you build stability, grow your wealth, and achieve lasting financial independence."],
-     "image": {"file": "photos/accounting-team-working-environment.jpg", "alt": "Accounting team working together", "ref": "AI-11"},
+     "image": {"file": "photos/accounting-team-working-environment.jpg", "alt": "The office of Shafiq Hasan CPA PLLC in Richardson, Texas", "ref": "REAL-03"},
      "review": "Advisory service claims — confirm"},
     {"type": "profile", "heading": "Meet Shafiq Hasan, CPA", "subtitle": "President",
      "paragraphs": ["{{TODO: Short bio of Shafiq Hasan: background, education, experience (3–4 sentences)}}"],

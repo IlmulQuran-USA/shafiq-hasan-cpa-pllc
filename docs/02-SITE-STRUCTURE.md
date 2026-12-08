@@ -9,7 +9,7 @@ Based on `docs/handoff/01-Site-Structure.md`, adapted to Next.js and to the owne
 | Home | `/` | `(site)/page.tsx` | `pages/index.json` |
 | About | `/about` | `(site)/about/page.tsx` | `pages/about.json` |
 | Services | `/services` | `(site)/services/page.tsx` | `pages/services.json` |
-| 5 service pages | `/services/[slug]` | `(site)/services/[slug]/page.tsx` | `pages/services/*.json` |
+| 5 service pages | `/services/<slug>` | `(site)/services/<slug>/page.tsx`, one file per service, each rendering the shared `ServicePage` (`src/components/pages/service-page.tsx`) | `pages/services/<slug>.json` |
 | Industries | `/industries` | `(site)/industries/page.tsx` | `pages/industries.json` + `site.json` → `industries` |
 | Contact | `/contact` | `(site)/contact/page.tsx` | `pages/contact.json` |
 | Free Consultation | `/free-consultation` | `(site)/free-consultation/page.tsx` | `pages/free-consultation.json` |
@@ -23,7 +23,7 @@ Based on `docs/handoff/01-Site-Structure.md`, adapted to Next.js and to the owne
 | One lead | `/admin/leads/[id]` | `admin/(protected)/leads/[id]/page.tsx` | none |
 | Sitemap, robots | `/sitemap.xml`, `/robots.txt` | `sitemap.ts`, `robots.ts` | `site.json` |
 
-Service slugs: `accounting-bookkeeping`, `tax`, `payroll`, `irs-representation`, `business-formation-consulting`. Generate them with `generateStaticParams`; any other slug is a 404.
+Service slugs: `accounting-bookkeeping`, `tax`, `payroll`, `irs-representation`, `business-formation-consulting`. Each has its own static route file (no `[slug]` route), so any other `/services/…` address is the static 404 and runs no server code (owner decision, 2026-12-08). A unit test (`tests/unit/site/service-routes.test.ts`) fails if a content file has no route or a route has no content file. A new service needs: its JSON file, its route file, its slug in `SERVICE_SLUGS` (`src/lib/content/schema.ts`) and its entry in `site.json` → `nav` under Services.
 
 All public pages are static. Only the form Server Actions and `/admin` run on the server. `/admin` is `noindex` and disallowed in `robots.txt`.
 
@@ -55,7 +55,7 @@ Read from the content files. `[R]` = needs the firm's review. `[H]` = `hide_if_t
 | Home | hero · stats · text[R] · split[R] · cards · icon_grid · steps[R] · features[R] · reviews[H] · states[R] · faq[R] · contact_form (short) |
 | About | banner · text · split[R] · profile · features · team[H] |
 | Services | banner · text[R] · cards · steps · text |
-| Each service page | banner · quotes · checklist[R] · steps · pricing_note · faq[R] |
+| Each service page | banner (with breadcrumbs and credentials) · quotes · checklist[R] · steps · pricing_note · "Other services" links · faq[R] |
 | Industries | banner · icon_grid · text · highlights[H] |
 | Contact | banner · contact_form (full, with contact details) · states[R] |
 | Free Consultation | banner · booking · contact_form (callback) |
@@ -64,6 +64,20 @@ Read from the content files. `[R]` = needs the firm's review. `[H]` = `hide_if_t
 | Disclaimer | banner · prose[R] |
 | Thank You | banner |
 | 404 | banner |
+
+Banner rules (owner decisions, 2026-12-08):
+
+- A banner with a `button` also shows an Outline Call button (`ui.cta_call`, a `tel:` link). About, Services and Industries have the Free Consultation button in their JSON.
+- The banner photo is for screens wider than 760px only: phones download nothing (a `<picture>` whose only source has `media="(min-width: 761px)"`, and a preload with the same media query).
+- Service pages add, from `site.json` → `nav` only: breadcrumbs (Home › Services › the service) with `BreadcrumbList` JSON-LD, `business.credentials` as text under the banner buttons, and an "Other services" row (`ui.other_services`) with the four other service pages, placed before the FAQ.
+- Heading ids start with the page key (`page-services-tax-1-title`): Next.js keeps up to three earlier pages in the document, hidden, after a client-side navigation, so ids must not repeat between pages.
+
+Banner rules (owner decisions, 2026-12-08):
+
+- A banner with a `button` also shows an Outline Call button (`ui.cta_call`, a `tel:` link). About, Services and Industries have the Free Consultation button in their JSON.
+- The banner photo is for screens wider than 760px only: phones download nothing (a `<picture>` whose only source has `media="(min-width: 761px)"`, and a preload with the same media query).
+- Service pages add, from `site.json` → `nav` only: breadcrumbs (Home › Services › the service) with `BreadcrumbList` JSON-LD, `business.credentials` as text under the banner buttons, and an "Other services" row (`ui.other_services`) with the four other service pages, placed before the FAQ.
+- Heading ids start with the page key (`page-services-tax-1-title`): Next.js keeps up to three earlier pages in the document, hidden, after a client-side navigation, so ids must not repeat between pages.
 
 ## Section types → components
 

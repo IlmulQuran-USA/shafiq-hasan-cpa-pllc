@@ -21,6 +21,7 @@ The firm's own full checklist (51 items when the package was made) is `docs/hand
 - Short bio (3–4 sentences) and the year licensed → `pages/about.json`
 - **Real photo of Shafiq Hasan** → `public/images/photos/shafiq-hasan-cpa.jpg`. Required: production will not build without it
 - **Real photo of Shafiq Hasan with a client** (Home page, "Counting is our passion") → `public/images/photos/shafiq-hasan-client-meeting.jpg` (REAL-02). The alt text names him, so only a real photo can fill it (no stock or AI image of him, CLAUDE.md §4). Until then a neutral illustration shows
+- **Real photo of the office** (About page, "Who we are") → `public/images/photos/accounting-team-working-environment.jpg` (REAL-03, owner decision 2026-12-08). **Please do not use AI-11 here**, although `docs/handoff/05-Images-and-Licensing.md` still lists "AI-11 or real photo": beside "Who we are", people in an AI image would be taken for the firm's staff. When the photo arrives, its alt text in `pages/about.json` is updated to describe it. Until then a neutral illustration shows
 - White (reversed) version of the logo, and vector (SVG) files of both versions. The colour PNG is in place.
 - Official AICPA and Intuit ProAdvisor badge files, if the firm wants logos instead of text
 - Team members: name, role, one line, photo (the Team section stays hidden until given)
@@ -33,7 +34,10 @@ The firm's own full checklist (51 items when the package was made) is `docs/hand
 - Pricing promise and how fees are set (Home page)
 - Accounting software supported; payroll software used; whether 1099 contractor payments are handled; the answer about tax extensions
 - Typical meeting frequency for consulting clients
-- 3 real client reviews with the clients' permission (the Reviews section stays hidden until given)
+- 3 real client reviews with the clients' permission (the Reviews section stays hidden until given). If the firm wants them, reviews on the service pages too (the wireframe shows them; standards check, 2026-12-08)
+- An FAQ for the Services overview page: 3–5 questions and answers, reviewed by the CPA. The wireframe has one; the content does not (standards check, 2026-12-08)
+- Industries: short examples for the main industries, and whether the firm wants a page per industry later (standards check, 2026-12-08)
+- Services overview intro (`pages/services.json`, "What we do"): the heading says accounting and tax, but the paragraph only talks about tax. The firm may want to reword it when it reviews the section (standards check, 2026-12-08)
 - The 3 industries to highlight, with 2–3 sentences each (the Highlights section stays hidden until given)
 
 ## To confirm with the firm

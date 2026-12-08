@@ -6,7 +6,11 @@
    "type": "banner",
    "eyebrow": "Services",
    "heading": "Our CPA Services",
-   "text": "Accounting, tax and payroll help for individuals, families and businesses."
+   "text": "Accounting, tax and payroll help for individuals, families and businesses.",
+   "button": {
+    "label": "Free Consultation",
+    "page": "free-consultation"
+   }
   },
   {
    "type": "text",

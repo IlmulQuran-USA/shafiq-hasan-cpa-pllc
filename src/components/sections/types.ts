@@ -24,3 +24,22 @@ export type SectionImageData = NonNullable<SectionOf<"hero">["image"]>;
 
 /** A link in the content: to a page of the site, or to an address. */
 export type ContentLinkData = NonNullable<SectionOf<"text">["link"]>;
+
+/** One step of a breadcrumb trail: a label from site.json `nav` and its address. */
+export interface Crumb {
+  label: string;
+  href: string;
+}
+
+/**
+ * Parts a page adds around its content sections, built from site.json only (never
+ * new copy): the service pages use all three.
+ */
+export interface PageExtras {
+  /** Breadcrumb trail at the top of the banner; the last step is the page itself. */
+  breadcrumbs?: Crumb[];
+  /** Show `business.credentials` as text under the banner buttons. */
+  bannerCredentials?: boolean;
+  /** A row of links to related pages, placed before the FAQ (or last, without one). */
+  related?: { heading: string; links: Crumb[] };
+}

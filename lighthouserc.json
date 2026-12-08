@@ -4,7 +4,14 @@
       "startServerCommand": "npm run start",
       "startServerReadyPattern": "Ready",
       "startServerReadyTimeout": 60000,
-      "url": ["http://localhost:3000/", "http://localhost:3000/dev/components"],
+      "url": [
+        "http://localhost:3000/",
+        "http://localhost:3000/about",
+        "http://localhost:3000/services",
+        "http://localhost:3000/services/tax",
+        "http://localhost:3000/industries",
+        "http://localhost:3000/dev/components"
+      ],
       "numberOfRuns": 3,
       "settings": {
         "formFactor": "mobile",

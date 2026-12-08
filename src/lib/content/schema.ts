@@ -195,7 +195,7 @@ export const ContactFormSection = section("contact_form", {
 export const ProfileSection = section("profile", {
   heading: Text,
   subtitle: Text.optional(),
-  paragraphs: z.array(Text),
+  paragraphs: z.array(Text).min(1),
   facts: z.array(z.strictObject({ value: Text, label: Text })).optional(),
   quote: Quote.optional(),
   image: ImageSchema,
@@ -205,7 +205,7 @@ export const TeamSection = section("team", {
   heading: Text,
   items: z.array(
     z.strictObject({ name: Text, role: Text, text: Text, image: ImageSchema.optional() }),
-  ),
+  ).min(1),
 });
 
 export const BookingSection = section("booking", {
@@ -215,12 +215,12 @@ export const BookingSection = section("booking", {
 
 export const QuotesSection = section("quotes", {
   heading: Text,
-  items: z.array(Text),
+  items: z.array(Text).min(1),
 });
 
 export const ChecklistSection = section("checklist", {
   heading: Text,
-  items: z.array(Text),
+  items: z.array(Text).min(1),
 });
 
 export const PricingNoteSection = section("pricing_note", {
@@ -234,7 +234,7 @@ export const ProseSection = section("prose", {
 
 export const HighlightsSection = section("highlights", {
   heading: Text,
-  items: z.array(z.strictObject({ title: Text, text: Text, image: ImageSchema.optional() })),
+  items: z.array(z.strictObject({ title: Text, text: Text, image: ImageSchema.optional() })).min(1),
 });
 
 export const SectionSchema = z.discriminatedUnion("type", [
@@ -396,6 +396,10 @@ export const SiteSchema = z.strictObject({
     directions: Text,
     copyright: Text,
     new_tab: Text,
+    /** Accessible name of the breadcrumb trail on the service pages. */
+    breadcrumb: Text,
+    /** Heading of the links to the other services, before the FAQ of a service page. */
+    other_services: Text,
     social: z.strictObject({ facebook: Text, instagram: Text, linkedin: Text }),
   }),
   industries: z

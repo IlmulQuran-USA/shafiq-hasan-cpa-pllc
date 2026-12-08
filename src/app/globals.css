@@ -2550,7 +2550,8 @@ html:has(.menu-sheet:popover-open, .search-sheet:popover-open) {
     gap: 64px;
     align-items: start;
   }
-  .contact-media {
+  .contact-media,
+  .contact-with-aside .contact-details:not(:has(.map-details[open])) {
     display: block;
     position: sticky;
     top: calc(var(--header-h) + 24px);

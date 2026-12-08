@@ -124,7 +124,16 @@ function Fields({
   );
   const email = (
     <Field id={id("email")} label={<ContentText text={f.email} />} required>
-      {(p) => <Input {...p} type="email" name="email" autoComplete="email" maxLength={FIELD_LIMITS.email} />}
+      {(p) => (
+        <Input
+          {...p}
+          type="email"
+          name="email"
+          autoComplete="email"
+          spellCheck={false}
+          maxLength={FIELD_LIMITS.email}
+        />
+      )}
     </Field>
   );
   const phone = (

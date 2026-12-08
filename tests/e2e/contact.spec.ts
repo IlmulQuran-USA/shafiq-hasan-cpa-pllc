@@ -149,6 +149,17 @@ test.describe("Contact", () => {
     await expect(page).toHaveURL(/\/privacy$/);
     await expect(page.locator("main h1:visible")).toHaveText("Privacy Policy");
   });
+
+  test("desktop: the details stay in view beside the long form (phone, address, hours)", async ({ page }) => {
+    test.skip((page.viewportSize()?.width ?? 0) <= 1080, "one column below 1081px");
+    await open(page, "/contact");
+    const details = page.locator(".contact-details");
+    await revealed(details);
+    const submit = page.locator('[data-section="contact_form"]').getByRole("button", { name: "Send Message" });
+    await submit.scrollIntoViewIfNeeded();
+    await expect(submit).toBeInViewport();
+    await expect(details).toBeInViewport({ ratio: 1 });
+  });
 });
 
 test.describe("Map (the component of the Contact page, on /dev/components with a sample address)", () => {

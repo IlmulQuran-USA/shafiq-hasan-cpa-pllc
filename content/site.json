@@ -90,6 +90,42 @@
     "button": "Free Consultation"
   },
 
+  "ui": {
+    "_help": "Labels of the shared layout (header, menu, search, mobile bar, CTA band, footer).",
+    "skip_link": "Skip to content",
+    "menu_open": "Menu",
+    "menu_close": "Close menu",
+    "services_toggle": "Show service pages",
+    "search_open": "Search",
+    "search_close": "Close search",
+    "search_label": "Search the site",
+    "search_placeholder": "Search…",
+    "search_count_one": "1 page found",
+    "search_count_other": "{n} pages found",
+    "search_none": "No pages found.",
+    "search_error": "Search is not available right now.",
+    "client_login": "Client Login",
+    "bar_call": "Call",
+    "bar_email": "Email",
+    "bar_consult": "Free Consult",
+    "cta_call": "Call {{business.phone}}",
+    "footer_services": "Services",
+    "footer_quick_links": "Quick Links",
+    "footer_contact": "Contact",
+    "label_phone": "Phone",
+    "label_fax": "Fax",
+    "label_email": "Email",
+    "label_hours": "Hours",
+    "directions": "Get directions",
+    "copyright": "© {{site.copyright_year}} {{business.name}}. All rights reserved.",
+    "new_tab": "(opens in a new tab)",
+    "social": {
+      "facebook": "Facebook",
+      "instagram": "Instagram",
+      "linkedin": "LinkedIn"
+    }
+  },
+
   "industries": [
     {"group": "Professional services", "icon": "briefcase", "items": ["Law Firm", "Medical & Health Care", "IT Consulting", "Marketing & Advertising", "Staffing Services", "Security Services", "Real Estate", "Event Management"]},
     {"group": "Retail & stores", "icon": "store", "items": ["Convenience Store", "Gas Station", "Liquor Store", "Vape Shop", "Retail Store", "Supermarket", "Jewelry Shop", "Boutique Shop", "Book Shop", "Cell Phone & Repair", "Pharmacy", "Check Cashing", "E-Commerce", "Wholesale", "Buying House"]},

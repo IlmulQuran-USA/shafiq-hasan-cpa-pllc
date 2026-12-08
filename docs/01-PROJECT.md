@@ -77,5 +77,6 @@ The `content/` folder is the handoff package's content with these changes only:
 - `pages/privacy.json`: the old site's Gramm-Leach-Bliley client-information notice added word for word, minus one sentence about the old vendor's data centers. Still flagged for review.
 - `pages/disclaimer.json`: draft paragraphs replaced with the old site's own disclaimer text, minus the old vendor's phone line. Still flagged for review.
 - `pages/contact.json`, `pages/index.json`, `pages/services.json`: WhatsApp wording removed.
+- `site.json`: `ui` block added (2026-12-08, owner-approved wording): the labels of the shared layout — skip link, menu and search buttons, search messages, Client Login, mobile bar, CTA band call button, footer headings and contact labels, copyright line, the "opens in a new tab" note and the social network names.
 
 Everything else is unchanged from the package.

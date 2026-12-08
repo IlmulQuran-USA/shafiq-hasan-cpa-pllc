@@ -17,6 +17,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { ContentText } from "@/components/preview/content-text";
 import { HiddenOnLiveNote } from "@/components/preview/hidden-on-live-note";
 import { ReviewNote } from "@/components/preview/review-note";
+import { CtaBand } from "@/components/layout/cta-band";
 import { getSite } from "@/lib/content";
 import { cn } from "@/lib/utils";
 import { devOnly } from "../dev-only";
@@ -40,13 +41,14 @@ const SECTIONS = [
   ["fields", "Form fields"],
   ["preview", "Preview markers"],
   ["motion", "Motion"],
+  ["cta-band", "CTA band"],
 ] as const;
 
 export default function ComponentsPage() {
   devOnly();
   const site = getSite();
   return (
-    <main className="pb-24">
+    <div>
       <header className="bg-surface section-y">
         <div className="container-site">
           <Eyebrow>Developer page</Eyebrow>
@@ -276,7 +278,12 @@ export default function ComponentsPage() {
           </div>
         </div>
       </Section>
-    </main>
+
+      <Section id="cta-band" title="CTA band" note="Rendered by each page at the end of its content unless the page's JSON says no_cta. Shown here below, above the footer.">
+        <p>The band follows this section.</p>
+      </Section>
+      <CtaBand site={site} />
+    </div>
   );
 }
 

@@ -3,6 +3,7 @@
  * images where they need them, so they keep passing as the firm fills in the
  * real content.
  */
+import realSite from "../../../content/site.json";
 import type { Page, Section, Site } from "@/lib/content/schema";
 import type { RuleContext } from "@/lib/content/rules";
 
@@ -50,6 +51,8 @@ export function makeSite(patch: (s: Site) => void = () => {}): Site {
     nav_button: { label: "Free Consultation", page: "free-consultation" },
     footer: { about: "A CPA firm.", quick_links: [{ label: "About", page: "about" }] },
     cta_band: { heading: "Ready?", text: "Book now.", button: "Free Consultation" },
+    // The layout labels are plain wording; the real ones are fine for tests.
+    ui: structuredClone(realSite.ui),
     industries: [
       { group: "Retail", icon: "store", items: ["Gas Station", "Pharmacy"] },
       { group: "Food", icon: "utensils", items: ["Restaurant & Bar"] },

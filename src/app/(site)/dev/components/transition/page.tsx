@@ -9,7 +9,7 @@ export const metadata: Metadata = { title: "Page transition (dev)" };
 export default function TransitionDemoPage() {
   devOnly();
   return (
-    <main className="bg-surface section-y min-h-dvh">
+    <div className="bg-surface section-y min-h-dvh">
       <div className="container-site">
         <Eyebrow>Developer page</Eyebrow>
         <h1>Page transition</h1>
@@ -21,6 +21,6 @@ export default function TransitionDemoPage() {
           <TextLink href="/dev/components#motion">Back to the components</TextLink>
         </div>
       </div>
-    </main>
+    </div>
   );
 }

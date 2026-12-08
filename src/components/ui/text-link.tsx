@@ -1,7 +1,6 @@
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import type { ComponentProps, ReactNode } from "react";
-import { prefetchFor } from "@/lib/site/pending-pages";
 import { cn } from "@/lib/utils";
 import { isInternal } from "./button";
 
@@ -19,7 +18,7 @@ export function TextLink({ href, className, children, ...props }: TextLinkProps)
   const classes = cn("link-underline", className);
   if (isInternal(href))
     return (
-      <Link href={href} className={classes} {...prefetchFor(href)} {...props}>
+      <Link href={href} className={classes} {...props}>
         {content}
       </Link>
     );

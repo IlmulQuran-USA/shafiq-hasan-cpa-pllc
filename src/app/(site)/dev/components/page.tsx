@@ -18,6 +18,7 @@ import { ContentText } from "@/components/preview/content-text";
 import { HiddenOnLiveNote } from "@/components/preview/hidden-on-live-note";
 import { ReviewNote } from "@/components/preview/review-note";
 import { CtaBand } from "@/components/layout/cta-band";
+import { MapDisclosure } from "@/components/sections/contact-details";
 import { getSite } from "@/lib/content";
 import { cn } from "@/lib/utils";
 import { devOnly } from "../dev-only";
@@ -41,6 +42,7 @@ const SECTIONS = [
   ["fields", "Form fields"],
   ["preview", "Preview markers"],
   ["motion", "Motion"],
+  ["map", "Map"],
   ["cta-band", "CTA band"],
 ] as const;
 
@@ -279,6 +281,12 @@ export default function ComponentsPage() {
         </div>
       </Section>
 
+      <Section id="map" title="Map" note="The Contact page map: closed until opened, nothing loads from the map host before that (tests/e2e/contact.spec.ts). On /contact it appears only once links.map_embed_url is a real address; this demo uses a sample address.">
+        <div className="max-w-md">
+          <MapDisclosure url={DEMO_MAP_URL} summary={site.ui.map_show} frameTitle={site.ui.map_frame_title} />
+        </div>
+      </Section>
+
       <Section id="cta-band" title="CTA band" note="Rendered by each page at the end of its content unless the page's JSON says no_cta. Shown here below, above the footer.">
         <p>The band follows this section.</p>
       </Section>
@@ -286,6 +294,9 @@ export default function ComponentsPage() {
     </div>
   );
 }
+
+/** Demo only (preview builds): a Google Maps embed address for the map section above. */
+const DEMO_MAP_URL = "https://www.google.com/maps?q=100+North+Central+Expressway,+Richardson,+TX+75080&output=embed";
 
 // ── Pieces of this page ─────────────────────────────────────────────────────
 

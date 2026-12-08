@@ -6,10 +6,9 @@ import type { ContentMode } from "@/lib/content";
 import { ContentText } from "@/components/preview/content-text";
 import { ButtonLink } from "@/components/ui/button";
 import { Eyebrow } from "@/components/ui/eyebrow";
-import { prefetchFor } from "@/lib/site/pending-pages";
 import { pageHref } from "@/lib/site/routes";
 import { cn } from "@/lib/utils";
-import { RATIO, SectionImage } from "./section-image";
+import { RATIO, SectionImage, imageShown } from "./section-image";
 import type { Crumb, PageExtras, SectionImageData, SectionProps } from "./types";
 
 /** Phones (DESIGN.md §5: ≤ 760px) get no banner photo; wider screens do. */
@@ -32,8 +31,9 @@ export function Banner({
   extras = {},
 }: SectionProps<"banner"> & { extras?: PageExtras }) {
   const credentials = extras.bannerCredentials ? site.business.credentials : [];
+  const media = imageShown(section.image, mode);
   return (
-    <div className={cn("banner-grid", section.image && "banner-with-media")}>
+    <div className={cn("banner-grid", media && "banner-with-media")}>
       <div className="banner-copy">
         {extras.breadcrumbs && extras.breadcrumbs.length > 1 && (
           <Breadcrumbs crumbs={extras.breadcrumbs} label={site.ui.breadcrumb} />
@@ -78,7 +78,7 @@ export function Banner({
         )}
       </div>
 
-      {section.image && <BannerImage image={section.image} mode={mode} />}
+      {media && section.image && <BannerImage image={section.image} mode={mode} />}
     </div>
   );
 }
@@ -101,7 +101,7 @@ function Breadcrumbs({ crumbs, label }: { crumbs: Crumb[]; label: string }) {
                 </span>
               ) : (
                 <>
-                  <Link href={crumb.href} {...prefetchFor(crumb.href)}>
+                  <Link href={crumb.href}>
                     <ContentText text={crumb.label} />
                   </Link>
                   <ChevronRight aria-hidden="true" focusable="false" className="breadcrumbs-sep" />

@@ -20,15 +20,36 @@ export const RATIO: Record<ImageRatio, { className: string; width: number; heigh
 export type ImagePlaceholder = "illustration" | "person";
 
 /**
+ * A slot for a real photo of a person: Shafiq Hasan (REAL-01) or a team member
+ * (REAL-04), per docs/handoff/05-Images-and-Licensing.md. Until it arrives it shows a
+ * plain person outline, never the bar-chart illustration, and it is portrait.
+ */
+export function isPersonPhoto(image: SectionImageData): boolean {
+  return /^REAL-0[14](?!\d)/.test(image.ref ?? "");
+}
+
+/**
+ * Whether a photo slot takes space on the page (docs/03-CONTENT.md "Image file
+ * missing"). In production a missing photo that is not required is left out, and the
+ * section drops its image column (owner decision F1, 2026-12-08). Preview keeps the
+ * placeholder so the gap stays visible. A missing required photo never reaches
+ * production: the build refuses it.
+ */
+export function imageShown(image: SectionImageData | undefined, mode: ContentMode): image is SectionImageData {
+  return !!image && (image.exists || mode === "preview");
+}
+
+/**
  * A photo slot (docs/03-CONTENT.md "Image file missing"):
  * - the file exists: next/image with fixed dimensions and `sizes`; `preload` only for
  *   the one image at the top of a page, all others lazy-load;
  * - missing and `required`: yellow placeholder naming the file (preview only; the
  *   production build refuses it);
- * - missing and not required: a neutral illustration, decorative, no request; for a
- *   person (`placeholder="person"`) a plain outline icon, never a stock or AI face
- *   (CLAUDE.md §4).
- * The box has the same shape in all three cases, so nothing shifts.
+ * - missing and not required: in preview, a neutral illustration, decorative, no
+ *   request; for a person (`placeholder="person"`) a plain outline icon, never a stock
+ *   or AI face (CLAUDE.md §4). In production, nothing: callers check `imageShown`
+ *   first and lay the section out without the image column.
+ * The box has the same shape in every case it is drawn, so nothing shifts.
  */
 export function SectionImage({
   image,
@@ -47,6 +68,7 @@ export function SectionImage({
   placeholder?: ImagePlaceholder;
   className?: string;
 }) {
+  if (!imageShown(image, mode)) return null;
   const r = RATIO[ratio];
   const box = cn("section-media", r.className, className);
 

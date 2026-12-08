@@ -21,7 +21,7 @@ export function Features({ section, headingId }: SectionProps<"features">) {
           return (
             <li key={i} className="feature-item">
               <Card className="h-full">
-                <CardBody>
+                <CardBody className="feature-body">
                   <CardIcon>
                     <Icon focusable="false" />
                   </CardIcon>

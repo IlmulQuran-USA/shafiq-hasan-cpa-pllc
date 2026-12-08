@@ -4,7 +4,8 @@ import { ContentText } from "@/components/preview/content-text";
 import { ButtonLink, type ButtonVariant } from "@/components/ui/button";
 import { Eyebrow } from "@/components/ui/eyebrow";
 import { pageHref } from "@/lib/site/routes";
-import { SectionImage } from "./section-image";
+import { SectionImage, imageShown } from "./section-image";
+import { cn } from "@/lib/utils";
 import type { SectionOf, SectionProps } from "./types";
 
 type HeroButton = SectionOf<"hero">["buttons"][number];
@@ -25,8 +26,9 @@ function variantFor(button: HeroButton): ButtonVariant {
  */
 export function Hero({ section, headingId, site, mode }: SectionProps<"hero">) {
   const credentials = site.business.credentials;
+  const media = imageShown(section.image, mode);
   return (
-    <div className="hero-grid">
+    <div className={cn("hero-grid", media && "hero-with-media")}>
       <div className="hero-copy">
         {section.eyebrow && (
           <Eyebrow>
@@ -86,7 +88,7 @@ export function Hero({ section, headingId, site, mode }: SectionProps<"hero">) {
         )}
       </div>
 
-      {section.image && (
+      {media && section.image && (
         <SectionImage
           image={section.image}
           ratio="4/3"

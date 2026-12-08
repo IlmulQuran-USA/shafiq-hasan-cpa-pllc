@@ -323,6 +323,8 @@ export const SiteSchema = z.strictObject({
     linkedin: z.string(),
     instagram: z.string(),
     google_profile: z.string(),
+    /** Optional: the Contact page map. While it is a TODO the map is left out in both modes. */
+    map_embed_url: z.string(),
   }),
   forms: z.strictObject({
     ...help,
@@ -348,6 +350,8 @@ export const SiteSchema = z.strictObject({
       heard_about: Text,
       reminders: Text,
       best_time: Text,
+      /** Options of "Best time to call" (call-back form); the first is the default. */
+      best_time_options: z.array(Text).min(1),
       consent: Text,
       send_message: Text,
       request_call: Text,
@@ -400,6 +404,14 @@ export const SiteSchema = z.strictObject({
     breadcrumb: Text,
     /** Heading of the links to the other services, before the FAQ of a service page. */
     other_services: Text,
+    /** Booking section (/free-consultation). */
+    booking_open: Text,
+    booking_talk_now: Text,
+    /** Accessible name of the booking calendar iframe. */
+    booking_frame_title: Text,
+    /** The Contact page map: summary of its closed <details>, and the iframe's name. */
+    map_show: Text,
+    map_frame_title: Text,
     social: z.strictObject({ facebook: Text, instagram: Text, linkedin: Text }),
   }),
   industries: z

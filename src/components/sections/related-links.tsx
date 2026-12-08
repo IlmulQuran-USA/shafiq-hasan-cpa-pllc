@@ -1,7 +1,6 @@
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { ContentText } from "@/components/preview/content-text";
-import { prefetchFor } from "@/lib/site/pending-pages";
 import { SectionHeader } from "./section-header";
 import type { PageExtras } from "./types";
 
@@ -23,7 +22,7 @@ export function RelatedLinks({
       <ul className="related-list reveal-group">
         {related.links.map((link) => (
           <li key={link.href}>
-            <Link href={link.href} className="related-link" {...prefetchFor(link.href)}>
+            <Link href={link.href} className="related-link">
               <ContentText text={link.label} />
               <ArrowRight aria-hidden="true" focusable="false" className="link-arrow" />
             </Link>

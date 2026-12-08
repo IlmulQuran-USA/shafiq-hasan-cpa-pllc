@@ -1,0 +1,13 @@
+import type { Metadata } from "next";
+import { PageSections } from "@/components/sections/page-sections";
+import { getPage, getSite } from "@/lib/content";
+import { pageMetadata } from "@/lib/site/metadata";
+
+/** Free Consultation (`content/pages/free-consultation.json`): static, built once and served from the CDN. */
+export function generateMetadata(): Metadata {
+  return pageMetadata(getPage("free-consultation"), "/free-consultation", getSite());
+}
+
+export default function FreeConsultationPage() {
+  return <PageSections page={getPage("free-consultation")} />;
+}

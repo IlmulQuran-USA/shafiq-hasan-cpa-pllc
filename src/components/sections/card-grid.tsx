@@ -2,7 +2,6 @@ import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { ContentText } from "@/components/preview/content-text";
 import { Card, CardBody, CardIcon } from "@/components/ui/card";
-import { prefetchFor } from "@/lib/site/pending-pages";
 import { pageHref } from "@/lib/site/routes";
 import { ICONS } from "./icons";
 import { SectionHeader } from "./section-header";
@@ -35,7 +34,7 @@ export function CardGrid({ section, headingId }: SectionProps<"cards">) {
                     <Icon focusable="false" />
                   </CardIcon>
                   <h3 className="card-title">
-                    <Link href={href} className="card-link card-title-link" {...prefetchFor(href)}>
+                    <Link href={href} className="card-link card-title-link">
                       <ContentText text={item.title} />
                       <ArrowRight aria-hidden="true" focusable="false" className="link-arrow" />
                     </Link>

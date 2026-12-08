@@ -46,12 +46,18 @@ export function ContactFormSection({ section, headingId, site, mode }: SectionPr
   const privacy = site.footer.quick_links.find((l) => l.page === "privacy");
   const siteKey = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY?.trim() ?? "";
 
+  const header = <SectionHeader heading={section.heading} intro={section.text} headingId={headingId} />;
+
   return (
     <div className={cn("contact-grid", (details || photo) && "contact-with-aside", details && "contact-details-first")}>
+      {/* With the details: heading, details, then the form, so phones see the address,
+          hours and directions before the long form (critique F2) and the headings stay
+          in order (h2, then the details' h3). Wide screens put the details on the right. */}
+      {details && <div className="contact-head">{header}</div>}
       {details && <ContactDetails site={site} headingId={id("details-title")} />}
 
       <div className="contact-copy">
-        <SectionHeader heading={section.heading} intro={section.text} headingId={headingId} />
+        {!details && header}
         <LeadForm
           variant={section.variant}
           headingId={headingId}

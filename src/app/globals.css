@@ -1828,6 +1828,17 @@ html:has(.menu-sheet:popover-open, .search-sheet:popover-open) {
     max-width: var(--narrow);
     margin-inline: auto;
   }
+  /* Contact: heading, details, form (critique F2); 20px under the heading, 48px
+     between the details and the form, as between the other blocks */
+  .contact-details-first {
+    row-gap: 20px;
+  }
+  .contact-head .section-header {
+    margin-bottom: 0;
+  }
+  .contact-details-first > .contact-details {
+    margin-bottom: 28px;
+  }
   .lead-form {
     display: grid;
     gap: 20px;
@@ -2628,15 +2639,23 @@ html:has(.menu-sheet:popover-open, .search-sheet:popover-open) {
     gap: 64px;
     align-items: start;
   }
-  /* Contact: the details come first in the document (phones see them before the
-     form, critique F2); on wide screens they sit in the right-hand column */
-  .contact-details-first > .contact-copy {
+  /* Contact: heading and form in the left column, the details on the right
+     across both rows (in the document they come between the two, critique F2) */
+  .contact-details-first {
+    row-gap: 20px;
+  }
+  .contact-details-first > .contact-head {
     grid-row: 1;
     grid-column: 1;
   }
+  .contact-details-first > .contact-copy {
+    grid-row: 2;
+    grid-column: 1;
+  }
   .contact-details-first > .contact-details {
-    grid-row: 1;
+    grid-row: 1 / span 2;
     grid-column: 2;
+    margin-bottom: 0;
   }
   .contact-media,
   .contact-with-aside .contact-details:not(:has(.map-details[open])) {

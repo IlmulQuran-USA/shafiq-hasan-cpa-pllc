@@ -131,6 +131,20 @@ describe("booking (/free-consultation)", () => {
 });
 
 describe("contact form, full variant (/contact)", () => {
+  it("heading, then the details (address, hours, directions), then the form; headings in order (h2, then h3)", () => {
+    const { container } = renderReal("contact", realContact);
+    const el = section(container, "contact_form");
+    const h2 = el.querySelector("h2")!;
+    const details = el.querySelector(".contact-details")!;
+    const form = el.querySelector("form")!;
+    const follows = (a: Node, b: Node) => (a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0;
+    expect(follows(h2, details)).toBe(true);
+    expect(follows(details, form)).toBe(true);
+    const levels = [...el.querySelectorAll("h1, h2, h3, h4")].map((h) => Number(h.tagName[1]));
+    for (let i = 1; i < levels.length; i++) expect(levels[i] - levels[i - 1]).toBeLessThanOrEqual(1);
+    expect(levels[0]).toBe(2);
+  });
+
   it("every field of docs/02 in order, labelled, required ones marked, the contact form name", () => {
     const { container } = renderReal("contact", realContact);
     const form = section(container, "contact_form").querySelector("form")!;

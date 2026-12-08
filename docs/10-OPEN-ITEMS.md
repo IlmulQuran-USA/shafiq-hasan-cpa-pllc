@@ -20,6 +20,7 @@ The firm's own full checklist (51 items when the package was made) is `docs/hand
 
 - Short bio (3–4 sentences) and the year licensed → `pages/about.json`
 - **Real photo of Shafiq Hasan** → `public/images/photos/shafiq-hasan-cpa.jpg`. Required: production will not build without it
+- **Real photo of Shafiq Hasan with a client** (Home page, "Counting is our passion") → `public/images/photos/shafiq-hasan-client-meeting.jpg` (REAL-02). The alt text names him, so only a real photo can fill it (no stock or AI image of him, CLAUDE.md §4). Until then a neutral illustration shows
 - White (reversed) version of the logo, and vector (SVG) files of both versions. The colour PNG is in place.
 - Official AICPA and Intuit ProAdvisor badge files, if the firm wants logos instead of text
 - Team members: name, role, one line, photo (the Team section stays hidden until given)
@@ -40,6 +41,7 @@ The firm's own full checklist (51 items when the package was made) is `docs/hand
 - **Industry count.** `site.json` lists 39 industries, while the text says "40 industries" in four places (`pages/index.json` three times, `pages/industries.json` once). Either one industry is missing from the list or the number should be 39. Do not change either until the firm answers.
 - The firm's Google profile shows the name as "Shafiq Hasan, CPA P.L.L.C."; the legal name is "SHAFIQ HASAN CPA PLLC". Which form should the site and schema use? (Currently `business.name` = "Shafiq Hasan CPA PLLC".)
 - The old site's Employment page asks for a licensed CPA with at least four years of experience. Is that opening still current?
+- **Tax resources.** Leading CPA firm sites usually offer a small resources area (tax deadline calendar, links to IRS and Texas forms, short guides). Does the firm want one? If yes: which items, and who keeps them current. Not built and not invented until the firm answers (standards check, Home page, 2026-12-08)
 
 ## Approval and legal
 

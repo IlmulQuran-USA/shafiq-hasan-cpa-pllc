@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { ContactFormSection } from "@/components/sections/contact-form-section";
 import { PageSections } from "@/components/sections/page-sections";
 import { getPage, getSite } from "@/lib/content";
 import { pageMetadata } from "@/lib/site/metadata";
@@ -9,5 +10,5 @@ export function generateMetadata(): Metadata {
 }
 
 export default function FreeConsultationPage() {
-  return <PageSections page={getPage("free-consultation")} />;
+  return <PageSections page={getPage("free-consultation")} extras={{ contactForm: ContactFormSection }} />;
 }

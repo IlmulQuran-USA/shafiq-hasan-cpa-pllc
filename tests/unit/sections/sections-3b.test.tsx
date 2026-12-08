@@ -17,6 +17,8 @@ import { TODO, makeCtx, makePage, makeSite } from "../content/fixtures";
  * Tax Services and Industries, plus the rules each one must keep.
  */
 
+// The form's Server Action is never called here (tests/unit/forms covers it).
+vi.mock("@/actions/submit-lead", () => ({ submitLead: vi.fn() }));
 vi.mock("next/link", () => ({
   default: ({ href, prefetch, ...props }: ComponentProps<"a"> & { href: string; prefetch?: boolean }) => (
     <a href={href} data-prefetch={prefetch === false ? "off" : "on"} {...props} />

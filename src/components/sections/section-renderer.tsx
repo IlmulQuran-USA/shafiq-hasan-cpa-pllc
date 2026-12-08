@@ -2,12 +2,12 @@ import type { ReactNode } from "react";
 import type { ContentMode, GlobalContent, PreparedPage } from "@/lib/content";
 import { HiddenOnLiveNote } from "@/components/preview/hidden-on-live-note";
 import { ReviewNote } from "@/components/preview/review-note";
+import { ContentError } from "@/lib/content/rules";
 import { cn } from "@/lib/utils";
 import { Banner } from "./banner";
 import { Booking } from "./booking";
 import { CardGrid } from "./card-grid";
 import { Checklist } from "./checklist";
-import { ContactFormSection } from "./contact-form-section";
 import { Faq } from "./faq";
 import { Features } from "./features";
 import { Hero } from "./hero";
@@ -174,8 +174,13 @@ function renderSection(
       return <States section={section} {...shared} />;
     case "faq":
       return <Faq section={section} {...shared} />;
-    case "contact_form":
-      return <ContactFormSection section={section} {...shared} />;
+    case "contact_form": {
+      // The page passes the form in (PageExtras.contactForm), so only pages with a
+      // form carry its JavaScript.
+      const Form = extras.contactForm;
+      if (!Form) throw new ContentError("A contact_form section needs extras.contactForm from its page (src/app/(site)/…/page.tsx).");
+      return <Form section={section} {...shared} />;
+    }
     case "banner":
       return <Banner section={section} {...shared} extras={extras} />;
     case "profile":

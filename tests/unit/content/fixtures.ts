@@ -47,7 +47,11 @@ export function makeSite(patch: (s: Site) => void = () => {}): Site {
       map_embed_url: "https://www.google.com/maps/embed?pb=test",
     },
     // The form labels are plain wording too.
-    forms: { notify_email: "info@example.com", labels: structuredClone(realSite.forms.labels) },
+    forms: {
+      notify_email: "info@example.com",
+      labels: structuredClone(realSite.forms.labels),
+      email: structuredClone(realSite.forms.email),
+    },
     analytics: { ga4_id: "" },
     nav: [{ label: "Home", page: "index" }],
     nav_button: { label: "Free Consultation", page: "free-consultation" },

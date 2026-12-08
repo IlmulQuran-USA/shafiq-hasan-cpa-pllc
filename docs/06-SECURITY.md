@@ -11,7 +11,7 @@ The site's strongest protection is what it does not hold: no tax documents, no S
 | CSP, public pages | A static header in `next.config.ts`, so pages stay static and cached (`00-PERFORMANCE.md`). Allow only the site's own origin, Cloudflare Turnstile (`challenges.cloudflare.com`), and two frame hosts (`frame-src`): the booking tool's domain once `links.booking_url` is known (Calendly: `https://calendly.com`), and the Google Maps embed host `https://www.google.com` for the Contact page map once `links.map_embed_url` is filled (both iframes, both lazy). Without a nonce, Next.js needs `'unsafe-inline'` in `script-src`; that is the accepted trade-off for static pages. Also set `object-src 'none'`, `base-uri 'self'`, `form-action 'self'`, `frame-ancestors 'self'`. `img-src` needs `'self' data:`: on phones the banner photo's `<img>` shows a 1×1 data-URI GIF so that phones download no photo (`src/components/sections/banner.tsx`) |
 | CSP, `/admin` | Nonce-based, set in `src/proxy.ts`, which matches `/admin/:path*` only |
 | Caching | Lead data is never stored in a shared cache. Admin responses are `private, no-store`. No cache server holds personal data |
-| Forms | Server-side Zod validation; length limits (message 5,000 characters); Turnstile token verified on the server; honeypot field `website`; a form sent in under 3 seconds is dropped |
+| Forms | Server-side Zod validation (the same schema as the browser, `src/lib/forms/schema.ts`); every select and radio value must be one of the options in `content/site.json`; length limits from `src/lib/forms/limits.ts`, each within the `leads` table's checks (message 2,000 characters; the table allows 5,000); Turnstile token verified on the server; honeypot field `website`; a form sent in under 3 seconds is dropped. Line breaks are removed from everything used in an email header and every value is escaped in the email body |
 | Rate limit | A Vercel Firewall rate-limit rule on form POST requests |
 | Database | RLS on every table; the public has no access; the secret key only in `server-only` code (`05-DATABASE.md`) |
 | Admin | Invitation only; public sign-up off; MFA required (`aal2`); every view, change and export in `audit_log`; `/admin` is `noindex` and disallowed in `robots.txt` |
@@ -24,6 +24,16 @@ The site's strongest protection is what it does not hold: no tax documents, no S
 | Backups | Daily database backups on Supabase Pro. Code on GitHub |
 | Third-party scripts | None beyond Turnstile and the booking embed. Google Analytics only if the firm asks, and then the Privacy Policy must say so |
 | Review before launch | Run the `vulnerability-scanner` and `code-review` skills. Try to read `leads` with the publishable key and confirm it fails |
+
+## What Phase 6 needs from the forms (built in Phase 4)
+
+The lead forms send since Phase 4. The CSP and the rate limit are Phase 6; this is what they must allow and cover:
+
+- **CSP, public pages:** `script-src` and `frame-src` need `https://challenges.cloudflare.com` (the Turnstile script `…/turnstile/v0/api.js?render=explicit` and its iframe). `connect-src 'self'` is enough for the form: the browser talks only to the site (the Server Action is a POST to the page's own address); Resend, Supabase and Cloudflare siteverify are called from the server, never from the browser. `form-action 'self'` (already in the list above) covers the `method="post"` fallback.
+- **Rate limit (Vercel Firewall):** the form posts are `POST` requests with a `Next-Action` header to the three pages with a form: `/`, `/contact` and `/free-consultation`. Rate-limit `POST` to those paths (no other public page takes a `POST`). Turnstile, the honeypot and the 3-second check stay in place; the limit is the extra layer.
+- **Server-side calls** (no CSP effect, for the WISP and the firewall's outbound view): `https://challenges.cloudflare.com/turnstile/v0/siteverify`, `https://api.resend.com`, and the Supabase project URL (`NEXT_PUBLIC_SUPABASE_URL`, `/rest/v1/leads`).
+- **Secrets:** `SUPABASE_SECRET_KEY`, `RESEND_API_KEY` and `TURNSTILE_SECRET_KEY` are read only in `src/lib/forms/env.ts`, imported only by `server-only` modules (`store.ts`, `email.ts`, `turnstile.ts`) that only the Server Action `src/actions/submit-lead.ts` uses. Logs carry short failure codes only (`[submitLead] lead not stored (db:23514)`), never lead contents or keys.
+- **Launch guard:** with `CONTENT_MODE=production` the build is refused while a form variable is missing or a Cloudflare Turnstile testing key is set (`src/lib/forms/launch-guard.ts`, run by the content gate and again by the form section during the build).
 
 ## The firm's own duty
 

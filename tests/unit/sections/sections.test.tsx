@@ -8,6 +8,8 @@ import { ICON_KEYS, PageSchema, SiteSchema, type Section } from "@/lib/content/s
 import { ContentError, prepareGlobal, preparePage, type ContentMode } from "@/lib/content/rules";
 import { TODO, makeCtx, makePage, makeSite } from "../content/fixtures";
 
+// The form's Server Action is never called here (tests/unit/forms covers it).
+vi.mock("@/actions/submit-lead", () => ({ submitLead: vi.fn() }));
 vi.mock("next/link", () => ({
   default: ({ href, prefetch, ...props }: ComponentProps<"a"> & { href: string; prefetch?: boolean }) => (
     <a href={href} data-prefetch={prefetch === false ? "off" : "on"} {...props} />
@@ -21,6 +23,9 @@ vi.mock("next/image", () => ({
 }));
 
 const { SectionRenderer, sectionTones } = await import("@/components/sections/section-renderer");
+const { ContactFormSection } = await import("@/components/sections/contact-form-section");
+/** The pages with a form pass it in (PageExtras.contactForm). */
+const withForm = { contactForm: ContactFormSection };
 const { SectionImage } = await import("@/components/sections/section-image");
 const { ICONS } = await import("@/components/sections/icons");
 
@@ -30,7 +35,7 @@ function renderPage(sections: Section[], mode: ContentMode, site = makeSite(), f
   const ctx = makeCtx(mode, site, files);
   const page = preparePage("index", makePage(sections), ctx);
   const global = prepareGlobal(site, ctx).value;
-  return render(<SectionRenderer sections={page.sections} site={global} mode={mode} />);
+  return render(<SectionRenderer extras={withForm} sections={page.sections} site={global} mode={mode} />);
 }
 
 const types = (container: HTMLElement) =>
@@ -66,7 +71,7 @@ describe("SectionRenderer with the real Home content (preview)", () => {
   const global = prepareGlobal(site, ctx).value;
 
   it("renders every section of index.json in order, with one H1", () => {
-    const { container } = render(<SectionRenderer sections={page.sections} site={global} mode="preview" />);
+    const { container } = render(<SectionRenderer extras={withForm} sections={page.sections} site={global} mode="preview" />);
     expect(types(container)).toEqual(realHome.sections.map((s) => s.type));
     expect(container.querySelectorAll("h1")).toHaveLength(1);
     // Every section with a heading is labelled by it.
@@ -76,14 +81,14 @@ describe("SectionRenderer with the real Home content (preview)", () => {
   });
 
   it("shows a review note on each section awaiting review and the hidden-on-live note on Reviews", () => {
-    render(<SectionRenderer sections={page.sections} site={global} mode="preview" />);
+    render(<SectionRenderer extras={withForm} sections={page.sections} site={global} mode="preview" />);
     const reviewed = realHome.sections.filter((s) => "review" in s).length;
     expect(screen.getAllByText(/^Needs review before publishing:/)).toHaveLength(reviewed);
     expect(screen.getAllByText(/hidden on the live site/)).toHaveLength(1);
   });
 
   it("hero: one primary button, the phone as a tel: link, trust line and credentials", () => {
-    const { container } = render(<SectionRenderer sections={page.sections} site={global} mode="preview" />);
+    const { container } = render(<SectionRenderer extras={withForm} sections={page.sections} site={global} mode="preview" />);
     const hero = container.querySelector('[data-section="hero"]') as HTMLElement;
     expect(hero.querySelectorAll(".btn-primary")).toHaveLength(1);
     expect(within(hero).getByRole("link", { name: /Call 214-256-4111/ }).getAttribute("href")).toBe("tel:+12142564111");
@@ -95,7 +100,7 @@ describe("SectionRenderer with the real Home content (preview)", () => {
   });
 
   it("service cards: the title is the link, to a built page that is prefetched", () => {
-    const { container } = render(<SectionRenderer sections={page.sections} site={global} mode="preview" />);
+    const { container } = render(<SectionRenderer extras={withForm} sections={page.sections} site={global} mode="preview" />);
     const cards = container.querySelector('[data-section="cards"]') as HTMLElement;
     const link = within(cards).getByRole("link", { name: "Tax Services" });
     expect(link.getAttribute("href")).toBe("/services/tax");
@@ -104,7 +109,7 @@ describe("SectionRenderer with the real Home content (preview)", () => {
   });
 
   it("missing information shows as yellow markers", () => {
-    const { container } = render(<SectionRenderer sections={page.sections} site={global} mode="preview" />);
+    const { container } = render(<SectionRenderer extras={withForm} sections={page.sections} site={global} mode="preview" />);
     expect(container.querySelectorAll("mark.todo").length).toBeGreaterThan(0);
   });
 });
@@ -179,22 +184,60 @@ describe("contact form (short, Home)", () => {
     expect(screen.getByText(/Please do not include Social Security numbers or tax documents\./)).toBeTruthy();
   });
 
-  it("cannot send yet: disabled button, preview marker, hidden form name, honeypot hidden", () => {
+  it("sends (Phase 4): enabled submit button, hidden form name and start time, honeypot hidden, spam check box reserved", () => {
     const { container } = renderPage([form], "preview");
     const button = screen.getByRole("button", { name: "Send Message" }) as HTMLButtonElement;
     expect(button.type).toBe("submit");
-    expect(button.disabled).toBe(true);
-    expect(screen.getByText("[Sending is connected in Phase 4]")).toBeTruthy();
+    expect(button.disabled).toBe(false);
+    expect(screen.queryByText("[Sending is connected in Phase 4]")).toBeNull();
     expect(container.querySelector('input[type="hidden"][name="form"]')?.getAttribute("value")).toBe("home");
+    expect(container.querySelector('input[type="hidden"][name="started"]')).not.toBeNull();
     expect(container.querySelector('input[name="website"]')?.closest("[hidden]")).not.toBeNull();
     expect(container.querySelector("form")?.getAttribute("method")).toBe("post");
     expect(container.querySelector("form")?.hasAttribute("action")).toBe(false);
+    expect(container.querySelector(".lead-form-verify .turnstile-box")).not.toBeNull();
+    expect(container.querySelector('[role="alert"]')?.textContent).toBe("");
+    // Nothing from Cloudflare until the visitor shows interest in the form.
+    expect(document.querySelector('script[src*="challenges.cloudflare.com"]')).toBeNull();
   });
 
-  it("a production build is refused until the form can send", () => {
-    expect(() => renderPage([form], "production")).toThrow(/cannot send yet/);
+  it("only a page that passes the form can show one: the shared renderer does not import it", () => {
+    const ctx = makeCtx("preview", makeSite(), []);
+    const page = preparePage("index", makePage([form]), ctx);
+    const global = prepareGlobal(makeSite(), ctx).value;
+    expect(() => render(<SectionRenderer sections={page.sections} site={global} mode="preview" />)).toThrow(ContentError);
   });
 
+  describe("launch guard: a production build is refused while the form cannot work", () => {
+    const real = {
+      NEXT_PUBLIC_SUPABASE_URL: "https://abc.supabase.co",
+      SUPABASE_SECRET_KEY: "sb_secret_value",
+      RESEND_API_KEY: "re_value",
+      LEADS_FROM_EMAIL: "Website <leads@mail.example.com>",
+      LEADS_NOTIFY_EMAIL: "info@example.com",
+      NEXT_PUBLIC_TURNSTILE_SITE_KEY: "0x4AAAAAAABkMYinukE8nzY",
+      TURNSTILE_SECRET_KEY: "0x4AAAAAAABkMYinukE8nzYsecret",
+    };
+    afterEach(() => vi.unstubAllEnvs());
+    const stub = (env: Record<string, string>) => {
+      for (const [k, v] of Object.entries(env)) vi.stubEnv(k, v);
+    };
+
+    it("a missing form variable stops the build", () => {
+      stub({ ...real, RESEND_API_KEY: "" });
+      expect(() => renderPage([form], "production")).toThrow(/RESEND_API_KEY is not set/);
+    });
+
+    it("a Turnstile testing key stops the build", () => {
+      stub({ ...real, TURNSTILE_SECRET_KEY: "1x0000000000000000000000000000000AA" });
+      expect(() => renderPage([form], "production")).toThrow(/testing key/);
+    });
+
+    it("with every variable set, the form renders in production", () => {
+      stub(real);
+      expect(() => renderPage([form], "production")).not.toThrow();
+    });
+  });
 });
 
 describe("SectionImage", () => {

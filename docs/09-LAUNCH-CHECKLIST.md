@@ -10,6 +10,8 @@ The old ProSites site stays online until the new site has been tested. Before ch
 - [ ] Every page opens on desktop, tablet and phone; menu and dropdown work
 - [ ] Phone and email links work; the bottom bar shows on phones; no WhatsApp anywhere
 - [ ] Fax number shows in the footer and on Contact
+- [ ] The seven form variables are set in Vercel's Production environment with the real values (`NEXT_PUBLIC_SUPABASE_URL`, `SUPABASE_SECRET_KEY`, `RESEND_API_KEY`, `LEADS_FROM_EMAIL`, `LEADS_NOTIFY_EMAIL`, `NEXT_PUBLIC_TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET_KEY`). The production build refuses to run while one is missing or a Cloudflare Turnstile testing key is set (launch guard, `src/lib/forms/launch-guard.ts`); there is no switch to skip it
+- [ ] The Turnstile widget's hostname list in Cloudflare holds the production domain (and `www`)
 - [ ] All three forms send the email (check the spam folder too), store the lead, and show Thank You
 - [ ] Booking calendar opens; Client Login opens the existing portal in a new tab
 - [ ] Every row of `06-SECURITY.md` checked

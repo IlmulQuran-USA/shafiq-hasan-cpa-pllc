@@ -13,7 +13,7 @@ The database holds form messages only. No client documents, no tax data, no SSN.
 | `id` | uuid | primary key, generated |
 | `created_at` | timestamptz | default `now()` |
 | `form` | text | `contact`, `home` or `callback` |
-| `first_name` | text | required, ≤ 100 |
+| `first_name` | text | required, ≤ 100. The Home and call-back forms have one Name field, stored here |
 | `last_name` | text | ≤ 100 |
 | `company` | text | ≤ 150 |
 | `email` | text | ≤ 200 |

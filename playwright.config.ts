@@ -1,4 +1,5 @@
 import { defineConfig } from "@playwright/test";
+import { formEnv } from "./tests/e2e/form-env";
 
 /*
  * End-to-end tests against the production build (`npm run build` first).
@@ -30,5 +31,7 @@ export default defineConfig({
     url: baseURL,
     reuseExistingServer: !process.env.CI,
     timeout: 120_000,
+    // The forms' outside services are stubbed in the server process (tests/e2e/form-env.ts).
+    env: formEnv,
   },
 });

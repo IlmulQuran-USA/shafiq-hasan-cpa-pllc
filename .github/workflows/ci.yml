@@ -21,7 +21,11 @@ jobs:
       - run: npm run typecheck
       - run: npm run test
       # prebuild runs the content gate again; ensureStatic fails the build if a public page turns dynamic.
+      # The lead forms get Cloudflare's documented Turnstile testing sitekey (public, "always passes";
+      # a production build refuses it). The e2e server stubs every outside service (tests/e2e/form-env.ts).
       - run: npm run build
+        env:
+          NEXT_PUBLIC_TURNSTILE_SITE_KEY: 1x00000000000000000000AA
       # The three layout popovers (menu, Services, search) in Chromium and WebKit (Safari), at 375 and 1440.
       - run: npx playwright install --with-deps chromium webkit
       - run: npm run e2e

@@ -125,6 +125,8 @@ Under the consent line of every variant: a link to `/privacy` with the footer's 
 
 After a successful submit the visitor goes to `/thank-you`. Server steps and limits: `04-ARCHITECTURE.md` and `06-SECURITY.md`.
 
+States of every variant (Phase 4): a field error shows under its field (red border, icon, text from `forms.labels.errors`) and focus moves to the first wrong field; a line above the button says "Please check the fields marked in red." (`error_summary`), announced to screen readers; while sending, the button shows a spinner and `sending`; if the spam check fails, `verify_failed`; if the email and the database both fail, `send_failed` with the Call link (`ui.cta_call`). On the Contact page the details come before the form in the document (phones see address, hours and directions first); wide screens show them in the right-hand column.
+
 **Booking section** (`/free-consultation`): embeds `links.booking_url` in an iframe (`loading="lazy"`, fixed height, title `ui.booking_frame_title`) with an "Open booking page" button (`ui.booking_open`, new tab), and below it "Prefer to talk now?" (`ui.booking_talk_now`) with a Call button. While `booking_url` is a TODO, the preview shows the yellow marker in its place and a production build is refused.
 
 ## Search

@@ -42,6 +42,7 @@ Build order and "done" conditions: `docs/07-BUILD-PLAN.md`.
 - If a fact is missing, it stays a `{{TODO: ...}}` marker. If a decision is missing, stop and ask. Do not guess.
 - Check `src/components` before creating a new component.
 - Build mobile-first at 375, then 1440.
+- The wireframes are a draft, not the final design. They show what belongs on a page, not how it must look. Build every page to the standard of a leading US CPA firm website: clear value proposition and one main call to action on the first screen, phone number one tap away, trust signals near the top (license, credentials, experience, rating, real reviews), services, who the firm serves, how working together goes, the owner with a real photo, service area, FAQ, an easy contact form with address, hours and directions, the client portal link, privacy and disclaimer. If a standard element has no content yet, do not invent it: list it as a gap and add it to docs/10-OPEN-ITEMS.md.
 
 ---
 
@@ -50,7 +51,7 @@ Build order and "done" conditions: `docs/07-BUILD-PLAN.md`.
 1. **Plan** — list the sections (from the page's JSON), every state, the files you will touch, and which parts need `"use client"` and why. Wait for approval on new pages.
 2. **Build** — tokens only from CSS variables; no hard-coded hex, font sizes or shadows outside `DESIGN.md`.
 3. **Review** — `/impeccable critique`, then the `web-design-guidelines` skill on the changed files.
-4. **Browser QA (Playwright MCP)** — open `http://localhost:3000/<route>` at 375 and 1440. Screenshot, compare with the wireframe, click every button and link, tab through for focus order, check nothing overflows or overlaps. Fix before continuing.
+4. **Browser QA (Playwright MCP)** — open `http://localhost:3000/<route>` at 375 and 1440. Screenshot, check that everything the page's content file calls for is present (the wireframe is a content checklist, not a pixel target), click every button and link, tab through for focus order, check nothing overflows or overlaps. Fix before continuing.
 5. **Checks** — `npm run lint`, `npm run typecheck`, `npm run test`, `npm run content:check`, `npm run build` (the build must list every public route as static). Then Lighthouse in mobile mode on the page: it must meet the budget in §0. Put the scores in the pull request.
 6. **Finish** — `/impeccable polish`; for forms also `/impeccable harden`. Work on a branch and open a pull request. Do not push to `main`.
 

@@ -4,7 +4,8 @@ All text and business facts live in `content/`. Components only render it. These
 
 ## Files
 
-- `content/site.json` — business details, links, form settings, menu, footer, CTA band, industries list, and `ui`: the labels of the shared layout (skip link, menu, search, mobile bar, footer headings, copyright line and similar).
+- `content/site.json` — business details, links, form settings and `forms.labels` (the field labels, options, consent line and buttons of the lead forms), menu, footer, CTA band, industries list, and `ui`: the labels of the shared layout (skip link, menu, search, mobile bar, footer headings, copyright line and similar).
+- An `icon_grid` section's `only` list must use the exact industry names from `site.json` → `industries`; an unknown name fails the content gate in both modes.
 - `content/pages/*.json` and `content/pages/services/*.json` — one file per page: `title`, `description`, `sections[]`, plus optional `noindex` and `no_cta`.
 
 Load them through one typed loader in `src/lib/content/` with Zod schemas. A file that does not match its schema fails the build.

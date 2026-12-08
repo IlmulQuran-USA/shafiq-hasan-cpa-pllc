@@ -16,7 +16,7 @@
     {
      "label": "Call {{business.phone}}",
      "action": "call",
-     "style": "outline-light"
+     "style": "outline"
     }
    ],
    "trust": [

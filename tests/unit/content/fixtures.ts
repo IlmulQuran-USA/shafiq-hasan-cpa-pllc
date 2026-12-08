@@ -45,7 +45,8 @@ export function makeSite(patch: (s: Site) => void = () => {}): Site {
       instagram: "https://instagram.com/example",
       google_profile: "https://g.example.com",
     },
-    forms: { notify_email: "info@example.com" },
+    // The form labels are plain wording too.
+    forms: { notify_email: "info@example.com", labels: structuredClone(realSite.forms.labels) },
     analytics: { ga4_id: "" },
     nav: [{ label: "Home", page: "index" }],
     nav_button: { label: "Free Consultation", page: "free-consultation" },

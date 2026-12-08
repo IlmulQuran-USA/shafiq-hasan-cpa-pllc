@@ -1,0 +1,26 @@
+import type { ContentMode, GlobalContent, PreparedSection } from "@/lib/content";
+
+export type SectionType = PreparedSection["type"];
+
+/** One section type, as the content rules prepared it (variables resolved, items filtered). */
+export type SectionOf<T extends SectionType> = Extract<PreparedSection, { type: T }>;
+
+/**
+ * Background of a section (DESIGN.md §5): white and light blue alternate; the stats
+ * band is blue. Worked out by the SectionRenderer over the sections actually shown.
+ */
+export type Tone = "white" | "light" | "band";
+
+export interface SectionProps<T extends SectionType> {
+  section: SectionOf<T>;
+  /** id for the section's heading; the <section> is labelled by it. */
+  headingId: string;
+  site: GlobalContent;
+  mode: ContentMode;
+}
+
+/** A photo slot after the content rules: `exists` says whether the file is in public/images. */
+export type SectionImageData = NonNullable<SectionOf<"hero">["image"]>;
+
+/** A link in the content: to a page of the site, or to an address. */
+export type ContentLinkData = NonNullable<SectionOf<"text">["link"]>;

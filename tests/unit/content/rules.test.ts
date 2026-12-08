@@ -287,6 +287,19 @@ describe("site-derived section fields", () => {
     const s = r.section as Extract<typeof r.section, { type: "icon_grid" }>;
     expect(s.industries).toEqual([{ group: "Retail", icon: "store", items: ["Pharmacy"] }]);
   });
+
+  it("icon_grid `only` with a name not in site.json fails in both modes", () => {
+    for (const mode of ["preview", "production"] as const) {
+      expect(() =>
+        prepareSection(
+          { type: "icon_grid", heading: "Who we help", only: ["Pharmacy", "Bakery"] },
+          0,
+          "index",
+          makeCtx(mode),
+        ),
+      ).toThrow(/not in site\.json.*"Bakery"/);
+    }
+  });
 });
 
 describe("preparePage", () => {

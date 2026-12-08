@@ -1,14 +1,17 @@
-import { Phone, X } from "lucide-react";
+import { LogIn, Phone, X } from "lucide-react";
 import type { GlobalContent } from "@/lib/content";
 import { ContentText } from "@/components/preview/content-text";
 import { buttonVariants } from "@/components/ui/button";
 import { pageHref } from "@/lib/site/routes";
+import { ExternalLink } from "./external-link";
 import { NavLink } from "./nav-link";
 
 /**
  * Full-screen menu for tablets and phones (≤1080px): a native popover opened by the
  * header's menu button. Every page is a large row; the service pages are listed
- * under Services, so no second tap is needed. Page scroll is locked while open (CSS).
+ * under Services, so no second tap is needed. Client Login is the last row: on phones
+ * the top bar is hidden, and clients often reach the portal from a phone. Page scroll
+ * is locked while open (CSS).
  */
 export function MobileMenu({ site }: { site: GlobalContent }) {
   return (
@@ -47,6 +50,12 @@ export function MobileMenu({ site }: { site: GlobalContent }) {
               ) : null}
             </li>
           ))}
+          <li className="border-b">
+            <ExternalLink href={site.links.client_portal} newTabNote={site.ui.new_tab} className="menu-sheet-link">
+              <LogIn aria-hidden="true" focusable="false" className="menu-sheet-icon" />
+              <ContentText text={site.ui.client_login} />
+            </ExternalLink>
+          </li>
         </ul>
         <div className="mt-8 flex flex-col gap-3">
           <NavLink href={pageHref(site.nav_button.page)} className={buttonVariants()}>

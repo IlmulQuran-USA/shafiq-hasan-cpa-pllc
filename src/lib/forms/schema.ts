@@ -57,10 +57,13 @@ const multiLine = (v: string) => clean(v).replace(/\r\n?/g, "\n").trim();
 /**
  * One plain address: local part, "@", then dot-separated domain labels. The value
  * becomes the email's Reply-To, so characters that make a header hold a list or a
- * quoted name (`, ; : < > " ( ) [ ] \`) are refused. Linear time: no part can match
- * the same characters two ways (a domain label holds no dot).
+ * quoted name (`, ; : < > " ( ) [ ] \`) are refused. So are `? & = % #` (owner
+ * decision, Phase 6): valid in an address but rare, and in a `mailto:` link they can
+ * add a hidden Bcc or body, so a plain address never holds them (the admin links only
+ * an address without them, for rows stored before this rule). Linear time: no part
+ * can match the same characters two ways (a domain label holds no dot).
  */
-const EMAIL = /^[^\s@<>()[\]\\,;:"]+@[^\s@<>()[\]\\,;:".]+(?:\.[^\s@<>()[\]\\,;:".]+)+$/;
+const EMAIL = /^[^\s@<>()[\]\\,;:"?&=%#]+@[^\s@<>()[\]\\,;:".?&=%#]+(?:\.[^\s@<>()[\]\\,;:".?&=%#]+)+$/;
 const PHONE_CHARS = /^[0-9+().\-\s]+$/;
 
 function text(max: number, required: boolean) {

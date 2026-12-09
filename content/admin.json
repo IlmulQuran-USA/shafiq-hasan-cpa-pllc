@@ -1,0 +1,123 @@
+{
+  "_about": "Every text of the staff admin (/admin). Not part of the public content gate (scripts/check-content.ts reads content/site.json and content/pages only). Written for Phase 5; waits for the firm's review.",
+  "meta": {
+    "title": "Staff admin · Shafiq Hasan CPA PLLC",
+    "firm": "Shafiq Hasan CPA PLLC",
+    "area": "Staff admin"
+  },
+  "unavailable": {
+    "title": "The admin is not available right now",
+    "body": "The database did not answer. Please try again in a few minutes.",
+    "retry": "Try again"
+  },
+  "sign_in": {
+    "title": "Staff sign-in",
+    "intro": "For the firm's staff only.",
+    "email": "Email",
+    "password_label": "Password",
+    "button": "Sign in",
+    "sending": "Signing in…",
+    "forgot": "Forgot your password?",
+    "check": "Security check",
+    "errors": {
+      "email": "Enter your email address.",
+      "password": "Enter your password.",
+      "invalid": "The email or password is not correct.",
+      "rate_limited": "Too many attempts. Wait a few minutes and try again.",
+      "captcha": "Please complete the security check again.",
+      "unavailable": "Sign-in is not available right now. Please try again later."
+    },
+    "notices": {
+      "signed-out": "You are signed out.",
+      "no-access": "This account does not have access to the admin.",
+      "timed-out": "Your sign-in timed out. Please sign in again.",
+      "password-set": "Your password is saved.",
+      "link-expired": "That link has expired or was already used. Sign in, or request a new reset email."
+    }
+  },
+  "enrol": {
+    "title": "Set up your authenticator",
+    "intro": "Each sign-in needs your password and a 6-digit code from an authenticator app on your phone. This is set up once.",
+    "issuer": "Shafiq Hasan CPA",
+    "step_app": "Install an authenticator app on your phone (any app that shows 6-digit time-based codes).",
+    "step_scan": "Scan this QR code with the app.",
+    "qr_alt": "QR code to add this account to your authenticator app",
+    "manual": "Can't scan it? Add the account in the app by typing this key:",
+    "copy": "Copy key",
+    "copied": "Key copied",
+    "step_code": "Enter the 6-digit code the app shows for this account.",
+    "rescan": "If you scanned an earlier code for this site, delete that entry in the app: only this one works.",
+    "label": "6-digit code",
+    "button": "Turn on and continue",
+    "sending": "Checking…",
+    "errors": {
+      "unavailable": "The set-up could not start. Please try again later."
+    }
+  },
+  "code": {
+    "title": "Enter your code",
+    "intro": "Open your authenticator app and enter the 6-digit code for this account.",
+    "label": "6-digit code",
+    "button": "Verify",
+    "sending": "Checking…",
+    "other_account": "Use a different account",
+    "lost_phone": "Lost your phone? Contact the firm's owner to reset your authenticator.",
+    "errors": {
+      "format": "Enter the 6 digits from the app.",
+      "wrong": "That code did not work. Enter the current 6-digit code from the app.",
+      "rate_limited": "Too many attempts. Wait a minute and try again.",
+      "unavailable": "The code could not be checked right now. Please try again later."
+    }
+  },
+  "forgot": {
+    "title": "Reset your password",
+    "intro": "Enter your email address. If it has an account, we will send a link to choose a new password.",
+    "email": "Email",
+    "button": "Send the link",
+    "sending": "Sending…",
+    "sent": "If that address has an account, an email is on its way. The link works once.",
+    "back": "Back to sign-in"
+  },
+  "confirm": {
+    "invite": {
+      "title": "Accept your invitation",
+      "intro": "Continue to choose your password and set up your authenticator."
+    },
+    "recovery": {
+      "title": "Reset your password",
+      "intro": "Continue to choose a new password."
+    },
+    "button": "Continue",
+    "sending": "Opening…",
+    "errors": {
+      "invalid": "This link is not complete. Open it again from the email.",
+      "expired_invite": "This invitation has expired or was already used. Ask the firm's owner to send a new one.",
+      "expired_recovery": "This link has expired or was already used. Request a new reset email.",
+      "unavailable": "This link could not be checked right now. Please try again later."
+    },
+    "back": "Go to sign-in"
+  },
+  "set_password": {
+    "title": "Choose your password",
+    "intro": "Use at least 12 characters, with upper- and lower-case letters, numbers and a symbol.",
+    "password": "New password",
+    "repeat": "Repeat the new password",
+    "button": "Save password",
+    "sending": "Saving…",
+    "errors": {
+      "short": "Use at least 12 characters.",
+      "mismatch": "The two passwords are not the same.",
+      "weak": "This password is too easy to guess. Use upper- and lower-case letters, numbers and a symbol.",
+      "same": "Choose a password you have not used here before.",
+      "unavailable": "The password could not be saved right now. Please try again later.",
+      "long": "Use at most 72 characters."
+    }
+  },
+  "header": {
+    "leads": "Leads",
+    "audit": "Audit log",
+    "sign_out": "Sign out",
+    "signed_in_as": "Signed in as",
+    "nav": "Admin"
+  }
+}

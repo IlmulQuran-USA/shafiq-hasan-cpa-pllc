@@ -11,16 +11,24 @@ import path from "node:path";
 export const STUB_LOG = path.join(process.cwd(), ".e2e-stub", "outside-services.jsonl");
 /** Cloudflare's testing sitekey: also needed at build time (`npm run build`), CI sets it. */
 export const TURNSTILE_TEST_SITE_KEY = "1x00000000000000000000AA";
+// Cloudflare's published testing secret (always passes); not a real credential.
+const TURNSTILE_TEST_SECRET = "1x0000000000000000000000000000000AA";
 export const TURNSTILE_DUMMY_TOKEN = "XXXX.DUMMY.TOKEN.XXXX";
+/** The made-up sign-in phrase of every person in the Supabase stand-in (stubs/supabase-admin.mjs). */
+export const STUB_STAFF_PHRASE = "Correct-Horse-9!";
 
 export const formEnv = {
   NODE_OPTIONS: "--import ./tests/e2e/stubs/outside-services.mjs",
   STUB_LOG,
   NEXT_PUBLIC_SUPABASE_URL: "http://supabase.stub.test",
-  SUPABASE_SECRET_KEY: "stub-supabase-secret",
+  // The admin uses the publishable key with the staff member's own session (stub).
+  NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: "stub-publishable-key",
+  // The admin sign-in's own Turnstile widget: Cloudflare's testing sitekey here too.
+  NEXT_PUBLIC_TURNSTILE_ADMIN_SITE_KEY: TURNSTILE_TEST_SITE_KEY,
+  SUPABASE_SECRET_KEY: "stub-secret",
   RESEND_API_KEY: "stub-resend-key",
   LEADS_FROM_EMAIL: "Website <leads@example.test>",
   LEADS_NOTIFY_EMAIL: "inbox@example.test",
   NEXT_PUBLIC_TURNSTILE_SITE_KEY: TURNSTILE_TEST_SITE_KEY,
-  TURNSTILE_SECRET_KEY: "1x0000000000000000000000000000000AA",
+  TURNSTILE_SECRET_KEY: TURNSTILE_TEST_SECRET,
 };

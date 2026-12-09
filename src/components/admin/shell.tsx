@@ -1,0 +1,46 @@
+import type { ReactNode } from "react";
+import { adminText } from "@/lib/admin/text";
+
+/** The card around every sign-in screen: firm name, title, intro, notice, form. */
+export function SignInShell({
+  title,
+  intro,
+  notice,
+  children,
+}: {
+  title: string;
+  intro?: string;
+  notice?: string | null;
+  children: ReactNode;
+}) {
+  return (
+    <main id="main" className="adm-signin">
+      <div className="adm-card">
+        <p className="adm-firm">
+          {adminText.meta.firm}
+          <span>{adminText.meta.area}</span>
+        </p>
+        <h1 className="adm-title">{title}</h1>
+        {intro && <p className="adm-intro">{intro}</p>}
+        {notice && (
+          <p className="adm-notice" role="status">
+            {notice}
+          </p>
+        )}
+        {children}
+      </div>
+    </main>
+  );
+}
+
+/** The database or Auth did not answer: no data, a way to try again. */
+export function Unavailable({ retryHref }: { retryHref: string }) {
+  const t = adminText.unavailable;
+  return (
+    <SignInShell title={t.title} intro={t.body}>
+      <p className="adm-aside">
+        <a href={retryHref}>{t.retry}</a>
+      </p>
+    </SignInShell>
+  );
+}

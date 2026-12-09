@@ -1,0 +1,381 @@
+/**
+ * Test-only stand-in for Supabase Auth and the admin's database functions, used by
+ * tests/e2e/stubs/outside-services.mjs inside the e2e server process (never by the
+ * app). The app talks to it exactly as to the real project: it signs real ES256
+ * access tokens and serves its public key at /auth/v1/.well-known/jwks.json, so the
+ * app's getClaims() really verifies every token.
+ *
+ * People (all sign in with STUB_STAFF_PHRASE from tests/e2e/form-env.ts):
+ * - staff@example.test       staff, authenticator set up
+ * - outsider@example.test    authenticator set up, not in `staff`
+ * - leaky@example.test       staff, authenticator set up; the database stand-in
+ *                            "forgets" its rules for this person and hands out leads
+ *                            even without the second factor (the app must still refuse)
+ * - down@example.test        staff; the leads list fails as if the database were paused
+ * - enrol-*@example.test     created on first sign-in: staff, no authenticator yet
+ * - ratelimited@example.test every sign-in answers 429
+ * Codes: 123456 is right, 999999 answers 429, any other six digits are wrong.
+ * Links: a reset email is "sent" by writing its token to the stub log; an invitation
+ * link is any token_hash "inv_<name>_<anything>" for <name>@example.test (used once).
+ * Every call is written to the stub log (path, function, email, aal), never a password.
+ */
+import { createHash, generateKeyPairSync, randomUUID, sign } from "node:crypto";
+
+/** Same made-up value as STUB_STAFF_PHRASE in tests/e2e/form-env.ts. */
+const STAFF_PHRASE = "Correct-Horse-9!";
+const GOOD_CODE = "123456";
+const DUMMY_TOKEN = "XXXX.DUMMY.TOKEN.XXXX";
+const { privateKey, publicKey } = generateKeyPairSync("ec", { namedCurve: "P-256" });
+const KID = "e2e-stub-key";
+const JWK = { ...publicKey.export({ format: "jwk" }), kid: KID, alg: "ES256", use: "sig" };
+
+const b64u = (v) => Buffer.from(typeof v === "string" ? v : JSON.stringify(v)).toString("base64url");
+const now = () => Math.floor(Date.now() / 1000);
+
+/* ── People, sessions, links ─────────────────────────────────────────────────── */
+const users = new Map(); // email -> user
+function addUser(email, { staff, factor, name }) {
+  const id = randomUUID();
+  const user = { id, email, password: STAFF_PHRASE, staff, name, factors: [] };
+  if (factor) user.factors.push({ id: randomUUID(), status: "verified", friendly_name: "phone" });
+  users.set(email, user);
+  return user;
+}
+addUser("staff@example.test", { staff: true, factor: true, name: "Staff One" });
+addUser("outsider@example.test", { staff: false, factor: true, name: null });
+addUser("leaky@example.test", { staff: true, factor: true, name: "Leaky Test" });
+addUser("down@example.test", { staff: true, factor: true, name: "Down Test" });
+const byId = (id) => [...users.values()].find((u) => u.id === id);
+
+const sessions = new Map(); // session id -> { userId, aal }
+const refreshTokens = new Map(); // refresh token -> session id
+const links = new Map(); // token_hash -> { email, type, used }
+
+function issue(user, sessionId, aal, url) {
+  sessions.set(sessionId, { userId: user.id, aal });
+  const iat = now();
+  const payload = {
+    aud: "authenticated",
+    exp: iat + 3600,
+    iat,
+    iss: `${url.origin}/auth/v1`,
+    sub: user.id,
+    email: user.email,
+    phone: "",
+    app_metadata: { provider: "email", providers: ["email"] },
+    user_metadata: {},
+    role: "authenticated",
+    aal,
+    amr: aal === "aal2" ? [{ method: "totp", timestamp: iat }, { method: "password", timestamp: iat }] : [{ method: "password", timestamp: iat }],
+    session_id: sessionId,
+    is_anonymous: false,
+  };
+  const head = b64u({ alg: "ES256", typ: "JWT", kid: KID });
+  const body = b64u(payload);
+  const signature = sign("sha256", Buffer.from(`${head}.${body}`), { key: privateKey, dsaEncoding: "ieee-p1363" }).toString("base64url");
+  const refresh = randomUUID();
+  refreshTokens.set(refresh, sessionId);
+  return {
+    access_token: `${head}.${body}.${signature}`,
+    token_type: "bearer",
+    expires_in: 3600,
+    expires_at: iat + 3600,
+    refresh_token: refresh,
+    user: publicUser(user),
+  };
+}
+
+function publicUser(user) {
+  const t = new Date().toISOString();
+  return {
+    id: user.id,
+    aud: "authenticated",
+    role: "authenticated",
+    email: user.email,
+    email_confirmed_at: t,
+    confirmed_at: t,
+    phone: "",
+    app_metadata: { provider: "email", providers: ["email"] },
+    user_metadata: {},
+    identities: [],
+    created_at: t,
+    updated_at: t,
+    is_anonymous: false,
+    factors: user.factors.map((f) => ({
+      id: f.id,
+      friendly_name: f.friendly_name,
+      factor_type: "totp",
+      status: f.status,
+      created_at: t,
+      updated_at: t,
+    })),
+  };
+}
+
+/** The bearer token's claims, if it is one of ours and its session still exists. */
+function caller(headers) {
+  const auth = headers.get("authorization") ?? "";
+  const token = auth.replace(/^Bearer\s+/i, "");
+  const parts = token.split(".");
+  if (parts.length !== 3) return null;
+  try {
+    const claims = JSON.parse(Buffer.from(parts[1], "base64url").toString());
+    const session = sessions.get(claims.session_id);
+    const user = byId(claims.sub);
+    if (!session || !user || claims.exp < now()) return null;
+    return { claims, user, session };
+  } catch {
+    return null;
+  }
+}
+
+/* ── Leads, audit log ────────────────────────────────────────────────────────── */
+const STATUSES = ["new", "contacted", "booked", "closed", "spam"];
+const leads = Array.from({ length: 30 }, (_, i) => ({
+  id: `00000000-0000-4000-8000-${String(i + 1).padStart(12, "0")}`,
+  created_at: new Date(Date.UTC(2026, 11, 9, 15, 0) - i * 3_600_000).toISOString(),
+  form: ["contact", "home", "callback"][i % 3],
+  first_name: i === 1 ? '=HYPERLINK("http://evil.test","Click")' : `Lead${i + 1}`,
+  last_name: i % 3 === 0 ? `Person${i + 1}` : null,
+  company: i % 4 === 0 ? `Company ${i + 1}, LLC` : null,
+  email: i % 3 === 2 ? null : `lead${i + 1}@example.test`,
+  phone: i === 1 ? "+1 214 555 0102" : `214-555-01${String(i).padStart(2, "0")}`,
+  preferred_contact: i % 3 === 2 ? null : "Email",
+  industry: i % 3 === 0 ? "Restaurants" : null,
+  service: "Tax Preparation",
+  best_time: i % 3 === 2 ? "Morning" : null,
+  heard_from: null,
+  wants_updates: i % 2 === 0,
+  message: i % 3 === 2 ? null : `Hello, "question" number ${i + 1}.\nSecond line.`,
+  status: i < 18 ? "new" : STATUSES[i % 5],
+  staff_note: null,
+}));
+const audit = [];
+let auditId = 0;
+const log = (user, action, leadId = null, detail = {}) =>
+  audit.push({ id: ++auditId, at: new Date().toISOString(), user_id: user?.id ?? null, action, lead_id: leadId, detail });
+const nameOf = (userId) => byId(userId)?.name ?? null;
+
+/** The database's is_staff_mfa(), and the "leaky" person for whom it forgets its rules. */
+const allowed = (who) => !!who && (who.user.email === "leaky@example.test" || (who.claims.aal === "aal2" && who.user.staff));
+
+const LIST_COLUMNS = ["id", "created_at", "form", "first_name", "last_name", "company", "email", "phone", "service", "status"];
+const pick = (row, cols) => Object.fromEntries(cols.map((c) => [c, row[c]]));
+const filtered = (status) => leads.filter((l) => !status || l.status === status);
+
+function rpc(fn, args, who) {
+  if (fn === "is_staff_mfa") return [200, allowed(who)];
+  if (!allowed(who)) return [403, { code: "42501", message: "not allowed", details: null, hint: null }];
+  const user = who.user;
+  switch (fn) {
+    case "admin_list_leads": {
+      if (user.email === "down@example.test") return [503, { code: "PGRST002", message: "stub: database unavailable" }];
+      const page = Math.max(1, Number(args.p_page) || 1);
+      const all = filtered(args.p_status);
+      const rows = all.slice((page - 1) * 25, page * 25).map((l) => ({ ...pick(l, LIST_COLUMNS), total: all.length }));
+      log(user, "view_list", null, { status: args.p_status ?? null, page, rows: rows.length });
+      return [200, rows];
+    }
+    case "admin_get_lead": {
+      const lead = leads.find((l) => l.id === args.p_id);
+      if (lead) log(user, "view_lead", lead.id);
+      return [200, lead ? [lead] : []];
+    }
+    case "admin_update_lead": {
+      const lead = leads.find((l) => l.id === args.p_id);
+      if (!lead) return [200, false];
+      if (!STATUSES.includes(args.p_status)) return [400, { code: "22P02", message: "invalid input value for enum" }];
+      const note = typeof args.p_staff_note === "string" && args.p_staff_note.trim() ? args.p_staff_note.trim() : null;
+      if (note && note.length > 2000) return [400, { code: "23514", message: "check violation" }];
+      if (lead.status !== args.p_status) {
+        log(user, "status_changed", lead.id, { from: lead.status, to: args.p_status });
+        lead.status = args.p_status;
+      }
+      if (lead.staff_note !== note) {
+        log(user, "note_changed", lead.id);
+        lead.staff_note = note;
+      }
+      return [200, true];
+    }
+    case "admin_export_leads": {
+      const rows = filtered(args.p_status);
+      log(user, "export", null, { status: args.p_status ?? null, rows: rows.length });
+      return [200, rows];
+    }
+    case "admin_lead_history":
+      return [
+        200,
+        audit
+          .filter((a) => a.lead_id === args.p_lead_id)
+          .reverse()
+          .slice(0, 100)
+          .map((a) => ({ at: a.at, action: a.action, detail: a.detail, staff_name: nameOf(a.user_id) })),
+      ];
+    case "admin_audit": {
+      const page = Math.max(1, Number(args.p_page) || 1);
+      log(user, "view_audit", null, { page });
+      const all = [...audit].reverse();
+      return [
+        200,
+        all.slice((page - 1) * 50, page * 50).map((a) => ({
+          at: a.at,
+          action: a.action,
+          detail: a.detail,
+          lead_id: a.lead_id,
+          staff_name: nameOf(a.user_id),
+          total: all.length,
+        })),
+      ];
+    }
+    default:
+      return [404, { code: "PGRST202", message: "stub: no such function" }];
+  }
+}
+
+/* ── HTTP ────────────────────────────────────────────────────────────────────── */
+const authError = (status, code, msg = code) => [status, { code, msg, error_code: code, message: msg }];
+
+function strong(password) {
+  return password.length >= 12 && /[a-z]/.test(password) && /[A-Z]/.test(password) && /\d/.test(password) && /[^A-Za-z0-9]/.test(password);
+}
+
+function authRoute(method, path, query, body, headers, url, record) {
+  const captchaOk = body?.gotrue_meta_security?.captcha_token === DUMMY_TOKEN;
+
+  if (method === "GET" && path === "/.well-known/jwks.json") return [200, { keys: [JWK] }];
+
+  if (method === "POST" && path === "/token" && query.get("grant_type") === "password") {
+    const email = String(body.email ?? "").toLowerCase();
+    record({ email, aal: null });
+    if (!captchaOk) return authError(400, "captcha_failed", "captcha protection: request disallowed");
+    if (email === "ratelimited@example.test") return authError(429, "over_request_rate_limit", "Request rate limit reached");
+    let user = users.get(email);
+    if (!user && /^enrol-[a-z0-9-]+@example\.test$/.test(email)) user = addUser(email, { staff: true, factor: false, name: "New Staff" });
+    if (!user || user.password !== body.password) return authError(400, "invalid_credentials", "Invalid login credentials");
+    return [200, issue(user, randomUUID(), "aal1", url)];
+  }
+
+  if (method === "POST" && path === "/token" && query.get("grant_type") === "refresh_token") {
+    const sid = refreshTokens.get(body.refresh_token);
+    refreshTokens.delete(body.refresh_token);
+    const session = sid && sessions.get(sid);
+    if (!session) return authError(400, "refresh_token_not_found", "Invalid Refresh Token");
+    return [200, issue(byId(session.userId), sid, session.aal, url)];
+  }
+
+  if (method === "POST" && path === "/recover") {
+    const email = String(body.email ?? "").toLowerCase();
+    record({ email, aal: null });
+    if (!captchaOk) return authError(400, "captcha_failed");
+    if (users.has(email)) {
+      const tokenHash = `rec_${randomUUID().replaceAll("-", "")}`;
+      links.set(tokenHash, { email, type: "recovery", used: false });
+      record({ kind: "auth-email", type: "recovery", email, token_hash: tokenHash });
+    }
+    return [200, {}];
+  }
+
+  if (method === "POST" && path === "/verify") {
+    const tokenHash = String(body.token_hash ?? "");
+    record({ email: null, aal: null, type: body.type, token_hash: tokenHash });
+    let link = links.get(tokenHash);
+    const invite = /^inv_([a-z0-9-]+)_[A-Za-z0-9-]{4,}$/.exec(tokenHash);
+    if (!link && invite && body.type === "invite") {
+      link = { email: `${invite[1]}@example.test`, type: "invite", used: false };
+      links.set(tokenHash, link);
+    }
+    if (!link || link.used || link.type !== body.type) return authError(403, "otp_expired", "Email link is invalid or has expired");
+    link.used = true;
+    let user = users.get(link.email);
+    if (!user) user = addUser(link.email, { staff: true, factor: false, name: "Invited Staff" });
+    if (link.type === "invite") user.password = randomUUID(); // not usable until set
+    return [200, issue(user, randomUUID(), "aal1", url)];
+  }
+
+  const who = caller(headers);
+  if (!who) return authError(401, "bad_jwt", "invalid JWT");
+  record({ email: who.user.email, aal: who.claims.aal });
+
+  if (method === "GET" && path === "/user") return [200, publicUser(who.user)];
+
+  if (method === "PUT" && path === "/user") {
+    if (typeof body.password === "string") {
+      if (who.user.factors.some((f) => f.status === "verified") && who.claims.aal !== "aal2") {
+        return authError(401, "insufficient_aal", "AAL2 session is required to update the password");
+      }
+      if (!strong(body.password)) return authError(422, "weak_password", "Password is known to be weak and easy to guess");
+      if (body.password === who.user.password) return authError(422, "same_password");
+      who.user.password = body.password;
+    }
+    return [200, publicUser(who.user)];
+  }
+
+  if (method === "POST" && path === "/logout") {
+    sessions.delete(who.claims.session_id);
+    return [204, null];
+  }
+
+  if (method === "POST" && path === "/factors") {
+    const factor = { id: randomUUID(), status: "unverified", friendly_name: body.friendly_name };
+    who.user.factors.push(factor);
+    const secret = createHash("sha256").update(factor.id).digest("hex").slice(0, 32).toUpperCase().replace(/[^A-Z2-7]/g, "A");
+    return [
+      200,
+      {
+        id: factor.id,
+        type: "totp",
+        friendly_name: factor.friendly_name,
+        totp: {
+          qr_code: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><rect width="10" height="10" fill="#fff"/><rect x="2" y="2" width="6" height="6" fill="#000"/></svg>',
+          secret,
+          uri: `otpauth://totp/${encodeURIComponent(body.issuer ?? "stub")}:${who.user.email}?secret=${secret}`,
+        },
+      },
+    ];
+  }
+
+  const factorMatch = /^\/factors\/([0-9a-f-]+)(\/challenge|\/verify)?$/.exec(path);
+  if (factorMatch) {
+    const factor = who.user.factors.find((f) => f.id === factorMatch[1]);
+    if (!factor) return authError(404, "mfa_factor_not_found");
+    if (method === "DELETE" && !factorMatch[2]) {
+      who.user.factors = who.user.factors.filter((f) => f !== factor);
+      return [200, { id: factor.id }];
+    }
+    if (method === "POST" && factorMatch[2] === "/challenge") {
+      return [200, { id: randomUUID(), type: "totp", expires_at: now() + 300 }];
+    }
+    if (method === "POST" && factorMatch[2] === "/verify") {
+      if (body.code === "999999") return authError(429, "over_request_rate_limit");
+      if (body.code !== GOOD_CODE) return authError(422, "mfa_verification_failed", "Invalid TOTP code entered");
+      factor.status = "verified";
+      return [200, issue(who.user, who.claims.session_id, "aal2", url)];
+    }
+  }
+  return authError(404, "not_found", `stub: ${method} ${path}`);
+}
+
+/**
+ * Answers a request to the stub Supabase URL, or returns null when it is not one of
+ * the admin's (the caller handles the lead form's insert).
+ */
+export function handleSupabaseAdmin(url, method, bodyText, headers, record) {
+  const body = bodyText ? JSON.parse(bodyText) : {};
+  let result = null;
+  if (url.pathname.startsWith("/auth/v1/")) {
+    const path = url.pathname.slice("/auth/v1".length);
+    result = authRoute(method, path, url.searchParams, body, headers, url, (e) =>
+      record({ kind: "supabase-auth", path, ...e }),
+    );
+  } else if (method === "POST" && url.pathname.startsWith("/rest/v1/rpc/")) {
+    const fn = url.pathname.slice("/rest/v1/rpc/".length);
+    const who = caller(headers);
+    record({ kind: "supabase-rpc", fn, email: who?.user.email ?? null, aal: who?.claims.aal ?? null });
+    result = rpc(fn, body, who);
+  }
+  if (!result) return null;
+  const [status, payload] = result;
+  return payload === null
+    ? new Response(null, { status })
+    : new Response(JSON.stringify(payload), { status, headers: { "content-type": "application/json" } });
+}

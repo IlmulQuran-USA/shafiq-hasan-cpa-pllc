@@ -1,0 +1,309 @@
+"use client";
+
+import { Check, Copy } from "lucide-react";
+import Link from "next/link";
+import { useActionState, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
+import { useFormStatus } from "react-dom";
+import {
+  confirmLinkAction,
+  enrolAction,
+  forgotAction,
+  setPasswordAction,
+  signInAction,
+  signOutAction,
+  verifyCodeAction,
+  type AuthFormState,
+} from "@/actions/admin-auth";
+import { TurnstileBox } from "@/components/forms/turnstile-box";
+import { Button } from "@/components/ui/button";
+import { Field } from "@/components/ui/field";
+import { Input } from "@/components/ui/input";
+import { adminText } from "@/lib/admin/text";
+
+/*
+ * The sign-in screens' forms (docs/04-ARCHITECTURE.md "Admin"). Each posts to a Server
+ * Action; while it runs the button shows a spinner and is blocked. An error is
+ * announced (role="alert") and focus moves to the field it concerns.
+ */
+
+const t = adminText;
+
+function Submit({ label, sending }: { label: string; sending: string }) {
+  const { pending } = useFormStatus();
+  return (
+    <Button type="submit" loading={pending} className="adm-submit">
+      {pending ? sending : label}
+    </Button>
+  );
+}
+
+const noSubscribe = () => () => {};
+/** Marks the form once React has taken over (e2e waits for it before typing). */
+function useReady() {
+  return useSyncExternalStore(noSubscribe, () => "", () => undefined);
+}
+
+/** After an answer: focus the field with the error (or the alert), once per answer. */
+function useFocusOnError(state: AuthFormState, form: React.RefObject<HTMLFormElement | null>) {
+  useEffect(() => {
+    if (!state?.error || !form.current) return;
+    const target =
+      (state.field && form.current.querySelector<HTMLElement>(`[name="${state.field}"]`)) ||
+      form.current.querySelector<HTMLElement>("[data-alert]");
+    target?.focus();
+  }, [state, form]);
+}
+
+function FormAlert({ message }: { message?: string }) {
+  return (
+    <p className="adm-alert" role="alert" tabIndex={-1} data-alert hidden={!message}>
+      {message}
+    </p>
+  );
+}
+
+const pick = (map: Record<string, string>, key?: string) => (key ? map[key] : undefined);
+
+/* ── Password ───────────────────────────────────────────────────────────────── */
+
+export function SignInForm({ siteKey }: { siteKey: string | null }) {
+  const [state, action] = useActionState(signInAction, null);
+  const form = useRef<HTMLFormElement>(null);
+  const [token, setToken] = useState("");
+  useFocusOnError(state, form);
+  const errors = t.sign_in.errors as Record<string, string>;
+  // "email" and "password" (empty fields) show under the field; every other answer above the form.
+  const onField = state?.error === "email" || state?.error === "password";
+  const general = state?.error && !onField ? pick(errors, state.error) : undefined;
+  return (
+    <form ref={form} action={action} className="adm-form" noValidate data-ready={useReady()}>
+      <FormAlert message={general} />
+      <Field id="adm-email" label={t.sign_in.email} required error={state?.error === "email" ? errors.email : undefined}>
+        {(p) => <Input {...p} name="email" type="email" autoComplete="username" maxLength={254} spellCheck={false} />}
+      </Field>
+      <Field id="adm-password" label={t.sign_in.password_label} required error={state?.error === "password" ? errors.password : undefined}>
+        {(p) => <Input {...p} name="password" type="password" autoComplete="current-password" maxLength={200} />}
+      </Field>
+      {siteKey && (
+        <div className="adm-check" aria-label={t.sign_in.check} role="group">
+          <TurnstileBox siteKey={siteKey} active resetKey={state?.n ?? 0} onToken={setToken} onLost={() => setToken("")} />
+        </div>
+      )}
+      <input type="hidden" name="captcha" value={token} />
+      <Submit label={t.sign_in.button} sending={t.sign_in.sending} />
+      <p className="adm-aside">
+        <Link href="/admin/login?view=forgot" prefetch={false}>
+          {t.sign_in.forgot}
+        </Link>
+      </p>
+    </form>
+  );
+}
+
+/* ── Code (an authenticator is set up) ──────────────────────────────────────── */
+
+function CodeField({ error }: { error?: string }) {
+  return (
+    <Field id="adm-code" label={t.code.label} required error={error}>
+      {(p) => (
+        <Input
+          {...p}
+          name="code"
+          inputMode="numeric"
+          autoComplete="one-time-code"
+          pattern="[0-9 ]*"
+          maxLength={7}
+          className="adm-code"
+          spellCheck={false}
+        />
+      )}
+    </Field>
+  );
+}
+
+export function CodeForm({ next }: { next: string | null }) {
+  const [state, action] = useActionState(verifyCodeAction, null);
+  const form = useRef<HTMLFormElement>(null);
+  useFocusOnError(state, form);
+  const errors = t.code.errors as Record<string, string>;
+  return (
+    <>
+      <form ref={form} action={action} className="adm-form" noValidate data-ready={useReady()}>
+        <FormAlert message={state?.field ? undefined : pick(errors, state?.error)} />
+        <CodeField error={state?.field ? pick(errors, state.error) : undefined} />
+        {next && <input type="hidden" name="next" value={next} />}
+        <Submit label={t.code.button} sending={t.code.sending} />
+      </form>
+      <p className="adm-aside">{t.code.lost_phone}</p>
+      <form action={signOutAction} className="adm-aside">
+        <button type="submit" className="adm-link-button">
+          {t.code.other_account}
+        </button>
+      </form>
+    </>
+  );
+}
+
+/* ── First-time authenticator set-up ────────────────────────────────────────── */
+
+export function EnrolForm({ factorId, qr, secret, next }: { factorId: string; qr: string; secret: string; next: string | null }) {
+  const [state, action] = useActionState(enrolAction, null);
+  const form = useRef<HTMLFormElement>(null);
+  const [copied, setCopied] = useState(false);
+  useFocusOnError(state, form);
+  const errors = { ...t.code.errors, ...t.enrol.errors } as Record<string, string>;
+  const grouped = secret.match(/.{1,4}/g)?.join(" ") ?? secret;
+  return (
+    <>
+      <ol className="adm-steps">
+        <li>{t.enrol.step_app}</li>
+        <li>
+          {t.enrol.step_scan}
+          {/* An SVG data URL from Supabase; next/image adds nothing for it. */}
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={qr} alt={t.enrol.qr_alt} width={184} height={184} className="adm-qr" />
+          <span className="adm-manual">{t.enrol.manual}</span>
+          <span className="adm-secret-row">
+            <code className="adm-secret" data-testid="totp-secret">
+              {grouped}
+            </code>
+            <button
+              type="button"
+              className="adm-copy"
+              onClick={() => navigator.clipboard?.writeText(secret).then(() => setCopied(true), () => setCopied(false))}
+            >
+              {copied ? <Check aria-hidden="true" /> : <Copy aria-hidden="true" />}
+              <span>{copied ? t.enrol.copied : t.enrol.copy}</span>
+            </button>
+          </span>
+        </li>
+        <li>
+          {t.enrol.step_code}
+          <span className="adm-note">{t.enrol.rescan}</span>
+        </li>
+      </ol>
+      <form ref={form} action={action} className="adm-form" noValidate data-ready={useReady()}>
+        <FormAlert message={state?.field ? undefined : pick(errors, state?.error)} />
+        <input type="hidden" name="factor" value={factorId} />
+        {next && <input type="hidden" name="next" value={next} />}
+        <CodeField error={state?.field ? pick(errors, state.error) : undefined} />
+        <Submit label={t.enrol.button} sending={t.enrol.sending} />
+      </form>
+      <form action={signOutAction} className="adm-aside">
+        <button type="submit" className="adm-link-button">
+          {t.code.other_account}
+        </button>
+      </form>
+    </>
+  );
+}
+
+/* ── Forgot password ────────────────────────────────────────────────────────── */
+
+export function ForgotForm({ siteKey }: { siteKey: string | null }) {
+  const [state, action] = useActionState(forgotAction, null);
+  const form = useRef<HTMLFormElement>(null);
+  const [token, setToken] = useState("");
+  const ready = useReady();
+  useFocusOnError(state, form);
+  const errors = t.sign_in.errors as Record<string, string>;
+  if (state?.done) {
+    return (
+      <div className="adm-form">
+        <p className="adm-success" role="status">
+          {t.forgot.sent}
+        </p>
+        <p className="adm-aside">
+          <Link href="/admin/login" prefetch={false}>
+            {t.forgot.back}
+          </Link>
+        </p>
+      </div>
+    );
+  }
+  return (
+    <form ref={form} action={action} className="adm-form" noValidate data-ready={ready}>
+      <FormAlert message={state?.field ? undefined : pick(errors, state?.error)} />
+      <Field id="adm-email" label={t.forgot.email} required error={state?.field === "email" ? errors.email : undefined}>
+        {(p) => <Input {...p} name="email" type="email" autoComplete="username" maxLength={254} spellCheck={false} />}
+      </Field>
+      {siteKey && (
+        <div className="adm-check" aria-label={t.sign_in.check} role="group">
+          <TurnstileBox siteKey={siteKey} active resetKey={state?.n ?? 0} onToken={setToken} onLost={() => setToken("")} />
+        </div>
+      )}
+      <input type="hidden" name="captcha" value={token} />
+      <Submit label={t.forgot.button} sending={t.forgot.sending} />
+      <p className="adm-aside">
+        <Link href="/admin/login" prefetch={false}>
+          {t.forgot.back}
+        </Link>
+      </p>
+    </form>
+  );
+}
+
+/* ── Invitation / reset link ────────────────────────────────────────────────── */
+
+export function ConfirmForm({ tokenHash, type }: { tokenHash: string; type: "invite" | "recovery" }) {
+  const [state, action] = useActionState(confirmLinkAction, null);
+  const form = useRef<HTMLFormElement>(null);
+  useFocusOnError(state, form);
+  const errors = t.confirm.errors as Record<string, string>;
+  return (
+    <form ref={form} action={action} className="adm-form" noValidate data-ready={useReady()}>
+      <FormAlert message={pick(errors, state?.error)} />
+      <input type="hidden" name="token_hash" value={tokenHash} />
+      <input type="hidden" name="type" value={type} />
+      <Submit label={t.confirm.button} sending={t.confirm.sending} />
+      {state?.error && (
+        <p className="adm-aside">
+          <Link href="/admin/login" prefetch={false}>
+            {t.confirm.back}
+          </Link>
+        </p>
+      )}
+    </form>
+  );
+}
+
+/* ── New password ───────────────────────────────────────────────────────────── */
+
+export function SetPasswordForm() {
+  const [state, action] = useActionState(setPasswordAction, null);
+  const form = useRef<HTMLFormElement>(null);
+  useFocusOnError(state, form);
+  const errors = t.set_password.errors as Record<string, string>;
+  const err = (name: string) => (state?.field === name ? pick(errors, state.error) : undefined);
+  return (
+    <form ref={form} action={action} className="adm-form" noValidate data-ready={useReady()}>
+      <FormAlert message={state?.field ? undefined : pick(errors, state?.error)} />
+      <Field id="adm-new-password" label={t.set_password.password} required error={err("password")}>
+        {(p) => <Input {...p} name="password" type="password" autoComplete="new-password" minLength={12} maxLength={72} />}
+      </Field>
+      <Field id="adm-repeat" label={t.set_password.repeat} required error={err("repeat")}>
+        {(p) => <Input {...p} name="repeat" type="password" autoComplete="new-password" minLength={12} maxLength={72} />}
+      </Field>
+      <Submit label={t.set_password.button} sending={t.set_password.sending} />
+    </form>
+  );
+}
+
+/* ── Sign out (admin header) ────────────────────────────────────────────────── */
+
+export function SignOutButton({ children }: { children: ReactNode }) {
+  return (
+    <form action={signOutAction}>
+      <SignOutSubmit>{children}</SignOutSubmit>
+    </form>
+  );
+}
+
+function SignOutSubmit({ children }: { children: ReactNode }) {
+  const { pending } = useFormStatus();
+  return (
+    <Button type="submit" variant="outline" loading={pending} className="adm-signout">
+      {children}
+    </Button>
+  );
+}

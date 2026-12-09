@@ -8,6 +8,9 @@ import { formEnv } from "./tests/e2e/form-env";
  */
 const port = Number(process.env.PLAYWRIGHT_PORT ?? 3100);
 const baseURL = `http://127.0.0.1:${port}`;
+/** The admin specs' address (tests/e2e/admin-helpers.ts uses the same rule). */
+const tlsPort = Number(process.env.PLAYWRIGHT_TLS_PORT ?? port + 343);
+const adminBaseURL = `https://127.0.0.1:${tlsPort}`;
 
 const phone = { viewport: { width: 375, height: 812 }, isMobile: true, hasTouch: true };
 const desktop = { viewport: { width: 1440, height: 900 } };
@@ -25,15 +28,27 @@ export default defineConfig({
     { name: "webkit-375", use: { browserName: "webkit", ...phone } },
     { name: "webkit-1440", use: { browserName: "webkit", ...desktop } },
   ],
-  webServer: {
-    // 127.0.0.1: `next start` may otherwise listen on IPv6 only.
-    command: `npx next start -H 127.0.0.1 -p ${port}`,
-    url: baseURL,
-    // Never reuse a running server: it would not have the stubs of the outside services,
-    // and the form tests would send real email and write real rows.
-    reuseExistingServer: false,
-    timeout: 120_000,
-    // The forms' outside services are stubbed in the server process (tests/e2e/form-env.ts).
-    env: formEnv,
-  },
+  webServer: [
+    {
+      // 127.0.0.1: `next start` may otherwise listen on IPv6 only.
+      command: `npx next start -H 127.0.0.1 -p ${port}`,
+      url: baseURL,
+      // Never reuse a running server: it would not have the stubs of the outside services,
+      // and the form tests would send real email and write real rows.
+      reuseExistingServer: false,
+      timeout: 120_000,
+      // The forms' outside services are stubbed in the server process (tests/e2e/form-env.ts).
+      env: formEnv,
+    },
+    {
+      // HTTPS in front of the same server for the admin specs: the admin's session cookie
+      // is Secure, and WebKit outside macOS never sends one over http (tests/e2e/stubs/tls-proxy.mjs).
+      command: "node tests/e2e/stubs/tls-proxy.mjs",
+      url: `${adminBaseURL}/robots.txt`,
+      ignoreHTTPSErrors: true,
+      reuseExistingServer: false,
+      timeout: 60_000,
+      env: { PLAYWRIGHT_PORT: String(port), PLAYWRIGHT_TLS_PORT: String(tlsPort) },
+    },
+  ],
 });

@@ -25,7 +25,7 @@ import { parseContent } from "../src/lib/content/parse";
 import { registry } from "../src/lib/content/registry";
 import { ContentError, parseContentMode } from "../src/lib/content/rules";
 import { PAGE_KEYS } from "../src/lib/content/schema";
-import { formEnvProblems } from "../src/lib/forms/launch-guard";
+import { adminEnvProblems, formEnvProblems } from "../src/lib/forms/launch-guard";
 
 const ROOT = process.cwd();
 const PAGES_DIR = path.join(ROOT, "content", "pages");
@@ -84,9 +84,9 @@ function main(): number {
   console.log(formatConsole(result, mode));
   console.log("Reports written to docs/generated/.");
 
-  const formProblems = mode === "production" ? formEnvProblems(process.env) : [];
+  const formProblems = mode === "production" ? [...formEnvProblems(process.env), ...adminEnvProblems(process.env)] : [];
   if (formProblems.length > 0) {
-    console.error(`Lead forms are not ready for launch:\n${formProblems.map((p) => `  - ${p}`).join("\n")}`);
+    console.error(`Lead forms or the staff admin are not ready for launch:\n${formProblems.map((p) => `  - ${p}`).join("\n")}`);
     return 1;
   }
   return exitCodeFor(mode, result);

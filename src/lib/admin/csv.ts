@@ -1,0 +1,89 @@
+import type { Database } from "@/lib/supabase/database.types";
+import type { LeadStatus } from "./format";
+import { adminText } from "./text";
+
+/*
+ * The leads as a CSV file for Excel or Google Sheets (docs/04-ARCHITECTURE.md "Admin").
+ * - Every cell is quoted; a quote inside is doubled.
+ * - Formula injection: a cell that starts with = + - @ or a tab or carriage return
+ *   would be run as a formula by a spreadsheet. Such a cell gets a leading ' so it is
+ *   shown as text (owner decision D6: a phone number like +1 214… shows the ' too).
+ * - UTF-8 with a byte-order mark, CRLF line ends: Excel opens it with the right letters.
+ * - The lead's id first, so a row can be matched to /admin/leads/<id> and the audit log.
+ * - Received as 2026-12-09 14:03, Central time: a spreadsheet sorts and reads it as a date.
+ */
+
+type Lead = Database["public"]["Tables"]["leads"]["Row"];
+
+export const CSV_COLUMNS = [
+  "id",
+  "created_at",
+  "form",
+  "first_name",
+  "last_name",
+  "company",
+  "email",
+  "phone",
+  "preferred_contact",
+  "industry",
+  "service",
+  "best_time",
+  "heard_from",
+  "wants_updates",
+  "message",
+  "status",
+  "staff_note",
+] as const satisfies readonly (keyof Lead)[];
+
+const RISKY_START = /^[=+\-@\t\r]/;
+
+const CENTRAL = new Intl.DateTimeFormat("en-CA", {
+  timeZone: "America/Chicago",
+  year: "numeric",
+  month: "2-digit",
+  day: "2-digit",
+  hour: "2-digit",
+  minute: "2-digit",
+  hourCycle: "h23",
+});
+
+/** 2026-12-09 14:03 in Central time (spec §5). */
+export function csvWhen(iso: string): string {
+  const p = Object.fromEntries(CENTRAL.formatToParts(new Date(iso)).map((x) => [x.type, x.value]));
+  return `${p.year}-${p.month}-${p.day} ${p.hour}:${p.minute}`;
+}
+
+export function csvCell(value: string | null | undefined): string {
+  let v = value ?? "";
+  if (RISKY_START.test(v)) v = `'${v}`;
+  return `"${v.replace(/"/g, '""')}"`;
+}
+
+function display(lead: Lead, column: (typeof CSV_COLUMNS)[number]): string | null {
+  const value = lead[column];
+  switch (column) {
+    case "created_at":
+      return csvWhen(lead.created_at);
+    case "form":
+      return (adminText.forms as Record<string, string>)[lead.form] ?? lead.form;
+    case "status":
+      return (adminText.statuses as Record<LeadStatus, string>)[lead.status] ?? lead.status;
+    case "wants_updates":
+      return lead.wants_updates ? adminText.lead.yes : adminText.lead.no;
+    default:
+      return value === null || value === undefined ? null : String(value);
+  }
+}
+
+export function leadsCsv(leads: readonly Lead[]): string {
+  const headers = adminText.export.headers as Record<string, string>;
+  const lines = [CSV_COLUMNS.map((c) => csvCell(headers[c])).join(",")];
+  for (const lead of leads) lines.push(CSV_COLUMNS.map((c) => csvCell(display(lead, c))).join(","));
+  return `﻿${lines.join("\r\n")}\r\n`;
+}
+
+/** leads-2026-12-09.csv (or leads-new-2026-12-09.csv for a filtered export), Central time. */
+export function csvFileName(status: LeadStatus | null, now = new Date()) {
+  const day = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Chicago" }).format(now);
+  return `${adminText.export.file}${status ? `-${status}` : ""}-${day}.csv`;
+}

@@ -31,7 +31,8 @@ shafiq-hasan-cpa-pllc/
 ├─ src/
 │  ├─ app/
 │  │  ├─ (site)/             ← 16 public pages + layout (ensureStatic = "navigation")
-│  │  ├─ admin/              ← login, leads inbox
+│  │  ├─ admin/              ← (sign-in)/ login, confirm, set-password; (protected)/ leads,
+│  │  │                         one lead, audit, export; session/[step] and logout routes
 │  │  ├─ layout.tsx          ← fonts, metadata, schema
 │  │  ├─ not-found.tsx
 │  │  ├─ sitemap.ts
@@ -42,14 +43,17 @@ shafiq-hasan-cpa-pllc/
 │  │  ├─ ui/                 ← shadcn components
 │  │  ├─ layout/             ← TopBar, Header, MobileMenu, MobileBar, CtaBand, Footer, Search
 │  │  ├─ sections/           ← one component per section type + SectionRenderer
-│  │  └─ forms/              ← LeadForm (full, short, callback), TurnstileBox
+│  │  ├─ forms/              ← LeadForm (full, short, callback), TurnstileBox
+│  │  └─ admin/              ← sign-in forms, lead form, export button, shell (admin only)
 │  ├─ lib/
 │  │  ├─ content/            ← JSON loader, Zod schemas, resolve / hide rules
-│  │  ├─ supabase/           ← server client, browser client, database.types.ts
+│  │  ├─ supabase/           ← server clients (forms: secret key; admin: the staff session), database.types.ts
+│  │  ├─ admin/              ← access, guard, routing, cookies, csp, origin, http, auth-steps,
+│  │  │                         csv, format, env, text (admin.json)
 │  │  └─ forms/              ← schema.ts (the one lead schema, browser + server), options.ts,
 │  │                            limits.ts, bot.ts (honeypot + time), launch-guard.ts, and the
 │  │                            server-only env.ts, turnstile.ts, email.ts (Resend), store.ts (leads)
-│  ├─ actions/               ← Server Actions: submitLead, updateLead
+│  ├─ actions/               ← Server Actions: submitLead, updateLeadAction
 │  └─ proxy.ts               ← /admin only: CSP nonce + session check
 ├─ tests/                    ← Vitest (unit) + Playwright (e2e)
 ├─ CLAUDE.md
@@ -63,7 +67,7 @@ shafiq-hasan-cpa-pllc/
 Rules and reasons: `00-PERFORMANCE.md`. In short:
 
 - `(site)` is fully static and enforced by `ensureStatic = "navigation"` in its layout. Content is loaded with static JSON imports.
-- `admin` is dynamic, never cached, and the only place `proxy.ts` runs (`matcher: ["/admin/:path*"]`).
+- `admin` is dynamic, never cached, and the only place `proxy.ts` runs (`matcher: ["/admin/:path*"]`, which also matches `/admin` itself). Its root layout calls `await connection()`, so every admin page is rendered per request with the proxy's CSP nonce.
 - Server Actions run only on form submit and admin changes.
 
 ## How a form submission flows
@@ -87,15 +91,28 @@ Details of the Phase 4 build:
 - Every text the form shows comes from `content/site.json` (`forms.labels`, including `errors`, `error_summary`, `sending`, `verify_failed`, `send_failed`); the server returns error codes, never text. The email to the firm uses `forms.email` and the field labels.
 - The Home and call-back forms have one Name field; it is stored in `leads.first_name` (the table's required name column).
 - Automated tests never reach the real services: unit tests mock the modules at the boundary (`tests/unit/forms/`); e2e answers Cloudflare, Resend and Supabase from a preload in the test server (`tests/e2e/stubs/outside-services.mjs`) and Turnstile in the browser from a stand-in script.
+- The admin's e2e tests use a stand-in for Supabase Auth and the admin's database functions (`tests/e2e/stubs/supabase-admin.mjs`), which signs real ES256 tokens, so `getClaims()` really verifies them. They reach the admin through a small HTTPS proxy (`tests/e2e/stubs/tls-proxy.mjs`, port 3443), because WebKit outside macOS never sends a Secure cookie over http. The database rules themselves are tested on PGlite locally and on the real Supabase image in CI (`tests/db/`).
 
 ## Admin
 
-- `/admin/login`: email + password, then a TOTP code (MFA). No public sign-up; staff are invited from the Supabase dashboard and added to the `staff` table.
-- `/admin`: leads list with status filter and CSV export. `/admin/leads/[id]`: one lead, status change, staff note.
-- Every view, change and export writes a row to `audit_log`.
-- Each page and action checks that the session is at `aal2` and the user is in `staff`. `proxy.ts` does the same check early, but is not the only check.
-- The leads list loads 25 rows per page and only the columns it shows. Responses are `Cache-Control: private, no-store`.
-- Admin pages use the visitor's own session (publishable key + RLS). The secret key is used only by `submitLead`.
+Routes: `02-SITE-STRUCTURE.md`. Database side: `05-DATABASE.md`. Security side: `06-SECURITY.md`.
+
+**Sign-in (owner decisions D1, D2, D5).**
+- `/admin/login` shows the step the session is at: email + password (with the admin's own Turnstile widget, which Supabase Auth verifies), then first-time authenticator set-up (QR code and key) or the 6-digit code. No public sign-up: the owner invites staff from the Supabase dashboard and adds their row to `staff`.
+- Invitation and reset emails link to `/admin/auth/confirm?token_hash=…&type=invite|recovery`. Opening the link (GET) uses nothing, so a mail scanner cannot spend it; the page's button POSTs and only then is the token verified. Then `/admin/set-password` (12 characters at least; after a reset, the 6-digit code first if an authenticator is set up).
+- Each form posts to `POST /admin/session/<step>` (a route handler in `src/app/admin/session/[step]/route.ts`, not a Server Action) and gets JSON back: an error to show, or `go` (where to go next). The browser then loads that address with a full page load, so the next page is rendered with the new cookies. The forms also work as plain HTML forms before the JavaScript has loaded (the `data-ready` marker tells the tests when it has). Why not Server Actions: a Server Action that sets cookies re-renders the page in the same answer, still with the old cookies, and the staff member saw a "This page couldn't load" flash.
+- Sign-out: `POST /admin/logout` (a plain form), which signs the session out in Supabase (`scope: "local"`, so the database refuses that session at once) and answers 303 to `/admin/login?notice=signed-out`.
+
+**Session.** `@supabase/ssr` with the publishable key; the cookie is HttpOnly, Secure, `SameSite=Strict`, `Path=/admin`, 8 hours (`src/lib/admin/cookies.ts`). A sign-in lasts 8 hours from the password step, also across token refreshes: the earliest time in the token's `amr` list counts (`src/lib/admin/access.ts`), and the database checks the same 8 hours on the session row. `proxy.ts` refreshes the session (once per request, and only there) and verifies it with `getClaims()`.
+
+**Who may see what.** `readAccess()` (`src/lib/admin/access.ts`) gives one of: signed out, expired, needs the code, no access (not in `staff`), staff. `proxy.ts` redirects early; every page (`requireStaffPage()`), the action and each route handler (`staffOrNull()`) checks again (`src/lib/admin/guard.ts`); the database checks a third time inside every function. If Supabase does not answer, the pages show "not available right now" (`error.tsx`) with no data and no details.
+
+**Leads.**
+- `/admin`: 25 rows a page, newest first, only the columns the list shows, a status filter. `/admin/leads/[id]`: every field, the status and staff note form (`updateLeadAction`, Zod-checked on the server), and the lead's history (the newest 100 log rows, read in the same database call that logs the view). `/admin/audit`: the whole log, 50 rows a page.
+- Export: `POST /admin/leads/export` (the button sends the current status filter) answers a CSV file: UTF-8 with a byte-order mark, CRLF line ends, every cell quoted, the lead's id first, Received as `2026-12-09 14:03` in Central time, a cell that starts with `= + - @`, a tab or a carriage return gets a leading `'` (owner decision D6). The route checks `Origin` and `Sec-Fetch-Site` itself (`src/lib/admin/origin.ts`).
+- Every list view, lead view, export and audit view writes an `audit_log` row in the same transaction as the read; every change is logged by a trigger.
+- Admin pages use the signed-in staff member's own session (publishable key + RLS). The secret key is used only by `submitLead`.
+- Responses are `Cache-Control: private, no-store`, `X-Robots-Tag: noindex`.
 
 ## Environment variables
 
@@ -103,13 +120,14 @@ Details of the Phase 4 build:
 |---|---|---|
 | `NEXT_PUBLIC_SITE_URL` | metadata, sitemap | No |
 | `CONTENT_MODE` | `preview` (default) or `production` | No |
-| `NEXT_PUBLIC_SUPABASE_URL` | Supabase clients | No |
-| `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Supabase clients | No |
+| `NEXT_PUBLIC_SUPABASE_URL` | Supabase clients (forms and admin); the production build requires `https://<project ref>.supabase.co` | No |
+| `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | the admin's Supabase client (read per request in `src/lib/admin/env.ts`) | No |
 | `SUPABASE_SECRET_KEY` | `submitLead` only | **Yes** |
 | `RESEND_API_KEY` | `lib/forms/email.ts` | **Yes** |
 | `LEADS_FROM_EMAIL` | sender address on a domain verified in Resend | No |
 | `LEADS_NOTIFY_EMAIL` | where leads are sent (info@shafiqhasancpa.com) | No |
 | `NEXT_PUBLIC_TURNSTILE_SITE_KEY` | Turnstile widget | No |
+| `NEXT_PUBLIC_TURNSTILE_ADMIN_SITE_KEY` | the admin sign-in's own Turnstile widget (its secret is set in Supabase, not here) | No |
 | `TURNSTILE_SECRET_KEY` | `lib/forms/turnstile.ts` | **Yes** |
 | `NEXT_PUBLIC_GA4_ID` | empty = analytics off | No |
 

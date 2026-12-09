@@ -2,6 +2,15 @@
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
 
+/* The admin (/admin) has its own stylesheet (src/app/admin/admin.css), loaded only
+   on admin pages. Tailwind must not scan admin files, or a class name used only
+   there would be added to this file, which every public page loads
+   (tests/e2e/admin-scope.spec.ts). */
+@source not "./admin";
+@source not "../components/admin";
+@source not "../lib/admin";
+@source not "../../content/admin.json";
+
 /*
  * Design tokens and shared styles. Every value comes from DESIGN.md; components use
  * these tokens and never raw values. tests/unit/design/tokens.test.ts checks that

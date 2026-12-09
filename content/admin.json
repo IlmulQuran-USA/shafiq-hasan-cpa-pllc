@@ -1,0 +1,257 @@
+{
+  "_about": "Every text of the staff admin (/admin). Not part of the public content gate (scripts/check-content.ts reads content/site.json and content/pages only). Written for Phase 5; waits for the firm's review.",
+  "meta": {
+    "title": "Staff admin · {firm}",
+    "area": "Staff admin"
+  },
+  "unavailable": {
+    "title": "The admin is not available right now",
+    "body": "The database did not answer. Please try again in a few minutes.",
+    "retry": "Try again"
+  },
+  "sign_in": {
+    "title": "Staff sign-in",
+    "intro": "For the firm's staff only.",
+    "email": "Email",
+    "password_label": "Password",
+    "button": "Sign in",
+    "sending": "Signing in…",
+    "forgot": "Forgot your password?",
+    "check": "Security check",
+    "errors": {
+      "email": "Enter your email address.",
+      "password": "Enter your password.",
+      "invalid": "The email or password is not correct.",
+      "rate_limited": "Too many attempts. Wait a few minutes and try again.",
+      "captcha": "Please complete the security check again.",
+      "unavailable": "Sign-in is not available right now. Please try again later."
+    },
+    "notices": {
+      "signed-out": "You are signed out.",
+      "no-access": "This account does not have access to the admin.",
+      "timed-out": "Your sign-in timed out. Please sign in again.",
+      "password-set": "Your password is saved.",
+      "link-expired": "That link has expired or was already used. Sign in, or request a new reset email."
+    }
+  },
+  "enrol": {
+    "title": "Set up your authenticator",
+    "intro": "Each sign-in needs your password and a 6-digit code from an authenticator app on your phone. This is set up once.",
+    "issuer": "Shafiq Hasan CPA",
+    "step_app": "Install an authenticator app on your phone (any app that shows 6-digit time-based codes).",
+    "step_scan": "Scan this QR code with the app.",
+    "qr_alt": "QR code to add this account to your authenticator app",
+    "manual": "Can't scan it? Add the account in the app by typing this key:",
+    "copy": "Copy key",
+    "copied": "Key copied",
+    "step_code": "Enter the 6-digit code the app shows for this account.",
+    "rescan": "If you scanned an earlier code for this site, delete that entry in the app: only this one works.",
+    "label": "6-digit code",
+    "button": "Turn on and continue",
+    "sending": "Checking…",
+    "errors": {
+      "unavailable": "The set-up could not start. Please try again later."
+    }
+  },
+  "code": {
+    "title": "Enter your code",
+    "intro": "Open your authenticator app and enter the 6-digit code for this account.",
+    "label": "6-digit code",
+    "button": "Verify",
+    "sending": "Checking…",
+    "other_account": "Use a different account",
+    "lost_phone": "Lost your phone? Contact the firm's owner to reset your authenticator.",
+    "errors": {
+      "format": "Enter the 6 digits from the app.",
+      "wrong": "That code did not work. Enter the current 6-digit code from the app.",
+      "rate_limited": "Too many attempts. Wait a minute and try again.",
+      "unavailable": "The code could not be checked right now. Please try again later."
+    }
+  },
+  "forgot": {
+    "title": "Reset your password",
+    "intro": "Enter your email address. If it has an account, we will send a link to choose a new password.",
+    "email": "Email",
+    "button": "Send the link",
+    "sending": "Sending…",
+    "sent": "If that address has an account, an email is on its way. The link works once.",
+    "back": "Back to sign-in"
+  },
+  "confirm": {
+    "invite": {
+      "title": "Accept your invitation",
+      "intro": "Continue to choose your password and set up your authenticator."
+    },
+    "recovery": {
+      "title": "Reset your password",
+      "intro": "Continue to choose a new password."
+    },
+    "button": "Continue",
+    "sending": "Opening…",
+    "errors": {
+      "invalid": "This link is not complete. Open it again from the email.",
+      "expired_invite": "This invitation has expired or was already used. Ask the firm's owner to send a new one.",
+      "expired_recovery": "This link has expired or was already used. Request a new reset email.",
+      "unavailable": "This link could not be checked right now. Please try again later."
+    },
+    "back": "Go to sign-in"
+  },
+  "set_password": {
+    "title": "Choose your password",
+    "intro": "Use at least 12 characters, with upper- and lower-case letters, numbers and a symbol.",
+    "password": "New password",
+    "repeat": "Repeat the new password",
+    "button": "Save password",
+    "sending": "Saving…",
+    "errors": {
+      "short": "Use at least 12 characters.",
+      "mismatch": "The two passwords are not the same.",
+      "weak": "This password is too easy to guess. Use upper- and lower-case letters, numbers and a symbol.",
+      "same": "Choose a password you have not used here before.",
+      "unavailable": "The password could not be saved right now. Please try again later.",
+      "long": "Use at most 72 characters."
+    }
+  },
+  "header": {
+    "leads": "Leads",
+    "audit": "Audit log",
+    "sign_out": "Sign out",
+    "signed_in_as": "Signed in as",
+    "nav": "Admin",
+    "skip": "Skip to content"
+  },
+  "statuses": {
+    "new": "New",
+    "contacted": "Contacted",
+    "booked": "Booked",
+    "closed": "Closed",
+    "spam": "Spam"
+  },
+  "forms": {
+    "contact": "Contact form",
+    "home": "Home page form",
+    "callback": "Call-back request"
+  },
+  "leads": {
+    "title": "Leads",
+    "intro": "Requests sent through the website's forms, newest first.",
+    "filter_label": "Show",
+    "all": "All",
+    "count_one": "1 lead",
+    "count_many": "{n} leads",
+    "columns": {
+      "received": "Received",
+      "name": "Name",
+      "company": "Company",
+      "form": "Form",
+      "service": "Service",
+      "contact": "Contact",
+      "status": "Status"
+    },
+    "open": "Open lead from {name}",
+    "empty_all": "No leads yet. Requests from the website's forms will appear here.",
+    "empty_status": "No leads with this status.",
+    "past_end": "There are no leads on this page.",
+    "first_page": "Go to the first page",
+    "page_of": "Page {page} of {pages}",
+    "previous": "Previous page",
+    "next": "Next page",
+    "pagination": "Pages",
+    "none": "Not given"
+  },
+  "lead": {
+    "back": "All leads",
+    "title": "Lead from {name}",
+    "received": "Received",
+    "details": "Details",
+    "fields": {
+      "form": "Form",
+      "first_name": "First name",
+      "last_name": "Last name",
+      "company": "Company",
+      "email": "Email",
+      "phone": "Phone",
+      "preferred_contact": "Preferred contact",
+      "industry": "Industry",
+      "service": "Service",
+      "best_time": "Best time to call",
+      "heard_from": "Heard about us",
+      "wants_updates": "Wants updates",
+      "message": "Message"
+    },
+    "yes": "Yes",
+    "no": "No",
+    "none": "Not given",
+    "manage": "Follow-up",
+    "status": "Status",
+    "note": "Staff note",
+    "note_hint": "Only staff see this note. Do not enter SSNs, dates of birth, bank or tax details.",
+    "note_count": "{n} of {max} characters",
+    "save": "Save changes",
+    "saving": "Saving",
+    "saved": "Changes saved.",
+    "errors": {
+      "status": "Choose a status.",
+      "note_long": "Keep the note to {max} characters or fewer.",
+      "missing": "This lead no longer exists.",
+      "unavailable": "The change was not saved. Please try again."
+    },
+    "history": "History",
+    "history_empty": "No history yet.",
+    "history_by": "by {name}",
+    "history_unknown": "outside the admin",
+    "not_found_title": "Lead not found",
+    "not_found_body": "This lead does not exist or the link is incomplete."
+  },
+  "actions": {
+    "view_list": "Viewed the leads list",
+    "view_lead": "Viewed a lead",
+    "export": "Exported leads (CSV)",
+    "view_audit": "Viewed the audit log",
+    "status_changed": "Changed the status",
+    "note_changed": "Changed the staff note",
+    "deleted": "Deleted a lead"
+  },
+  "export": {
+    "button": "Export CSV",
+    "sending": "Preparing",
+    "hint": "Downloads the leads shown by the filter as a spreadsheet file. The download is recorded in the audit log.",
+    "file": "leads",
+    "headers": {
+      "id": "Lead ID",
+      "created_at": "Received",
+      "form": "Form",
+      "first_name": "First name",
+      "last_name": "Last name",
+      "company": "Company",
+      "email": "Email",
+      "phone": "Phone",
+      "preferred_contact": "Preferred contact",
+      "industry": "Industry",
+      "service": "Service",
+      "best_time": "Best time to call",
+      "heard_from": "Heard about us",
+      "wants_updates": "Wants updates",
+      "message": "Message",
+      "status": "Status",
+      "staff_note": "Staff note"
+    }
+  },
+  "audit": {
+    "title": "Audit log",
+    "intro": "Every view, export and change in the admin, newest first. Nobody can edit or delete these entries.",
+    "columns": {
+      "at": "When",
+      "staff": "Staff",
+      "action": "Action",
+      "lead": "Lead",
+      "detail": "Detail"
+    },
+    "open_lead": "Open lead",
+    "status_detail": "{from} to {to}",
+    "export_detail": "{rows} rows",
+    "list_detail": "page {page}",
+    "empty": "No entries yet.",
+    "unknown": "outside the admin"
+  }
+}

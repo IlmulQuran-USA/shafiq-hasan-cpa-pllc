@@ -9,12 +9,16 @@
  * call to those services is refused, so a test can never send a real email or
  * write a real row.
  *
+ * The staff admin's Supabase Auth and database functions are answered by
+ * ./supabase-admin.mjs (same rules: test-only, never loaded by the app).
+ *
  * Each email and each row is appended to $STUB_LOG (one JSON object per line) with
  * its name, form and column names only, so a test can check what was "sent" and "stored". A lead whose
  * name contains "Fail Both" makes Resend and Supabase both fail.
  */
 import { appendFileSync, mkdirSync } from "node:fs";
 import path from "node:path";
+import { handleSupabaseAdmin } from "./supabase-admin.mjs";
 
 const realFetch = globalThis.fetch;
 const LOG = process.env.STUB_LOG;
@@ -60,6 +64,9 @@ globalThis.fetch = async function stubbedFetch(input, init) {
       for (const r of rows) record({ kind: "row", form: r.form, name: nameOf(r), keys: Object.keys(r).sort() });
       return new Response(null, { status: 201 });
     }
+    const headers = new Headers(init?.headers ?? (input instanceof Request ? input.headers : undefined));
+    const answer = handleSupabaseAdmin(url, method, await bodyText(input, init), headers, record);
+    if (answer) return answer;
     return json(404, { message: "stub: not handled" });
   }
 

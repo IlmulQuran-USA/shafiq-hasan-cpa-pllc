@@ -1,0 +1,194 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+vi.mock("server-only", () => ({}));
+
+const client = {
+  auth: { getClaims: vi.fn() },
+  rpc: vi.fn(),
+};
+vi.mock("@/lib/supabase/admin-server", () => ({ adminSupabase: vi.fn(async () => client) }));
+const redirect = vi.fn((to: string) => {
+  throw new Error(`NEXT_REDIRECT ${to}`);
+});
+vi.mock("next/navigation", () => ({ redirect: (to: string) => redirect(to) }));
+
+const { readAccess, AdminUnavailable, SESSION_MAX_SECONDS, signedInAt } = await import("@/lib/admin/access");
+const { requireStaffPage, staffOrNull } = await import("@/lib/admin/guard");
+const { decide } = await import("@/lib/admin/routing");
+const { ADMIN_COOKIE, adminCookieOptions } = await import("@/lib/admin/cookies");
+
+const USER = crypto.randomUUID();
+const nowSec = () => Math.floor(Date.now() / 1000);
+/** A token signed in `ago` seconds ago (password, then the authenticator a moment later). */
+const amr = (ago = 60) => [
+  { method: "totp", timestamp: nowSec() - ago + 5 },
+  { method: "password", timestamp: nowSec() - ago },
+];
+const claims = (extra: Record<string, unknown>) => ({ data: { claims: { sub: USER, amr: amr(), ...extra } }, error: null });
+
+beforeEach(() => {
+  client.auth.getClaims.mockReset();
+  client.rpc.mockReset();
+  redirect.mockClear();
+});
+
+describe("readAccess: the same rule as public.is_staff_mfa()", () => {
+  it("no session, an invalid token or a token without a user: signed out, and the database is not asked", async () => {
+    for (const answer of [
+      { data: null, error: null },
+      { data: null, error: { message: "invalid JWT" } },
+      { data: { claims: { aal: "aal2" } }, error: null },
+      { data: { claims: { sub: "", aal: "aal2" } }, error: null },
+    ]) {
+      client.auth.getClaims.mockResolvedValueOnce(answer);
+      expect(await readAccess(client as never)).toEqual({ state: "signed-out" });
+    }
+    expect(client.rpc).not.toHaveBeenCalled();
+  });
+
+  it("password only (aal1, or no aal claim): needs the second factor, and the database is not asked", async () => {
+    client.auth.getClaims.mockResolvedValueOnce(claims({ aal: "aal1" }));
+    expect(await readAccess(client as never)).toEqual({ state: "needs-mfa", userId: USER });
+    client.auth.getClaims.mockResolvedValueOnce(claims({}));
+    expect(await readAccess(client as never)).toEqual({ state: "needs-mfa", userId: USER });
+    expect(client.rpc).not.toHaveBeenCalled();
+  });
+
+  it("aal2: staff only when the database says so", async () => {
+    client.auth.getClaims.mockResolvedValue(claims({ aal: "aal2" }));
+    client.rpc.mockResolvedValueOnce({ data: false, error: null });
+    expect(await readAccess(client as never)).toEqual({ state: "no-access", userId: USER });
+    client.rpc.mockResolvedValueOnce({ data: null, error: null });
+    expect(await readAccess(client as never)).toEqual({ state: "no-access", userId: USER });
+    client.rpc.mockResolvedValueOnce({ data: "true", error: null });
+    expect(await readAccess(client as never)).toEqual({ state: "no-access", userId: USER });
+    client.rpc.mockResolvedValueOnce({ data: true, error: null });
+    expect(await readAccess(client as never)).toEqual({ state: "staff", userId: USER });
+    expect(client.rpc).toHaveBeenCalledWith("is_staff_mfa");
+  });
+
+  it("8 hours after sign-in the session is over, even with a fresh token; the database is not asked", async () => {
+    client.auth.getClaims.mockResolvedValueOnce(claims({ aal: "aal2", amr: amr(SESSION_MAX_SECONDS + 30), iat: nowSec() }));
+    expect(await readAccess(client as never)).toEqual({ state: "expired", userId: USER });
+    client.auth.getClaims.mockResolvedValueOnce(claims({ aal: "aal1", amr: amr(SESSION_MAX_SECONDS + 30) }));
+    expect(await readAccess(client as never)).toEqual({ state: "expired", userId: USER });
+    // No sign-in time at all: treated as too old.
+    client.auth.getClaims.mockResolvedValueOnce(claims({ aal: "aal2", amr: undefined }));
+    expect(await readAccess(client as never)).toEqual({ state: "expired", userId: USER });
+    expect(client.rpc).not.toHaveBeenCalled();
+    // Just inside the 8 hours: still asked.
+    client.auth.getClaims.mockResolvedValueOnce(claims({ aal: "aal2", amr: amr(SESSION_MAX_SECONDS - 60) }));
+    client.rpc.mockResolvedValueOnce({ data: true, error: null });
+    expect(await readAccess(client as never)).toEqual({ state: "staff", userId: USER });
+  });
+
+  it("the sign-in time is the earliest valid amr time", () => {
+    expect(signedInAt([{ method: "totp", timestamp: 200 }, { method: "password", timestamp: 100 }])).toBe(100);
+    expect(signedInAt([{ method: "password", timestamp: "100" }, { method: "otp" }])).toBeNull();
+    expect(signedInAt("password")).toBeNull();
+    expect(signedInAt([])).toBeNull();
+  });
+
+  it("a database error is an error, never access", async () => {
+    client.auth.getClaims.mockResolvedValue(claims({ aal: "aal2" }));
+    client.rpc.mockResolvedValueOnce({ data: true, error: { code: "PGRST301" } });
+    await expect(readAccess(client as never)).rejects.toBeInstanceOf(AdminUnavailable);
+  });
+});
+
+describe("guard for pages, actions and route handlers", () => {
+  it("pages: anything but staff goes to the sign-in page", async () => {
+    for (const [answer, ok] of [
+      [{ data: null, error: null }, null],
+      [claims({ aal: "aal1" }), null],
+      [claims({ aal: "aal2" }), false],
+    ] as const) {
+      client.auth.getClaims.mockResolvedValueOnce(answer);
+      if (ok !== null) client.rpc.mockResolvedValueOnce({ data: ok, error: null });
+      await expect(requireStaffPage()).rejects.toThrow("NEXT_REDIRECT /admin/login");
+    }
+    client.auth.getClaims.mockResolvedValueOnce(claims({ aal: "aal2" }));
+    client.rpc.mockResolvedValueOnce({ data: true, error: null });
+    await expect(requireStaffPage()).resolves.toEqual({ supabase: client, userId: USER });
+  });
+
+  it("actions and route handlers: null unless staff", async () => {
+    client.auth.getClaims.mockResolvedValueOnce(claims({ aal: "aal1" }));
+    expect(await staffOrNull()).toBeNull();
+    client.auth.getClaims.mockResolvedValueOnce(claims({ aal: "aal2" }));
+    client.rpc.mockResolvedValueOnce({ data: false, error: null });
+    expect(await staffOrNull()).toBeNull();
+    client.auth.getClaims.mockResolvedValueOnce(claims({ aal: "aal2" }));
+    client.rpc.mockResolvedValueOnce({ data: true, error: null });
+    expect(await staffOrNull()).toEqual({ supabase: client, userId: USER });
+  });
+});
+
+describe("proxy decision", () => {
+  const staff = { state: "staff", userId: USER } as const;
+  const mfa = { state: "needs-mfa", userId: USER } as const;
+  const out = { state: "signed-out" } as const;
+  const none = { state: "no-access", userId: USER } as const;
+
+  it("protected pages: only staff pass; no-access is signed out", () => {
+    for (const path of ["/admin", "/admin/", "/admin/leads/abc", "/admin/audit", "/admin/leads/export"]) {
+      expect(decide(path, staff)).toEqual({ kind: "next" });
+      expect(decide(path, out)).toEqual({ kind: "redirect", to: "/admin/login" });
+      expect(decide(path, mfa)).toEqual({ kind: "redirect", to: "/admin/login" });
+      expect(decide(path, none)).toEqual({ kind: "redirect", to: "/admin/login?notice=no-access", signOut: true });
+    }
+  });
+
+  it("sign-in pages are open; a staff member on /admin/login goes to the leads", () => {
+    for (const path of ["/admin/login", "/admin/auth/confirm", "/admin/set-password"]) {
+      for (const who of [out, mfa, none]) expect(decide(path, who)).toEqual({ kind: "next" });
+    }
+    expect(decide("/admin/login", staff)).toEqual({ kind: "redirect", to: "/admin" });
+    expect(decide("/admin/set-password", staff)).toEqual({ kind: "next" });
+  });
+
+  it("past the 8 hours: signed out and sent to the sign-in page from any admin address", () => {
+    const old = { state: "expired", userId: USER } as const;
+    for (const path of ["/admin", "/admin/leads/abc", "/admin/login", "/admin/set-password"]) {
+      expect(decide(path, old)).toEqual({ kind: "redirect", to: "/admin/login?notice=timed-out", signOut: true });
+    }
+  });
+
+  it("sign-out is open in every state, so the code screen can use it too", () => {
+    const old = { state: "expired", userId: USER } as const;
+    for (const who of [staff, mfa, out, none, old, "unavailable" as const]) {
+      expect(decide("/admin/logout", who)).toEqual({ kind: "next" });
+    }
+  });
+
+  it("the sign-in steps' address is open in every state (each step checks the session)", () => {
+    const old = { state: "expired", userId: USER } as const;
+    for (const who of [staff, mfa, out, none, old, "unavailable" as const]) {
+      expect(decide("/admin/session/code", who)).toEqual({ kind: "next" });
+    }
+    // Only below /admin/session/: a look-alike is a protected page like any other.
+    expect(decide("/admin/session", out)).toEqual({ kind: "redirect", to: "/admin/login" });
+    expect(decide("/admin/sessions/x", out)).toEqual({ kind: "redirect", to: "/admin/login" });
+  });
+
+  it("a database outage lets the page show its error state (the page's guard still refuses)", () => {
+    expect(decide("/admin", "unavailable")).toEqual({ kind: "next" });
+  });
+
+  it("a look-alike path is not a sign-in page", () => {
+    expect(decide("/admin/login-x", out)).toEqual({ kind: "redirect", to: "/admin/login" });
+    expect(decide("/admin/auth/confirm/x", out)).toEqual({ kind: "redirect", to: "/admin/login" });
+  });
+});
+
+describe("session cookie", () => {
+  it("HttpOnly, Secure, SameSite=Strict, path /admin, 8 hours", () => {
+    expect(ADMIN_COOKIE).toEqual({ path: "/admin", httpOnly: true, secure: true, sameSite: "strict", maxAge: 28_800 });
+  });
+
+  it("every write keeps 8 hours over @supabase/ssr's 400 days; a deletion stays a deletion", () => {
+    expect(adminCookieOptions({ ...ADMIN_COOKIE, maxAge: 400 * 24 * 60 * 60 }).maxAge).toBe(28_800);
+    expect(adminCookieOptions({ ...ADMIN_COOKIE, maxAge: 0 }).maxAge).toBe(0);
+    expect(adminCookieOptions({ path: "/admin" } as { path: string; maxAge?: number })).toEqual({ path: "/admin", maxAge: 28_800 });
+  });
+});

@@ -174,7 +174,7 @@ npx supabase db push
 npx supabase gen types typescript --linked > src/lib/supabase/database.types.ts
 ```
 
-In the Supabase dashboard: Authentication → public sign-up **off**; MFA (TOTP) **on**; invite staff by email, then add each one to `public.staff`. Copy the project URL, publishable key and secret key into `.env.local`.
+In the Supabase dashboard: Authentication → public sign-up **off**; MFA (TOTP) **on**; invite staff by email, then add each one to `public.staff` (full settings: "Admin: Supabase settings and owner steps" below). Copy the project URL, publishable key and secret key into `.env.local`.
 
 ## Step 11 — Vercel
 
@@ -183,7 +183,105 @@ npx vercel login
 npx vercel link
 ```
 
-In the Vercel dashboard add every variable of `.env.example` for Production and Preview. Keep `CONTENT_MODE=preview` in both until launch day. A CPA firm's site is commercial, so the team needs the Pro plan. Do not run `vercel env pull`.
+In the Vercel dashboard add every variable of `.env.example` for Production and Preview, except the form secrets: those are set in Production only (see "Forms: keys and accounts" below). Keep `CONTENT_MODE=preview` in both until launch day. A CPA firm's site is commercial, so the team needs the Pro plan. Do not run `vercel env pull`.
+
+## Forms: keys and accounts (set up 2026-12-09)
+
+Set up for the Phase 4 live test, which passed on 2026-12-09 from https://dev.shafiqhasancpa.com.
+
+- **Where the real keys live:**
+  - The real Turnstile and Resend keys are set only in Vercel's **Production** environment.
+  - `SUPABASE_SECRET_KEY` is also in **Production** only.
+  - None of them is in Preview or in `.env.local`.
+- **Local work** uses Cloudflare's Turnstile testing pair in `.env.local` (sitekey `1x00000000000000000000AA`, secret `1x0000000000000000000000000000000AA`), because `localhost` is not in the widget's hostname list.
+- **Cloudflare Turnstile:**
+  - one widget, mode **Managed**;
+  - hostnames: `shafiqhasancpa.com` and `dev.shafiqhasancpa.com`.
+- **Resend:**
+  - Sending domain: `notify.shafiqhasancpa.com`, verified through GoDaddy DNS with the records `resend._domainkey.notify`, `rsend.notify` and `send.notify`.
+  - Receiving off; open and click tracking off.
+  - The API key has **sending access for that domain only**.
+  - `LEADS_FROM_EMAIL` is `Shafiq Hasan CPA Website <website@notify.shafiqhasancpa.com>`.
+  - Resend's suggested `_dmarc` record was **not** added; see `09-LAUNCH-CHECKLIST.md`.
+- **Still to do before launch:**
+  - `LEADS_NOTIFY_EMAIL` is still the developer's address during testing;
+  - the Resend and Cloudflare accounts are not yet in the firm's name.
+
+  Both are on `09-LAUNCH-CHECKLIST.md`.
+
+## Admin: Supabase settings and owner steps (Phase 5)
+
+The owner does these, in this order. Claude never runs a command against the remote database or changes the dashboard. Placeholders are in CAPITALS.
+
+### 1. Supabase settings
+
+- **Authentication → Sign In / Providers:**
+  - "Allow new users to sign up": **off**.
+  - "Allow anonymous sign-ins": **off**.
+  - Email provider: **on**; "Confirm email": **on**.
+  - Minimum password length: **12**. Password requirements: **lowercase, uppercase letters, digits and symbols**.
+- **Authentication → Multi-Factor:** TOTP (App Authenticator) **Enabled**. Phone: **off**.
+- **Project Settings → JWT Keys:** the current signing key must be **ECC (P-256)**, so `getClaims()` checks tokens locally. If it is still the legacy HS256 secret, stop and tell the developer.
+- **Authentication → URL Configuration:**
+  - Site URL: `https://dev.shafiqhasancpa.com` (change to `https://shafiqhasancpa.com` on launch day).
+  - Redirect URLs: `https://dev.shafiqhasancpa.com/admin/**` and `https://shafiqhasancpa.com/admin/**`.
+- **Authentication → Emails → Templates** (after the SMTP step below; a Free project on the built-in email cannot edit templates):
+  - **Invite user**, subject `You're invited to the Shafiq Hasan CPA staff admin`, body:
+    ```html
+    <p>You have been invited to the staff admin of the Shafiq Hasan CPA PLLC website.</p>
+    <p><a href="{{ .SiteURL }}/admin/auth/confirm?token_hash={{ .TokenHash }}&type=invite">Accept the invitation and choose a password</a></p>
+    <p>The link works once. If you did not expect this email, you can ignore it.</p>
+    ```
+  - **Reset password**, subject `Reset your staff admin password`, body:
+    ```html
+    <p>Someone asked to reset the password of your Shafiq Hasan CPA staff admin account.</p>
+    <p><a href="{{ .SiteURL }}/admin/auth/confirm?token_hash={{ .TokenHash }}&type=recovery">Choose a new password</a></p>
+    <p>The link works once. If you did not ask for this, you can ignore this email; your password stays the same.</p>
+    ```
+  - The email wording waits for the firm's review, like the admin's screen text (`content/admin.json`).
+- **On launch day, with Pro: Authentication → Sessions:** "Time-box user sessions" **8 hours** (owner decision D5; the site and the database already enforce it), "Inactivity timeout" **1 hour**.
+
+### 2. The second Turnstile widget (owner decision D2)
+
+- Cloudflare → Turnstile → Add widget: name `Staff sign-in`, mode **Managed**, hostnames `shafiqhasancpa.com` and `dev.shafiqhasancpa.com`.
+- Supabase → **Authentication → Attack Protection** → "Enable Captcha protection": **on**, provider **Cloudflare Turnstile**, secret key = **this widget's secret** (not the lead forms' widget).
+- Vercel → Production (and Preview, if staff will use Preview): `NEXT_PUBLIC_TURNSTILE_ADMIN_SITE_KEY` = this widget's **sitekey**. Then redeploy.
+- `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` is already set in Vercel.
+
+### 3. Resend SMTP for Supabase (owner decision D1)
+
+- Resend → API Keys → Create: name `Supabase Auth`, permission **Sending access**, domain **`notify.shafiqhasancpa.com` only**.
+- Supabase → **Authentication → Emails → SMTP Settings** → "Enable custom SMTP": **on**:
+  - Sender email `auth@notify.shafiqhasancpa.com`, sender name `Shafiq Hasan CPA`.
+  - Host `smtp.resend.com`, port `465`, username `resend`, password = the new API key.
+  - Minimum interval per user: keep **60 seconds**.
+- Then set the two email templates (step 1).
+
+### 4. The migration (after the pull request is approved, before it is merged)
+
+```bash
+npx supabase db push --remote --dry-run   # must list only 20261209084355_admin_access.sql
+npx supabase db push --remote
+```
+
+If it stops halfway, see "If the migration fails halfway" in the pull request (it runs in one transaction: nothing is left half done).
+
+### 5. The test form
+
+Send one Contact form on `https://dev.shafiqhasancpa.com`. The email must arrive and the row must be in `leads` (Table Editor). This proves `submitLead` still stores leads after the migration took `select` away from `service_role`.
+
+### 6. Merge the pull request
+
+### 7. The first staff member
+
+- Supabase → **Authentication → Users → Invite user** → `STAFF@EXAMPLE.COM`.
+- Then, in the **SQL Editor**:
+  ```sql
+  insert into public.staff (user_id, full_name)
+  select id, 'FULL NAME' from auth.users where email = 'STAFF@EXAMPLE.COM';
+  ```
+- The staff member opens the email, presses the button, chooses a password, scans the QR code with an authenticator app, enters the code and sees the leads. Then check `audit_log` for their `view_list` row.
+- A lost phone: `docs/runbooks/lost-phone.md`.
 
 ## Step 12 — Start Claude Code
 

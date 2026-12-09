@@ -43,6 +43,7 @@ export type Database = {
         Row: {
           action: string
           at: string
+          detail: Json
           id: number
           lead_id: string | null
           user_id: string | null
@@ -51,6 +52,7 @@ export type Database = {
         Insert: {
           action: string
           at?: string
+          detail?: Json
           id?: never
           lead_id?: string | null
           user_id?: string | null
@@ -58,6 +60,7 @@ export type Database = {
         Update: {
           action?: string
           at?: string
+          detail?: Json
           id?: never
           lead_id?: string | null
           user_id?: string | null
@@ -150,6 +153,54 @@ export type Database = {
     }
     Functions: {
       is_staff_mfa: { Args: Record<PropertyKey, never>; Returns: boolean }
+      // Phase 5 admin functions (supabase/migrations/20261209084355_admin_access.sql).
+      admin_list_leads: {
+        Args: { p_status?: Database["public"]["Enums"]["lead_status"] | null; p_page?: number }
+        Returns: {
+          id: string
+          created_at: string
+          form: string
+          first_name: string
+          last_name: string | null
+          company: string | null
+          email: string | null
+          phone: string | null
+          service: string | null
+          status: Database["public"]["Enums"]["lead_status"]
+          total: number
+        }[]
+      }
+      admin_get_lead: {
+        Args: { p_id: string }
+        Returns: Database["public"]["Tables"]["leads"]["Row"][]
+      }
+      admin_update_lead: {
+        Args: {
+          p_id: string
+          p_status: Database["public"]["Enums"]["lead_status"]
+          p_staff_note: string | null
+        }
+        Returns: boolean
+      }
+      admin_export_leads: {
+        Args: { p_status?: Database["public"]["Enums"]["lead_status"] | null }
+        Returns: Database["public"]["Tables"]["leads"]["Row"][]
+      }
+      admin_lead_history: {
+        Args: { p_lead_id: string }
+        Returns: { at: string; action: string; detail: Json; staff_name: string | null }[]
+      }
+      admin_audit: {
+        Args: { p_page?: number }
+        Returns: {
+          at: string
+          action: string
+          detail: Json
+          lead_id: string | null
+          staff_name: string | null
+          total: number
+        }[]
+      }
     }
     Enums: {
       lead_status: "new" | "contacted" | "booked" | "closed" | "spam"

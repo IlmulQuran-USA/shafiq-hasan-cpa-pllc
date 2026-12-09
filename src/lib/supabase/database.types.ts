@@ -172,7 +172,7 @@ export type Database = {
       }
       admin_get_lead: {
         Args: { p_id: string }
-        Returns: Database["public"]["Tables"]["leads"]["Row"][]
+        Returns: Json
       }
       admin_update_lead: {
         Args: {
@@ -185,10 +185,6 @@ export type Database = {
       admin_export_leads: {
         Args: { p_status?: Database["public"]["Enums"]["lead_status"] | null }
         Returns: Database["public"]["Tables"]["leads"]["Row"][]
-      }
-      admin_lead_history: {
-        Args: { p_lead_id: string }
-        Returns: { at: string; action: string; detail: Json; staff_name: string | null }[]
       }
       admin_audit: {
         Args: { p_page?: number }

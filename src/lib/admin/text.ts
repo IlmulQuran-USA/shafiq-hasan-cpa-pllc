@@ -1,4 +1,5 @@
 import text from "../../../content/admin.json";
+import site from "../../../content/site.json";
 
 /**
  * Every text of the admin (content/admin.json). Outside the public content gate; the
@@ -7,3 +8,6 @@ import text from "../../../content/admin.json";
  */
 export const adminText = text;
 export type AdminText = typeof text;
+
+/** The firm's name, from the one place it is written (content/site.json). */
+export const firmName = site.business.name;

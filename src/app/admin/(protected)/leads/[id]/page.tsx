@@ -2,8 +2,9 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { LeadForm } from "@/components/admin/lead-form";
-import { AdminUnavailable } from "@/lib/admin/access";
+import { AdminUnavailable, rpcCode } from "@/lib/admin/access";
 import { fill, formatWhen, fullName, isUuid, type LeadStatus } from "@/lib/admin/format";
+import type { Database, Json } from "@/lib/supabase/database.types";
 import { requireStaffPage } from "@/lib/admin/guard";
 import { adminText } from "@/lib/admin/text";
 
@@ -15,10 +16,16 @@ const statusText = adminText.statuses as Record<LeadStatus, string>;
 const actionText = adminText.actions as Record<string, string>;
 
 type Detail = { from?: string; to?: string } | null;
+type HistoryRow = { at: string; action: string; detail: Json; staff_name: string | null };
+/** What admin_get_lead returns: the lead and its newest 100 history rows, or null. */
+type LeadWithHistory = { lead: Database["public"]["Tables"]["leads"]["Row"]; history: HistoryRow[] } | null;
+
+/** A lead's email as a mailto: link only when it cannot add headers (?bcc=, &body=). */
+const PLAIN_EMAIL = /^[^\s@?&=%#]+@[^\s@?&=%#]+$/;
 
 /**
  * /admin/leads/[id]: one lead in full, its status and staff note, and its history.
- * admin_get_lead logs the view; admin_lead_history reads the log for this lead.
+ * admin_get_lead returns the lead with its history and logs the view, in one transaction.
  */
 export default async function LeadPage({ params, searchParams }: PageProps<"/admin/leads/[id]">) {
   const { supabase } = await requireStaffPage();
@@ -26,12 +33,12 @@ export default async function LeadPage({ params, searchParams }: PageProps<"/adm
   if (!isUuid(id)) notFound();
   const saved = (await searchParams).saved === "1";
 
-  const lead = await supabase.rpc("admin_get_lead", { p_id: id });
-  if (lead.error) throw new AdminUnavailable(String(lead.error.code ?? "rpc").slice(0, 20));
-  const row = lead.data?.[0];
-  if (!row) notFound();
-  const history = await supabase.rpc("admin_lead_history", { p_lead_id: id });
-  if (history.error) throw new AdminUnavailable(String(history.error.code ?? "rpc").slice(0, 20));
+  const got = await supabase.rpc("admin_get_lead", { p_id: id });
+  if (got.error) throw new AdminUnavailable(rpcCode(got.error));
+  const found = got.data as LeadWithHistory;
+  if (!found) notFound();
+  const row = found.lead;
+  const history = found.history ?? [];
 
   const name = fullName(row.first_name, row.last_name);
   const none = <span className="adm-none">{t.none}</span>;
@@ -40,7 +47,10 @@ export default async function LeadPage({ params, searchParams }: PageProps<"/adm
     [t.fields.first_name, row.first_name],
     [t.fields.last_name, row.last_name ?? none],
     [t.fields.company, row.company ?? none],
-    [t.fields.email, row.email ? <a href={`mailto:${row.email}`}>{row.email}</a> : none],
+    [
+      t.fields.email,
+      row.email ? PLAIN_EMAIL.test(row.email) ? <a href={`mailto:${row.email}`}>{row.email}</a> : row.email : none,
+    ],
     [t.fields.phone, row.phone ? <a href={`tel:${row.phone.replace(/[^\d+]/g, "")}`}>{row.phone}</a> : none],
     [t.fields.preferred_contact, row.preferred_contact ?? none],
     [t.fields.industry, row.industry ?? none],
@@ -104,11 +114,11 @@ export default async function LeadPage({ params, searchParams }: PageProps<"/adm
             <h2 id="adm-history" className="adm-h2">
               {t.history}
             </h2>
-            {(history.data ?? []).length === 0 ? (
+            {history.length === 0 ? (
               <p className="adm-none">{t.history_empty}</p>
             ) : (
               <ol className="adm-history">
-                {(history.data ?? []).map((h, i) => {
+                {history.map((h, i) => {
                   const d = h.detail as Detail;
                   const change =
                     h.action === "status_changed" && d?.from && d?.to

@@ -75,6 +75,9 @@ as $$
            where a.id::text = (select auth.jwt() ->> 'session_id')
              and a.user_id = (select auth.uid())
              and (a.not_after is null or a.not_after > now())
+             -- D5: a sign-in lasts 8 hours at most, also for a token used outside
+             -- the website (the app checks the same limit: src/lib/admin/access.ts).
+             and a.created_at > now() - interval '8 hours'
          );
 $$;
 revoke all on function public.is_staff_mfa() from public, anon, service_role;
@@ -173,24 +176,43 @@ begin
 end;
 $$;
 
+-- One lead and its history (newest 100 rows of the log for it), read together with
+-- the log row for the view: one call, one transaction, no read without a log row.
+-- Null when there is no such lead (and nothing is logged).
+drop function if exists public.admin_get_lead(uuid);
 create or replace function public.admin_get_lead(p_id uuid)
-returns setof public.leads
+returns jsonb
 language plpgsql
 volatile
 security definer
 set search_path = ''
 as $$
 declare
-  v_found integer;
+  v_lead jsonb;
 begin
   if not public.is_staff_mfa() then
     raise exception 'not allowed' using errcode = '42501';
   end if;
-  return query select * from public.leads l where l.id = p_id;
-  get diagnostics v_found = row_count;
-  if v_found > 0 then
-    insert into public.audit_log (user_id, action, lead_id) values (private.staff_uid(), 'view_lead', p_id);
+  select to_jsonb(l) into v_lead from public.leads l where l.id = p_id;
+  if v_lead is null then
+    return null;
   end if;
+  insert into public.audit_log (user_id, action, lead_id) values (private.staff_uid(), 'view_lead', p_id);
+  return jsonb_build_object(
+    'lead', v_lead,
+    'history', coalesce((
+      select jsonb_agg(jsonb_build_object('at', h.at, 'action', h.action, 'detail', h.detail, 'staff_name', h.full_name)
+                       order by h.at desc, h.id desc)
+      from (
+        select a.at, a.action, a.detail, a.id, s.full_name
+        from public.audit_log a
+        left join public.staff s on s.user_id = a.user_id
+        where a.lead_id = p_id
+        order by a.at desc, a.id desc
+        limit 100
+      ) h
+    ), '[]'::jsonb)
+  );
 end;
 $$;
 
@@ -241,30 +263,10 @@ begin
 end;
 $$;
 
--- One lead's history (the panel on the lead page). Shows who did what and when; it
--- holds no lead contents beyond status values, and the lead page that shows it has
--- already logged its view_lead row.
-create or replace function public.admin_lead_history(p_lead_id uuid)
-returns table (at timestamptz, action text, detail jsonb, staff_name text)
-language plpgsql
-volatile
-security definer
-set search_path = ''
-as $$
-#variable_conflict use_column
-begin
-  if not public.is_staff_mfa() then
-    raise exception 'not allowed' using errcode = '42501';
-  end if;
-  return query
-    select a.at, a.action, a.detail, s.full_name
-    from public.audit_log a
-    left join public.staff s on s.user_id = a.user_id
-    where a.lead_id = p_lead_id
-    order by a.at desc, a.id desc
-    limit 100;
-end;
-$$;
+-- An earlier draft of this file read a lead's history in a separate, unlogged
+-- function; admin_get_lead now returns it with the logged view.
+drop function if exists public.admin_lead_history(uuid);
+
 
 -- The whole log (/admin/audit), 50 rows a page. Reading it is logged too.
 create or replace function public.admin_audit(p_page integer default 1)
@@ -295,14 +297,13 @@ end;
 $$;
 
 -- A new owner needs CREATE on the function's schema at the moment of the change
--- (Supabase's postgres role is not a superuser). It is granted only for these six
+-- (Supabase's postgres role is not a superuser). It is granted only for these five
 -- statements and taken back at once; ownership is not checked again later.
 grant create on schema public to lead_admin;
 alter function public.admin_list_leads(public.lead_status, integer) owner to lead_admin;
 alter function public.admin_get_lead(uuid) owner to lead_admin;
 alter function public.admin_update_lead(uuid, public.lead_status, text) owner to lead_admin;
 alter function public.admin_export_leads(public.lead_status) owner to lead_admin;
-alter function public.admin_lead_history(uuid) owner to lead_admin;
 alter function public.admin_audit(integer) owner to lead_admin;
 revoke create on schema public from lead_admin;
 
@@ -310,13 +311,11 @@ revoke all on function public.admin_list_leads(public.lead_status, integer) from
 revoke all on function public.admin_get_lead(uuid) from public, anon, service_role;
 revoke all on function public.admin_update_lead(uuid, public.lead_status, text) from public, anon, service_role;
 revoke all on function public.admin_export_leads(public.lead_status) from public, anon, service_role;
-revoke all on function public.admin_lead_history(uuid) from public, anon, service_role;
 revoke all on function public.admin_audit(integer) from public, anon, service_role;
 grant execute on function public.admin_list_leads(public.lead_status, integer) to authenticated;
 grant execute on function public.admin_get_lead(uuid) to authenticated;
 grant execute on function public.admin_update_lead(uuid, public.lead_status, text) to authenticated;
 grant execute on function public.admin_export_leads(public.lead_status) to authenticated;
-grant execute on function public.admin_lead_history(uuid) to authenticated;
 grant execute on function public.admin_audit(integer) to authenticated;
 
 -- ── 6. Every change to a lead is logged ───────────────────────────────────────────

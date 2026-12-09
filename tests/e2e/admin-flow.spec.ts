@@ -1,5 +1,13 @@
 import { test, type Download } from "@playwright/test";
+import { readFileSync } from "node:fs";
 import { adminText as t, adminUse, expect, signIn, watchCsp } from "./admin-helpers";
+import { STUB_LOG } from "./form-env";
+
+const stubLog = (): { kind: string; fn?: string; email?: string | null }[] =>
+  readFileSync(STUB_LOG, "utf8")
+    .split("\n")
+    .filter(Boolean)
+    .map((l) => JSON.parse(l));
 
 test.use(adminUse);
 // Whole journeys of several server round trips each.
@@ -10,11 +18,29 @@ test.describe.configure({ timeout: 180_000 });
  * Supabase is the test stand-in (tests/e2e/stubs/supabase-admin.mjs).
  */
 
-test("signed out: every admin address leads to the sign-in page", async ({ page }) => {
+test("signed out: every admin address leads to the sign-in page; no admin function is called", async ({ page }) => {
+  const before = stubLog().length;
   for (const url of ["/admin", "/admin/audit", `/admin/leads/${crypto.randomUUID()}`]) {
     await page.goto(url);
     await expect(page, url).toHaveURL(/\/admin\/login$/);
   }
+  const exported = await page.request.post("/admin/leads/export", { multipart: {}, maxRedirects: 0 });
+  expect(exported.status()).toBe(303);
+  expect(exported.headers()["location"]).toMatch(/\/admin\/login$/);
+  // Other browsers run at the same time, signed in; a call with no person is ours.
+  const calls = stubLog()
+    .slice(before)
+    .filter((e) => e.kind === "supabase-rpc" && !e.email && e.fn?.startsWith("admin_"));
+  expect(calls).toEqual([]);
+});
+
+test("no leads yet: the empty list says so, the export is off, a filter says the same", async ({ page }) => {
+  await signIn(page, "empty@example.test");
+  await expect(page.getByText(t.leads.empty_all)).toBeVisible();
+  await expect(page.locator(".adm-table:visible")).toHaveCount(0);
+  await expect(page.getByRole("button", { name: t.export.button })).toBeDisabled();
+  await page.goto("/admin?status=new");
+  await expect(page.getByText(t.leads.empty_status)).toBeVisible();
 });
 
 test("sign in, open a lead, change its status and note, see it in the history, sign out", async ({ page }) => {

@@ -1,4 +1,5 @@
 import type { Access } from "./access";
+import { TIMED_OUT } from "@/lib/admin/http";
 
 /** Pages a person must reach before having a full staff session. */
 export const SIGN_IN_PAGES = ["/admin/login", "/admin/auth/confirm", "/admin/set-password"] as const;
@@ -23,7 +24,7 @@ export function decide(pathname: string, access: Access | "unavailable"): Decisi
   if (ALWAYS_OPEN.includes(path) || path.startsWith(ALWAYS_OPEN_PREFIX)) return { kind: "next" };
   // Past the 8 hours: signed out on any admin address (the next request is signed out).
   if (access !== "unavailable" && access.state === "expired") {
-    return { kind: "redirect", to: "/admin/login?notice=timed-out", signOut: true };
+    return { kind: "redirect", to: TIMED_OUT, signOut: true };
   }
   if ((SIGN_IN_PAGES as readonly string[]).includes(path)) {
     if (path === "/admin/login" && access !== "unavailable" && access.state === "staff") {

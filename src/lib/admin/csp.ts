@@ -9,6 +9,11 @@
  * `'unsafe-eval'` is added only under `next dev` (React's dev tools need it).
  * `process.env.NODE_ENV` is replaced by the literal "production" in every build,
  * so a deployed site can never get it; tests/unit/admin/csp.test.ts checks this.
+ *
+ * `upgrade-insecure-requests` is in every policy sent over HTTPS, which is every
+ * request in production (Vercel serves only HTTPS). It is left out only for a plain
+ * http:// request, the local test server at http://127.0.0.1, where it would turn
+ * every asset address into an https:// one that does not exist and break the page.
  */
 const TURNSTILE = "https://challenges.cloudflare.com";
 
@@ -18,7 +23,10 @@ export function newNonce(): string {
   return btoa(String.fromCharCode(...bytes));
 }
 
-export function adminCsp(nonce: string, dev = process.env.NODE_ENV === "development"): string {
+export function adminCsp(
+  nonce: string,
+  { https = true, dev = process.env.NODE_ENV === "development" }: { https?: boolean; dev?: boolean } = {},
+): string {
   return [
     "default-src 'self'",
     `script-src 'self' 'nonce-${nonce}' 'strict-dynamic'${dev ? " 'unsafe-eval'" : ""}`,
@@ -33,8 +41,6 @@ export function adminCsp(nonce: string, dev = process.env.NODE_ENV === "developm
     "base-uri 'none'",
     "form-action 'self'",
     "frame-ancestors 'none'",
-    // No `upgrade-insecure-requests`: every source above is 'self' or https, and the
-    // site is HTTPS-only with HSTS, so it would add nothing in production; on the
-    // local http://127.0.0.1 test server WebKit applies it and every asset fails.
+    ...(https ? ["upgrade-insecure-requests"] : []),
   ].join("; ");
 }

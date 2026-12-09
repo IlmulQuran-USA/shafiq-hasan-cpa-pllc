@@ -2,6 +2,7 @@ import { authCode } from "@/lib/admin/auth-errors";
 import { AdminNotConfigured } from "@/lib/admin/env";
 import { sameOrigin } from "@/lib/admin/origin";
 import { adminSupabase } from "@/lib/supabase/admin-server";
+import { NO_STORE } from "@/lib/admin/http";
 
 /**
  * POST /admin/logout: ends this session and answers with a full page load of the
@@ -12,7 +13,7 @@ import { adminSupabase } from "@/lib/supabase/admin-server";
  * "use another account" also lands here.
  */
 export async function POST(request: Request) {
-  if (!sameOrigin(request)) return new Response(null, { status: 403, headers: { "cache-control": "private, no-store" } });
+  if (!sameOrigin(request)) return new Response(null, { status: 403, headers: NO_STORE });
   try {
     const supabase = await adminSupabase();
     const { error } = await supabase.auth.signOut({ scope: "local" });
@@ -25,6 +26,6 @@ export async function POST(request: Request) {
   // The cleared session cookie goes with this response (Next.js adds cookies() changes).
   return new Response(null, {
     status: 303,
-    headers: { location: "/admin/login?notice=signed-out", "cache-control": "private, no-store" },
+    headers: { location: "/admin/login?notice=signed-out", ...NO_STORE },
   });
 }

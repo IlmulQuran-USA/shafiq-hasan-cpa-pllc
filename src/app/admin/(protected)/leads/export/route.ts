@@ -2,6 +2,8 @@ import { csvFileName, leadsCsv } from "@/lib/admin/csv";
 import { isStatus } from "@/lib/admin/format";
 import { staffOrNull } from "@/lib/admin/guard";
 import { sameOrigin } from "@/lib/admin/origin";
+import { rpcCode } from "@/lib/admin/access";
+import { NO_STORE } from "@/lib/admin/http";
 
 /**
  * POST /admin/leads/export: the leads (all, or one status) as a CSV download.
@@ -36,7 +38,7 @@ export async function POST(request: Request) {
 
   const { data, error } = await staff.supabase.rpc("admin_export_leads", { p_status: status });
   if (error) {
-    console.warn(`[admin] export failed (${String(error.code ?? "rpc").slice(0, 20)})`);
+    console.warn(`[admin] export failed (${rpcCode(error)})`);
     return answer(503);
   }
 
@@ -45,10 +47,10 @@ export async function POST(request: Request) {
     headers: {
       "content-type": "text/csv; charset=utf-8",
       "content-disposition": `attachment; filename="${csvFileName(status)}"`,
-      "cache-control": "private, no-store",
+      ...NO_STORE,
       "x-content-type-options": "nosniff",
     },
   });
 }
 
-const answer = (status: number) => new Response(null, { status, headers: { "cache-control": "private, no-store" } });
+const answer = (status: number) => new Response(null, { status, headers: NO_STORE });

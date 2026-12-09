@@ -26,6 +26,9 @@ export class AdminUnavailable extends Error {
   }
 }
 
+/** A database or Auth error's code for logs and AdminUnavailable: short, never a message. */
+export const rpcCode = (error: { code?: unknown } | null | undefined) => String(error?.code ?? "rpc").slice(0, 20);
+
 /** A session lasts 8 hours from sign-in (owner decision D5, 2026-12-09). */
 export const SESSION_MAX_SECONDS = 8 * 60 * 60;
 
@@ -52,6 +55,6 @@ export async function readAccess(supabase: SupabaseClient<Database>): Promise<Ac
   if (since === null || Date.now() / 1000 - since > SESSION_MAX_SECONDS) return { state: "expired", userId };
   if (claims.aal !== "aal2") return { state: "needs-mfa", userId };
   const { data: ok, error: dbError } = await supabase.rpc("is_staff_mfa");
-  if (dbError) throw new AdminUnavailable(String(dbError.code ?? "rpc").slice(0, 20));
+  if (dbError) throw new AdminUnavailable(rpcCode(dbError));
   return ok === true ? { state: "staff", userId } : { state: "no-access", userId };
 }

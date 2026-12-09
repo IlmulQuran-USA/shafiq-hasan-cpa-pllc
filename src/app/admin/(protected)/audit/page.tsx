@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { AdminUnavailable } from "@/lib/admin/access";
+import { AdminUnavailable, rpcCode } from "@/lib/admin/access";
 import { AUDIT_PAGE, fill, formatWhen, pageParam, type LeadStatus } from "@/lib/admin/format";
 import { requireStaffPage } from "@/lib/admin/guard";
 import { adminText } from "@/lib/admin/text";
@@ -39,11 +39,11 @@ export default async function AuditPage({ searchParams }: PageProps<"/admin/audi
   const { supabase } = await requireStaffPage();
   const page = pageParam((await searchParams).page);
   const { data, error } = await supabase.rpc("admin_audit", { p_page: page });
-  if (error) throw new AdminUnavailable(String(error.code ?? "rpc").slice(0, 20));
+  if (error) throw new AdminUnavailable(rpcCode(error));
   const rows = data ?? [];
   const total = rows[0]?.total ?? 0;
   const pages = Math.max(1, Math.ceil(total / AUDIT_PAGE));
-  const L = adminText.leads;
+  const pagerText = adminText.leads;
 
   return (
     <>
@@ -96,18 +96,18 @@ export default async function AuditPage({ searchParams }: PageProps<"/admin/audi
       )}
 
       {pages > 1 && (
-        <nav aria-label={L.pagination} className="adm-pager">
+        <nav aria-label={pagerText.pagination} className="adm-pager">
           {page > 1 ? (
             <Link href={href(page - 1)} prefetch={false} className="btn btn-outline" rel="prev">
-              {L.previous}
+              {pagerText.previous}
             </Link>
           ) : (
             <span />
           )}
-          <span className="adm-pager-at">{fill(L.page_of, { page: Math.min(page, pages), pages })}</span>
+          <span className="adm-pager-at">{fill(pagerText.page_of, { page: Math.min(page, pages), pages })}</span>
           {page < pages ? (
             <Link href={href(page + 1)} prefetch={false} className="btn btn-outline" rel="next">
-              {L.next}
+              {pagerText.next}
             </Link>
           ) : (
             <span />

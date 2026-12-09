@@ -1,5 +1,5 @@
 /**
- * Launch guard for the lead forms (docs/09-LAUNCH-CHECKLIST.md). With
+ * Launch guard for the lead forms and the staff admin (docs/09-LAUNCH-CHECKLIST.md). With
  * CONTENT_MODE=production the content gate (`scripts/check-content.ts`, run before
  * every build) refuses the build when a form variable is missing or a Cloudflare
  * Turnstile testing key is in use, so a live site can never take leads it cannot
@@ -38,6 +38,32 @@ export function formEnvProblems(env: Record<string, string | undefined>): string
     if (value && TURNSTILE_TEST_KEY.test(value)) {
       problems.push(`${name} is a Cloudflare Turnstile testing key; use the site's real key.`);
     }
+  }
+  return problems;
+}
+
+/** What the staff admin needs on top of the forms (docs/04-ARCHITECTURE.md "Environment variables"). */
+export const ADMIN_ENV = ["NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY", "NEXT_PUBLIC_TURNSTILE_ADMIN_SITE_KEY"] as const;
+
+/** A hosted Supabase project's address: https://<project ref>.supabase.co, nothing else. */
+export const SUPABASE_PROJECT_URL = /^https:\/\/[a-z0-9]{20}\.supabase\.co\/?$/;
+
+/**
+ * The admin's part of the launch guard. The Supabase address must be the hosted
+ * project, so a build pointed at a local stand-in (tests/e2e/stubs) can never ship.
+ */
+export function adminEnvProblems(env: Record<string, string | undefined>): string[] {
+  const problems: string[] = [];
+  for (const name of ADMIN_ENV) {
+    if (!env[name]?.trim()) problems.push(`${name} is not set (staff admin).`);
+  }
+  const siteKey = env.NEXT_PUBLIC_TURNSTILE_ADMIN_SITE_KEY?.trim();
+  if (siteKey && TURNSTILE_TEST_KEY.test(siteKey)) {
+    problems.push("NEXT_PUBLIC_TURNSTILE_ADMIN_SITE_KEY is a Cloudflare Turnstile testing key; use the admin widget's real key.");
+  }
+  const url = env.NEXT_PUBLIC_SUPABASE_URL?.trim();
+  if (url && !SUPABASE_PROJECT_URL.test(url)) {
+    problems.push("NEXT_PUBLIC_SUPABASE_URL is not a hosted Supabase project address (https://<project ref>.supabase.co).");
   }
   return problems;
 }

@@ -25,6 +25,7 @@ create table auth.users (
 create table auth.sessions (
   id uuid primary key,
   user_id uuid not null references auth.users (id) on delete cascade,
+  created_at timestamptz default now(),
   not_after timestamptz
 );
 

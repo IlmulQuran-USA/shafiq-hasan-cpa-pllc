@@ -5,6 +5,7 @@ import type { AuthFormState } from "@/lib/admin/auth-state";
 import { authCode, authProblem } from "@/lib/admin/auth-errors";
 import { AdminNotConfigured } from "@/lib/admin/env";
 import { adminSupabase } from "@/lib/supabase/admin-server";
+import { TIMED_OUT } from "@/lib/admin/http";
 
 /*
  * Sign-in, MFA, password reset and invitation steps (docs/04-ARCHITECTURE.md "Admin").
@@ -52,7 +53,7 @@ async function afterSecondFactor(
   }
   if (access.state !== "staff") {
     await supabase.auth.signOut({ scope: "local" });
-    return go(prev, access.state === "expired" ? "/admin/login?notice=timed-out" : "/admin/login?notice=no-access");
+    return go(prev, access.state === "expired" ? TIMED_OUT : "/admin/login?notice=no-access");
   }
   return go(prev, next === "set-password" ? "/admin/set-password" : "/admin");
 }
@@ -87,7 +88,7 @@ async function verify(prev: AuthFormState, form: FormData, factorFromForm: boole
   const supabase = await client();
   if (!supabase) return answer(prev, "unavailable");
   const { data: claims } = await supabase.auth.getClaims();
-  if (!claims?.claims?.sub) return go(prev, "/admin/login?notice=timed-out");
+  if (!claims?.claims?.sub) return go(prev, TIMED_OUT);
 
   let factorId: string | undefined;
   if (factorFromForm) {
@@ -106,7 +107,7 @@ async function verify(prev: AuthFormState, form: FormData, factorFromForm: boole
   const { error } = await supabase.auth.mfa.challengeAndVerify({ factorId, code });
   if (error) {
     const problem = authProblem(error);
-    if (problem === "expired") return go(prev, "/admin/login?notice=timed-out");
+    if (problem === "expired") return go(prev, TIMED_OUT);
     if (problem === "rate_limited") return answer(prev, "rate_limited", "code");
     if (problem === "wrong_code" || problem === "invalid") return answer(prev, "wrong", "code");
     log("mfa-verify", error);
@@ -177,7 +178,7 @@ export async function setPasswordStep(prev: AuthFormState, form: FormData): Prom
   if (!supabase) return answer(prev, "unavailable");
   const { data } = await supabase.auth.getClaims();
   const claims = data?.claims;
-  if (!claims?.sub) return go(prev, "/admin/login?notice=timed-out");
+  if (!claims?.sub) return go(prev, TIMED_OUT);
   const factors = await supabase.auth.mfa.listFactors();
   if (factors.error) {
     log("list-factors", factors.error);
@@ -190,7 +191,7 @@ export async function setPasswordStep(prev: AuthFormState, form: FormData): Prom
   if (error) {
     const problem = authProblem(error);
     if (problem === "weak" || problem === "same") return answer(prev, problem, "password");
-    if (problem === "expired") return go(prev, "/admin/login?notice=timed-out");
+    if (problem === "expired") return go(prev, TIMED_OUT);
     log("set-password", error);
     return answer(prev, "unavailable");
   }

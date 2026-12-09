@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { connection } from "next/server";
-import { adminText } from "@/lib/admin/text";
+import { fill } from "@/lib/admin/format";
+import { adminText, firmName } from "@/lib/admin/text";
 import "./admin.css";
 
 /**
@@ -12,7 +13,7 @@ import "./admin.css";
 export const instant = false;
 
 export const metadata: Metadata = {
-  title: { absolute: adminText.meta.title, template: `%s · ${adminText.meta.area}` },
+  title: { absolute: fill(adminText.meta.title, { firm: firmName }), template: `%s · ${adminText.meta.area}` },
   robots: { index: false, follow: false, nocache: true },
 };
 

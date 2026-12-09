@@ -21,7 +21,8 @@ import type { Database } from "@/lib/supabase/database.types";
  */
 export async function proxy(request: NextRequest) {
   const nonce = newNonce();
-  const csp = adminCsp(nonce);
+  const https = request.nextUrl.protocol === "https:" || request.headers.get("x-forwarded-proto") === "https";
+  const csp = adminCsp(nonce, { https });
   const { supabaseUrl, publishableKey } = adminEnv();
 
   const pending: { name: string; value: string; options: Record<string, unknown> }[] = [];
@@ -78,5 +79,5 @@ export async function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/admin", "/admin/:path*"],
+  matcher: ["/admin/:path*"],
 };

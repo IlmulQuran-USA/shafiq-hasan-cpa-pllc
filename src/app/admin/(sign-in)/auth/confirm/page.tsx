@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { ConfirmForm } from "@/components/admin/auth-forms";
 import { SignInShell } from "@/components/admin/shell";
 import { adminText } from "@/lib/admin/text";
@@ -11,7 +12,7 @@ const t = adminText.confirm;
  * /admin/auth/confirm?token_hash=…&type=invite|recovery: the link in the invitation
  * and reset emails. Opening it (GET) only shows this page; nothing is checked or used
  * up, so a mail scanner that opens the link first does no harm. The button's POST
- * (confirmLinkAction) uses the token.
+ * (POST /admin/session/confirm, confirmLinkStep) uses the token.
  */
 export default async function ConfirmPage({ searchParams }: PageProps<"/admin/auth/confirm">) {
   const params = await searchParams;
@@ -21,7 +22,9 @@ export default async function ConfirmPage({ searchParams }: PageProps<"/admin/au
     return (
       <SignInShell title={t.recovery.title} intro={t.errors.invalid}>
         <p className="adm-aside">
-          <a href="/admin/login">{t.back}</a>
+          <Link href="/admin/login" prefetch={false}>
+            {t.back}
+          </Link>
         </p>
       </SignInShell>
     );

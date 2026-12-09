@@ -2,7 +2,7 @@ import Link from "next/link";
 import { SignOutButton } from "@/components/admin/auth-forms";
 import { AdminNav } from "@/components/admin/nav";
 import { requireStaffPage } from "@/lib/admin/guard";
-import { adminText } from "@/lib/admin/text";
+import { adminText, firmName } from "@/lib/admin/text";
 
 const t = adminText.header;
 
@@ -23,7 +23,7 @@ export default async function ProtectedLayout({ children }: LayoutProps<"/admin"
       <header className="adm-header">
         <div className="adm-header-inner">
           <Link href="/admin" className="adm-brand" prefetch={false}>
-            {adminText.meta.firm}
+            {firmName}
             <span>{adminText.meta.area}</span>
           </Link>
           <AdminNav label={t.nav} leads={t.leads} audit={t.audit} />

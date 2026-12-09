@@ -9,21 +9,23 @@ vi.mock("server-only", () => ({}));
  * without a log row, no forged log row.
  */
 
-const STAFF = "00000000-0000-4000-8000-00000000a001";
-const OTHER_STAFF = "00000000-0000-4000-8000-00000000a002";
-const OUTSIDER = "00000000-0000-4000-8000-00000000a003";
-const S_LIVE = "00000000-0000-4000-8000-00000000b001";
-const S_EXPIRED = "00000000-0000-4000-8000-00000000b002";
-const S_OUTSIDER = "00000000-0000-4000-8000-00000000b003";
-const S_GONE = "00000000-0000-4000-8000-00000000b004"; // signed out: no session row
-const S_OTHER = "00000000-0000-4000-8000-00000000b005";
-const LEAD = "00000000-0000-4000-8000-00000000c001";
+const STAFF = crypto.randomUUID();
+const OTHER_STAFF = crypto.randomUUID();
+const OUTSIDER = crypto.randomUUID();
+const S_LIVE = crypto.randomUUID();
+const S_EXPIRED = crypto.randomUUID();
+const S_OUTSIDER = crypto.randomUUID();
+const S_GONE = crypto.randomUUID(); // signed out: no session row
+const S_OTHER = crypto.randomUUID();
+const LEAD = crypto.randomUUID();
+const S_OLD = crypto.randomUUID(); // started more than 8 hours ago (D5)
 
 const staffMfa: Identity = { role: "authenticated", sub: STAFF, session: S_LIVE, aal: "aal2" };
 const staffNoMfa: Identity = { role: "authenticated", sub: STAFF, session: S_LIVE, aal: "aal1" };
 const outsiderMfa: Identity = { role: "authenticated", sub: OUTSIDER, session: S_OUTSIDER, aal: "aal2" };
 const staffSignedOut: Identity = { role: "authenticated", sub: STAFF, session: S_GONE, aal: "aal2" };
 const staffExpired: Identity = { role: "authenticated", sub: STAFF, session: S_EXPIRED, aal: "aal2" };
+const staffOld: Identity = { role: "authenticated", sub: STAFF, session: S_OLD, aal: "aal2" };
 const otherSession: Identity = { role: "authenticated", sub: STAFF, session: S_OTHER, aal: "aal2" };
 
 let db: Awaited<ReturnType<typeof openDb>>;
@@ -50,6 +52,10 @@ async function seed(tx: Tx) {
        ($1, $4, null), ($2, $4, now() - interval '1 minute'), ($3, $5, null), ($6, $7, null)`,
     [S_LIVE, S_EXPIRED, S_OUTSIDER, STAFF, OUTSIDER, S_OTHER, OTHER_STAFF],
   );
+  await tx.q(`insert into auth.sessions (id, user_id, created_at) values ($1, $2, now() - interval '8 hours 1 minute')`, [
+    S_OLD,
+    STAFF,
+  ]);
   await tx.q(`insert into public.staff (user_id, full_name) values ($1, 'Staff One'), ($2, 'Staff Two')`, [
     STAFF,
     OTHER_STAFF,
@@ -78,7 +84,6 @@ const READS: [string, string, unknown[]][] = [
   ["admin_get_lead", "select * from public.admin_get_lead($1)", [LEAD]],
   ["admin_update_lead", "select public.admin_update_lead($1, 'closed', 'note')", [LEAD]],
   ["admin_export_leads", "select * from public.admin_export_leads(null)", []],
-  ["admin_lead_history", "select * from public.admin_lead_history($1)", [LEAD]],
   ["admin_audit", "select * from public.admin_audit(1)", []],
   ["select leads", "select * from public.leads", []],
   ["select audit_log", "select * from public.audit_log", []],
@@ -91,6 +96,7 @@ describe(`no lead without MFA (${process.env.DB_TEST_URL ? "Supabase image" : "P
     ["MFA but not in staff", outsiderMfa],
     ["signed out after a valid session (session row gone)", staffSignedOut],
     ["session past its time limit", staffExpired],
+    ["session started more than 8 hours ago (D5)", staffOld],
   ];
   for (const [label, who] of refused) {
     it(`${label}: every read and change is refused, and no log row is written`, async () => {
@@ -149,13 +155,16 @@ describe("staff with MFA: every read writes its own log row", () => {
     });
   });
 
-  it("one lead: view_lead row; an unknown id returns nothing and logs nothing", async () => {
+  it("one lead with its history: one view_lead row; an unknown id returns null and logs nothing", async () => {
     await inTx(db, async (tx) => {
       await seed(tx);
       await tx.as(staffMfa);
-      const [lead] = await tx.q<{ id: string; email: string }>("select * from public.admin_get_lead($1)", [LEAD]);
-      expect(lead.email).toBe("lead0@example.test");
-      expect(await tx.q("select * from public.admin_get_lead($1)", ["00000000-0000-4000-8000-0000000000ff"])).toEqual([]);
+      type Got = { lead: { id: string; email: string }; history: { action: string; staff_name: string }[] } | null;
+      const [{ admin_get_lead: got }] = await tx.q<{ admin_get_lead: Got }>("select public.admin_get_lead($1)", [LEAD]);
+      expect(got?.lead.email).toBe("lead0@example.test");
+      // The history comes with it, including this view.
+      expect(got?.history.map((h) => [h.action, h.staff_name])).toEqual([["view_lead", "Staff One"]]);
+      expect(await tx.q("select public.admin_get_lead($1)", [crypto.randomUUID()])).toEqual([{ admin_get_lead: null }]);
       expect((await auditRows(tx)).map((r) => [r.user_id, r.action, r.lead_id])).toEqual([[STAFF, "view_lead", LEAD]]);
     });
   });
@@ -198,13 +207,6 @@ describe("changes: only status and staff note, each logged by the trigger", () =
       expect(ok).toBe(true);
       // Same values again: nothing changes, nothing is logged.
       await tx.q("select public.admin_update_lead($1, 'booked', 'Called back, booked for Monday.')", [LEAD]);
-      const history = await tx.q<{ action: string; staff_name: string }>("select * from public.admin_lead_history($1)", [
-        LEAD,
-      ]);
-      expect(history.map((r) => [r.action, r.staff_name]).sort()).toEqual([
-        ["note_changed", "Staff One"],
-        ["status_changed", "Staff One"],
-      ]);
       const log = await auditRows(tx);
       expect(log.map((r) => [r.user_id, r.action, r.lead_id, r.detail])).toEqual([
         [STAFF, "status_changed", LEAD, { from: "new", to: "booked" }],
@@ -212,6 +214,17 @@ describe("changes: only status and staff note, each logged by the trigger", () =
       ]);
       const [lead] = await tx.q("select status, staff_note from public.leads where id = $1", [LEAD]);
       expect(lead).toEqual({ status: "booked", staff_note: "Called back, booked for Monday." });
+      // The lead's history shows both changes (and the view that reads it).
+      await tx.as(staffMfa);
+      const [{ admin_get_lead: got }] = await tx.q<{ admin_get_lead: { history: { action: string; staff_name: string }[] } }>(
+        "select public.admin_get_lead($1)",
+        [LEAD],
+      );
+      expect(got.history.map((h) => [h.action, h.staff_name])).toEqual([
+        ["view_lead", "Staff One"],
+        ["note_changed", "Staff One"],
+        ["status_changed", "Staff One"],
+      ]);
     });
   });
 
@@ -392,7 +405,7 @@ describe("rights", () => {
            and has_function_privilege(r.rolname, p.oid, 'execute')
          order by 1, 2`,
       );
-      const admin = ["admin_audit", "admin_export_leads", "admin_get_lead", "admin_lead_history", "admin_list_leads", "admin_update_lead"];
+      const admin = ["admin_audit", "admin_export_leads", "admin_get_lead", "admin_list_leads", "admin_update_lead"];
       expect(rows).toEqual([
         ...admin.map((f) => ({ role: "authenticated", fn: `public.${f}` })),
         { role: "authenticated", fn: "public.is_staff_mfa" },
@@ -412,7 +425,6 @@ describe("rights", () => {
         "admin_audit",
         "admin_export_leads",
         "admin_get_lead",
-        "admin_lead_history",
         "admin_list_leads",
         "admin_update_lead",
       ]);

@@ -11,13 +11,6 @@ export const metadata: Metadata = { title: adminText.sign_in.title };
 const t = adminText;
 
 /**
- * /admin/login: one address, the step follows the session (docs/04-ARCHITECTURE.md):
- * - no session: email + password (or "forgot password");
- * - password passed, no authenticator yet: first-time set-up (QR code + key);
- * - password passed, authenticator set up: the 6-digit code.
- * A staff member with a full session never sees this page (the proxy sends them on).
- */
-/**
  * supabase-js hands the QR code over as "data:image/svg+xml;utf-8," followed by raw SVG.
  * Raw SVG in a data URL breaks at characters such as "#", so it is encoded here.
  */
@@ -26,6 +19,13 @@ function qrSource(qr: string) {
   return svg.startsWith("<") ? `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}` : qr;
 }
 
+/**
+ * /admin/login: one address, the step follows the session (docs/04-ARCHITECTURE.md):
+ * - no session: email + password (or "forgot password");
+ * - password passed, no authenticator yet: first-time set-up (QR code + key);
+ * - password passed, authenticator set up: the 6-digit code.
+ * A staff member with a full session never sees this page (the proxy sends them on).
+ */
 export default async function LoginPage({ searchParams }: PageProps<"/admin/login">) {
   const params = await searchParams;
   const notices = t.sign_in.notices as Record<string, string>;

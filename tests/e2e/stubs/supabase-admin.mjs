@@ -12,6 +12,9 @@
  *                            "forgets" its rules for this person and hands out leads
  *                            even without the second factor (the app must still refuse)
  * - down@example.test        staff; the leads list fails as if the database were paused
+ * - empty@example.test       staff; the database has no leads for this person (launch day)
+ * - old-*@example.test       created on first sign-in: staff, authenticator set up; once
+ *                            the code is right, the sign-in dates from over 8 hours ago
  * - enrol-*@example.test     created on first sign-in: staff, no authenticator yet
  * - reset-*@example.test     created on first reset request: staff, authenticator set up
  * - ratelimited@example.test every sign-in answers 429
@@ -46,6 +49,7 @@ addUser("staff@example.test", { staff: true, factor: true, name: "Staff One" });
 addUser("outsider@example.test", { staff: false, factor: true, name: null });
 addUser("leaky@example.test", { staff: true, factor: true, name: "Leaky Test" });
 addUser("down@example.test", { staff: true, factor: true, name: "Down Test" });
+addUser("empty@example.test", { staff: true, factor: true, name: "Empty Test" });
 const byId = (id) => [...users.values()].find((u) => u.id === id);
 
 const sessions = new Map(); // session id -> { userId, aal }
@@ -54,7 +58,8 @@ const links = new Map(); // token_hash -> { email, type, used }
 
 function issue(user, sessionId, aal, url) {
   // The sign-in time stays with the session (a refresh or the second factor keeps it).
-  const since = sessions.get(sessionId)?.since ?? now();
+  // old-*: a full sign-in (password and code) that started more than 8 hours ago.
+  const since = /^old-/.test(user.email) && aal === "aal2" ? now() - 8 * 3600 - 60 : (sessions.get(sessionId)?.since ?? now());
   sessions.set(sessionId, { userId: user.id, aal, since });
   const iat = now();
   const payload = {
@@ -174,15 +179,22 @@ function rpc(fn, args, who) {
     case "admin_list_leads": {
       if (user.email === "down@example.test") return [503, { code: "PGRST002", message: "stub: database unavailable" }];
       const page = Math.max(1, Number(args.p_page) || 1);
-      const all = filtered(args.p_status);
+      const all = user.email === "empty@example.test" ? [] : filtered(args.p_status);
       const rows = all.slice((page - 1) * 25, page * 25).map((l) => ({ ...pick(l, LIST_COLUMNS), total: all.length }));
       log(user, "view_list", null, { status: args.p_status ?? null, page, rows: rows.length });
       return [200, rows];
     }
     case "admin_get_lead": {
+      // Like the migration: the lead and its newest 100 history rows (this view included), or null.
       const lead = leads.find((l) => l.id === args.p_id);
-      if (lead) log(user, "view_lead", lead.id);
-      return [200, lead ? [lead] : []];
+      if (!lead) return [200, null];
+      log(user, "view_lead", lead.id);
+      const history = audit
+        .filter((a) => a.lead_id === lead.id)
+        .reverse()
+        .slice(0, 100)
+        .map((a) => ({ at: a.at, action: a.action, detail: a.detail, staff_name: nameOf(a.user_id) }));
+      return [200, { lead, history }];
     }
     case "admin_update_lead": {
       const lead = leads.find((l) => l.id === args.p_id);
@@ -205,15 +217,6 @@ function rpc(fn, args, who) {
       log(user, "export", null, { status: args.p_status ?? null, rows: rows.length });
       return [200, rows];
     }
-    case "admin_lead_history":
-      return [
-        200,
-        audit
-          .filter((a) => a.lead_id === args.p_lead_id)
-          .reverse()
-          .slice(0, 100)
-          .map((a) => ({ at: a.at, action: a.action, detail: a.detail, staff_name: nameOf(a.user_id) })),
-      ];
     case "admin_audit": {
       const page = Math.max(1, Number(args.p_page) || 1);
       log(user, "view_audit", null, { page });
@@ -254,6 +257,7 @@ function authRoute(method, path, query, body, headers, url, record) {
     if (email === "ratelimited@example.test") return authError(429, "over_request_rate_limit", "Request rate limit reached");
     let user = users.get(email);
     if (!user && /^enrol-[a-z0-9-]+@example\.test$/.test(email)) user = addUser(email, { staff: true, factor: false, name: "New Staff" });
+    if (!user && /^old-[a-z0-9-]+@example\.test$/.test(email)) user = addUser(email, { staff: true, factor: true, name: "Old Session" });
     if (!user || user.password !== body.password) return authError(400, "invalid_credentials", "Invalid login credentials");
     return [200, issue(user, randomUUID(), "aal1", url)];
   }

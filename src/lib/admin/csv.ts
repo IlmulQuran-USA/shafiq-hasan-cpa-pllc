@@ -1,5 +1,5 @@
 import type { Database } from "@/lib/supabase/database.types";
-import { formatWhen, type LeadStatus } from "./format";
+import type { LeadStatus } from "./format";
 import { adminText } from "./text";
 
 /*
@@ -9,11 +9,14 @@ import { adminText } from "./text";
  *   would be run as a formula by a spreadsheet. Such a cell gets a leading ' so it is
  *   shown as text (owner decision D6: a phone number like +1 214… shows the ' too).
  * - UTF-8 with a byte-order mark, CRLF line ends: Excel opens it with the right letters.
+ * - The lead's id first, so a row can be matched to /admin/leads/<id> and the audit log.
+ * - Received as 2026-12-09 14:03, Central time: a spreadsheet sorts and reads it as a date.
  */
 
 type Lead = Database["public"]["Tables"]["leads"]["Row"];
 
 export const CSV_COLUMNS = [
+  "id",
   "created_at",
   "form",
   "first_name",
@@ -34,6 +37,22 @@ export const CSV_COLUMNS = [
 
 const RISKY_START = /^[=+\-@\t\r]/;
 
+const CENTRAL = new Intl.DateTimeFormat("en-CA", {
+  timeZone: "America/Chicago",
+  year: "numeric",
+  month: "2-digit",
+  day: "2-digit",
+  hour: "2-digit",
+  minute: "2-digit",
+  hourCycle: "h23",
+});
+
+/** 2026-12-09 14:03 in Central time (spec §5). */
+export function csvWhen(iso: string): string {
+  const p = Object.fromEntries(CENTRAL.formatToParts(new Date(iso)).map((x) => [x.type, x.value]));
+  return `${p.year}-${p.month}-${p.day} ${p.hour}:${p.minute}`;
+}
+
 export function csvCell(value: string | null | undefined): string {
   let v = value ?? "";
   if (RISKY_START.test(v)) v = `'${v}`;
@@ -44,7 +63,7 @@ function display(lead: Lead, column: (typeof CSV_COLUMNS)[number]): string | nul
   const value = lead[column];
   switch (column) {
     case "created_at":
-      return formatWhen(lead.created_at);
+      return csvWhen(lead.created_at);
     case "form":
       return (adminText.forms as Record<string, string>)[lead.form] ?? lead.form;
     case "status":

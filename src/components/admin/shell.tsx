@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { adminText } from "@/lib/admin/text";
+import { adminText, firmName } from "@/lib/admin/text";
 
 /** The card around every sign-in screen: firm name, title, intro, notice, form. */
 export function SignInShell({
@@ -17,7 +17,7 @@ export function SignInShell({
     <main id="main" className="adm-signin">
       <div className="adm-card">
         <p className="adm-firm">
-          {adminText.meta.firm}
+          {firmName}
           <span>{adminText.meta.area}</span>
         </p>
         <h1 className="adm-title">{title}</h1>
@@ -39,6 +39,8 @@ export function Unavailable({ retryHref }: { retryHref: string }) {
   return (
     <SignInShell title={t.title} intro={t.body}>
       <p className="adm-aside">
+        {/* A full page load on purpose: the retry must run the proxy and the guard again
+            with fresh cookies, not reuse a client-side copy of this error. */}
         <a href={retryHref}>{t.retry}</a>
       </p>
     </SignInShell>

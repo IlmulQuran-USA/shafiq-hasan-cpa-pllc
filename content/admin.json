@@ -1,8 +1,7 @@
 {
   "_about": "Every text of the staff admin (/admin). Not part of the public content gate (scripts/check-content.ts reads content/site.json and content/pages only). Written for Phase 5; waits for the firm's review.",
   "meta": {
-    "title": "Staff admin · Shafiq Hasan CPA PLLC",
-    "firm": "Shafiq Hasan CPA PLLC",
+    "title": "Staff admin · {firm}",
     "area": "Staff admin"
   },
   "unavailable": {
@@ -219,6 +218,7 @@
     "hint": "Downloads the leads shown by the filter as a spreadsheet file. The download is recorded in the audit log.",
     "file": "leads",
     "headers": {
+      "id": "Lead ID",
       "created_at": "Received",
       "form": "Form",
       "first_name": "First name",

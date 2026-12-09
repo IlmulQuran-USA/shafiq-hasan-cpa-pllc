@@ -88,6 +88,21 @@ test("password only: the stand-in would hand out leads, the app still shows none
   expect(calls).toEqual([]);
 });
 
+test("a sign-in older than 8 hours: signed out with a plain notice, no admin function called", async ({ page }) => {
+  const email = `${who("old")}@example.test`;
+  await passwordStep(page, email);
+  await codeStep(page, GOOD_CODE);
+  await expect(page).toHaveURL(/\/admin\/login\?notice=timed-out$/);
+  await expect(page.getByRole("status")).toHaveText(t.sign_in.notices["timed-out"]);
+  await expect(page.locator("body")).not.toContainText("Lead1");
+  // Signed out for real: the next visit is the plain sign-in page.
+  await page.goto("/admin");
+  await expect(page).toHaveURL(/\/admin\/login$/);
+  await expect(page.getByRole("heading", { level: 1, name: t.sign_in.title })).toBeVisible();
+  const calls = stubLog().filter((e) => e.kind === "supabase-rpc" && e.email === email && e.fn?.startsWith("admin_"));
+  expect(calls).toEqual([]);
+});
+
 test("not in staff: signed out right after the code, with a plain notice", async ({ page }) => {
   await passwordStep(page, "outsider@example.test");
   await codeStep(page, GOOD_CODE);

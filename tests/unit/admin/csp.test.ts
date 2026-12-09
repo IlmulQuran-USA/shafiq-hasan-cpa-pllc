@@ -3,7 +3,7 @@ import { adminCsp, newNonce } from "@/lib/admin/csp";
 import { config } from "@/proxy";
 
 describe("admin CSP (docs/06-SECURITY.md)", () => {
-  const policy = adminCsp("abc123==", false);
+  const policy = adminCsp("abc123==", { dev: false });
 
   it("allows scripts and styles only with the nonce: no unsafe-inline, no unsafe-eval in a build", () => {
     expect(policy).toContain("script-src 'self' 'nonce-abc123==' 'strict-dynamic'");
@@ -18,6 +18,12 @@ describe("admin CSP (docs/06-SECURITY.md)", () => {
     }
   });
 
+  it("upgrade-insecure-requests over HTTPS (the default, and every production request); not on a plain http test server", () => {
+    expect(policy.split("; ")).toContain("upgrade-insecure-requests");
+    expect(adminCsp("n", { https: true }).split("; ")).toContain("upgrade-insecure-requests");
+    expect(adminCsp("n", { https: false })).not.toContain("upgrade-insecure-requests");
+  });
+
   it("allows only Cloudflare Turnstile as an outside host", () => {
     const hosts = policy.match(/https?:\/\/[^\s;]+/g) ?? [];
     expect([...new Set(hosts)]).toEqual(["https://challenges.cloudflare.com"]);
@@ -26,7 +32,7 @@ describe("admin CSP (docs/06-SECURITY.md)", () => {
   it("the default follows NODE_ENV, which every build sets to production", () => {
     expect(process.env.NODE_ENV).not.toBe("development");
     expect(adminCsp("n")).not.toContain("unsafe-eval");
-    expect(adminCsp("n", true)).toContain("'unsafe-eval'");
+    expect(adminCsp("n", { dev: true })).toContain("'unsafe-eval'");
   });
 
   it("a fresh 128-bit nonce each time", () => {
@@ -36,6 +42,6 @@ describe("admin CSP (docs/06-SECURITY.md)", () => {
   });
 
   it("the proxy is limited to /admin", () => {
-    expect(config.matcher).toEqual(["/admin", "/admin/:path*"]);
+    expect(config.matcher).toEqual(["/admin/:path*"]);
   });
 });

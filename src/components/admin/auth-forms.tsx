@@ -7,6 +7,7 @@ import { TurnstileBox } from "@/components/forms/turnstile-box";
 import { Button } from "@/components/ui/button";
 import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import { Spinner } from "@/components/ui/spinner";
 import type { AuthFormState } from "@/lib/admin/auth-state";
 import { adminText } from "@/lib/admin/text";
 
@@ -330,6 +331,7 @@ function SignOutForm({ className, children }: { className?: string; children: (p
 function LinkSubmit({ pending, children }: { pending: boolean; children: ReactNode }) {
   return (
     <button type="submit" className="adm-link-button" disabled={pending} aria-busy={pending || undefined}>
+      {pending && <Spinner />}
       {children}
     </button>
   );

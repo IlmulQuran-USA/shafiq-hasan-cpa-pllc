@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ExportButton } from "@/components/admin/export-button";
-import { AdminUnavailable } from "@/lib/admin/access";
+import { AdminUnavailable, rpcCode } from "@/lib/admin/access";
 import { fill, formatWhen, fullName, isStatus, LIST_PAGE, pageParam, STATUSES, type LeadStatus } from "@/lib/admin/format";
 import { requireStaffPage } from "@/lib/admin/guard";
 import { adminText } from "@/lib/admin/text";
@@ -31,7 +31,7 @@ export default async function LeadsPage({ searchParams }: PageProps<"/admin">) {
   const page = pageParam(params.page);
 
   const { data, error } = await supabase.rpc("admin_list_leads", { p_status: status, p_page: page });
-  if (error) throw new AdminUnavailable(String(error.code ?? "rpc").slice(0, 20));
+  if (error) throw new AdminUnavailable(rpcCode(error));
   const rows = data ?? [];
   const total = rows[0]?.total ?? 0;
   const pages = Math.max(1, Math.ceil(total / LIST_PAGE));

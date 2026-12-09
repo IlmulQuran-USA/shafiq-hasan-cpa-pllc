@@ -8,6 +8,7 @@ import {
   verifyCodeStep,
 } from "@/lib/admin/auth-steps";
 import { sameOrigin } from "@/lib/admin/origin";
+import { NO_STORE } from "@/lib/admin/http";
 
 /**
  * POST /admin/session/<step>: one step of signing in (password, code, first-time
@@ -32,7 +33,6 @@ const STEPS: Record<string, (prev: AuthFormState, form: FormData) => Promise<Aut
   "set-password": setPasswordStep,
 };
 
-const NO_STORE = { "cache-control": "private, no-store" };
 
 export async function POST(request: Request, { params }: { params: Promise<{ step: string }> }) {
   const { step } = await params;

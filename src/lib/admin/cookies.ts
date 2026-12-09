@@ -1,4 +1,5 @@
 import type { CookieOptionsWithName } from "@supabase/ssr";
+import { SESSION_MAX_SECONDS } from "./access";
 
 /**
  * The staff session cookie (docs/06-SECURITY.md "Admin").
@@ -18,7 +19,7 @@ export const ADMIN_COOKIE: CookieOptionsWithName = {
   httpOnly: true,
   secure: true,
   sameSite: "strict",
-  maxAge: 8 * 60 * 60,
+  maxAge: SESSION_MAX_SECONDS,
 };
 
 /** The options @supabase/ssr hands to setAll, with our lifetime (a deletion stays a deletion). */

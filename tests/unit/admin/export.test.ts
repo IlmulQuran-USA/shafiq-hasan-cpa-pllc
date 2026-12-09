@@ -6,7 +6,7 @@ const staff = { supabase: { rpc: vi.fn() }, userId: "staff" };
 const staffOrNull = vi.fn();
 vi.mock("@/lib/admin/guard", () => ({ staffOrNull: () => staffOrNull() }));
 
-const { csvCell, csvFileName, leadsCsv, CSV_COLUMNS } = await import("@/lib/admin/csv");
+const { csvCell, csvFileName, csvWhen, leadsCsv, CSV_COLUMNS } = await import("@/lib/admin/csv");
 const { POST } = await import("@/app/admin/(protected)/leads/export/route");
 
 const lead = (over: Record<string, unknown> = {}) => ({
@@ -72,8 +72,15 @@ describe("the file", () => {
     expect(rows[2]).toContain('"Spam"');
     expect(rows[2]).toContain('"Call-back request"');
     expect(rows[1]).toContain('"Line one, ""quoted""\nLine two"');
-    // No internal id in the file.
-    expect(csv).not.toMatch(/[0-9a-f]{8}-[0-9a-f]{4}-/);
+    // The lead's id first, then the time it came in (Central, 24-hour).
+    expect(rows[0].startsWith('"Lead ID","Received"')).toBe(true);
+    expect(rows[1]).toMatch(/^"[0-9a-f-]{36}","2026-12-09 09:00",/);
+  });
+
+  it("received: Central time, 24-hour, standard time and daylight time", () => {
+    expect(csvWhen("2026-12-10T03:00:00Z")).toBe("2026-12-09 21:00");
+    expect(csvWhen("2026-07-04T19:03:00Z")).toBe("2026-07-04 14:03");
+    expect(csvWhen("2026-12-09T06:05:00Z")).toBe("2026-12-09 00:05");
   });
 
   it("file name: day in Central time, the filter when there is one", () => {
@@ -89,9 +96,11 @@ describe("POST /admin/leads/export", () => {
       { ...SAME, "sec-fetch-site": "cross-site" },
       { ...SAME, "sec-fetch-site": "same-site" },
       { ...SAME, "sec-fetch-site": "none" },
-      // A browser without Sec-Fetch-Site: the Origin decides.
-      { origin: "https://evil.test", host: "admin.example.test" },
-      { origin: "null", host: "admin.example.test" },
+      // Both headers must agree (spec §5): one alone is not enough.
+      { ...SAME, origin: "https://evil.test" },
+      { ...SAME, origin: "null" },
+      { host: "admin.example.test", "sec-fetch-site": "same-origin" },
+      { origin: "https://admin.example.test", host: "admin.example.test" },
       { host: "admin.example.test" },
     ]) {
       expect((await POST(post(headers))).status).toBe(403);
@@ -100,9 +109,9 @@ describe("POST /admin/leads/export", () => {
     expect(staff.supabase.rpc).not.toHaveBeenCalled();
   });
 
-  it("Sec-Fetch-Site same-origin is enough, even with Origin null", async () => {
-    expect((await POST(post({ host: "admin.example.test", origin: "null", "sec-fetch-site": "same-origin" }))).status).toBe(200);
-    expect((await POST(post({ host: "admin.example.test", origin: "https://admin.example.test" }))).status).toBe(200);
+  it("Origin this host and Sec-Fetch-Site same-origin: accepted (behind a proxy, X-Forwarded-Host is the host)", async () => {
+    expect((await POST(post(SAME))).status).toBe(200);
+    expect((await POST(post({ ...SAME, host: "internal:3000", "x-forwarded-host": "admin.example.test" }))).status).toBe(200);
   });
 
   it("not staff: 401; the database down: 503; nothing read", async () => {

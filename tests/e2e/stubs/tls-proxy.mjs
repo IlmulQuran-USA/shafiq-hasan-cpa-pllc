@@ -40,25 +40,30 @@ execFileSync(
 const tls = { key: readFileSync(keyFile), cert: readFileSync(certFile) };
 cleanup();
 
-https
-  .createServer(tls, (req, res) => {
-    const upstream = http.request(
-      {
-        host: "127.0.0.1",
-        port: target,
-        method: req.method,
-        path: req.url,
-        headers: { ...req.headers, "x-forwarded-proto": "https", "x-forwarded-host": req.headers.host ?? "" },
-      },
-      (answer) => {
-        res.writeHead(answer.statusCode ?? 502, answer.rawHeaders);
-        answer.pipe(res);
-      },
-    );
-    upstream.on("error", () => {
-      if (!res.headersSent) res.writeHead(502);
-      res.end();
-    });
-    req.pipe(upstream);
-  })
-  .listen(port, "127.0.0.1");
+const server = https.createServer(tls, (req, res) => {
+  const upstream = http.request(
+    {
+      host: "127.0.0.1",
+      port: target,
+      method: req.method,
+      path: req.url,
+      headers: { ...req.headers, "x-forwarded-proto": "https", "x-forwarded-host": req.headers.host ?? "" },
+    },
+    (answer) => {
+      res.writeHead(answer.statusCode ?? 502, answer.rawHeaders);
+      answer.pipe(res);
+    },
+  );
+  upstream.on("error", () => {
+    if (!res.headersSent) res.writeHead(502);
+    res.end();
+  });
+  req.pipe(upstream);
+});
+// Node closes an idle keep-alive connection after 5 seconds. WebKit on Windows then
+// reuses the closed connection for the next POST, cannot resend the body ("Send failed
+// since rewinding of the data stream failed") and the fetch fails. So the proxy keeps
+// idle connections open longer than the browser does; the browser closes them first.
+server.keepAliveTimeout = 10 * 60_000;
+server.headersTimeout = 10 * 60_000 + 1_000;
+server.listen(port, "127.0.0.1");

@@ -6,6 +6,7 @@ import { useRef, useState, useSyncExternalStore, type FormEvent } from "react";
 import { Button } from "@/components/ui/button";
 import type { LeadStatus } from "@/lib/admin/format";
 import { adminText } from "@/lib/admin/text";
+import { TIMED_OUT } from "@/lib/admin/http";
 
 const t = adminText.export;
 const noSubscribe = () => () => {};
@@ -33,7 +34,7 @@ export function ExportButton({ status, disabled }: { status: LeadStatus | null; 
       const body = new FormData(event.currentTarget);
       const res = await fetch("/admin/leads/export", { method: "POST", body, credentials: "same-origin" });
       if (res.status === 401) {
-        router.push("/admin/login?notice=timed-out");
+        router.push(TIMED_OUT);
         return;
       }
       if (!res.ok) throw new Error(String(res.status));

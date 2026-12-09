@@ -117,11 +117,16 @@ test.describe("Services dropdown without anchor positioning", () => {
 
   // Chromium and current WebKit support anchor positioning, so the `@supports not`
   // fallback in globals.css never runs here. Apply the same two declarations it uses
-  // (Safari before 26 and other older browsers get them) and check the result.
+  // (Safari before 26 and other older browsers get them) and check the result. They go
+  // on the element's own style through the CSSOM: the public CSP refuses an added
+  // <style> element (`style-src 'self'`), and the site itself never adds one.
   test("still opens in a usable place and closes the same way", async ({ page }) => {
     await start(page);
-    await page.addStyleTag({ content: "#services-menu { inset: 0 !important; margin: auto !important; }" });
     const panel = page.locator("#services-menu");
+    await panel.evaluate((el: HTMLElement) => {
+      el.style.setProperty("inset", "0", "important");
+      el.style.setProperty("margin", "auto", "important");
+    });
     await page.locator('button[popovertarget="services-menu"]').click();
     await expect.poll(() => isOpen(panel)).toBe(true);
     await expectUsablyPlaced(page, panel);

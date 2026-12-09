@@ -1,20 +1,20 @@
-"use server";
+import "server-only";
 
-import { redirect } from "next/navigation";
 import { readAccess } from "@/lib/admin/access";
+import type { AuthFormState } from "@/lib/admin/auth-state";
 import { authCode, authProblem } from "@/lib/admin/auth-errors";
 import { AdminNotConfigured } from "@/lib/admin/env";
 import { adminSupabase } from "@/lib/supabase/admin-server";
 
 /*
- * Sign-in, MFA, sign-out, password reset and invitation (docs/04-ARCHITECTURE.md
- * "Admin"). Every call to Supabase Auth runs here, on the server: the browser gets no
- * Supabase code and the session cookie stays HttpOnly. The answers are short keys;
- * the forms show the matching text from content/admin.json. Logs carry the error
- * code only, never an email, a password, a code or a token.
+ * Sign-in, MFA, password reset and invitation steps (docs/04-ARCHITECTURE.md "Admin").
+ * Every call to Supabase Auth runs here, on the server: the browser gets no Supabase
+ * code and the session cookie stays HttpOnly. They are reached only through
+ * POST /admin/session/<step> (src/app/admin/session/[step]/route.ts), never as Server
+ * Actions. The answers are short keys; the forms show the matching text from
+ * content/admin.json. Logs carry the error code only, never an email, a password, a
+ * code or a token.
  */
-
-export type AuthFormState = { error?: string; field?: string; done?: boolean; n: number } | null;
 
 const field = (form: FormData, name: string, max: number) => {
   const v = form.get(name);
@@ -25,6 +25,7 @@ const answer = (prev: AuthFormState, error: string, fieldName?: string): AuthFor
   field: fieldName,
   n: (prev?.n ?? 0) + 1,
 });
+const go = (prev: AuthFormState, to: string): AuthFormState => ({ go: to, n: (prev?.n ?? 0) + 1 });
 const log = (step: string, error: Parameters<typeof authCode>[0]) =>
   console.warn(`[admin] ${step} failed (${authCode(error)})`);
 
@@ -38,21 +39,25 @@ async function client() {
 }
 
 /** After the second factor: staff go on; anyone else is signed out at once. */
-async function afterSecondFactor(supabase: NonNullable<Awaited<ReturnType<typeof client>>>, next: string | null): Promise<never> {
+async function afterSecondFactor(
+  prev: AuthFormState,
+  supabase: NonNullable<Awaited<ReturnType<typeof client>>>,
+  next: string | null,
+): Promise<AuthFormState> {
   let access;
   try {
     access = await readAccess(supabase);
   } catch {
-    redirect("/admin");
+    return go(prev, "/admin");
   }
   if (access.state !== "staff") {
     await supabase.auth.signOut({ scope: "local" });
-    redirect(access.state === "expired" ? "/admin/login?notice=timed-out" : "/admin/login?notice=no-access");
+    return go(prev, access.state === "expired" ? "/admin/login?notice=timed-out" : "/admin/login?notice=no-access");
   }
-  redirect(next === "set-password" ? "/admin/set-password" : "/admin");
+  return go(prev, next === "set-password" ? "/admin/set-password" : "/admin");
 }
 
-export async function signInAction(prev: AuthFormState, form: FormData): Promise<AuthFormState> {
+export async function signInStep(prev: AuthFormState, form: FormData): Promise<AuthFormState> {
   const email = field(form, "email", 254).trim();
   const password = field(form, "password", 200);
   const captchaToken = field(form, "captcha", 4096) || undefined;
@@ -69,7 +74,7 @@ export async function signInAction(prev: AuthFormState, form: FormData): Promise
     const key = problem === "rate_limited" || problem === "captcha" || problem === "unavailable" ? problem : "invalid";
     return answer(prev, key, key === "invalid" ? "email" : undefined);
   }
-  redirect("/admin/login");
+  return go(prev, "/admin/login");
 }
 
 const SIX_DIGITS = /^\d{6}$/;
@@ -82,7 +87,7 @@ async function verify(prev: AuthFormState, form: FormData, factorFromForm: boole
   const supabase = await client();
   if (!supabase) return answer(prev, "unavailable");
   const { data: claims } = await supabase.auth.getClaims();
-  if (!claims?.claims?.sub) redirect("/admin/login?notice=timed-out");
+  if (!claims?.claims?.sub) return go(prev, "/admin/login?notice=timed-out");
 
   let factorId: string | undefined;
   if (factorFromForm) {
@@ -94,34 +99,34 @@ async function verify(prev: AuthFormState, form: FormData, factorFromForm: boole
       return answer(prev, "unavailable");
     }
     factorId = data.totp[0]?.id;
-    if (!factorId) redirect("/admin/login");
+    if (!factorId) return go(prev, "/admin/login");
   }
   if (!factorId) return answer(prev, "unavailable");
 
   const { error } = await supabase.auth.mfa.challengeAndVerify({ factorId, code });
   if (error) {
     const problem = authProblem(error);
-    if (problem === "expired") redirect("/admin/login?notice=timed-out");
+    if (problem === "expired") return go(prev, "/admin/login?notice=timed-out");
     if (problem === "rate_limited") return answer(prev, "rate_limited", "code");
     if (problem === "wrong_code" || problem === "invalid") return answer(prev, "wrong", "code");
     log("mfa-verify", error);
     return answer(prev, "unavailable");
   }
-  return afterSecondFactor(supabase, next);
+  return afterSecondFactor(prev, supabase, next);
 }
 
 /** The code screen: the user's verified authenticator. */
-export async function verifyCodeAction(prev: AuthFormState, form: FormData): Promise<AuthFormState> {
+export async function verifyCodeStep(prev: AuthFormState, form: FormData): Promise<AuthFormState> {
   return verify(prev, form, false);
 }
 
 /** First-time set-up: the new (unverified) authenticator shown as a QR code. */
-export async function enrolAction(prev: AuthFormState, form: FormData): Promise<AuthFormState> {
+export async function enrolStep(prev: AuthFormState, form: FormData): Promise<AuthFormState> {
   return verify(prev, form, true);
 }
 
 /** Always the same answer whether or not the address has an account. */
-export async function forgotAction(prev: AuthFormState, form: FormData): Promise<AuthFormState> {
+export async function forgotStep(prev: AuthFormState, form: FormData): Promise<AuthFormState> {
   const email = field(form, "email", 254).trim();
   const captchaToken = field(form, "captcha", 4096) || undefined;
   if (!email || email.length > 254) return answer(prev, "email", "email");
@@ -143,7 +148,7 @@ const TOKEN_HASH = /^[A-Za-z0-9_-]{16,256}$/;
  * token is used here, on a POST, so a mail scanner that opens the link first cannot
  * use it up (owner correction, 2026-12-09).
  */
-export async function confirmLinkAction(prev: AuthFormState, form: FormData): Promise<AuthFormState> {
+export async function confirmLinkStep(prev: AuthFormState, form: FormData): Promise<AuthFormState> {
   const tokenHash = field(form, "token_hash", 256);
   const type = field(form, "type", 10);
   if (!TOKEN_HASH.test(tokenHash) || (type !== "invite" && type !== "recovery")) return answer(prev, "invalid");
@@ -158,10 +163,10 @@ export async function confirmLinkAction(prev: AuthFormState, form: FormData): Pr
     }
     return answer(prev, type === "invite" ? "expired_invite" : "expired_recovery");
   }
-  redirect("/admin/set-password");
+  return go(prev, "/admin/set-password");
 }
 
-export async function setPasswordAction(prev: AuthFormState, form: FormData): Promise<AuthFormState> {
+export async function setPasswordStep(prev: AuthFormState, form: FormData): Promise<AuthFormState> {
   const password = field(form, "password", 200);
   const repeat = field(form, "repeat", 200);
   if (password.length < 12) return answer(prev, "short", "password");
@@ -172,24 +177,24 @@ export async function setPasswordAction(prev: AuthFormState, form: FormData): Pr
   if (!supabase) return answer(prev, "unavailable");
   const { data } = await supabase.auth.getClaims();
   const claims = data?.claims;
-  if (!claims?.sub) redirect("/admin/login?notice=timed-out");
+  if (!claims?.sub) return go(prev, "/admin/login?notice=timed-out");
   const factors = await supabase.auth.mfa.listFactors();
   if (factors.error) {
     log("list-factors", factors.error);
     return answer(prev, "unavailable");
   }
   // Someone with an authenticator must pass it before changing the password.
-  if (factors.data.totp.length > 0 && claims.aal !== "aal2") redirect("/admin/login?next=set-password");
+  if (factors.data.totp.length > 0 && claims.aal !== "aal2") return go(prev, "/admin/login?next=set-password");
 
   const { error } = await supabase.auth.updateUser({ password });
   if (error) {
     const problem = authProblem(error);
     if (problem === "weak" || problem === "same") return answer(prev, problem, "password");
-    if (problem === "expired") redirect("/admin/login?notice=timed-out");
+    if (problem === "expired") return go(prev, "/admin/login?notice=timed-out");
     log("set-password", error);
     return answer(prev, "unavailable");
   }
-  if (claims.aal === "aal2") redirect("/admin");
+  if (claims.aal === "aal2") return go(prev, "/admin");
   // Invitation: next comes the authenticator set-up (the sign-in page shows it).
-  redirect("/admin/login?notice=password-set");
+  return go(prev, "/admin/login?notice=password-set");
 }

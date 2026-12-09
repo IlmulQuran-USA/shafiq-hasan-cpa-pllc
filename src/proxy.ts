@@ -70,7 +70,10 @@ export async function proxy(request: NextRequest) {
   response.headers.set("content-security-policy", csp);
   response.headers.set("cache-control", "private, no-store");
   response.headers.set("x-robots-tag", "noindex, nofollow");
-  response.headers.set("referrer-policy", "no-referrer");
+  // same-origin, not no-referrer: with no-referrer browsers send "Origin: null" on some
+  // same-site POSTs, and Next.js then refuses the Server Action. Other sites still get
+  // no referrer at all.
+  response.headers.set("referrer-policy", "same-origin");
   return response;
 }
 

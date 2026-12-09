@@ -161,6 +161,16 @@ describe("proxy decision", () => {
     }
   });
 
+  it("the sign-in steps' address is open in every state (each step checks the session)", () => {
+    const old = { state: "expired", userId: USER } as const;
+    for (const who of [staff, mfa, out, none, old, "unavailable" as const]) {
+      expect(decide("/admin/session/code", who)).toEqual({ kind: "next" });
+    }
+    // Only below /admin/session/: a look-alike is a protected page like any other.
+    expect(decide("/admin/session", out)).toEqual({ kind: "redirect", to: "/admin/login" });
+    expect(decide("/admin/sessions/x", out)).toEqual({ kind: "redirect", to: "/admin/login" });
+  });
+
   it("a database outage lets the page show its error state (the page's guard still refuses)", () => {
     expect(decide("/admin", "unavailable")).toEqual({ kind: "next" });
   });

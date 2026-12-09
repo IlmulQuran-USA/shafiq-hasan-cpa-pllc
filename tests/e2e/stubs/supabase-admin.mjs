@@ -13,6 +13,7 @@
  *                            even without the second factor (the app must still refuse)
  * - down@example.test        staff; the leads list fails as if the database were paused
  * - enrol-*@example.test     created on first sign-in: staff, no authenticator yet
+ * - reset-*@example.test     created on first reset request: staff, authenticator set up
  * - ratelimited@example.test every sign-in answers 429
  * Codes: 123456 is right, 999999 answers 429, any other six digits are wrong.
  * Links: a reset email is "sent" by writing its token to the stub log; an invitation
@@ -269,6 +270,9 @@ function authRoute(method, path, query, body, headers, url, record) {
     const email = String(body.email ?? "").toLowerCase();
     record({ email, aal: null });
     if (!captchaOk) return authError(400, "captcha_failed");
+    if (!users.has(email) && /^reset-[a-z0-9-]+@example\.test$/.test(email)) {
+      addUser(email, { staff: true, factor: true, name: "Reset Staff" });
+    }
     if (users.has(email)) {
       const tokenHash = `rec_${randomUUID().replaceAll("-", "")}`;
       links.set(tokenHash, { email, type: "recovery", used: false });
@@ -328,7 +332,8 @@ function authRoute(method, path, query, body, headers, url, record) {
         type: "totp",
         friendly_name: factor.friendly_name,
         totp: {
-          qr_code: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><rect width="10" height="10" fill="#fff"/><rect x="2" y="2" width="6" height="6" fill="#000"/></svg>',
+          // A data URL, as Supabase sends it.
+          qr_code: `data:image/svg+xml;utf-8,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><rect width="10" height="10" fill="white"/><rect x="2" y="2" width="6" height="6" fill="black"/></svg>')}`,
           secret,
           uri: `otpauth://totp/${encodeURIComponent(body.issuer ?? "stub")}:${who.user.email}?secret=${secret}`,
         },

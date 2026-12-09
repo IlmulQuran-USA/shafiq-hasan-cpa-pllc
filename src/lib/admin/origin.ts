@@ -3,9 +3,9 @@
  * session cookie is SameSite=Strict already; this is the second lock.
  * - A browser that sends Sec-Fetch-Site (every current one, over HTTPS) is believed:
  *   no script can set that header. It must say same-origin.
- * - Otherwise the Origin must be this host. The admin's Referrer-Policy is no-referrer,
- *   so a browser may send "Origin: null" on a form POST; with Sec-Fetch-Site present
- *   that does not matter, and without it the request is refused.
+ * - Otherwise the Origin must be this host. A browser may send "Origin: null" (for
+ *   example under a no-referrer policy); with Sec-Fetch-Site present that does not
+ *   matter, and without it the request is refused.
  */
 export function sameOrigin(request: Request) {
   const site = request.headers.get("sec-fetch-site");

@@ -2,36 +2,59 @@
 
 import { Check, Copy } from "lucide-react";
 import Link from "next/link";
-import { useActionState, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
-import { useFormStatus } from "react-dom";
-import {
-  confirmLinkAction,
-  enrolAction,
-  forgotAction,
-  setPasswordAction,
-  signInAction,
-  verifyCodeAction,
-  type AuthFormState,
-} from "@/actions/admin-auth";
+import { useEffect, useRef, useState, useSyncExternalStore, type FormEvent, type ReactNode } from "react";
 import { TurnstileBox } from "@/components/forms/turnstile-box";
 import { Button } from "@/components/ui/button";
 import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import type { AuthFormState } from "@/lib/admin/auth-state";
 import { adminText } from "@/lib/admin/text";
 
 /*
- * The sign-in screens' forms (docs/04-ARCHITECTURE.md "Admin"). Each posts to a Server
- * Action; while it runs the button shows a spinner and is blocked. An error is
- * announced (role="alert") and focus moves to the field it concerns.
+ * The sign-in screens' forms (docs/04-ARCHITECTURE.md "Admin"). Each sends its step to
+ * POST /admin/session/<step> and gets JSON back (src/lib/admin/auth-state.ts). While it
+ * runs the button shows a spinner and is blocked. An error is announced (role="alert")
+ * and focus moves to the field it concerns. On `go` the next page is loaded in full.
  */
 
 const t = adminText;
 
-function Submit({ label, sending }: { label: string; sending: string }) {
-  const { pending } = useFormStatus();
+type Step = "sign-in" | "code" | "enrol" | "forgot" | "confirm" | "set-password";
+
+function useStep(step: Step) {
+  const [state, setState] = useState<AuthFormState>(null);
+  const [pending, setPending] = useState(false);
+  const going = Boolean(state?.go);
+  async function onSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (pending || going) return;
+    const body = new FormData(event.currentTarget);
+    const n = state?.n ?? 0;
+    body.set("n", String(n));
+    setPending(true);
+    let next: AuthFormState;
+    try {
+      const res = await fetch(`/admin/session/${step}`, { method: "POST", body, credentials: "same-origin" });
+      next = res.ok ? ((await res.json()) as AuthFormState) : { error: "unavailable", n: n + 1 };
+    } catch {
+      next = { error: "unavailable", n: n + 1 };
+    }
+    if (next?.go) window.location.assign(new URL(next.go, window.location.origin).href);
+    setState(next);
+    setPending(false);
+  }
+  // The button keeps its spinner until the next page arrives.
+  return { state, onSubmit, busy: pending || going, action: `/admin/session/${step}` };
+}
+
+/**
+ * Blocked until this form's script runs (`ready`): sent before that, the browser would
+ * show the step's JSON answer. A blocked default button also stops Enter from sending.
+ */
+function Submit({ label, sending, busy, ready }: { label: string; sending: string; busy: boolean; ready: string | undefined }) {
   return (
-    <Button type="submit" loading={pending} className="adm-submit">
-      {pending ? sending : label}
+    <Button type="submit" loading={busy} disabled={ready === undefined} className="adm-submit">
+      {busy ? sending : label}
     </Button>
   );
 }
@@ -66,7 +89,8 @@ const pick = (map: Record<string, string>, key?: string) => (key ? map[key] : un
 /* ── Password ───────────────────────────────────────────────────────────────── */
 
 export function SignInForm({ siteKey }: { siteKey: string | null }) {
-  const [state, action] = useActionState(signInAction, null);
+  const { state, onSubmit, busy, action } = useStep("sign-in");
+  const ready = useReady();
   const form = useRef<HTMLFormElement>(null);
   const [token, setToken] = useState("");
   useFocusOnError(state, form);
@@ -75,7 +99,7 @@ export function SignInForm({ siteKey }: { siteKey: string | null }) {
   const onField = state?.error === "email" || state?.error === "password";
   const general = state?.error && !onField ? pick(errors, state.error) : undefined;
   return (
-    <form ref={form} action={action} className="adm-form" noValidate data-ready={useReady()}>
+    <form ref={form} method="post" action={action} onSubmit={onSubmit} className="adm-form" noValidate data-ready={ready}>
       <FormAlert message={general} />
       <Field id="adm-email" label={t.sign_in.email} required error={state?.error === "email" ? errors.email : undefined}>
         {(p) => <Input {...p} name="email" type="email" autoComplete="username" maxLength={254} spellCheck={false} />}
@@ -89,7 +113,7 @@ export function SignInForm({ siteKey }: { siteKey: string | null }) {
         </div>
       )}
       <input type="hidden" name="captcha" value={token} />
-      <Submit label={t.sign_in.button} sending={t.sign_in.sending} />
+      <Submit label={t.sign_in.button} sending={t.sign_in.sending} busy={busy} ready={ready} />
       <p className="adm-aside">
         <Link href="/admin/login?view=forgot" prefetch={false}>
           {t.sign_in.forgot}
@@ -121,17 +145,18 @@ function CodeField({ error }: { error?: string }) {
 }
 
 export function CodeForm({ next }: { next: string | null }) {
-  const [state, action] = useActionState(verifyCodeAction, null);
+  const { state, onSubmit, busy, action } = useStep("code");
+  const ready = useReady();
   const form = useRef<HTMLFormElement>(null);
   useFocusOnError(state, form);
   const errors = t.code.errors as Record<string, string>;
   return (
     <>
-      <form ref={form} action={action} className="adm-form" noValidate data-ready={useReady()}>
+      <form ref={form} method="post" action={action} onSubmit={onSubmit} className="adm-form" noValidate data-ready={ready}>
         <FormAlert message={state?.field ? undefined : pick(errors, state?.error)} />
         <CodeField error={state?.field ? pick(errors, state.error) : undefined} />
         {next && <input type="hidden" name="next" value={next} />}
-        <Submit label={t.code.button} sending={t.code.sending} />
+        <Submit label={t.code.button} sending={t.code.sending} busy={busy} ready={ready} />
       </form>
       <p className="adm-aside">{t.code.lost_phone}</p>
       <SignOutForm className="adm-aside">{(pending) => <LinkSubmit pending={pending}>{t.code.other_account}</LinkSubmit>}</SignOutForm>
@@ -142,7 +167,8 @@ export function CodeForm({ next }: { next: string | null }) {
 /* ── First-time authenticator set-up ────────────────────────────────────────── */
 
 export function EnrolForm({ factorId, qr, secret, next }: { factorId: string; qr: string; secret: string; next: string | null }) {
-  const [state, action] = useActionState(enrolAction, null);
+  const { state, onSubmit, busy, action } = useStep("enrol");
+  const ready = useReady();
   const form = useRef<HTMLFormElement>(null);
   const [copied, setCopied] = useState(false);
   useFocusOnError(state, form);
@@ -177,12 +203,12 @@ export function EnrolForm({ factorId, qr, secret, next }: { factorId: string; qr
           <span className="adm-note">{t.enrol.rescan}</span>
         </li>
       </ol>
-      <form ref={form} action={action} className="adm-form" noValidate data-ready={useReady()}>
+      <form ref={form} method="post" action={action} onSubmit={onSubmit} className="adm-form" noValidate data-ready={ready}>
         <FormAlert message={state?.field ? undefined : pick(errors, state?.error)} />
         <input type="hidden" name="factor" value={factorId} />
         {next && <input type="hidden" name="next" value={next} />}
         <CodeField error={state?.field ? pick(errors, state.error) : undefined} />
-        <Submit label={t.enrol.button} sending={t.enrol.sending} />
+        <Submit label={t.enrol.button} sending={t.enrol.sending} busy={busy} ready={ready} />
       </form>
       <SignOutForm className="adm-aside">{(pending) => <LinkSubmit pending={pending}>{t.code.other_account}</LinkSubmit>}</SignOutForm>
     </>
@@ -192,10 +218,10 @@ export function EnrolForm({ factorId, qr, secret, next }: { factorId: string; qr
 /* ── Forgot password ────────────────────────────────────────────────────────── */
 
 export function ForgotForm({ siteKey }: { siteKey: string | null }) {
-  const [state, action] = useActionState(forgotAction, null);
+  const { state, onSubmit, busy, action } = useStep("forgot");
+  const ready = useReady();
   const form = useRef<HTMLFormElement>(null);
   const [token, setToken] = useState("");
-  const ready = useReady();
   useFocusOnError(state, form);
   const errors = t.sign_in.errors as Record<string, string>;
   if (state?.done) {
@@ -213,7 +239,7 @@ export function ForgotForm({ siteKey }: { siteKey: string | null }) {
     );
   }
   return (
-    <form ref={form} action={action} className="adm-form" noValidate data-ready={ready}>
+    <form ref={form} method="post" action={action} onSubmit={onSubmit} className="adm-form" noValidate data-ready={ready}>
       <FormAlert message={state?.field ? undefined : pick(errors, state?.error)} />
       <Field id="adm-email" label={t.forgot.email} required error={state?.field === "email" ? errors.email : undefined}>
         {(p) => <Input {...p} name="email" type="email" autoComplete="username" maxLength={254} spellCheck={false} />}
@@ -224,7 +250,7 @@ export function ForgotForm({ siteKey }: { siteKey: string | null }) {
         </div>
       )}
       <input type="hidden" name="captcha" value={token} />
-      <Submit label={t.forgot.button} sending={t.forgot.sending} />
+      <Submit label={t.forgot.button} sending={t.forgot.sending} busy={busy} ready={ready} />
       <p className="adm-aside">
         <Link href="/admin/login" prefetch={false}>
           {t.forgot.back}
@@ -237,16 +263,17 @@ export function ForgotForm({ siteKey }: { siteKey: string | null }) {
 /* ── Invitation / reset link ────────────────────────────────────────────────── */
 
 export function ConfirmForm({ tokenHash, type }: { tokenHash: string; type: "invite" | "recovery" }) {
-  const [state, action] = useActionState(confirmLinkAction, null);
+  const { state, onSubmit, busy, action } = useStep("confirm");
+  const ready = useReady();
   const form = useRef<HTMLFormElement>(null);
   useFocusOnError(state, form);
   const errors = t.confirm.errors as Record<string, string>;
   return (
-    <form ref={form} action={action} className="adm-form" noValidate data-ready={useReady()}>
+    <form ref={form} method="post" action={action} onSubmit={onSubmit} className="adm-form" noValidate data-ready={ready}>
       <FormAlert message={pick(errors, state?.error)} />
       <input type="hidden" name="token_hash" value={tokenHash} />
       <input type="hidden" name="type" value={type} />
-      <Submit label={t.confirm.button} sending={t.confirm.sending} />
+      <Submit label={t.confirm.button} sending={t.confirm.sending} busy={busy} ready={ready} />
       {state?.error && (
         <p className="adm-aside">
           <Link href="/admin/login" prefetch={false}>
@@ -261,13 +288,14 @@ export function ConfirmForm({ tokenHash, type }: { tokenHash: string; type: "inv
 /* ── New password ───────────────────────────────────────────────────────────── */
 
 export function SetPasswordForm() {
-  const [state, action] = useActionState(setPasswordAction, null);
+  const { state, onSubmit, busy, action } = useStep("set-password");
+  const ready = useReady();
   const form = useRef<HTMLFormElement>(null);
   useFocusOnError(state, form);
   const errors = t.set_password.errors as Record<string, string>;
   const err = (name: string) => (state?.field === name ? pick(errors, state.error) : undefined);
   return (
-    <form ref={form} action={action} className="adm-form" noValidate data-ready={useReady()}>
+    <form ref={form} method="post" action={action} onSubmit={onSubmit} className="adm-form" noValidate data-ready={ready}>
       <FormAlert message={state?.field ? undefined : pick(errors, state?.error)} />
       <Field id="adm-new-password" label={t.set_password.password} required error={err("password")}>
         {(p) => <Input {...p} name="password" type="password" autoComplete="new-password" minLength={12} maxLength={72} />}
@@ -275,7 +303,7 @@ export function SetPasswordForm() {
       <Field id="adm-repeat" label={t.set_password.repeat} required error={err("repeat")}>
         {(p) => <Input {...p} name="repeat" type="password" autoComplete="new-password" minLength={12} maxLength={72} />}
       </Field>
-      <Submit label={t.set_password.button} sending={t.set_password.sending} />
+      <Submit label={t.set_password.button} sending={t.set_password.sending} busy={busy} ready={ready} />
     </form>
   );
 }

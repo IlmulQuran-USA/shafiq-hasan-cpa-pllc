@@ -2,30 +2,35 @@
 
 import { Download } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useRef, useState } from "react";
+import { useRef, useState, useSyncExternalStore, type FormEvent } from "react";
 import { Button } from "@/components/ui/button";
 import type { LeadStatus } from "@/lib/admin/format";
 import { adminText } from "@/lib/admin/text";
 
 const t = adminText.export;
+const noSubscribe = () => () => {};
 
 /**
- * "Export CSV": POSTs to /admin/leads/export (same origin only), shows a spinner while
- * the file is prepared, then hands the browser the file. A failure is announced; a
- * session that ended sends the person to the sign-in page.
+ * "Export CSV": a form that POSTs to /admin/leads/export (same origin only). Before the
+ * page's JavaScript has loaded, the browser sends it as a plain form and saves the file
+ * the answer carries. Afterwards it is sent by fetch instead, with a spinner while the
+ * file is prepared and an announced message if it fails; a session that ended sends the
+ * person to the sign-in page.
  */
 export function ExportButton({ status, disabled }: { status: LeadStatus | null; disabled: boolean }) {
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
   const alertRef = useRef<HTMLParagraphElement>(null);
   const router = useRouter();
+  // "" once this form's script is running (the same marker as the sign-in forms).
+  const ready = useSyncExternalStore(noSubscribe, () => "", () => undefined);
 
-  async function run() {
+  async function run(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
     setBusy(true);
     setFailed(false);
     try {
-      const body = new FormData();
-      if (status) body.set("status", status);
+      const body = new FormData(event.currentTarget);
       const res = await fetch("/admin/leads/export", { method: "POST", body, credentials: "same-origin" });
       if (res.status === 401) {
         router.push("/admin/login?notice=timed-out");
@@ -50,8 +55,9 @@ export function ExportButton({ status, disabled }: { status: LeadStatus | null; 
   }
 
   return (
-    <div className="adm-export">
-      <Button type="button" variant="outline" loading={busy} disabled={disabled || busy} onClick={run} aria-describedby="adm-export-hint">
+    <form method="post" action="/admin/leads/export" className="adm-export" onSubmit={run} data-ready={ready}>
+      {status && <input type="hidden" name="status" value={status} />}
+      <Button type="submit" variant="outline" loading={busy} disabled={disabled || busy} aria-describedby="adm-export-hint">
         {!busy && <Download aria-hidden="true" />}
         {busy ? t.sending : t.button}
       </Button>
@@ -61,6 +67,6 @@ export function ExportButton({ status, disabled }: { status: LeadStatus | null; 
       <p ref={alertRef} className="adm-alert" role="alert" tabIndex={-1} hidden={!failed}>
         {adminText.unavailable.body}
       </p>
-    </div>
+    </form>
   );
 }

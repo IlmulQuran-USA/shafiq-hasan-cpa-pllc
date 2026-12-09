@@ -100,7 +100,7 @@ describe("POST /admin/leads/export", () => {
     expect(staff.supabase.rpc).not.toHaveBeenCalled();
   });
 
-  it("Sec-Fetch-Site same-origin is enough, even with Origin null (Referrer-Policy no-referrer)", async () => {
+  it("Sec-Fetch-Site same-origin is enough, even with Origin null", async () => {
     expect((await POST(post({ host: "admin.example.test", origin: "null", "sec-fetch-site": "same-origin" }))).status).toBe(200);
     expect((await POST(post({ host: "admin.example.test", origin: "https://admin.example.test" }))).status).toBe(200);
   });

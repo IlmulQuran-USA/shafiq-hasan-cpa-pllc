@@ -416,6 +416,10 @@ describe("rights", () => {
       expect(await tx.q("select rolcanlogin, rolbypassrls, rolsuper from pg_roles where rolname = 'lead_admin'")).toEqual([
         { rolcanlogin: false, rolbypassrls: false, rolsuper: false },
       ]);
+      // CREATE on public was lent only for the change of owner.
+      expect(
+        await tx.q("select has_schema_privilege('lead_admin', 'public', 'create') as c, has_schema_privilege('lead_admin', 'private', 'create') as p"),
+      ).toEqual([{ c: false, p: false }]);
     });
   });
 });

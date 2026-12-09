@@ -294,12 +294,17 @@ begin
 end;
 $$;
 
+-- A new owner needs CREATE on the function's schema at the moment of the change
+-- (Supabase's postgres role is not a superuser). It is granted only for these six
+-- statements and taken back at once; ownership is not checked again later.
+grant create on schema public to lead_admin;
 alter function public.admin_list_leads(public.lead_status, integer) owner to lead_admin;
 alter function public.admin_get_lead(uuid) owner to lead_admin;
 alter function public.admin_update_lead(uuid, public.lead_status, text) owner to lead_admin;
 alter function public.admin_export_leads(public.lead_status) owner to lead_admin;
 alter function public.admin_lead_history(uuid) owner to lead_admin;
 alter function public.admin_audit(integer) owner to lead_admin;
+revoke create on schema public from lead_admin;
 
 revoke all on function public.admin_list_leads(public.lead_status, integer) from public, anon, service_role;
 revoke all on function public.admin_get_lead(uuid) from public, anon, service_role;

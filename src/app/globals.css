@@ -249,6 +249,11 @@
   max-width: var(--narrow);
   margin-inline: auto;
 }
+/* A narrow column that starts at the content's left edge, in line with the banner H1
+   and the section headings (Phase 3 critique F10) */
+@utility narrow-start {
+  margin-inline-start: 0;
+}
 @utility section-y {
   padding-block: var(--section-y);
 }
@@ -314,6 +319,20 @@
     transition: color var(--dur-fast) var(--ease-out);
   }
   :where(p, li) > a:not([class]):hover {
+    color: var(--hover-color);
+  }
+  /* The firm's email and phone inside running text (<LinkedText>): the same look, with
+     a 44px tap height that does not change the line spacing (padding out, margin in) */
+  .inline-link {
+    display: inline-block;
+    padding-block: calc((var(--tap-min) + 1px - 1lh) / 2); /* +1px: sub-pixel line heights */
+    margin-block: calc((var(--tap-min) + 1px - 1lh) / -2);
+    color: var(--link-color);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    transition: color var(--dur-fast) var(--ease-out);
+  }
+  .inline-link:hover {
     color: var(--hover-color);
   }
 
@@ -2027,6 +2046,13 @@ html:has(.menu-sheet:popover-open, .search-sheet:popover-open) {
   .banner-credentials {
     margin-top: 20px;
   }
+  /* 404: text links to Services and Contact under the buttons */
+  .banner-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 28px;
+    margin-top: 12px;
+  }
 
   /* Breadcrumbs: small text on light blue, so --text-body, never --text-muted (§3) */
   .breadcrumbs {
@@ -2222,6 +2248,14 @@ html:has(.menu-sheet:popover-open, .search-sheet:popover-open) {
   .pricing-box p {
     margin-top: 8px;
   }
+  /* On a light section the box is white, which alone barely shows against #F3F8FC
+     (1.05:1): give it the card edge and shadow (DESIGN.md §7 cards) so it reads as a
+     box (owner decision F19). The 4px tertiary line stays. */
+  .tone-light .pricing-box {
+    border: 1px solid var(--border-color);
+    border-left: 4px solid var(--color-tertiary);
+    box-shadow: var(--shadow);
+  }
 
   /* Related links ("Other services") */
   .related-list {
@@ -2302,12 +2336,18 @@ html:has(.menu-sheet:popover-open, .search-sheet:popover-open) {
   }
 
   /* Prose (Privacy Policy, Disclaimer): calm headings, readable line length */
+  /* Each legal section starts under a thin rule, so the headings stand out when
+     scanning a long page (critique F11) */
   .prose-legal > h2 {
     margin-top: 40px;
+    padding-top: 32px;
+    border-top: 1px solid var(--border-color);
     font-size: var(--text-h3);
   }
   .prose-legal > :first-child {
     margin-top: 0;
+    padding-top: 0;
+    border-top: 0;
   }
   .prose-legal > p {
     max-width: 70ch;

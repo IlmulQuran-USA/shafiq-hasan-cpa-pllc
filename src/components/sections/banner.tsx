@@ -6,6 +6,7 @@ import type { ContentMode } from "@/lib/content";
 import { ContentText } from "@/components/preview/content-text";
 import { ButtonLink } from "@/components/ui/button";
 import { Eyebrow } from "@/components/ui/eyebrow";
+import { TextLink } from "@/components/ui/text-link";
 import { pageHref } from "@/lib/site/routes";
 import { cn } from "@/lib/utils";
 import { RATIO, SectionImage, imageShown } from "./section-image";
@@ -20,7 +21,8 @@ const BLANK = "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAA
 /**
  * The first screen of an inner page (DESIGN.md §7): light blue, eyebrow, H1, one line,
  * the Free Consultation button with a Call button beside it, and optionally a photo.
- * Service pages add a breadcrumb trail and the firm's credentials (PageExtras).
+ * Service pages add a breadcrumb trail and the firm's credentials, the Services
+ * overview the credentials, the 404 page text links to Services and Contact (PageExtras).
  * Nothing here animates in (DESIGN.md §9 rule 4): this is the measured LCP.
  */
 export function Banner({
@@ -62,6 +64,18 @@ export function Banner({
               <ContentText text={site.ui.cta_call} />
             </ButtonLink>
           </div>
+        )}
+
+        {extras.bannerLinks && extras.bannerLinks.length > 0 && (
+          <ul className="banner-links">
+            {extras.bannerLinks.map((link) => (
+              <li key={link.href}>
+                <TextLink href={link.href}>
+                  <ContentText text={link.label} />
+                </TextLink>
+              </li>
+            ))}
+          </ul>
         )}
 
         {credentials.length > 0 && (

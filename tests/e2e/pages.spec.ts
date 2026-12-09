@@ -97,6 +97,12 @@ test.describe("service pages", () => {
     }
   });
 
+  test("F25: the Services overview banner shows the credentials as text, like the service pages", async ({ page }) => {
+    await open(page, "/services");
+    const banner = page.locator('[data-section="banner"]');
+    await expect(banner.locator(".banner-credentials").getByText("Member of AICPA")).toBeVisible();
+  });
+
   test("an unknown service address is the 404 page", async ({ page }) => {
     const response = await page.goto("/services/not-a-service");
     expect(response?.status()).toBe(404);

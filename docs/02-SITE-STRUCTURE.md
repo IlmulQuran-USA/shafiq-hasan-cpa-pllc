@@ -18,14 +18,22 @@ Based on `docs/handoff/01-Site-Structure.md`, adapted to Next.js and to the owne
 | Disclaimer | `/disclaimer` | `(site)/disclaimer/page.tsx` | `pages/disclaimer.json` |
 | Thank You (noindex) | `/thank-you` | `(site)/thank-you/page.tsx` | `pages/thank-you.json` |
 | 404 | any unknown URL | `not-found.tsx` (root; wraps itself in the shared `SiteChrome`, so it has the full header and footer; static, 404 status) | `pages/404.json` |
-| Admin login | `/admin/login` | `admin/login/page.tsx` | none |
-| Leads inbox | `/admin` | `admin/(protected)/page.tsx` | none |
-| One lead | `/admin/leads/[id]` | `admin/(protected)/leads/[id]/page.tsx` | none |
+| Admin sign-in (password, first-time authenticator set-up, 6-digit code, forgot password) | `/admin/login` | `admin/(sign-in)/login/page.tsx` | `admin.json` |
+| Invitation or reset link (GET shows a button; only its POST uses the token) | `/admin/auth/confirm` | `admin/(sign-in)/auth/confirm/page.tsx` | `admin.json` |
+| New password (after an invitation or a reset) | `/admin/set-password` | `admin/(sign-in)/set-password/page.tsx` | `admin.json` |
+| Leads inbox (status filter, 25 a page, CSV export button) | `/admin` | `admin/(protected)/page.tsx` | `admin.json` |
+| One lead (details, status and staff note, history) | `/admin/leads/[id]` | `admin/(protected)/leads/[id]/page.tsx` | `admin.json` |
+| Audit log (read only, 50 a page) | `/admin/audit` | `admin/(protected)/audit/page.tsx` | `admin.json` |
+| CSV export (POST only) | `/admin/leads/export` | `admin/(protected)/leads/export/route.ts` | `admin.json` → `export` |
+| Sign-in steps (POST only, JSON answer; `<step>` is `sign-in`, `code`, `enrol`, `forgot`, `confirm` or `set-password`) | `/admin/session/<step>` | `admin/session/[step]/route.ts` | `admin.json` |
+| Sign out (POST only) | `/admin/logout` | `admin/logout/route.ts` | none |
 | Sitemap, robots | `/sitemap.xml`, `/robots.txt` | `sitemap.ts`, `robots.ts` | `site.json` |
 
 Service slugs: `accounting-bookkeeping`, `tax`, `payroll`, `irs-representation`, `business-formation-consulting`. Each has its own static route file (no `[slug]` route), so any other `/services/…` address is the static 404 and runs no server code (owner decision, 2026-12-08). A unit test (`tests/unit/site/service-routes.test.ts`) fails if a content file has no route or a route has no content file. A new service needs: its JSON file, its route file, its slug in `SERVICE_SLUGS` (`src/lib/content/schema.ts`) and its entry in `site.json` → `nav` under Services.
 
 All public pages are static. Only the form Server Actions and `/admin` run on the server. `/admin` is `noindex` and disallowed in `robots.txt`.
+
+The admin's text is in `content/admin.json`, outside the public content gate; the firm reviews it like the rest of the site's text. Every admin address except the sign-in pages, the sign-in steps and sign-out needs a staff session with the second factor (`aal2`); without one it leads to `/admin/login`.
 
 ## Navigation
 

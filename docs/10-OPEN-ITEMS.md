@@ -110,12 +110,19 @@ Design findings of the same review (not wording, so not for the firm), decided b
 - The lead forms (Phase 4) use Cloudflare Turnstile (spam check: Cloudflare sees the visitor's IP address and browser details when the form is used), Resend (sends the request to the firm by email) and Supabase (stores it). The Privacy Policy should name them; the wording comes from the firm
 - The new form messages in `content/site.json` (`forms.labels.errors`, `error_summary`, `sending`, `verify_failed`, `send_failed`, and `forms.email`) were written for Phase 4 and wait for the firm's review
 
-## For Phase 5 (admin): found in the Phase 4 security review
+## For Phase 5 (admin): found in the Phase 4 security review (done in Phase 5)
 
-- `leads`: grant `update` only on the columns staff change (`grant update (status, staff_note) …`), not on every column, so a staff session cannot rewrite a lead's email, message or date. New migration; the applied one is not edited
-- `audit_log`: written by a trigger, not by the staff session itself, so entries cannot be skipped or forged
-- CSV export: neutralise cells that start with `= + - @`, tab or carriage return (a name like `=HYPERLINK(…)` is valid form input)
-- Revoke the default privileges from `authenticated` before the grants, so no unused INSERT/DELETE/TRUNCATE grant remains
+- Done: column-level update (`status`, `staff_note`) through `lead_admin`; the audit log written inside the functions and by a trigger, never by the staff session; CSV formula cells neutralised; default privileges revoked (`20261209084355_admin_access.sql`, `05-DATABASE.md`)
+
+## Phase 5 (admin): open
+
+- **The firm reviews the admin's text:** every screen text is in `content/admin.json` (written for Phase 5, outside the public content gate), plus the invite and reset email templates in `08-SETUP.md`
+- **Who logs in to the admin** (names and emails), and who may invite staff and reset a lost phone (`docs/runbooks/lost-phone.md`)
+- **Phase 6: a Vercel Firewall rate-limit rule per client IP** on `POST /admin/session/*`, `POST /admin/logout` and `POST /admin/leads/export` (`06-SECURITY.md` → "Admin"). Supabase's own limits count Vercel's address, not the visitor's
+- **Later, if wanted:** a per-account count of wrong 6-digit codes (refuse after a few in 15 minutes), stored in the database; and passing the visitor's IP to Supabase Auth, which needs the secret key in the admin (not allowed in Phase 5)
+- **The public forms' email check** allows `?`, `&`, `=` and `%` in an address (valid in email, rare in practice). The admin shows such an address as plain text, not a `mailto:` link, so it cannot add a hidden Bcc. Refusing those characters in `src/lib/forms/schema.ts` is a change to the public forms; decide before Phase 6
+- **Phase 6, public CSP:** the static policy in `next.config.ts` must leave out `/admin` (the admin sends its own nonce policy)
+- **Supabase Pro on launch day:** "Time-box user sessions" 8 hours and inactivity timeout 1 hour (`08-SETUP.md`)
 
 ## Decisions for this project
 

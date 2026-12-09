@@ -20,3 +20,4 @@ export default function FreeConsultationPage() {
       extras={{ bannerCredentials: true, contactForm: ContactFormSection }}
     />
   );
+}

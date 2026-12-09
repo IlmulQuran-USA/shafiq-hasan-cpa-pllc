@@ -84,7 +84,8 @@ describe("Phase 3 critique fixes", () => {
   it("F1: the Free Consultation page passes bannerCredentials", async () => {
     const Page = (await import("@/app/(site)/free-consultation/page")).default;
     const element = Page() as { props: { extras?: PageExtras } };
-    expect(element.props.extras).toEqual({ bannerCredentials: true });
+    expect(element.props.extras?.bannerCredentials).toBe(true);
+    expect(typeof element.props.extras?.contactForm).toBe("function");
   });
 
   it("F5: the firm's email and phone in text become mailto: and tel: links; the wording is unchanged", async () => {

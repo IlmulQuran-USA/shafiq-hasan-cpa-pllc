@@ -43,3 +43,57 @@ jobs:
           if-no-files-found: ignore
           retention-days: 14
       - run: npm audit --audit-level=high
+
+  database:
+    # The migrations under Supabase's real roles (docs/05-DATABASE.md): a local Supabase
+    # stack in Docker on this runner. Nothing here can reach the remote project: the
+    # job has no access token, no database password and no linked project, and every
+    # CLI command below targets the local stack (the CLI's default).
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      # Start the stack with no migrations, then apply them with `supabase db push`,
+      # the same command and code path the owner runs against the real project.
+      - name: Start a local Supabase stack (empty)
+        run: |
+          mv supabase/migrations "$RUNNER_TEMP/migrations"
+          mkdir supabase/migrations
+          npx supabase start -x realtime,storage-api,imgproxy,mailpit,postgres-meta,studio,edge-runtime,logflare,vector,supavisor
+          rmdir supabase/migrations
+          mv "$RUNNER_TEMP/migrations" supabase/migrations
+      - name: Apply every migration with supabase db push (local)
+        run: |
+          npx supabase db push --dry-run
+          yes | npx supabase db push
+          npx supabase migration list
+      - name: Local connection values (the stack's own demo values, not secrets)
+        run: |
+          npx supabase status -o env \
+            | sed -E -n 's/^(API_URL|DB_URL|SECRET_KEY|SERVICE_ROLE_KEY)="?([^"]*)"?$/SB_\1=\2/p' >> "$GITHUB_ENV"
+      - name: Access tests on the Supabase image, through the API roles
+        run: npx vitest run tests/db
+        env:
+          DB_TEST_URL: ${{ env.SB_DB_URL }}
+          NEXT_PUBLIC_SUPABASE_URL: ${{ env.SB_API_URL }}
+          SUPABASE_SECRET_KEY: ${{ env.SB_SECRET_KEY || env.SB_SERVICE_ROLE_KEY }}
+      - name: Supabase advisors and plpgsql lint
+        run: |
+          npx supabase db advisors --level info --fail-on error
+          npx supabase db lint --schema public,private --level warning --fail-on error
+      # "If the migration fails halfway" (PR): prove that a failing migration file is
+      # rolled back as a whole, history row included.
+      - name: A failing migration leaves nothing behind
+        run: |
+          printf 'create table public.zz_probe (id int);\nselect 1/0;\n' > supabase/migrations/29991231000000_probe_fail.sql
+          if yes | npx supabase db push; then echo "the failing migration was applied" && exit 1; fi
+          test "$(psql "$SB_DB_URL" -tAc "select to_regclass('public.zz_probe') is null")" = "t"
+          test "$(psql "$SB_DB_URL" -tAc "select count(*) from supabase_migrations.schema_migrations where version = '29991231000000'")" = "0"
+          rm supabase/migrations/29991231000000_probe_fail.sql
+          echo "A failing migration rolls back completely."
+      - if: always()
+        run: npx supabase stop

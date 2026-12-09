@@ -248,6 +248,68 @@ for (const { what, tokenAction } of REFUSED_TOKENS) {
   });
 }
 
+test("no form asks for a file, an SSN, a date of birth or bank details (docs/06-SECURITY.md → Data kept small)", async ({ page }) => {
+  for (const f of FORMS) {
+    await open(page, f.url);
+    const form = page.locator('[data-section="contact_form"] form');
+    await expect(form.locator('input[type="file"]')).toHaveCount(0);
+    const fields = await form.locator("input, select, textarea").evaluateAll((els) =>
+      els.map((el) => {
+        const id = el.getAttribute("id");
+        const label = id ? document.querySelector(`label[for="${CSS.escape(id)}"]`)?.textContent : "";
+        return `${el.getAttribute("name") ?? ""} | ${el.getAttribute("autocomplete") ?? ""} | ${label ?? ""}`;
+      }),
+    );
+    expect(fields.length).toBeGreaterThan(3);
+    for (const field of fields) {
+      expect(field, f.url).not.toMatch(/ssn|social security|birth|dob|bday|bank|routing|account number|tax id|ein|itin|file|upload/i);
+    }
+  }
+});
+
+test("a form request over 64 KB is refused before the action runs; a smaller one goes through", async ({ page }, info) => {
+  // A real submission, stopped before it leaves the browser: its Server Action id and body.
+  const sent: { action: string; body: string }[] = [];
+  await page.route("**/contact", (route) => {
+    if (route.request().method() !== "POST") return route.fallback();
+    sent.push({ action: route.request().headers()["next-action"] ?? "", body: route.request().postData() ?? "" });
+    return route.abort();
+  });
+  await open(page, "/contact");
+  const form = page.locator('[data-section="contact_form"] form');
+  await revealed(form);
+  await FORMS[0].fill(form, uniqueName(info, "Probe"));
+  await humanPause(page);
+  await send(form, "Send Message");
+  await expect.poll(() => sent.length).toBeGreaterThan(0);
+  const { action, body } = sent[0];
+  expect(action).not.toBe("");
+
+  // The same lead under a new name, sent as the browser sends it, padded with a second
+  // argument the action ignores (the lead itself refuses unknown fields).
+  const post = (name: string, padding: number) => {
+    const args = JSON.parse(body) as unknown[];
+    const [first, ...rest] = name.split(" ");
+    args[0] = { ...(args[0] as Record<string, unknown>), first_name: first, last_name: rest.join(" ") };
+    args[1] = "x".repeat(padding);
+    return page.request.post("/contact", {
+      headers: { "next-action": action, "content-type": "text/plain;charset=UTF-8", accept: "text/x-component" },
+      data: JSON.stringify(args),
+      maxRedirects: 0,
+    });
+  };
+
+  const big = uniqueName(info, "Big");
+  const refused = await post(big, 70 * 1024);
+  expect(refused.status()).toBeGreaterThanOrEqual(400);
+  expect(received(big)).toEqual([]);
+
+  const small = uniqueName(info, "Small");
+  const accepted = await post(small, 30 * 1024);
+  expect(accepted.status()).toBeLessThan(400);
+  await expect.poll(() => received(small).map((e) => e.kind).sort()).toEqual(["email", "row"]);
+});
+
 test("the form's JavaScript is part of the first load only on the three pages with a form", async ({ request }) => {
   const scripts = async (url: string) => {
     // Script tags and the chunk lists of client components in the page's flight data.

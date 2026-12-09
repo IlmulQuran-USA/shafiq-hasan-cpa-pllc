@@ -36,6 +36,10 @@ afterAll(async () => {
 
 async function seed(tx: Tx) {
   await tx.as({ role: "postgres" });
+  // A clean slate inside this test's transaction (rolled back afterwards): on the CI
+  // stack other test files may have left committed rows.
+  await tx.q("delete from public.leads");
+  await tx.q("delete from public.audit_log");
   await tx.q(
     `insert into auth.users (id, email) values
        ($1, 'staff@example.test'), ($2, 'other@example.test'), ($3, 'outsider@example.test')`,

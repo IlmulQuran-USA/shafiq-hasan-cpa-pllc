@@ -76,7 +76,7 @@ jobs:
           npx supabase status -o env \
             | sed -E -n 's/^(API_URL|DB_URL|SECRET_KEY|SERVICE_ROLE_KEY)="?([^"]*)"?$/SB_\1=\2/p' >> "$GITHUB_ENV"
       - name: Access tests on the Supabase image, through the API roles
-        run: npx vitest run tests/db
+        run: npx vitest run tests/db --no-file-parallelism
         env:
           DB_TEST_URL: ${{ env.SB_DB_URL }}
           NEXT_PUBLIC_SUPABASE_URL: ${{ env.SB_API_URL }}

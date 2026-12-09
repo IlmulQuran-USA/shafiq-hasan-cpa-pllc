@@ -1,7 +1,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import { expect, test, type Locator, type Page, type TestInfo } from "@playwright/test";
 import { STUB_LOG } from "./form-env";
-import { open, revealed, stubTurnstile } from "./helpers";
+import { open, revealed, stubTurnstile, watchCsp } from "./helpers";
 
 /*
  * Phase 4: the three lead forms really send (docs/04-ARCHITECTURE.md "How a form
@@ -140,7 +140,14 @@ for (const f of FORMS) {
       expect(posts).toEqual([]);
     });
 
-    test("success: email and row are sent, then /thank-you", async ({ page }, info) => {
+    test("success: email and row are sent, then /thank-you, with no CSP violation and no cookie", async ({ page }, info) => {
+      const violations = await watchCsp(page);
+      const cookies: string[] = [];
+      page.on("response", async (r) => {
+        const set = await r.headerValue("set-cookie");
+        // Only the site's own responses (the test server); Cloudflare's host is a stand-in here.
+        if (set && new URL(r.url()).hostname === "127.0.0.1") cookies.push(`${r.request().method()} ${r.url()}`);
+      });
       await open(page, f.url);
       const form = formOf(page);
       await revealed(form);
@@ -159,6 +166,10 @@ for (const f of FORMS) {
       expect(row?.form).toBe(f.stored);
       // Only the table's columns; never an SSN, a date of birth, an address or a file.
       for (const key of row?.keys ?? []) expect(key).not.toMatch(/ssn|birth|address|file|website|token|elapsed/);
+      // The static public CSP let the form, Turnstile and the Server Action work, and the
+      // site set no cookie on the way (docs/06-SECURITY.md → "Headers").
+      expect(violations).toEqual([]);
+      expect(cookies).toEqual([]);
     });
 
     test("honeypot filled: the visitor sees Thank You, nothing is sent or stored", async ({ page }, info) => {

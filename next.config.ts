@@ -1,4 +1,5 @@
 import type { NextConfig } from "next";
+import { headerRules } from "./src/lib/security/headers";
 
 const to = (files: string[], destination: string) =>
   files.map((f) => ({ source: `/${f}.php`, destination, statusCode: 301 as const }));
@@ -47,16 +48,9 @@ const oldSiteRedirects = [
   { source: "/:file(taxstrategies-[a-z]+\\.php)", destination: "/", statusCode: 301 as const },
 ];
 
-const securityHeaders = [
-  { key: "X-Content-Type-Options", value: "nosniff" },
-  { key: "X-Frame-Options", value: "SAMEORIGIN" },
-  { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
-  { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=()" },
-  { key: "Strict-Transport-Security", value: "max-age=31536000" },
-];
-
 const nextConfig: NextConfig = {
-  /* config options here */
+  // No "X-Powered-By: Next.js" header (docs/06-SECURITY.md → "Headers").
+  poweredByHeader: false,
   cacheComponents: true,
   partialPrefetching: true,
   experimental: {
@@ -80,7 +74,9 @@ const nextConfig: NextConfig = {
     return oldSiteRedirects;
   },
   async headers() {
-    return [{ source: "/(.*)", headers: securityHeaders }];
+    // Security headers on every path; the public CSP on every path but /admin
+    // (src/lib/security/headers.ts). Static values: the CDN serves them with the cached pages.
+    return headerRules({ dev: process.env.NODE_ENV === "development" });
   },
 };
 

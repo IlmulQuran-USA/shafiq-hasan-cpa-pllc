@@ -21,6 +21,9 @@ test("admin pages run under the nonce CSP with no violation", async ({ page }) =
   const csp = res?.headers()["content-security-policy"] ?? "";
   const nonce = /'nonce-([^']+)'/.exec(csp)?.[1];
   expect(nonce).toBeTruthy();
+  // Only the admin's own nonce policy: the public static CSP (next.config.ts) leaves out /admin.
+  const policies = (await res!.headersArray()).filter((h) => h.name.toLowerCase() === "content-security-policy");
+  expect(policies).toHaveLength(1);
   // Next.js sends its own full no-cache header for a per-request page; it must stay private and unstored.
   const cache = res?.headers()["cache-control"] ?? "";
   expect(cache).toContain("private");

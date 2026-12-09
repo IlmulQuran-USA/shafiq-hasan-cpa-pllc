@@ -67,7 +67,9 @@ export async function revealed(locator: Locator) {
 /**
  * A stand-in for Cloudflare's Turnstile script: `render` hands the form the dummy
  * token of Cloudflare's testing keys, `reset` hands a new one. The server checks it
- * against the stubbed siteverify (tests/e2e/stubs/outside-services.mjs).
+ * against the stubbed siteverify (tests/e2e/stubs/outside-services.mjs). Like the
+ * real widget it opens a frame from Cloudflare's host (hidden, answered locally), so
+ * the pages' CSP `frame-src` is exercised too.
  */
 const TURNSTILE_STUB = `(() => {
   const widgets = {};
@@ -77,7 +79,13 @@ const TURNSTILE_STUB = `(() => {
     render(el, options) {
       const id = "stub-" + ++n;
       widgets[id] = options;
-      (typeof el === "string" ? document.querySelector(el) : el).setAttribute("data-turnstile-stub", "rendered");
+      const host = typeof el === "string" ? document.querySelector(el) : el;
+      host.setAttribute("data-turnstile-stub", "rendered");
+      const frame = document.createElement("iframe");
+      frame.src = "https://challenges.cloudflare.com/cdn-cgi/challenge-platform/stub-frame";
+      frame.title = "Turnstile stand-in";
+      frame.style.display = "none";
+      host.appendChild(frame);
       give(id);
       return id;
     },
@@ -87,8 +95,9 @@ const TURNSTILE_STUB = `(() => {
 })();`;
 
 /**
- * Answers every request to Cloudflare's Turnstile host with the stand-in above, so no
- * test depends on Cloudflare. Pass a list to record the requested addresses.
+ * Answers every request to Cloudflare's Turnstile host with the stand-in above (the
+ * script) or an empty page (the frame), so no test depends on Cloudflare. Pass a list
+ * to record the addresses of the script requests.
  */
 const turnstileStubbed = new WeakSet<Page>();
 export async function stubTurnstile(page: Page, requests?: string[]) {
@@ -96,9 +105,34 @@ export async function stubTurnstile(page: Page, requests?: string[]) {
   if (turnstileStubbed.has(page)) return;
   turnstileStubbed.add(page);
   await page.route("https://challenges.cloudflare.com/**", (route) => {
-    requests?.push(route.request().url());
+    const url = route.request().url();
+    if (!url.includes("/turnstile/v0/api.js")) {
+      return route.fulfill({ contentType: "text/html", body: "<!doctype html><title>Turnstile stand-in</title>" });
+    }
+    requests?.push(url);
     return route.fulfill({ contentType: "text/javascript", body: TURNSTILE_STUB });
   });
+}
+
+/**
+ * Collects every Content Security Policy violation of a page, from the
+ * `securitypolicyviolation` event and the browser's own console report. Call before
+ * the first `goto`. An empty list at the end means nothing was blocked.
+ */
+export async function watchCsp(page: Page) {
+  const violations: string[] = [];
+  await page.addInitScript(() => {
+    document.addEventListener("securitypolicyviolation", (e) =>
+      console.warn(`csp-violation: ${e.violatedDirective} ${e.blockedURI} ${e.sourceFile}:${e.lineNumber}`),
+    );
+  });
+  page.on("console", (m) => {
+    const text = m.text();
+    if (text.startsWith("csp-violation:") || /Content Security Policy|Content-Security-Policy|Refused to (load|execute|apply|frame|connect|evaluate)/i.test(text)) {
+      violations.push(text);
+    }
+  });
+  return violations;
 }
 
 /**

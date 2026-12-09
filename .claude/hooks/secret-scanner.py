@@ -166,6 +166,7 @@ KNOWN_FALSE_POSITIVES = {
     ('.claude/skills/design-taste-frontend/assets/photos/photos.json', 'Cloudflare API Token'),
     ('.agents/skills/impeccable/scripts/data/font-index.json', 'Cloudflare API Token'),
     ('.agents/skills/design-taste-frontend/assets/photos/photos.json', 'Cloudflare API Token'),
+    ('skills-lock.json', 'Cloudflare API Token'),  # 2026-12-10: all 5 matches are "computedHash" hex digests (lines 12, 19, 54, 103, 110)
     # This file's own rule text (the line that defines the rule) matches the rule.
     ('.claude/hooks/secret-scanner.py', 'OpenSSH Private Key'),
 }

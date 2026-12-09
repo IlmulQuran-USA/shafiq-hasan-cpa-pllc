@@ -1,0 +1,26 @@
+#!/bin/sh
+# Runs the project's secret scanner (.claude/hooks/secret-scanner.py) on every commit,
+# from any tool (terminal, editor, Claude Code's Bash or PowerShell tool) and in every
+# worktree of this clone. Git runs this file at the top of the worktree being
+# committed, so the scanner reads that worktree's staged files, not another folder's.
+#
+# One-time setup per clone (docs/08-SETUP.md): git config core.hooksPath .githooks
+#
+# The scanner itself is unchanged: this wrapper gives it the same input Claude Code
+# gives it for a "git commit" command. It exits 2 when it finds a secret, which stops
+# the commit. If Python cannot be found the commit stops too (fail closed).
+top=$(git rev-parse --show-toplevel) || exit 1
+cd "$top" || exit 1
+scanner=".claude/hooks/secret-scanner.py"
+if [ ! -f "$scanner" ]; then
+  echo "pre-commit: $scanner is missing; commit stopped." >&2
+  exit 1
+fi
+for py in python3 python py; do
+  if command -v "$py" >/dev/null 2>&1 && "$py" -c "import sys" >/dev/null 2>&1; then
+    printf '%s' '{"tool_input":{"command":"git commit"}}' | "$py" "$scanner"
+    exit $?
+  fi
+done
+echo "pre-commit: Python was not found, so the secret scan could not run; commit stopped." >&2
+exit 1

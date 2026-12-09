@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { stubTurnstile } from "./helpers";
 
 /*
  * The admin's nonce-based CSP (docs/06-SECURITY.md) in a real browser: every script
@@ -12,22 +13,30 @@ test("admin pages run under the nonce CSP with no violation", async ({ page }) =
       (window as unknown as { reportViolation: (v: string) => void }).reportViolation(`${e.violatedDirective} ${e.blockedURI}`),
     );
   });
+  await stubTurnstile(page);
   const res = await page.goto("/admin/login");
   const csp = res?.headers()["content-security-policy"] ?? "";
   const nonce = /'nonce-([^']+)'/.exec(csp)?.[1];
   expect(nonce).toBeTruthy();
-  expect(res?.headers()["cache-control"]).toBe("private, no-store");
+  // Next.js sends its own full no-cache header for a per-request page; it must stay private and unstored.
+  const cache = res?.headers()["cache-control"] ?? "";
+  expect(cache).toContain("private");
+  expect(cache).toContain("no-store");
+  expect(cache).not.toMatch(/public|s-maxage/);
 
-  // Hydrated: a client component reacts to a click.
-  const button = page.getByTestId("spike");
-  await button.click();
-  await expect(button).toHaveText("clicked 1");
+  // Hydrated: the sign-in form's client code ran (it marks the form), and the Turnstile
+  // script a nonce'd script added was allowed by 'strict-dynamic'.
+  await expect(page.locator("form[data-ready]")).toHaveCount(1);
+  await expect(page.locator("[data-turnstile-stub=rendered]")).toHaveCount(1);
 
-  // Every executable script carries this response's nonce.
+  // Every executable script the server sent carries this response's nonce.
   const missing = await page.evaluate(
     (n) =>
       [...document.querySelectorAll("script")]
-        .filter((s) => s.type !== "application/ld+json" && s.nonce !== n)
+        // The Turnstile script is added later by the page's own (nonce'd) code: 'strict-dynamic'
+        // trusts it without a nonce, and a block would show up in the violations below.
+        .filter((s) => s.type !== "application/ld+json" && !s.src.startsWith("https://challenges.cloudflare.com/"))
+        .filter((s) => s.nonce !== n)
         .map((s) => s.src || s.textContent?.slice(0, 40)),
     nonce,
   );

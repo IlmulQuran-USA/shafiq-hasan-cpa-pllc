@@ -1,0 +1,9 @@
+/*
+ * Styles of the staff admin (/admin) only. Loaded by src/app/admin/layout.tsx, so no
+ * public page downloads them. Every class starts with `adm-`: the e2e test
+ * tests/e2e/admin-scope.spec.ts fails if any public page's CSS or JavaScript
+ * contains that prefix. Values come from the DESIGN.md tokens in globals.css.
+ */
+.adm-spike {
+  min-height: 48px;
+}

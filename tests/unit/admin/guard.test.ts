@@ -12,13 +12,19 @@ const redirect = vi.fn((to: string) => {
 });
 vi.mock("next/navigation", () => ({ redirect: (to: string) => redirect(to) }));
 
-const { readAccess, AdminUnavailable } = await import("@/lib/admin/access");
+const { readAccess, AdminUnavailable, SESSION_MAX_SECONDS, signedInAt } = await import("@/lib/admin/access");
 const { requireStaffPage, staffOrNull } = await import("@/lib/admin/guard");
 const { decide } = await import("@/lib/admin/routing");
-const { ADMIN_COOKIE } = await import("@/lib/admin/cookies");
+const { ADMIN_COOKIE, adminCookieOptions } = await import("@/lib/admin/cookies");
 
-const USER = "00000000-0000-4000-8000-00000000a001";
-const claims = (extra: Record<string, unknown>) => ({ data: { claims: { sub: USER, ...extra } }, error: null });
+const USER = crypto.randomUUID();
+const nowSec = () => Math.floor(Date.now() / 1000);
+/** A token signed in `ago` seconds ago (password, then the authenticator a moment later). */
+const amr = (ago = 60) => [
+  { method: "totp", timestamp: nowSec() - ago + 5 },
+  { method: "password", timestamp: nowSec() - ago },
+];
+const claims = (extra: Record<string, unknown>) => ({ data: { claims: { sub: USER, amr: amr(), ...extra } }, error: null });
 
 beforeEach(() => {
   client.auth.getClaims.mockReset();
@@ -59,6 +65,28 @@ describe("readAccess: the same rule as public.is_staff_mfa()", () => {
     client.rpc.mockResolvedValueOnce({ data: true, error: null });
     expect(await readAccess(client as never)).toEqual({ state: "staff", userId: USER });
     expect(client.rpc).toHaveBeenCalledWith("is_staff_mfa");
+  });
+
+  it("8 hours after sign-in the session is over, even with a fresh token; the database is not asked", async () => {
+    client.auth.getClaims.mockResolvedValueOnce(claims({ aal: "aal2", amr: amr(SESSION_MAX_SECONDS + 30), iat: nowSec() }));
+    expect(await readAccess(client as never)).toEqual({ state: "expired", userId: USER });
+    client.auth.getClaims.mockResolvedValueOnce(claims({ aal: "aal1", amr: amr(SESSION_MAX_SECONDS + 30) }));
+    expect(await readAccess(client as never)).toEqual({ state: "expired", userId: USER });
+    // No sign-in time at all: treated as too old.
+    client.auth.getClaims.mockResolvedValueOnce(claims({ aal: "aal2", amr: undefined }));
+    expect(await readAccess(client as never)).toEqual({ state: "expired", userId: USER });
+    expect(client.rpc).not.toHaveBeenCalled();
+    // Just inside the 8 hours: still asked.
+    client.auth.getClaims.mockResolvedValueOnce(claims({ aal: "aal2", amr: amr(SESSION_MAX_SECONDS - 60) }));
+    client.rpc.mockResolvedValueOnce({ data: true, error: null });
+    expect(await readAccess(client as never)).toEqual({ state: "staff", userId: USER });
+  });
+
+  it("the sign-in time is the earliest valid amr time", () => {
+    expect(signedInAt([{ method: "totp", timestamp: 200 }, { method: "password", timestamp: 100 }])).toBe(100);
+    expect(signedInAt([{ method: "password", timestamp: "100" }, { method: "otp" }])).toBeNull();
+    expect(signedInAt("password")).toBeNull();
+    expect(signedInAt([])).toBeNull();
   });
 
   it("a database error is an error, never access", async () => {
@@ -119,6 +147,13 @@ describe("proxy decision", () => {
     expect(decide("/admin/set-password", staff)).toEqual({ kind: "next" });
   });
 
+  it("past the 8 hours: signed out and sent to the sign-in page from any admin address", () => {
+    const old = { state: "expired", userId: USER } as const;
+    for (const path of ["/admin", "/admin/leads/abc", "/admin/login", "/admin/set-password"]) {
+      expect(decide(path, old)).toEqual({ kind: "redirect", to: "/admin/login?notice=timed-out", signOut: true });
+    }
+  });
+
   it("a database outage lets the page show its error state (the page's guard still refuses)", () => {
     expect(decide("/admin", "unavailable")).toEqual({ kind: "next" });
   });
@@ -132,5 +167,11 @@ describe("proxy decision", () => {
 describe("session cookie", () => {
   it("HttpOnly, Secure, SameSite=Strict, path /admin, 8 hours", () => {
     expect(ADMIN_COOKIE).toEqual({ path: "/admin", httpOnly: true, secure: true, sameSite: "strict", maxAge: 28_800 });
+  });
+
+  it("every write keeps 8 hours over @supabase/ssr's 400 days; a deletion stays a deletion", () => {
+    expect(adminCookieOptions({ ...ADMIN_COOKIE, maxAge: 400 * 24 * 60 * 60 }).maxAge).toBe(28_800);
+    expect(adminCookieOptions({ ...ADMIN_COOKIE, maxAge: 0 }).maxAge).toBe(0);
+    expect(adminCookieOptions({ path: "/admin" } as { path: string; maxAge?: number })).toEqual({ path: "/admin", maxAge: 28_800 });
   });
 });

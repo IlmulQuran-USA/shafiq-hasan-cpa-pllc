@@ -52,7 +52,9 @@ const refreshTokens = new Map(); // refresh token -> session id
 const links = new Map(); // token_hash -> { email, type, used }
 
 function issue(user, sessionId, aal, url) {
-  sessions.set(sessionId, { userId: user.id, aal });
+  // The sign-in time stays with the session (a refresh or the second factor keeps it).
+  const since = sessions.get(sessionId)?.since ?? now();
+  sessions.set(sessionId, { userId: user.id, aal, since });
   const iat = now();
   const payload = {
     aud: "authenticated",
@@ -66,7 +68,7 @@ function issue(user, sessionId, aal, url) {
     user_metadata: {},
     role: "authenticated",
     aal,
-    amr: aal === "aal2" ? [{ method: "totp", timestamp: iat }, { method: "password", timestamp: iat }] : [{ method: "password", timestamp: iat }],
+    amr: aal === "aal2" ? [{ method: "totp", timestamp: iat }, { method: "password", timestamp: since }] : [{ method: "password", timestamp: since }],
     session_id: sessionId,
     is_anonymous: false,
   };

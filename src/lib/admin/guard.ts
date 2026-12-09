@@ -1,5 +1,6 @@
 import "server-only";
 import { redirect } from "next/navigation";
+import { cache } from "react";
 import { adminSupabase } from "@/lib/supabase/admin-server";
 import { readAccess } from "./access";
 
@@ -10,13 +11,16 @@ import { readAccess } from "./access";
  * and the proxy runs only for /admin. The database checks again (is_staff_mfa).
  */
 
-/** Pages: the staff member's Supabase client, or a redirect to the sign-in page. */
-export async function requireStaffPage() {
+/**
+ * Pages: the staff member's Supabase client, or a redirect to the sign-in page.
+ * Memoised for one request, so the layout and the page share one check.
+ */
+export const requireStaffPage = cache(async () => {
   const supabase = await adminSupabase();
   const access = await readAccess(supabase);
   if (access.state !== "staff") redirect("/admin/login");
   return { supabase, userId: access.userId };
-}
+});
 
 /** Actions and route handlers: the client, or null (the caller answers "unauthorized"). */
 export async function staffOrNull() {

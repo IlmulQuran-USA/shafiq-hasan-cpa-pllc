@@ -1,7 +1,7 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { readAccess, type Access } from "@/lib/admin/access";
-import { ADMIN_COOKIE } from "@/lib/admin/cookies";
+import { ADMIN_COOKIE, adminCookieOptions } from "@/lib/admin/cookies";
 import { adminCsp, newNonce } from "@/lib/admin/csp";
 import { adminEnv } from "@/lib/admin/env";
 import { decide } from "@/lib/admin/routing";
@@ -36,7 +36,7 @@ export async function proxy(request: NextRequest) {
         setAll: (list) => {
           for (const { name, value, options } of list) {
             request.cookies.set(name, value);
-            pending.push({ name, value, options: options as Record<string, unknown> });
+            pending.push({ name, value, options: adminCookieOptions(options as Record<string, unknown> & { maxAge?: number }) });
           }
         },
       },

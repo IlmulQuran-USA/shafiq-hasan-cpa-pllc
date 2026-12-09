@@ -34,7 +34,8 @@ const form = (fields: Record<string, string>) => {
   return f;
 };
 const err = (code: string, status = 400) => ({ error: { code, status, name: "AuthApiError" } });
-const claims = (aal: string | null) => ({ data: aal ? { claims: { sub: USER, aal } } : null, error: null });
+const signedIn = () => [{ method: "password", timestamp: Math.floor(Date.now() / 1000) - 60 }];
+const claims = (aal: string | null) => ({ data: aal ? { claims: { sub: USER, aal, amr: signedIn() } } : null, error: null });
 
 beforeEach(() => {
   vi.clearAllMocks();

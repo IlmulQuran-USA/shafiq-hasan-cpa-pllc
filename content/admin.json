@@ -118,6 +118,138 @@
     "audit": "Audit log",
     "sign_out": "Sign out",
     "signed_in_as": "Signed in as",
-    "nav": "Admin"
+    "nav": "Admin",
+    "skip": "Skip to content"
+  },
+  "statuses": {
+    "new": "New",
+    "contacted": "Contacted",
+    "booked": "Booked",
+    "closed": "Closed",
+    "spam": "Spam"
+  },
+  "forms": {
+    "contact": "Contact form",
+    "home": "Home page form",
+    "callback": "Call-back request"
+  },
+  "leads": {
+    "title": "Leads",
+    "intro": "Requests sent through the website's forms, newest first.",
+    "filter_label": "Show",
+    "all": "All",
+    "count_one": "1 lead",
+    "count_many": "{n} leads",
+    "columns": {
+      "received": "Received",
+      "name": "Name",
+      "company": "Company",
+      "form": "Form",
+      "service": "Service",
+      "contact": "Contact",
+      "status": "Status"
+    },
+    "open": "Open lead from {name}",
+    "empty_all": "No leads yet. Requests from the website's forms will appear here.",
+    "empty_status": "No leads with this status.",
+    "page_of": "Page {page} of {pages}",
+    "previous": "Previous page",
+    "next": "Next page",
+    "pagination": "Pages",
+    "none": "Not given"
+  },
+  "lead": {
+    "back": "All leads",
+    "title": "Lead from {name}",
+    "received": "Received",
+    "details": "Details",
+    "fields": {
+      "form": "Form",
+      "first_name": "First name",
+      "last_name": "Last name",
+      "company": "Company",
+      "email": "Email",
+      "phone": "Phone",
+      "preferred_contact": "Preferred contact",
+      "industry": "Industry",
+      "service": "Service",
+      "best_time": "Best time to call",
+      "heard_from": "Heard about us",
+      "wants_updates": "Wants updates",
+      "message": "Message"
+    },
+    "yes": "Yes",
+    "no": "No",
+    "none": "Not given",
+    "manage": "Follow-up",
+    "status": "Status",
+    "note": "Staff note",
+    "note_hint": "Only staff see this note. Do not enter SSNs, dates of birth, bank or tax details.",
+    "note_count": "{n} of {max} characters",
+    "save": "Save changes",
+    "saving": "Saving",
+    "saved": "Changes saved.",
+    "errors": {
+      "status": "Choose a status.",
+      "note_long": "Keep the note to {max} characters or fewer.",
+      "missing": "This lead no longer exists.",
+      "unavailable": "The change was not saved. Please try again."
+    },
+    "history": "History",
+    "history_empty": "No history yet.",
+    "history_by": "by {name}",
+    "history_unknown": "outside the admin",
+    "not_found_title": "Lead not found",
+    "not_found_body": "This lead does not exist or the link is incomplete."
+  },
+  "actions": {
+    "view_list": "Viewed the leads list",
+    "view_lead": "Viewed a lead",
+    "export": "Exported leads (CSV)",
+    "view_audit": "Viewed the audit log",
+    "status_changed": "Changed the status",
+    "note_changed": "Changed the staff note",
+    "deleted": "Deleted a lead"
+  },
+  "export": {
+    "button": "Export CSV",
+    "sending": "Preparing",
+    "hint": "Downloads the leads shown by the filter as a spreadsheet file. The download is recorded in the audit log.",
+    "file": "leads",
+    "headers": {
+      "created_at": "Received",
+      "form": "Form",
+      "first_name": "First name",
+      "last_name": "Last name",
+      "company": "Company",
+      "email": "Email",
+      "phone": "Phone",
+      "preferred_contact": "Preferred contact",
+      "industry": "Industry",
+      "service": "Service",
+      "best_time": "Best time to call",
+      "heard_from": "Heard about us",
+      "wants_updates": "Wants updates",
+      "message": "Message",
+      "status": "Status",
+      "staff_note": "Staff note"
+    }
+  },
+  "audit": {
+    "title": "Audit log",
+    "intro": "Every view, export and change in the admin, newest first. Nobody can edit or delete these entries.",
+    "columns": {
+      "at": "When",
+      "staff": "Staff",
+      "action": "Action",
+      "lead": "Lead",
+      "detail": "Detail"
+    },
+    "open_lead": "Open lead",
+    "status_detail": "{from} to {to}",
+    "export_detail": "{rows} rows",
+    "list_detail": "page {page}",
+    "empty": "No entries yet.",
+    "unknown": "outside the admin"
   }
 }

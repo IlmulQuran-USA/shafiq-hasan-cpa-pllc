@@ -1,5 +1,8 @@
 import { expect, test } from "@playwright/test";
+import { adminUse } from "./admin-helpers";
 import { stubTurnstile } from "./helpers";
+
+test.use(adminUse);
 
 /*
  * The admin's nonce-based CSP (docs/06-SECURITY.md) in a real browser: every script

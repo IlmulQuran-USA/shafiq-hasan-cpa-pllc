@@ -47,7 +47,7 @@ async function afterSecondFactor(supabase: NonNullable<Awaited<ReturnType<typeof
   }
   if (access.state !== "staff") {
     await supabase.auth.signOut({ scope: "local" });
-    redirect("/admin/login?notice=no-access");
+    redirect(access.state === "expired" ? "/admin/login?notice=timed-out" : "/admin/login?notice=no-access");
   }
   redirect(next === "set-password" ? "/admin/set-password" : "/admin");
 }

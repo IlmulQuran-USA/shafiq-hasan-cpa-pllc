@@ -14,6 +14,7 @@ import type { Database } from "@/lib/supabase/database.types";
  */
 export type Access =
   | { state: "signed-out" }
+  | { state: "expired"; userId: string }
   | { state: "needs-mfa"; userId: string }
   | { state: "no-access"; userId: string }
   | { state: "staff"; userId: string };
@@ -25,11 +26,30 @@ export class AdminUnavailable extends Error {
   }
 }
 
+/** A session lasts 8 hours from sign-in (owner decision D5, 2026-12-09). */
+export const SESSION_MAX_SECONDS = 8 * 60 * 60;
+
+/**
+ * When this session signed in: the earliest time in the token's `amr` list (password,
+ * invitation or reset link, then the authenticator). A token refresh keeps these
+ * times, so this is an absolute limit, unlike the cookie's age or the token's `iat`.
+ * No usable time: treated as too old.
+ */
+export function signedInAt(amr: unknown): number | null {
+  if (!Array.isArray(amr)) return null;
+  const times = amr
+    .map((a) => (a && typeof a === "object" ? (a as { timestamp?: unknown }).timestamp : undefined))
+    .filter((t): t is number => typeof t === "number" && Number.isFinite(t) && t > 0);
+  return times.length ? Math.min(...times) : null;
+}
+
 export async function readAccess(supabase: SupabaseClient<Database>): Promise<Access> {
   const { data, error } = await supabase.auth.getClaims();
   const claims = data?.claims;
   if (error || !claims || typeof claims.sub !== "string" || claims.sub === "") return { state: "signed-out" };
   const userId = claims.sub;
+  const since = signedInAt(claims.amr);
+  if (since === null || Date.now() / 1000 - since > SESSION_MAX_SECONDS) return { state: "expired", userId };
   if (claims.aal !== "aal2") return { state: "needs-mfa", userId };
   const { data: ok, error: dbError } = await supabase.rpc("is_staff_mfa");
   if (dbError) throw new AdminUnavailable(String(dbError.code ?? "rpc").slice(0, 20));

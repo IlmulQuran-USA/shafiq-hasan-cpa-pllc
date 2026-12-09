@@ -14,6 +14,10 @@ export type Decision = { kind: "next" } | { kind: "redirect"; to: string; signOu
  */
 export function decide(pathname: string, access: Access | "unavailable"): Decision {
   const path = pathname.length > 1 ? pathname.replace(/\/+$/, "") : pathname;
+  // Past the 8 hours: signed out on any admin address (the next request is signed out).
+  if (access !== "unavailable" && access.state === "expired") {
+    return { kind: "redirect", to: "/admin/login?notice=timed-out", signOut: true };
+  }
   if ((SIGN_IN_PAGES as readonly string[]).includes(path)) {
     if (path === "/admin/login" && access !== "unavailable" && access.state === "staff") {
       return { kind: "redirect", to: "/admin" };

@@ -219,6 +219,8 @@ The owner does these, in this order. Claude never runs a command against the rem
   - "Allow new users to sign up": **off**.
   - "Allow anonymous sign-ins": **off**.
   - Email provider: **on**; "Confirm email": **on**.
+  - "Enable magic links and email OTP": **off**. Staff sign in only with a password and the 6-digit authenticator code; the invite and reset links still work with it off (checked 2026-12-10).
+  - Email OTP expiration: **3600** seconds, so an invite or reset link expires after 1 hour.
   - Minimum password length: **12**. Password requirements: **lowercase, uppercase letters, digits and symbols**.
 - **Authentication → Multi-Factor:** TOTP (App Authenticator) **Enabled**. Phone: **off**.
 - **Project Settings → JWT Keys:** the current signing key must be **ECC (P-256)**, so `getClaims()` checks tokens locally. If it is still the legacy HS256 secret, stop and tell the developer.

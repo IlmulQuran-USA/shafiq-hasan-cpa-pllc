@@ -18,6 +18,7 @@ The old ProSites site stays online until the new site has been tested. Before ch
 - [ ] Booking calendar opens; Client Login opens the existing portal in a new tab
 - [ ] Every row of `06-SECURITY.md` checked
 - [ ] Supabase moved to Pro; each staff member has MFA set up and a row in `staff`
+- [ ] Admin: the only staff account today is the developer's test account. Before handover, invite the firm's staff (`08-SETUP.md` → "Admin: Supabase settings and owner steps"), then remove the developer's `staff` row and ban that user (`docs/runbooks/lost-phone.md` → "Someone leaves the firm")
 - [ ] Admin: the two admin variables are set in Vercel Production (`NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `NEXT_PUBLIC_TURNSTILE_ADMIN_SITE_KEY`, the admin widget's real sitekey) and `NEXT_PUBLIC_SUPABASE_URL` is `https://<project ref>.supabase.co`; the production build refuses otherwise (launch guard)
 - [ ] Admin: every Supabase setting of `08-SETUP.md` → "Admin: Supabase settings and owner steps" checked again; Authentication → Sessions time-box 8 hours and inactivity 1 hour (Pro)
 - [ ] Admin: Site URL in Supabase changed to `https://shafiqhasancpa.com`; the admin Turnstile widget's hostname list holds the production domain

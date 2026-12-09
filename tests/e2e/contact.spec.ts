@@ -113,6 +113,17 @@ test.describe("404", () => {
     await page.locator('[data-section="banner"]').getByRole("link", { name: "Go to home page" }).click();
     await expect(page).toHaveURL(/\/$/);
   });
+
+  test("more ways forward: Services and Contact under the button (menu labels), no search box in the page", async ({ page }) => {
+    await open(page, "/no-such-page");
+    const links = page.locator('[data-section="banner"] .banner-links');
+    await expect(links.getByRole("link")).toHaveCount(2);
+    await expect(links.getByRole("link", { name: "Services" })).toHaveAttribute("href", "/services");
+    await expect(links.getByRole("link", { name: "Contact" })).toHaveAttribute("href", "/contact");
+    await expect(page.locator("main").getByRole("searchbox")).toHaveCount(0);
+    await links.getByRole("link", { name: "Contact" }).click();
+    await expect(page).toHaveURL(/\/contact$/);
+  });
 });
 
 test.describe("Contact", () => {

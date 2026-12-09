@@ -44,17 +44,36 @@ The firm's own full checklist (51 items when the package was made) is `docs/hand
 
 ## Pages built in Phase 3c: what a leading CPA firm site has that we cannot fill yet
 
-Standards check of 2026-12-08 (Contact, Free Consultation, Career, Privacy Policy, Disclaimer, Thank You, 404). Nothing here was invented or built; each needs the firm's information or the owner's decision.
+Standards check of 2026-12-08 (Contact, Free Consultation, Career, Privacy Policy, Disclaimer, Thank You, 404). Nothing here was invented. The owner decided the open points on 2026-12-09 (marked **Decided**); the rest waits for the firm's information.
 
 - **Contact:** how quickly the firm replies to a message or call (for example "We reply within one business day"), shown near the form.
 - **Contact:** visiting details: parking, building entrance, suite access. The wireframe has a "Visit us" block (address, hours, parking, Google Map); address, hours, directions and the optional map are built, parking is not.
-- **Contact and Free Consultation:** whether to mention Zoom meetings for clients outside Richardson (Zoom is already a "Preferred contact" option).
+- **Decided (2026-12-09), Contact and Free Consultation:** no Zoom wording is added. Zoom stays a "Preferred contact" option in the forms only.
 - **Free Consultation:** what happens in the consultation and what to bring or prepare (in addition to its length and format, already open above).
 - **Free Consultation:** the consultation days and times (already open with the booking link).
 - **Thank You:** what happens next (who replies, how soon) and a link to the client portal for existing clients.
-- **404:** more ways forward than Home and Call, such as links to Services and Contact, or the search box. Needs the owner's decision and labels.
-- **Career:** how the firm hires (an equal-opportunity line, if the firm uses one), and whether to keep the email-your-resume line or add a form later (a form would need the owner's decision: no file upload is allowed on this site).
-- **Privacy Policy and Disclaimer:** an accessibility statement (many US firms publish one), and whether a separate Terms of Use page is wanted. Owner's decision.
+- **Decided and built (2026-12-09), 404:** text links to Services and Contact under the button, with the menu's own labels. No search box on the page: the header has one.
+- **Career:** how the firm hires (an equal-opportunity line, if the firm uses one). Waiting for the firm. **Decided (2026-12-09):** the page keeps the email-your-resume line; no career form.
+- **Decided (2026-12-09), Privacy Policy and Disclaimer:** no accessibility statement and no Terms of Use page are built, because legal text must come from the firm. If the firm supplies either text later, it becomes a new page.
+
+## Phase 3 critique of 2026-12-09: findings not built
+
+The design critique of Contact, Free Consultation, Career, Privacy Policy, Disclaimer, Thank You and 404 (PR "Phase 3 follow-ups"). Built in that PR: the credentials on the Free Consultation banner (F1), tap links for the firm's email and phone inside text (F5), body text starting at the banner's left edge (F10), a thin rule above each legal heading (F11). The rest needs new wording, the owner's decision or the firm's information:
+
+- **Needs new wording (for the firm):**
+  - **F4, Contact form:** Industry and "How did you hear about us?" open on a blank first option; "Service needed" has "Select a service". A placeholder for each would need two new strings.
+  - **F15, all forms:** nothing explains the red `*`. A short key such as "* required" above the fields would be a new string.
+  - **F16, phone bottom bar:** its landmark is named "Contact", like the footer heading and the Contact page. A distinct name (for example "Quick contact") would be a new string.
+  - **F13, Thank You:** one sentence and a Home button. Already open above ("what happens next"); also, after a call-back request the page says "We received your message".
+- **Owner's decision:**
+  - **F6, Contact:** a "Client Login" link (existing label, `links.client_portal`) under the form intro, for existing clients.
+  - **F14, Career:** the closing band says "Book your free consultation", which is aimed at clients, not job seekers. `"no_cta": true` would remove it.
+  - **F9, Contact "Areas we serve":** the state names are bordered tiles, which look clickable. A plain list would read as information.
+  - **F8, Free Consultation:** on its own page, the header and bottom-bar Free Consultation buttons reload the page.
+- **Later:**
+  - **F7, Free Consultation:** once `links.booking_url` exists, check on a phone that the 640px booking frame does not push the "Open booking page" button out of reach.
+  - **F12, Privacy Policy:** the three information sources of the Gramm-Leach-Bliley notice are three paragraphs ending in ";". A list needs a list block in the content (when the firm reviews the legal text).
+- **Moved to Phase 4 (forms):** F2 (on phones, the address, hours and directions come after the whole Contact form) and F3 (the optional questions sit among the required ones; the field order itself is fixed by `02-SITE-STRUCTURE.md`).
 
 ## Wording comments from the Phase 3b design review (for the firm; nothing changed)
 
@@ -69,7 +88,11 @@ The owner decided not to change any wording for findings F16 to F26 (2026-12-08)
 - **F24, Industries group "Other":** one industry only (Pet Care & Animal Hospital). The firm may move it into an existing group or rename the group.
 - **F26, photo descriptions:** the service banner photos are described only by the service name ("Tax Services") and the industry photos as "Industry photo". When the photos arrive, each needs a short description of what it shows.
 
-Design findings of the same review that no one has decided yet (not wording, so not for the firm): F16 (a single team card centred alone), F19 (pricing box colour on a light section), F25 (no credentials line under the Services overview banner).
+Design findings of the same review (not wording, so not for the firm), decided by the owner on 2026-12-09:
+
+- **F16, a single team card centred alone:** no change; waiting for the firm's team details.
+- **F19, pricing box colour on a light section:** built. On a light section the pricing box keeps white with the 4px tertiary line and adds the card edge and shadow (DESIGN.md §7).
+- **F25, credentials under the Services overview banner:** built, the same way as on the service pages.
 
 ## To confirm with the firm
 

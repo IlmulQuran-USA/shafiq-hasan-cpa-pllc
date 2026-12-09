@@ -20,6 +20,12 @@ export const FORM_NAMES = { full: "contact", short: "home", callback: "callback"
 export type FormVariant = keyof typeof FORM_NAMES;
 export type FormName = (typeof FORM_NAMES)[FormVariant];
 
+/**
+ * The Turnstile `action` of each form: the widget sends it, and the server accepts a
+ * token only for the form it was made for (src/lib/forms/turnstile.ts).
+ */
+export const turnstileAction = (form: FormName) => `lead-${form}` as const;
+
 /** A form sent sooner than this after the page showed it is treated as a bot (docs/04). */
 export const MIN_FILL_MS = 3000;
 

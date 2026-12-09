@@ -57,14 +57,18 @@ export function publicCsp({ dev = false, links = site.links as FrameLinks } = {}
 /** Every path except /admin and below, which sends its own nonce policy (src/proxy.ts). */
 export const PUBLIC_SOURCE = "/((?!admin(?:/|$)).*)";
 
-/** Sent on every path, the admin included. */
+/**
+ * Sent on every path, the admin included. No Cross-Origin-Opener-Policy: in the
+ * WebKit test browser a link from another site into a page that sends it does not
+ * load (2026-12-10, docs/06-SECURITY.md → "Headers"), so it cannot be shown to work
+ * for Safari visitors; the site opens no popups, so it would protect little.
+ */
 export const securityHeaders = [
   { key: "X-Content-Type-Options", value: "nosniff" },
   { key: "X-Frame-Options", value: "DENY" },
   { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
   { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=()" },
   { key: "Strict-Transport-Security", value: "max-age=31536000" },
-  { key: "Cross-Origin-Opener-Policy", value: "same-origin" },
 ];
 
 /** The headers() list of next.config.ts. */

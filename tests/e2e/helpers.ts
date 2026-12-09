@@ -66,15 +66,24 @@ export async function revealed(locator: Locator) {
 
 /**
  * A stand-in for Cloudflare's Turnstile script: `render` hands the form the dummy
- * token of Cloudflare's testing keys, `reset` hands a new one. The server checks it
- * against the stubbed siteverify (tests/e2e/stubs/outside-services.mjs). Like the
- * real widget it opens a frame from Cloudflare's host (hidden, answered locally), so
- * the pages' CSP `frame-src` is exercised too.
+ * token of Cloudflare's testing keys with the widget's `action` added
+ * ("XXXX.DUMMY.TOKEN.XXXX.lead-contact"), `reset` hands a new one. The stubbed
+ * siteverify (tests/e2e/stubs/outside-services.mjs) answers such a token as a real
+ * widget on the live site would: the site's hostname and that action. `tokenAction`
+ * changes what goes in: null gives the bare dummy token, which siteverify answers as
+ * Cloudflare's testing keys do (hostname "example.com", no action); a string puts
+ * that action in instead of the widget's. Like the real widget it opens a frame from
+ * Cloudflare's host (hidden, answered locally), so the CSP `frame-src` is exercised.
  */
-const TURNSTILE_STUB = `(() => {
+const turnstileStub = (tokenAction?: string | null) => `(() => {
   const widgets = {};
   let n = 0;
-  const give = (id) => setTimeout(() => widgets[id] && widgets[id].callback && widgets[id].callback("XXXX.DUMMY.TOKEN.XXXX"), 30);
+  const forced = ${tokenAction === undefined ? "undefined" : JSON.stringify(tokenAction)};
+  const tokenFor = (o) => {
+    const action = forced === undefined ? o.action : forced;
+    return action ? "XXXX.DUMMY.TOKEN.XXXX." + action : "XXXX.DUMMY.TOKEN.XXXX";
+  };
+  const give = (id) => setTimeout(() => widgets[id] && widgets[id].callback && widgets[id].callback(tokenFor(widgets[id])), 30);
   window.turnstile = {
     render(el, options) {
       const id = "stub-" + ++n;
@@ -100,7 +109,7 @@ const TURNSTILE_STUB = `(() => {
  * to record the addresses of the script requests.
  */
 const turnstileStubbed = new WeakSet<Page>();
-export async function stubTurnstile(page: Page, requests?: string[]) {
+export async function stubTurnstile(page: Page, requests?: string[], { tokenAction }: { tokenAction?: string | null } = {}) {
   // Once per page: a later route would be asked first and hide the recording one.
   if (turnstileStubbed.has(page)) return;
   turnstileStubbed.add(page);
@@ -110,7 +119,7 @@ export async function stubTurnstile(page: Page, requests?: string[]) {
       return route.fulfill({ contentType: "text/html", body: "<!doctype html><title>Turnstile stand-in</title>" });
     }
     requests?.push(url);
-    return route.fulfill({ contentType: "text/javascript", body: TURNSTILE_STUB });
+    return route.fulfill({ contentType: "text/javascript", body: turnstileStub(tokenAction) });
   });
 }
 

@@ -223,6 +223,31 @@ for (const f of FORMS) {
   });
 }
 
+/*
+ * Turnstile: the server accepts a token only from the live site's hostnames and only
+ * for the form it was made for (docs/06-SECURITY.md → "Forms"). Each refused token
+ * gets the "could not confirm" message; nothing is sent or stored.
+ */
+const REFUSED_TOKENS = [
+  { what: "a token from Cloudflare's testing keys (hostname example.com, no action)", tokenAction: null },
+  { what: "a token made for another form (the home form's action on /contact)", tokenAction: "lead-home" },
+] as const;
+for (const { what, tokenAction } of REFUSED_TOKENS) {
+  test(`Turnstile: ${what} is refused; nothing is sent`, async ({ page }, info) => {
+    await stubTurnstile(page, undefined, { tokenAction });
+    await open(page, "/contact");
+    const form = page.locator('[data-section="contact_form"] form');
+    await revealed(form);
+    const name = uniqueName(info, "Refused");
+    await FORMS[0].fill(form, name);
+    await humanPause(page);
+    await send(form, "Send Message");
+    await expect(form.getByRole("alert")).toContainText("We could not confirm that a person sent this form.");
+    expect(new URL(page.url()).pathname).toBe("/contact");
+    expect(received(name)).toEqual([]);
+  });
+}
+
 test("the form's JavaScript is part of the first load only on the three pages with a form", async ({ request }) => {
   const scripts = async (url: string) => {
     // Script tags and the chunk lists of client components in the page's flight data.

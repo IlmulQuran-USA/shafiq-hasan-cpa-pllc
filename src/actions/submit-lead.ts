@@ -5,7 +5,7 @@ import { redirect } from "next/navigation";
 import { getSite } from "@/lib/content";
 import { buildLeadEmail, sendLeadEmail } from "@/lib/forms/email";
 import { looksLikeBot } from "@/lib/forms/bot";
-import { TOKEN_MAX } from "@/lib/forms/limits";
+import { TOKEN_MAX, turnstileAction } from "@/lib/forms/limits";
 import { leadOptions } from "@/lib/forms/options";
 import { fieldErrors, leadSchema, type LeadErrorCode } from "@/lib/forms/schema";
 import { storeLead } from "@/lib/forms/store";
@@ -50,7 +50,7 @@ export async function submitLead(input: unknown): Promise<SubmitLeadResult> {
   if (!parsed.success) return { status: "invalid", fields: fieldErrors(parsed.error.issues) };
 
   if (typeof token !== "string" || token === "" || token.length > TOKEN_MAX) return { status: "verify_failed" };
-  if (!(await verifyTurnstile(token, clientIp(await headers())))) return { status: "verify_failed" };
+  if (!(await verifyTurnstile(token, clientIp(await headers()), turnstileAction(parsed.data.form)))) return { status: "verify_failed" };
 
   const lead = parsed.data;
   const sent = await sendLeadEmail(buildLeadEmail(lead, site));

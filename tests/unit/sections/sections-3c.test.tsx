@@ -21,6 +21,8 @@ import { TODO, makeCtx, makePage, makeSite } from "../content/fixtures";
  */
 
 vi.mock("server-only", () => ({}));
+// The form's Server Action is never called here (tests/unit/forms covers it).
+vi.mock("@/actions/submit-lead", () => ({ submitLead: vi.fn() }));
 vi.mock("next/link", () => ({
   default: ({ href, prefetch, ...props }: ComponentProps<"a"> & { href: string; prefetch?: boolean }) => (
     <a href={href} data-prefetch={prefetch === false ? "off" : "on"} {...props} />
@@ -37,6 +39,9 @@ vi.mock("next/image", () => ({
 }));
 
 const { SectionRenderer } = await import("@/components/sections/section-renderer");
+const { ContactFormSection } = await import("@/components/sections/contact-form-section");
+/** The pages with a form pass it in (PageExtras.contactForm). */
+const withForm = { contactForm: ContactFormSection };
 
 afterEach(cleanup);
 
@@ -46,14 +51,14 @@ function renderReal(key: PageKey, json: unknown, site: Site = realSite, mode: Co
   const ctx = makeCtx(mode, site);
   const page = preparePage(key, PageSchema.parse(json), ctx);
   const global = prepareGlobal(site, ctx).value;
-  return render(<SectionRenderer sections={page.sections} site={global} mode={mode} idPrefix={`page-${key}`} />);
+  return render(<SectionRenderer extras={withForm} sections={page.sections} site={global} mode={mode} idPrefix={`page-${key}`} />);
 }
 
 function renderPage(sections: Section[], mode: ContentMode, site = makeSite(), files: string[] = []) {
   const ctx = makeCtx(mode, site, files);
   const page = preparePage("about", makePage(sections), ctx);
   const global = prepareGlobal(site, ctx).value;
-  return render(<SectionRenderer sections={page.sections} site={global} mode={mode} />);
+  return render(<SectionRenderer extras={withForm} sections={page.sections} site={global} mode={mode} />);
 }
 
 const section = (container: HTMLElement, type: string) =>
@@ -130,6 +135,20 @@ describe("booking (/free-consultation)", () => {
 });
 
 describe("contact form, full variant (/contact)", () => {
+  it("heading, then the details (address, hours, directions), then the form; headings in order (h2, then h3)", () => {
+    const { container } = renderReal("contact", realContact);
+    const el = section(container, "contact_form");
+    const h2 = el.querySelector("h2")!;
+    const details = el.querySelector(".contact-details")!;
+    const form = el.querySelector("form")!;
+    const follows = (a: Node, b: Node) => (a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0;
+    expect(follows(h2, details)).toBe(true);
+    expect(follows(details, form)).toBe(true);
+    const levels = [...el.querySelectorAll("h1, h2, h3, h4")].map((h) => Number(h.tagName[1]));
+    for (let i = 1; i < levels.length; i++) expect(levels[i] - levels[i - 1]).toBeLessThanOrEqual(1);
+    expect(levels[0]).toBe(2);
+  });
+
   it("every field of docs/02 in order, labelled, required ones marked, the contact form name", () => {
     const { container } = renderReal("contact", realContact);
     const form = section(container, "contact_form").querySelector("form")!;
@@ -159,7 +178,7 @@ describe("contact form, full variant (/contact)", () => {
     expect(screen.getByRole("combobox", { name: "Industry" }).hasAttribute("required")).toBe(false);
     expect(screen.getByRole("checkbox", { name: "Send me tax deadline reminders and tips" })).toBeTruthy();
     expect(form.querySelector('input[name="form"]')?.getAttribute("value")).toBe("contact");
-    expect((screen.getByRole("button", { name: "Send Message" }) as HTMLButtonElement).disabled).toBe(true);
+    expect((screen.getByRole("button", { name: "Send Message" }) as HTMLButtonElement).disabled).toBe(false);
   });
 
   it("industry: empty first, then Individual / Family, every industry A–Z, then Other", () => {
@@ -222,7 +241,7 @@ describe("contact form, call-back variant (/free-consultation)", () => {
       .map((el) => (el as HTMLInputElement).name);
     expect(names).toEqual(["name", "phone", "service", "best_time"]);
     expect(form.querySelector('input[name="form"]')?.getAttribute("value")).toBe("callback");
-    expect((within(form).getByRole("button", { name: "Request a Call" }) as HTMLButtonElement).disabled).toBe(true);
+    expect((within(form).getByRole("button", { name: "Request a Call" }) as HTMLButtonElement).disabled).toBe(false);
   });
 
   it("best time to call: a select, not required, Any time by default, then Morning and Afternoon", () => {

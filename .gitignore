@@ -56,3 +56,4 @@ CLAUDE.old.md
 # Playwright e2e output
 /test-results/
 /playwright-report/
+/.e2e-stub/

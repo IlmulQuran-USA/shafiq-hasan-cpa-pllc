@@ -11,14 +11,21 @@
  *
  * A schema error, an unknown variable, a malformed marker or an unregistered
  * page file fails in both modes.
+ *
+ * Launch guard for the lead forms (docs/09-LAUNCH-CHECKLIST.md): in production mode
+ * it also fails when a form environment variable is missing or a Cloudflare
+ * Turnstile testing key is in use. The env files are read the way Next.js reads
+ * them; only variable names are printed, never values.
  */
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
+import { loadEnvConfig } from "@next/env";
 import { auditContent, exitCodeFor, formatConsole, formatReports } from "../src/lib/content/audit";
 import { parseContent } from "../src/lib/content/parse";
 import { registry } from "../src/lib/content/registry";
 import { ContentError, parseContentMode } from "../src/lib/content/rules";
 import { PAGE_KEYS } from "../src/lib/content/schema";
+import { formEnvProblems } from "../src/lib/forms/launch-guard";
 
 const ROOT = process.cwd();
 const PAGES_DIR = path.join(ROOT, "content", "pages");
@@ -43,6 +50,7 @@ function writeIfChanged(file: string, text: string): void {
 }
 
 function main(): number {
+  loadEnvConfig(ROOT, false, { info: () => {}, error: console.error });
   const mode = parseContentMode(process.env.CONTENT_MODE);
 
   // Every page file must be registered in src/lib/content/registry.ts.
@@ -75,6 +83,12 @@ function main(): number {
   console.log(`Content gate (CONTENT_MODE=${mode})`);
   console.log(formatConsole(result, mode));
   console.log("Reports written to docs/generated/.");
+
+  const formProblems = mode === "production" ? formEnvProblems(process.env) : [];
+  if (formProblems.length > 0) {
+    console.error(`Lead forms are not ready for launch:\n${formProblems.map((p) => `  - ${p}`).join("\n")}`);
+    return 1;
+  }
   return exitCodeFor(mode, result);
 }
 

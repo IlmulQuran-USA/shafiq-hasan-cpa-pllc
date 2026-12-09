@@ -6,7 +6,7 @@ import { isPhone, revealed, settled, stuckOnFirstScreen } from "./helpers";
 /*
  * The Home page against the production build, in preview mode (the default
  * CONTENT_MODE): every section of content/pages/index.json, the first screen, the
- * scroll reveals, the FAQ, the form that cannot send yet, and the page's layout at
+ * scroll reveals, the FAQ, the form (sending itself: forms.spec.ts), and the page's layout at
  * phone and desktop widths. Measurements wait for motion to finish (./helpers.ts).
  */
 
@@ -119,8 +119,7 @@ test("FAQ: an answer opens and closes, by mouse and by keyboard", async ({ page 
   await expect(item).not.toHaveAttribute("open", "");
 });
 
-test("the form: labelled fields, and nothing can be sent before Phase 4", async ({ page }) => {
-  const requests: string[] = [];
+test("the form: labelled fields and an enabled Send Message button (sending: forms.spec.ts)", async ({ page }) => {
   await open(page);
   const form = page.locator('[data-section="contact_form"] form');
   await revealed(form.getByRole("textbox", { name: "Name" }));
@@ -129,21 +128,9 @@ test("the form: labelled fields, and nothing can be sent before Phase 4", async 
   await expect(form.getByRole("combobox", { name: "Service needed" })).toHaveAttribute("required", "");
   await expect(form.getByRole("group", { name: /Preferred contact/ }).getByRole("radio")).toHaveCount(3);
   await expect(form.getByRole("textbox", { name: "Message" })).toBeVisible();
-  const send = form.getByRole("button", { name: "Send Message" });
-  await expect(send).toBeDisabled();
-  await expect(page.getByText("[Sending is connected in Phase 4]")).toBeVisible();
-
-  // Filled in and Enter pressed: no request, and nothing in the address bar.
-  page.on("request", (r) => r.method() !== "GET" && requests.push(`${r.method()} ${r.url()}`));
-  await form.getByRole("textbox", { name: "Name" }).fill("Test Visitor");
-  await form.getByRole("textbox", { name: "Email" }).fill("visitor@example.com");
-  await form.getByRole("textbox", { name: "Phone" }).fill("555-0100");
-  await form.getByRole("combobox", { name: "Service needed" }).selectOption("Tax Services");
-  await form.getByRole("radio", { name: "Email" }).check();
-  await form.getByRole("textbox", { name: "Phone" }).press("Enter");
-  await page.waitForTimeout(300);
-  expect(new URL(page.url()).search).toBe("");
-  expect(requests).toEqual([]);
+  await expect(form.getByRole("button", { name: "Send Message" })).toBeEnabled();
+  await expect(page.getByText("[Sending is connected in Phase 4]")).toHaveCount(0);
+  await expect(form).toHaveAttribute("method", "post");
 });
 
 test("phones: Client Login is in the menu", async ({ page }) => {

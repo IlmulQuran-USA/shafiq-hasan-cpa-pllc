@@ -65,10 +65,49 @@ export async function revealed(locator: Locator) {
 }
 
 /**
+ * A stand-in for Cloudflare's Turnstile script: `render` hands the form the dummy
+ * token of Cloudflare's testing keys, `reset` hands a new one. The server checks it
+ * against the stubbed siteverify (tests/e2e/stubs/outside-services.mjs).
+ */
+const TURNSTILE_STUB = `(() => {
+  const widgets = {};
+  let n = 0;
+  const give = (id) => setTimeout(() => widgets[id] && widgets[id].callback && widgets[id].callback("XXXX.DUMMY.TOKEN.XXXX"), 30);
+  window.turnstile = {
+    render(el, options) {
+      const id = "stub-" + ++n;
+      widgets[id] = options;
+      (typeof el === "string" ? document.querySelector(el) : el).setAttribute("data-turnstile-stub", "rendered");
+      give(id);
+      return id;
+    },
+    reset: give,
+    remove(id) { delete widgets[id]; },
+  };
+})();`;
+
+/**
+ * Answers every request to Cloudflare's Turnstile host with the stand-in above, so no
+ * test depends on Cloudflare. Pass a list to record the requested addresses.
+ */
+const turnstileStubbed = new WeakSet<Page>();
+export async function stubTurnstile(page: Page, requests?: string[]) {
+  // Once per page: a later route would be asked first and hide the recording one.
+  if (turnstileStubbed.has(page)) return;
+  turnstileStubbed.add(page);
+  await page.route("https://challenges.cloudflare.com/**", (route) => {
+    requests?.push(route.request().url());
+    return route.fulfill({ contentType: "text/javascript", body: TURNSTILE_STUB });
+  });
+}
+
+/**
  * Open a page and collect what goes wrong while it is used: console errors, page
  * errors and failed responses (400 or more). Returns the list, filled as it happens.
+ * Turnstile is answered by the stand-in (`stubTurnstile`).
  */
 export async function open(page: Page, url: string, errors: string[] = []) {
+  await stubTurnstile(page);
   page.on("console", (m) => m.type() === "error" && errors.push(m.text()));
   page.on("pageerror", (e) => errors.push(String(e)));
   page.on("response", (r) => r.status() >= 400 && errors.push(`${r.status()} ${r.url()}`));

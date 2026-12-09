@@ -360,6 +360,32 @@ export const SiteSchema = z.strictObject({
       industry_first: Text,
       industry_last: Text,
       heard_about_options: z.array(Text).min(1),
+      /** Field error texts, one per error code of `src/lib/forms/schema.ts`. */
+      errors: z.strictObject({
+        required: Text,
+        choose: Text,
+        email: Text,
+        phone: Text,
+        too_long: Text,
+      }),
+      /** Above the button when a field is wrong (announced to screen readers). */
+      error_summary: Text,
+      /** The send button's text while sending. */
+      sending: Text,
+      /** The spam check (Turnstile) failed: try again. */
+      verify_failed: Text,
+      /** Email and database both failed: shown with the Call link (`ui.cta_call`). */
+      send_failed: Text,
+    }),
+    /** The email each lead sends to the firm (staff only). Field names reuse `labels`. */
+    email: z.strictObject({
+      ...help,
+      subject: Text,
+      intro: Text,
+      form_label: Text,
+      form_names: z.strictObject({ contact: Text, home: Text, callback: Text }),
+      yes: Text,
+      no: Text,
     }),
   }),
   analytics: z.strictObject({ ...help, ga4_id: z.string() }),

@@ -102,7 +102,7 @@ One component per `type`, in `src/components/sections/`. A page renders its `sec
 
 ## Forms
 
-Three variants of one lead form. Every variant also has: hidden `form` name, hidden timestamp, the honeypot field `website`, a Turnstile widget, and this line above the button: "By sending this form you agree that we may contact you about your request. Please do not include Social Security numbers or tax documents."
+Three variants of one lead form. Every variant also has: hidden `form` name, the time the form was open (measured in the browser and sent with it, for the 3-second check), the honeypot field `website`, a Turnstile widget, and this line above the button: "By sending this form you agree that we may contact you about your request. Please do not include Social Security numbers or tax documents."
 
 | | Contact (`variant: "full"`) | Home (`variant: "short"`) | Call-back (`variant: "callback"`) |
 |---|---|---|---|
@@ -124,6 +124,8 @@ Under the consent line of every variant: a link to `/privacy` with the footer's 
 **Contact details** (`with_details`, `/contact`): beside the full form, from `site.json` → `business`: address, phone (`tel:`), fax, email (`mailto:`), hours, and "Get directions" (`business.map_link`, new tab). Under them, optionally, the map: a closed `<details>` with the summary `ui.map_show` holding a Google Maps iframe (`links.map_embed_url`, `loading="lazy"`, title `ui.map_frame_title`, fixed height). Nothing is fetched from the map host until the visitor opens it (e2e: `tests/e2e/contact.spec.ts`). While `map_embed_url` is a TODO the map is left out in both modes and does not block launch.
 
 After a successful submit the visitor goes to `/thank-you`. Server steps and limits: `04-ARCHITECTURE.md` and `06-SECURITY.md`.
+
+States of every variant (Phase 4): a field error shows under its field (red border, icon, text from `forms.labels.errors`) and focus moves to the first wrong field; a line above the button says "Please check the fields marked in red." (`error_summary`), announced to screen readers; while sending, the button shows a spinner and `sending`; if the spam check fails, `verify_failed`; if the email and the database both fail, `send_failed` with the Call link (`ui.cta_call`). On the Contact page the details come before the form in the document (phones see address, hours and directions first); wide screens show them in the right-hand column.
 
 **Booking section** (`/free-consultation`): embeds `links.booking_url` in an iframe (`loading="lazy"`, fixed height, title `ui.booking_frame_title`) with an "Open booking page" button (`ui.booking_open`, new tab), and below it "Prefer to talk now?" (`ui.booking_talk_now`) with a Call button. While `booking_url` is a TODO, the preview shows the yellow marker in its place and a production build is refused.
 

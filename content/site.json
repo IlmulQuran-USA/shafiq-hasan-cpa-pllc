@@ -75,7 +75,27 @@
       "service_options": ["Accounting & Bookkeeping", "Tax Services", "Payroll Services", "IRS Problem", "Business Formation & Consulting", "Other"],
       "industry_first": "Individual / Family",
       "industry_last": "Other",
-      "heard_about_options": ["Google", "Friend / Referral", "Facebook", "Community", "Other"]
+      "heard_about_options": ["Google", "Friend / Referral", "Facebook", "Community", "Other"],
+      "errors": {
+        "required": "Please fill in this field.",
+        "choose": "Please choose one of the options.",
+        "email": "Please enter an email address like name@example.com.",
+        "phone": "Please enter a phone number with 7 to 15 digits.",
+        "too_long": "This is too long. Please shorten it."
+      },
+      "error_summary": "Please check the fields marked in red.",
+      "sending": "Sending…",
+      "verify_failed": "We could not confirm that a person sent this form. Please try again.",
+      "send_failed": "Sorry, we could not send your request. Please call us instead."
+    },
+    "email": {
+      "_help": "The email each lead sends to the firm's inbox (LEADS_NOTIFY_EMAIL). Only the firm's staff see it. The field names come from forms.labels.",
+      "subject": "New website request",
+      "intro": "A visitor sent this request through the website. When they gave an email address, replying to this email answers them.",
+      "form_label": "Form",
+      "form_names": { "contact": "Contact page form", "home": "Home page form", "callback": "Free Consultation call-back form" },
+      "yes": "Yes",
+      "no": "No"
     }
   },
 

@@ -1847,6 +1847,17 @@ html:has(.menu-sheet:popover-open, .search-sheet:popover-open) {
     max-width: var(--narrow);
     margin-inline: auto;
   }
+  /* Contact: heading, details, form (critique F2); 20px under the heading, 48px
+     between the details and the form, as between the other blocks */
+  .contact-details-first {
+    row-gap: 20px;
+  }
+  .contact-head .section-header {
+    margin-bottom: 0;
+  }
+  .contact-details-first > .contact-details {
+    margin-bottom: 28px;
+  }
   .lead-form {
     display: grid;
     gap: 20px;
@@ -1940,6 +1951,77 @@ html:has(.menu-sheet:popover-open, .search-sheet:popover-open) {
     flex-wrap: wrap;
     align-items: center;
     gap: 12px 16px;
+  }
+
+  /* ── Phase 4: sending ─────────────────────────────────────────────────── */
+
+  /* No choice made: the radios get the error border, like the other fields (§7).
+     The error text is linked to the group (aria-describedby on the fieldset). */
+  .radio-group[data-invalid] .radio {
+    border-color: var(--error);
+  }
+  /* Spam check, alert and button: one group at the end of the form */
+  .lead-form-end {
+    display: grid;
+    gap: 16px;
+  }
+  /* The Turnstile widget's box is reserved before the script loads, so nothing
+     shifts when it appears (docs/00-PERFORMANCE.md §3: 65px). The widget needs
+     300px; on a 375px phone the form is 279px inside, so the box may reach into
+     the form's 24px right padding. */
+  .lead-form-verify {
+    display: grid;
+    gap: 8px;
+    justify-items: start;
+  }
+  .turnstile-box {
+    width: 100%;
+    min-width: min(300px, calc(100% + 24px));
+    min-height: 65px;
+  }
+  /* Empty: takes no room (the negative margin cancels the grid gap) */
+  .lead-form-alert-region:empty {
+    margin-block-end: -16px;
+  }
+  /* Form error: icon and plain words in --error, fades in like a field error (§9) */
+  .lead-form-alert {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 12px 16px;
+    border: 1px solid var(--error);
+    border-radius: var(--radius);
+    background-color: var(--bg-primary);
+    color: var(--error);
+    font-weight: 600;
+    animation: field-error-in var(--dur) var(--ease-out) both;
+  }
+  .lead-form-alert > svg {
+    flex-shrink: 0;
+    width: 20px;
+    height: 20px;
+    margin-top: 3px;
+  }
+  .lead-form-alert p + p {
+    margin-top: 4px;
+  }
+  /* "Call 214-256-4111" when sending failed: a 44px tap target in the link colour */
+  .lead-form-call {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: var(--tap-min);
+    color: var(--link-color);
+    font-weight: 700;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  .lead-form-call:hover {
+    color: var(--hover-color);
+  }
+  .lead-form-call svg {
+    width: 20px;
+    height: 20px;
   }
 
   /* ── Phase 3b sections ─────────────────────────────────────────────────── */
@@ -2596,6 +2678,24 @@ html:has(.menu-sheet:popover-open, .search-sheet:popover-open) {
     grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
     gap: 64px;
     align-items: start;
+  }
+  /* Contact: heading and form in the left column, the details on the right
+     across both rows (in the document they come between the two, critique F2) */
+  .contact-details-first {
+    row-gap: 20px;
+  }
+  .contact-details-first > .contact-head {
+    grid-row: 1;
+    grid-column: 1;
+  }
+  .contact-details-first > .contact-copy {
+    grid-row: 2;
+    grid-column: 1;
+  }
+  .contact-details-first > .contact-details {
+    grid-row: 1 / span 2;
+    grid-column: 2;
+    margin-bottom: 0;
   }
   .contact-media,
   .contact-with-aside .contact-details:not(:has(.map-details[open])) {

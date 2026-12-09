@@ -1,3 +1,4 @@
+import type { ComponentType } from "react";
 import type { ContentMode, GlobalContent, PreparedSection } from "@/lib/content";
 
 export type SectionType = PreparedSection["type"];
@@ -45,4 +46,11 @@ export interface PageExtras {
   bannerLinks?: Crumb[];
   /** A row of links to related pages, placed before the FAQ (or last, without one). */
   related?: { heading: string; links: Crumb[] };
+  /**
+   * The lead form section (`ContactFormSection`), passed only by the three pages that
+   * show a form (Home, Contact, Free Consultation). The shared renderer does not import
+   * it, so the form's JavaScript is not in the other pages' bundles
+   * (docs/00-PERFORMANCE.md §3).
+   */
+  contactForm?: ComponentType<SectionProps<"contact_form">>;
 }

@@ -136,7 +136,7 @@ test.describe("Contact", () => {
     }
     await expect(form.getByRole("combobox", { name: "Industry" })).toBeVisible();
     await expect(form.getByRole("checkbox", { name: "Send me tax deadline reminders and tips" })).toBeVisible();
-    await expect(form.getByRole("button", { name: "Send Message" })).toBeDisabled();
+    await expect(form.getByRole("button", { name: "Send Message" })).toBeEnabled();
     await expect(form.getByRole("link", { name: "Privacy Policy" })).toHaveAttribute("href", "/privacy");
 
     const details = page.locator(".contact-details");
@@ -235,7 +235,7 @@ test.describe("Free Consultation", () => {
     await expect(form.getByRole("textbox", { name: "Phone" })).toBeVisible();
     await expect(form.getByRole("combobox", { name: "Service needed" })).toBeVisible();
     await expect(form.getByRole("combobox", { name: "Best time to call" })).toHaveValue("Any time");
-    await expect(form.getByRole("button", { name: "Request a Call" })).toBeDisabled();
+    await expect(form.getByRole("button", { name: "Request a Call" })).toBeEnabled();
     await expect(form.getByRole("link", { name: "Privacy Policy" })).toHaveAttribute("href", "/privacy");
   });
 });

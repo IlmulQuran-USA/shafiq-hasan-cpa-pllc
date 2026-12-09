@@ -255,6 +255,8 @@ export interface GlobalContent {
   ui: Omit<Site["ui"], "_help">;
   /** Labels of the lead forms. */
   form: Omit<Site["forms"]["labels"], "_help">;
+  /** The lead email sent to the firm (server only: `src/lib/forms/email.ts`). */
+  formEmail: Omit<Site["forms"]["email"], "_help">;
   industries: Site["industries"];
 }
 
@@ -493,6 +495,7 @@ export function prepareGlobal(site: Site, ctx: RuleContext): PreparedGlobal {
     cta_band: site.cta_band,
     ui: withoutHelp(site.ui),
     form: withoutHelp(site.forms.labels),
+    formEmail: withoutHelp(site.forms.email),
     industries: site.industries,
   };
 

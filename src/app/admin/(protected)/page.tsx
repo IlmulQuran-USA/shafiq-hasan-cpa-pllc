@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { ExportButton } from "@/components/admin/export-button";
 import { AdminUnavailable } from "@/lib/admin/access";
 import { fill, formatWhen, fullName, isStatus, LIST_PAGE, pageParam, STATUSES, type LeadStatus } from "@/lib/admin/format";
 import { requireStaffPage } from "@/lib/admin/guard";
@@ -42,6 +43,7 @@ export default async function LeadsPage({ searchParams }: PageProps<"/admin">) {
           <h1 className="adm-title">{t.title}</h1>
           <p className="adm-intro">{t.intro}</p>
         </div>
+        <ExportButton status={status} disabled={total === 0} />
       </div>
 
       <nav aria-label={t.filter_label} className="adm-filter">

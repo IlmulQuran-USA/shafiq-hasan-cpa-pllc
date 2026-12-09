@@ -657,3 +657,24 @@
   color: var(--text-muted);
   font-size: var(--text-small);
 }
+
+/* ── CSV export ─────────────────────────────────────────────────────────────── */
+.adm-export {
+  display: grid;
+  gap: 8px;
+  max-width: 22rem;
+}
+.adm-export .btn svg {
+  width: 18px;
+  height: 18px;
+}
+.adm-export-hint {
+  color: var(--text-muted);
+  font-size: var(--text-small);
+}
+@media (min-width: 761px) {
+  .adm-export {
+    justify-items: end;
+    text-align: right;
+  }
+}

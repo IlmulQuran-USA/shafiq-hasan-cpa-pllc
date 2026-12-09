@@ -43,3 +43,34 @@ test("sign in, open a lead, change its status and note, see it in the history, s
   await expect(page).toHaveURL(/\/admin\/login$/);
   expect(violations).toEqual([]);
 });
+
+test("export: a CSV download with formula cells made harmless; another site cannot start one", async ({ page, playwright }) => {
+  await signIn(page);
+  const request = await playwright.request.newContext({ ...adminUse });
+  const [download] = await Promise.all([
+    page.waitForEvent("download"),
+    page.getByRole("button", { name: t.export.button }).click(),
+  ]);
+  expect(download.suggestedFilename()).toMatch(/^leads-\d{4}-\d{2}-\d{2}\.csv$/);
+  const file = await (await download.createReadStream()).toArray();
+  const csv = Buffer.concat(file).toString("utf8");
+  expect(csv.startsWith("\uFEFF")).toBe(true);
+  expect(csv).toContain(`"'=HYPERLINK(""http://evil.test"",""Click"")"`);
+  expect(csv).toContain(`"'+1 214 555 0102"`);
+
+  // With this signed-in browser's own cookies, a request that does not come from the
+  // admin page itself (another Origin) is refused by the export route.
+  const forged = await page.request.post("/admin/leads/export", {
+    headers: { origin: "https://evil.test" },
+    multipart: {},
+    maxRedirects: 0,
+  });
+  expect(forged.status()).toBe(403);
+  // Without a session the proxy sends it to the sign-in page; a GET is never an export.
+  const signedOut = await request.post("/admin/leads/export", { multipart: {}, maxRedirects: 0 });
+  expect(signedOut.status()).toBe(303);
+  expect(signedOut.headers()["location"]).toMatch(/\/admin\/login$/);
+  const viaGet = await page.request.get("/admin/leads/export", { maxRedirects: 0 });
+  expect(viaGet.status()).toBe(405);
+  await request.dispose();
+});

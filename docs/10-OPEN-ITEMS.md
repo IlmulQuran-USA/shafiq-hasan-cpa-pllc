@@ -118,11 +118,19 @@ Design findings of the same review (not wording, so not for the firm), decided b
 
 - **The firm reviews the admin's text:** every screen text is in `content/admin.json` (written for Phase 5, outside the public content gate), plus the invite and reset email templates in `08-SETUP.md`
 - **Who logs in to the admin** (names and emails), and who may invite staff and reset a lost phone (`docs/runbooks/lost-phone.md`)
-- **Phase 6: a Vercel Firewall rate-limit rule per client IP** on `POST /admin/session/*`, `POST /admin/logout` and `POST /admin/leads/export` (`06-SECURITY.md` → "Admin"). Supabase's own limits count Vercel's address, not the visitor's
-- **Later, if wanted:** a per-account count of wrong 6-digit codes (refuse after a few in 15 minutes), stored in the database; and passing the visitor's IP to Supabase Auth, which needs the secret key in the admin (not allowed in Phase 5)
-- **The public forms' email check** allows `?`, `&`, `=` and `%` in an address (valid in email, rare in practice). The admin shows such an address as plain text, not a `mailto:` link, so it cannot add a hidden Bcc. Refusing those characters in `src/lib/forms/schema.ts` is a change to the public forms; decide before Phase 6
-- **Phase 6, public CSP:** the static policy in `next.config.ts` must leave out `/admin` (the admin sends its own nonce policy)
 - **Supabase Pro on launch day:** "Time-box user sessions" 8 hours and inactivity timeout 1 hour (`08-SETUP.md`)
+
+## Phase 6 (security): closed 2026-12-10
+
+- Done: the admin rate limit is now one firewall rule on every POST (Hobby) and two rules on Pro at launch (owner decision D3; the owner adds them, `09-LAUNCH-CHECKLIST.md`); the public forms refuse `? & = % #` in an email address (D5); the public CSP leaves out `/admin`
+- Decided not to build (D6): a per-account count of wrong 6-digit codes. The remaining risk and its controls are in `06-SECURITY.md` → "Admin"
+
+## Phase 6 (security): open
+
+- **Cross-Origin-Opener-Policy:** approved (D10) but left out, because the WebKit test browser does not load a cross-site link into a page that sends it (`06-SECURITY.md` → "Headers"). The owner decides whether to look again, for example with a manual check in real Safari
+- **HSTS `includeSubDomains`:** at the DNS step, once the firm's subdomains are known (`09-LAUNCH-CHECKLIST.md`)
+- **Secret scanning after the repo goes private:** GitHub Team plus Secret Protection, or the hooks and the CI scan only; decided at launch (`09-LAUNCH-CHECKLIST.md`)
+- **The booking link:** when the firm sends `links.booking_url`, its origin is added to the CSP's `frame-src` by the build, and the CSP e2e spec fails on any page that the booking frame breaks
 
 ## Decisions for this project
 

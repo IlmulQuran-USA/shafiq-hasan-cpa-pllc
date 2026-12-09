@@ -50,6 +50,7 @@ export default async function LeadPage({ params, searchParams }: PageProps<"/adm
     [t.fields.wants_updates, row.wants_updates ? t.yes : t.no],
   ];
 
+  const [titleBefore, titleAfter = ""] = t.title.split("{name}");
   return (
     <>
       <p className="adm-back">
@@ -59,7 +60,12 @@ export default async function LeadPage({ params, searchParams }: PageProps<"/adm
       </p>
       <div className="adm-page-head">
         <div>
-          <h1 className="adm-title">{fill(t.title, { name })}</h1>
+          {/* bdi: a name in a right-to-left script keeps its own direction. */}
+          <h1 className="adm-title">
+            {titleBefore}
+            <bdi>{name}</bdi>
+            {titleAfter}
+          </h1>
           <p className="adm-intro">
             {t.received} <time dateTime={row.created_at}>{formatWhen(row.created_at)}</time>
           </p>
@@ -76,12 +82,14 @@ export default async function LeadPage({ params, searchParams }: PageProps<"/adm
             {fields.map(([label, value]) => (
               <div key={label}>
                 <dt>{label}</dt>
-                <dd>{value}</dd>
+                <dd>
+                  <bdi>{value}</bdi>
+                </dd>
               </div>
             ))}
           </dl>
           <h3 className="adm-h3">{t.fields.message}</h3>
-          {row.message ? <p className="adm-message">{row.message}</p> : <p>{none}</p>}
+          {row.message ? <p className="adm-message" dir="auto">{row.message}</p> : <p>{none}</p>}
         </section>
 
         <div className="adm-side">

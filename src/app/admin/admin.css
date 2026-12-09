@@ -11,7 +11,11 @@
   min-height: 100dvh;
   background-color: var(--bg-secondary);
   color: var(--text-body);
-  font-family: var(--font-body);
+  font-family: var(--font-family-body);
+}
+/* A heading can carry a visitor's name or email, which may be one long word. */
+.adm :is(h1, h2, h3) {
+  overflow-wrap: anywhere;
 }
 
 .adm a:not(.btn) {
@@ -54,7 +58,7 @@
   gap: 2px;
   margin-bottom: 20px;
   color: var(--color-primary);
-  font-family: var(--font-heading);
+  font-family: var(--font-family-heading);
   font-size: var(--text-small);
   font-weight: 700;
   letter-spacing: var(--tracking-eyebrow);
@@ -66,7 +70,7 @@
 }
 .adm-title {
   color: var(--text-heading);
-  font-family: var(--font-heading);
+  font-family: var(--font-family-heading);
   font-size: var(--text-h3);
   line-height: var(--heading-leading);
 }
@@ -159,7 +163,7 @@
   padding: 8px;
   border: 1px solid var(--border-color);
   border-radius: var(--radius);
-  background-color: var(--color-white);
+  background-color: var(--bg-primary);
 }
 .adm-manual,
 .adm-note {
@@ -241,14 +245,18 @@
     padding: 12px var(--gutter);
   }
 }
-.adm .adm-brand {
+/* a.adm-brand: outranks the admin's link rule (.adm a:not(.btn)). */
+.adm a.adm-brand {
   display: flex;
   flex-direction: column;
   color: var(--text-heading);
-  font-family: var(--font-heading);
+  font-family: var(--font-family-heading);
   font-weight: 700;
   line-height: 1.25;
   text-decoration: none;
+}
+.adm a.adm-brand:hover {
+  text-decoration: underline;
 }
 .adm-brand span {
   color: var(--text-muted);
@@ -273,7 +281,7 @@
   padding: 0 12px;
   border-radius: var(--radius);
   color: var(--text-heading);
-  font-family: var(--font-heading);
+  font-family: var(--font-family-heading);
   font-weight: 700;
   text-decoration: none;
 }
@@ -351,14 +359,14 @@
 .adm-h2 {
   margin-bottom: 16px;
   color: var(--text-heading);
-  font-family: var(--font-heading);
+  font-family: var(--font-family-heading);
   font-size: var(--text-h3);
   line-height: var(--heading-leading);
 }
 .adm-h3 {
   margin: 20px 0 6px;
   color: var(--text-heading);
-  font-family: var(--font-heading);
+  font-family: var(--font-family-heading);
   font-size: var(--text-body);
 }
 .adm-empty {
@@ -392,7 +400,8 @@
   margin-bottom: 16px;
 }
 .adm-filter-label {
-  color: var(--text-muted);
+  /* On --bg-secondary small text takes --text-body (DESIGN.md: muted is 4.45:1 there). */
+  color: var(--text-body);
   font-size: var(--text-small);
   font-weight: 700;
 }
@@ -420,11 +429,12 @@
 .adm .adm-filter a[aria-current="page"] {
   border-color: var(--color-primary);
   background-color: var(--color-primary);
-  color: var(--color-white);
+  color: var(--text-inverse);
 }
 .adm-count {
   margin-bottom: 8px;
-  color: var(--text-muted);
+  /* On --bg-secondary small text takes --text-body (DESIGN.md: muted is 4.45:1 there). */
+  color: var(--text-body);
   font-size: var(--text-small);
 }
 .adm-pager {
@@ -438,7 +448,8 @@
   justify-self: end;
 }
 .adm-pager-at {
-  color: var(--text-muted);
+  /* On --bg-secondary small text takes --text-body (DESIGN.md: muted is 4.45:1 there). */
+  color: var(--text-body);
   font-size: var(--text-small);
   white-space: nowrap;
 }
@@ -485,7 +496,7 @@
 .adm-table tbody tr:hover {
   background-color: var(--bg-secondary);
 }
-.adm .adm-row-link {
+.adm a.adm-row-link {
   color: var(--link-color);
   font-weight: 700;
 }
@@ -535,6 +546,8 @@
   .adm-table tbody th {
     display: grid;
     grid-template-columns: 7.5rem 1fr;
+    justify-items: start; /* a status badge keeps its own width */
+    overflow-wrap: anywhere; /* one long word (an email, a pasted link) wraps */
     gap: 8px;
     padding: 4px 0;
     border: 0;
@@ -548,6 +561,10 @@
   .adm-table tbody th {
     order: -1;
     font-size: var(--text-body);
+  }
+  /* Email and phone stack in the value column, under each other. */
+  .adm-table td.adm-contact span {
+    grid-column: 2;
   }
   .adm-table tbody tr {
     display: flex;
@@ -574,7 +591,7 @@
 .adm-status-booked {
   background-color: var(--color-primary);
   border-color: var(--color-primary);
-  color: var(--color-white);
+  color: var(--text-inverse);
 }
 .adm-status-closed {
   color: var(--text-muted);
@@ -669,7 +686,8 @@
   height: 18px;
 }
 .adm-export-hint {
-  color: var(--text-muted);
+  /* On --bg-secondary small text takes --text-body (DESIGN.md: muted is 4.45:1 there). */
+  color: var(--text-body);
   font-size: var(--text-small);
 }
 @media (min-width: 761px) {

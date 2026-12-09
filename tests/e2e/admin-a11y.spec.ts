@@ -1,0 +1,120 @@
+import AxeBuilder from "@axe-core/playwright";
+import { test, type Page } from "@playwright/test";
+import { adminText as t, adminUse, expect, GOOD_CODE, passwordStep, signIn } from "./admin-helpers";
+import { stubTurnstile } from "./helpers";
+
+/*
+ * The admin with a keyboard and a screen reader: axe (WCAG 2 A and AA) on every
+ * screen, the tab order of the sign-in form, the skip link, and no sideways scrolling.
+ */
+test.use(adminUse);
+test.describe.configure({ timeout: 180_000 });
+
+/*
+ * The Tab-order checks run in Chromium only: WebKit, like Safari, skips links on Tab
+ * unless the person turns that on in the browser's settings, which a page cannot change.
+ * The axe and layout checks run in every browser.
+ */
+
+async function noAxeViolations(page: Page, screen: string) {
+  const { violations } = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]).analyze();
+  const found = violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(" ")).join(", ")}`);
+  expect(found, screen).toEqual([]);
+}
+
+async function noSidewaysScroll(page: Page, screen: string) {
+  const wider = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+  expect(wider, screen).toBeLessThanOrEqual(0);
+}
+
+test("sign-in screens: no axe violations, keyboard order, no sideways scroll", async ({ page, browserName }) => {
+  await stubTurnstile(page);
+  await page.goto("/admin/login");
+  await expect(page.locator("form[data-ready]")).toHaveCount(1);
+  await expect(page.locator("[data-turnstile-stub=rendered]")).toHaveCount(1);
+  await noAxeViolations(page, "sign-in");
+  await noSidewaysScroll(page, "sign-in");
+
+  // Email, password, the button, then "forgot": in reading order.
+  if (browserName === "chromium") {
+    await page.getByRole("textbox", { name: t.sign_in.email }).focus();
+    await page.keyboard.press("Tab");
+    await expect(page.locator("input[name=password]")).toBeFocused();
+    const order: string[] = [];
+    for (let i = 0; i < 4; i++) {
+      await page.keyboard.press("Tab");
+      order.push(await page.evaluate(() => document.activeElement?.textContent?.trim() ?? document.activeElement?.tagName ?? ""));
+    }
+    expect(order.indexOf(t.sign_in.button)).toBeGreaterThanOrEqual(0);
+    expect(order.indexOf(t.sign_in.forgot)).toBeGreaterThan(order.indexOf(t.sign_in.button));
+  }
+
+  // An error is announced and visible to axe as well.
+  await page.getByRole("button", { name: t.sign_in.button }).click();
+  await expect(page.getByText(t.sign_in.errors.email)).toBeVisible();
+  await noAxeViolations(page, "sign-in with an error");
+
+  await page.goto("/admin/login?view=forgot");
+  await expect(page.locator("form[data-ready]")).toHaveCount(1);
+  await noAxeViolations(page, "forgot");
+
+  await page.goto("/admin/auth/confirm?token_hash=inv_a11y_1&type=invite");
+  await expect(page.locator("form[data-ready]")).toHaveCount(1);
+  await noAxeViolations(page, "confirm");
+
+  await passwordStep(page, `enrol-a11y-${test.info().project.name}-${test.info().retry}@example.test`);
+  await expect(page.getByRole("heading", { level: 1, name: t.enrol.title })).toBeVisible();
+  await noAxeViolations(page, "first-time set-up");
+  await noSidewaysScroll(page, "first-time set-up");
+
+  await page.context().clearCookies();
+  await passwordStep(page, "staff@example.test");
+  await expect(page.getByRole("heading", { level: 1, name: t.code.title })).toBeVisible();
+  await page.getByRole("textbox", { name: t.code.label }).fill("000000");
+  await page.getByRole("button", { name: t.code.button }).click();
+  await expect(page.getByText(t.code.errors.wrong)).toBeVisible();
+  await noAxeViolations(page, "code with an error");
+  await page.getByRole("textbox", { name: t.code.label }).fill(GOOD_CODE);
+  await page.getByRole("button", { name: t.code.button }).click();
+  await expect(page).toHaveURL(/\/admin$/);
+});
+
+test("signed-in screens: no axe violations, the skip link, no sideways scroll", async ({ page, browserName }) => {
+  await signIn(page);
+  await noAxeViolations(page, "leads");
+  await noSidewaysScroll(page, "leads");
+
+  // The first Tab reaches the skip link; it moves focus to the page's content.
+  const skip = page.getByRole("link", { name: t.header.skip });
+  if (browserName === "chromium") {
+    await page.keyboard.press("Tab");
+    await expect(skip).toBeFocused();
+  } else {
+    await skip.focus();
+  }
+  await expect(skip).toBeVisible();
+  await page.keyboard.press("Enter");
+  await expect(page.locator("main#main")).toBeFocused();
+
+  await page.goto("/admin?status=spam");
+  await noAxeViolations(page, "leads, filtered");
+  await page.goto("/admin?status=booked&page=9");
+  await expect(page.getByText(t.leads.past_end)).toBeVisible();
+  await noAxeViolations(page, "leads, past the last page");
+
+  // The lead whose name is one long formula-like word: it wraps, nothing scrolls sideways.
+  await page.goto("/admin");
+  await page.getByRole("link", { name: /HYPERLINK/ }).click();
+  await expect(page.locator(".adm-lead:visible")).toBeVisible();
+  await noAxeViolations(page, "one lead");
+  await noSidewaysScroll(page, "one lead");
+
+  await page.goto("/admin/audit");
+  await expect(page.getByRole("heading", { level: 1, name: t.audit.title })).toBeVisible();
+  await noAxeViolations(page, "audit log");
+  await noSidewaysScroll(page, "audit log");
+
+  await page.goto(`/admin/leads/${crypto.randomUUID()}`);
+  await expect(page.getByRole("heading", { level: 1, name: t.lead.not_found_title })).toBeVisible();
+  await noAxeViolations(page, "lead not found");
+});

@@ -17,6 +17,15 @@ const t = adminText;
  * - password passed, authenticator set up: the 6-digit code.
  * A staff member with a full session never sees this page (the proxy sends them on).
  */
+/**
+ * supabase-js hands the QR code over as "data:image/svg+xml;utf-8," followed by raw SVG.
+ * Raw SVG in a data URL breaks at characters such as "#", so it is encoded here.
+ */
+function qrSource(qr: string) {
+  const svg = qr.replace(/^data:image\/svg\+xml;utf-8,/, "");
+  return svg.startsWith("<") ? `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}` : qr;
+}
+
 export default async function LoginPage({ searchParams }: PageProps<"/admin/login">) {
   const params = await searchParams;
   const notices = t.sign_in.notices as Record<string, string>;
@@ -78,7 +87,7 @@ export default async function LoginPage({ searchParams }: PageProps<"/admin/logi
   }
   return (
     <SignInShell title={t.enrol.title} intro={t.enrol.intro} notice={notice}>
-      <EnrolForm factorId={enrolled.data.id} qr={enrolled.data.totp.qr_code} secret={enrolled.data.totp.secret} next={next} />
+      <EnrolForm factorId={enrolled.data.id} qr={qrSource(enrolled.data.totp.qr_code)} secret={enrolled.data.totp.secret} next={next} />
     </SignInShell>
   );
 }

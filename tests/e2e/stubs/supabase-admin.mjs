@@ -332,8 +332,9 @@ function authRoute(method, path, query, body, headers, url, record) {
         type: "totp",
         friendly_name: factor.friendly_name,
         totp: {
-          // A data URL, as Supabase sends it.
-          qr_code: `data:image/svg+xml;utf-8,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><rect width="10" height="10" fill="white"/><rect x="2" y="2" width="6" height="6" fill="black"/></svg>')}`,
+          // Raw SVG, as the Auth server sends it; supabase-js turns it into a data URL. The
+          // "#" colour checks that the page encodes it (a raw "#" would end the URL).
+          qr_code: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><rect width="10" height="10" fill="white"/><rect x="2" y="2" width="6" height="6" fill="#000"/></svg>',
           secret,
           uri: `otpauth://totp/${encodeURIComponent(body.issuer ?? "stub")}:${who.user.email}?secret=${secret}`,
         },

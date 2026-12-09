@@ -109,7 +109,10 @@ test("first-time set-up: QR code and key, then the code, then the leads", async 
   const violations = await watchCsp(page);
   await passwordStep(page, `${who("enrol")}@example.test`);
   await expect(page.getByRole("heading", { level: 1, name: t.enrol.title })).toBeVisible();
-  await expect(page.getByRole("img", { name: t.enrol.qr_alt })).toBeVisible();
+  const qr = page.getByRole("img", { name: t.enrol.qr_alt });
+  await expect(qr).toBeVisible();
+  // The picture really decodes (a broken image would still be "visible").
+  await expect.poll(() => qr.evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth > 0)).toBe(true);
   await expect(page.getByTestId("totp-secret")).toHaveText(/^[A-Z2-7]{4}( [A-Z2-7]{1,4})+$/);
   await page.getByRole("textbox", { name: t.code.label }).fill(GOOD_CODE);
   await page.getByRole("button", { name: t.enrol.button }).click();

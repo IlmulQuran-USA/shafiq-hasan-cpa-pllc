@@ -152,6 +152,8 @@
     "open": "Open lead from {name}",
     "empty_all": "No leads yet. Requests from the website's forms will appear here.",
     "empty_status": "No leads with this status.",
+    "past_end": "There are no leads on this page.",
+    "first_page": "Go to the first page",
     "page_of": "Page {page} of {pages}",
     "previous": "Previous page",
     "next": "Next page",

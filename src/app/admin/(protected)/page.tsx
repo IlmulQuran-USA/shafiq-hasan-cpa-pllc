@@ -35,6 +35,8 @@ export default async function LeadsPage({ searchParams }: PageProps<"/admin">) {
   const rows = data ?? [];
   const total = rows[0]?.total ?? 0;
   const pages = Math.max(1, Math.ceil(total / LIST_PAGE));
+  // Past the last page the count is unknown (it comes with the rows), not zero.
+  const pastEnd = rows.length === 0 && page > 1;
 
   return (
     <>
@@ -43,7 +45,7 @@ export default async function LeadsPage({ searchParams }: PageProps<"/admin">) {
           <h1 className="adm-title">{t.title}</h1>
           <p className="adm-intro">{t.intro}</p>
         </div>
-        <ExportButton status={status} disabled={total === 0} />
+        <ExportButton status={status} disabled={total === 0 && !pastEnd} />
       </div>
 
       <nav aria-label={t.filter_label} className="adm-filter">
@@ -63,7 +65,16 @@ export default async function LeadsPage({ searchParams }: PageProps<"/admin">) {
 
       {rows.length === 0 ? (
         <div className="adm-panel adm-empty" role="status">
-          <p>{status || page > 1 ? t.empty_status : t.empty_all}</p>
+          {pastEnd ? (
+            <p>
+              {t.past_end}{" "}
+              <Link href={href(status)} prefetch={false}>
+                {t.first_page}
+              </Link>
+            </p>
+          ) : (
+            <p>{status ? t.empty_status : t.empty_all}</p>
+          )}
         </div>
       ) : (
         <>
@@ -93,10 +104,11 @@ export default async function LeadsPage({ searchParams }: PageProps<"/admin">) {
                       </td>
                       <th scope="row" data-label={t.columns.name}>
                         <Link href={`/admin/leads/${r.id}`} prefetch={false} aria-label={fill(t.open, { name })} className="adm-row-link">
-                          {name}
+                          {/* bdi: a name in a right-to-left script keeps its own direction. */}
+                          <bdi>{name}</bdi>
                         </Link>
                       </th>
-                      <td data-label={t.columns.company}>{r.company ?? <span className="adm-none">{t.none}</span>}</td>
+                      <td data-label={t.columns.company}>{r.company ? <bdi>{r.company}</bdi> : <span className="adm-none">{t.none}</span>}</td>
                       <td data-label={t.columns.form}>{formText[r.form] ?? r.form}</td>
                       <td data-label={t.columns.service}>{r.service ?? <span className="adm-none">{t.none}</span>}</td>
                       <td data-label={t.columns.contact} className="adm-contact">

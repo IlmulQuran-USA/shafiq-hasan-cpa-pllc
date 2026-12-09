@@ -154,6 +154,13 @@ describe("proxy decision", () => {
     }
   });
 
+  it("sign-out is open in every state, so the code screen can use it too", () => {
+    const old = { state: "expired", userId: USER } as const;
+    for (const who of [staff, mfa, out, none, old, "unavailable" as const]) {
+      expect(decide("/admin/logout", who)).toEqual({ kind: "next" });
+    }
+  });
+
   it("a database outage lets the page show its error state (the page's guard still refuses)", () => {
     expect(decide("/admin", "unavailable")).toEqual({ kind: "next" });
   });

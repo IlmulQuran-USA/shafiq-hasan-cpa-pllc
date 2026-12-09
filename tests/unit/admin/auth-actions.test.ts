@@ -211,10 +211,24 @@ describe("choosing a password", () => {
   });
 });
 
-describe("sign-out", () => {
-  it("ends this session and says so", async () => {
-    await expect(A.signOutAction()).rejects.toThrow("REDIRECT /admin/login?notice=signed-out");
+describe("sign-out (POST /admin/logout)", () => {
+  const logout = async (headers: Record<string, string>) => {
+    const { POST } = await import("@/app/admin/logout/route");
+    return POST(new Request("https://admin.example.test/admin/leads/x", { method: "POST", headers }));
+  };
+  const SAME = { origin: "https://admin.example.test", host: "admin.example.test", "sec-fetch-site": "same-origin" };
+
+  it("ends this session and loads the sign-in page in full (303)", async () => {
+    const res = await logout(SAME);
+    expect(res.status).toBe(303);
+    expect(res.headers.get("location")).toBe("/admin/login?notice=signed-out");
     expect(auth.signOut).toHaveBeenCalledWith({ scope: "local" });
+  });
+
+  it("another site cannot sign a person out", async () => {
+    expect((await logout({ origin: "https://evil.test", host: "admin.example.test" })).status).toBe(403);
+    expect((await logout({ ...SAME, "sec-fetch-site": "cross-site" })).status).toBe(403);
+    expect(auth.signOut).not.toHaveBeenCalled();
   });
 });
 

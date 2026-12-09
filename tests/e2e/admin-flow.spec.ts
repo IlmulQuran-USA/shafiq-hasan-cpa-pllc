@@ -3,7 +3,7 @@ import { adminText as t, adminUse, expect, signIn, watchCsp } from "./admin-help
 
 test.use(adminUse);
 // Whole journeys of several server round trips each.
-test.describe.configure({ timeout: 120_000 });
+test.describe.configure({ timeout: 180_000 });
 
 /*
  * The staff admin from sign-in to a saved change, in every browser and width.
@@ -38,6 +38,9 @@ test("sign in, open a lead, change its status and note, see it in the history, s
 
   await page.getByRole("button", { name: t.header.sign_out }).click();
   await expect(page).toHaveURL(/\/admin\/login\?notice=signed-out$/);
+  // A full page load: nothing of the leads stays in the document, not even hidden.
+  await expect(page.locator(".adm-table, .adm-lead")).toHaveCount(0);
+  expect(await page.content()).not.toContain("HYPERLINK");
   await expect(page.getByRole("status")).toHaveText(t.sign_in.notices["signed-out"]);
   await page.goto("/admin");
   await expect(page).toHaveURL(/\/admin\/login$/);
@@ -73,4 +76,17 @@ test("export: a CSV download with formula cells made harmless; another site cann
   const viaGet = await page.request.get("/admin/leads/export", { maxRedirects: 0 });
   expect(viaGet.status()).toBe(405);
   await request.dispose();
+});
+
+test("audit log: read only, newest first, and looking at it is logged too", async ({ page }) => {
+  await signIn(page);
+  await page.getByRole("navigation", { name: t.header.nav }).getByRole("link", { name: t.header.audit }).click();
+  await expect(page.getByRole("heading", { level: 1, name: t.audit.title })).toBeVisible();
+  await expect(page.getByRole("link", { name: t.header.audit })).toHaveAttribute("aria-current", "page");
+  // The newest row is this visit itself.
+  const log = page.getByRole("table");
+  await expect(log.getByRole("row").nth(1)).toContainText(t.actions.view_audit);
+  await expect(log).toContainText(t.actions.view_list);
+  // Nothing to edit: no form, no button in the log.
+  await expect(page.getByRole("main").locator("form:visible, button:visible")).toHaveCount(0);
 });

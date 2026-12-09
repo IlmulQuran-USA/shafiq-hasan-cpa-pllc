@@ -120,15 +120,6 @@ export async function enrolAction(prev: AuthFormState, form: FormData): Promise<
   return verify(prev, form, true);
 }
 
-export async function signOutAction(): Promise<void> {
-  const supabase = await client();
-  if (supabase) {
-    const { error } = await supabase.auth.signOut({ scope: "local" });
-    if (error) log("sign-out", error);
-  }
-  redirect("/admin/login?notice=signed-out");
-}
-
 /** Always the same answer whether or not the address has an account. */
 export async function forgotAction(prev: AuthFormState, form: FormData): Promise<AuthFormState> {
   const email = field(form, "email", 254).trim();

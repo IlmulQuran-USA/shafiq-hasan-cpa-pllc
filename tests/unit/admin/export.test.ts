@@ -85,16 +85,24 @@ describe("the file", () => {
 
 describe("POST /admin/leads/export", () => {
   it("from another site, or without an Origin: refused before anything is read", async () => {
-    for (const headers of [
+    for (const headers of <Record<string, string>[]>[
       { ...SAME, "sec-fetch-site": "cross-site" },
       { ...SAME, "sec-fetch-site": "same-site" },
-      { ...SAME, origin: "https://evil.test" },
+      { ...SAME, "sec-fetch-site": "none" },
+      // A browser without Sec-Fetch-Site: the Origin decides.
+      { origin: "https://evil.test", host: "admin.example.test" },
+      { origin: "null", host: "admin.example.test" },
       { host: "admin.example.test" },
     ]) {
       expect((await POST(post(headers))).status).toBe(403);
     }
     expect(staffOrNull).not.toHaveBeenCalled();
     expect(staff.supabase.rpc).not.toHaveBeenCalled();
+  });
+
+  it("Sec-Fetch-Site same-origin is enough, even with Origin null (Referrer-Policy no-referrer)", async () => {
+    expect((await POST(post({ host: "admin.example.test", origin: "null", "sec-fetch-site": "same-origin" }))).status).toBe(200);
+    expect((await POST(post({ host: "admin.example.test", origin: "https://admin.example.test" }))).status).toBe(200);
   });
 
   it("not staff: 401; the database down: 503; nothing read", async () => {

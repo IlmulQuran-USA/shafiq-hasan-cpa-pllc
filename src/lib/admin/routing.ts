@@ -2,6 +2,8 @@ import type { Access } from "./access";
 
 /** Pages a person must reach before having a full staff session. */
 export const SIGN_IN_PAGES = ["/admin/login", "/admin/auth/confirm", "/admin/set-password"] as const;
+/** Open in every session state: sign-out must work from the code screen too. */
+const ALWAYS_OPEN = ["/admin/logout"];
 
 export type Decision = { kind: "next" } | { kind: "redirect"; to: string; signOut?: boolean };
 
@@ -14,6 +16,7 @@ export type Decision = { kind: "next" } | { kind: "redirect"; to: string; signOu
  */
 export function decide(pathname: string, access: Access | "unavailable"): Decision {
   const path = pathname.length > 1 ? pathname.replace(/\/+$/, "") : pathname;
+  if (ALWAYS_OPEN.includes(path)) return { kind: "next" };
   // Past the 8 hours: signed out on any admin address (the next request is signed out).
   if (access !== "unavailable" && access.state === "expired") {
     return { kind: "redirect", to: "/admin/login?notice=timed-out", signOut: true };

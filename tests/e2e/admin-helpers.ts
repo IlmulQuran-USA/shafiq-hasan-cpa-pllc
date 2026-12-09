@@ -9,8 +9,13 @@ import { stubTurnstile } from "./helpers";
  */
 export const adminText = text;
 
-/** Each admin step is a round trip through the server and the stand-in: allow for a busy CI machine. */
-export const expect = baseExpect.configure({ timeout: 15_000 });
+/**
+ * Each admin step is a round trip through the server and the stand-in. With four
+ * browsers running at once on a small machine a sign-in can take over 10 seconds
+ * (measured locally; one request alone takes about 0.1 s), so steps may wait 30 s.
+ * Only the waiting is longer: every check is the same.
+ */
+export const expect = baseExpect.configure({ timeout: 30_000 });
 
 /**
  * The admin specs run over HTTPS (tests/e2e/stubs/tls-proxy.mjs, started by
@@ -48,7 +53,9 @@ export async function watchCsp(page: Page) {
   await page.exposeFunction("reportViolation", (v: string) => violations.push(v));
   await page.addInitScript(() => {
     document.addEventListener("securitypolicyviolation", (e) =>
-      (window as unknown as { reportViolation: (v: string) => void }).reportViolation(`${e.violatedDirective} ${e.blockedURI}`),
+      (window as unknown as { reportViolation: (v: string) => void }).reportViolation(
+        `${e.violatedDirective} ${e.blockedURI} on ${location.pathname}: ${e.sample.slice(0, 80)}`,
+      ),
     );
   });
   return violations;

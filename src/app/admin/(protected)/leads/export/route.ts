@@ -1,6 +1,7 @@
 import { csvFileName, leadsCsv } from "@/lib/admin/csv";
 import { isStatus } from "@/lib/admin/format";
 import { staffOrNull } from "@/lib/admin/guard";
+import { sameOrigin } from "@/lib/admin/origin";
 
 /**
  * POST /admin/leads/export: the leads (all, or one status) as a CSV download.
@@ -48,19 +49,6 @@ export async function POST(request: Request) {
       "x-content-type-options": "nosniff",
     },
   });
-}
-
-function sameOrigin(request: Request) {
-  const site = request.headers.get("sec-fetch-site");
-  if (site !== null && site !== "same-origin") return false;
-  const origin = request.headers.get("origin");
-  if (!origin) return false;
-  const host = request.headers.get("x-forwarded-host") || request.headers.get("host");
-  try {
-    return new URL(origin).host === host;
-  } catch {
-    return false;
-  }
 }
 
 const answer = (status: number) => new Response(null, { status, headers: { "cache-control": "private, no-store" } });

@@ -10,7 +10,6 @@ import {
   forgotAction,
   setPasswordAction,
   signInAction,
-  signOutAction,
   verifyCodeAction,
   type AuthFormState,
 } from "@/actions/admin-auth";
@@ -135,11 +134,7 @@ export function CodeForm({ next }: { next: string | null }) {
         <Submit label={t.code.button} sending={t.code.sending} />
       </form>
       <p className="adm-aside">{t.code.lost_phone}</p>
-      <form action={signOutAction} className="adm-aside">
-        <button type="submit" className="adm-link-button">
-          {t.code.other_account}
-        </button>
-      </form>
+      <SignOutForm className="adm-aside">{(pending) => <LinkSubmit pending={pending}>{t.code.other_account}</LinkSubmit>}</SignOutForm>
     </>
   );
 }
@@ -189,11 +184,7 @@ export function EnrolForm({ factorId, qr, secret, next }: { factorId: string; qr
         <CodeField error={state?.field ? pick(errors, state.error) : undefined} />
         <Submit label={t.enrol.button} sending={t.enrol.sending} />
       </form>
-      <form action={signOutAction} className="adm-aside">
-        <button type="submit" className="adm-link-button">
-          {t.code.other_account}
-        </button>
-      </form>
+      <SignOutForm className="adm-aside">{(pending) => <LinkSubmit pending={pending}>{t.code.other_account}</LinkSubmit>}</SignOutForm>
     </>
   );
 }
@@ -291,19 +282,39 @@ export function SetPasswordForm() {
 
 /* ── Sign out (admin header) ────────────────────────────────────────────────── */
 
-export function SignOutButton({ children }: { children: ReactNode }) {
+/**
+ * Sign out: a plain form POST to /admin/logout, which answers with a full page load of
+ * the sign-in page. Every page the browser kept in memory (and the router's cache) is
+ * dropped, so no lead can be seen after sign-out. While it runs the button is blocked
+ * and shows the spinner.
+ */
+function SignOutForm({ className, children }: { className?: string; children: (pending: boolean) => ReactNode }) {
+  const [pending, setPending] = useState(false);
   return (
-    <form action={signOutAction}>
-      <SignOutSubmit>{children}</SignOutSubmit>
+    // The spinner (and the blocked button) come one tick later: a submit button disabled
+    // during its own submit event stops WebKit from sending the form.
+    <form method="post" action="/admin/logout" className={className} onSubmit={() => setTimeout(() => setPending(true), 0)}>
+      {children(pending)}
     </form>
   );
 }
 
-function SignOutSubmit({ children }: { children: ReactNode }) {
-  const { pending } = useFormStatus();
+function LinkSubmit({ pending, children }: { pending: boolean; children: ReactNode }) {
   return (
-    <Button type="submit" variant="outline" loading={pending} className="adm-signout">
+    <button type="submit" className="adm-link-button" disabled={pending} aria-busy={pending || undefined}>
       {children}
-    </Button>
+    </button>
+  );
+}
+
+export function SignOutButton({ children }: { children: ReactNode }) {
+  return (
+    <SignOutForm>
+      {(pending) => (
+        <Button type="submit" variant="outline" loading={pending} className="adm-signout">
+          {children}
+        </Button>
+      )}
+    </SignOutForm>
   );
 }

@@ -377,6 +377,7 @@ export function handleSupabaseAdmin(url, method, bodyText, headers, record) {
   }
   if (!result) return null;
   const [status, payload] = result;
+  record({ kind: "supabase-answer", path: url.pathname, status });
   return payload === null
     ? new Response(null, { status })
     : new Response(JSON.stringify(payload), { status, headers: { "content-type": "application/json" } });

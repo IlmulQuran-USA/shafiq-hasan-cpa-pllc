@@ -12,6 +12,8 @@ The old ProSites site stays online until the new site has been tested. Before ch
 - [ ] Fax number shows in the footer and on Contact
 - [ ] The seven form variables are set in Vercel's Production environment with the real values (`NEXT_PUBLIC_SUPABASE_URL`, `SUPABASE_SECRET_KEY`, `RESEND_API_KEY`, `LEADS_FROM_EMAIL`, `LEADS_NOTIFY_EMAIL`, `NEXT_PUBLIC_TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET_KEY`). The production build refuses to run while one is missing or a Cloudflare Turnstile testing key is set (launch guard, `src/lib/forms/launch-guard.ts`); there is no switch to skip it
 - [ ] The Turnstile widget's hostname list in Cloudflare holds the production domain (and `www`)
+- [ ] `LEADS_NOTIFY_EMAIL` in Vercel Production set to `info@shafiqhasancpa.com` (during testing it is the developer's address), then redeploy
+- [ ] The test rows of 2026-12-09 deleted from `leads` (the Phase 4 live test)
 - [ ] All three forms send the email (check the spam folder too), store the lead, and show Thank You
 - [ ] Booking calendar opens; Client Login opens the existing portal in a new tab
 - [ ] Every row of `06-SECURITY.md` checked
@@ -20,13 +22,13 @@ The old ProSites site stays online until the new site has been tested. Before ch
 - [ ] `npm run build` lists every public route as static
 - [ ] `/dev/components` removed or blocked
 - [ ] **GitHub repo made private** (it is public during development so the free Vercel plan can deploy it): `gh repo edit IlmulQuran-USA/shafiq-hasan-cpa-pllc --visibility private --accept-visibility-change-consequences`, then confirm deploys still work (Vercel Pro)
-- [ ] GitHub repo, Vercel project and Supabase project transferred to the firm's own accounts
+- [ ] GitHub repo, Vercel project and Supabase project transferred to the firm's own accounts, together with the Resend and Cloudflare Turnstile accounts (not in the firm's name yet)
 
 ## Launch day
 
 - [ ] DNS TTL lowered the day before (300 seconds)
 - [ ] Domain added in Vercel; A and `www` records changed. **MX records untouched**
-- [ ] Resend SPF and DKIM records added; DMARC checked
+- [ ] Resend SPF and DKIM records added (done for `notify.shafiqhasancpa.com` on 2026-12-09, see `08-SETUP.md`); DMARC: first check whether `shafiqhasancpa.com` already has a `_dmarc` record. Resend's suggested `_dmarc` record was not added. Add one only if none exists, so the firm's existing mail policy is not replaced
 - [ ] `CONTENT_MODE=production` set in Vercel's Production environment, then redeploy
 - [ ] HTTPS on every page; `http` redirects to `https`
 - [ ] 5 to 10 old `.php` addresses land on the right new page

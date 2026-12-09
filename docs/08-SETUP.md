@@ -183,7 +183,31 @@ npx vercel login
 npx vercel link
 ```
 
-In the Vercel dashboard add every variable of `.env.example` for Production and Preview. Keep `CONTENT_MODE=preview` in both until launch day. A CPA firm's site is commercial, so the team needs the Pro plan. Do not run `vercel env pull`.
+In the Vercel dashboard add every variable of `.env.example` for Production and Preview, except the form secrets: those are set in Production only (see "Forms: keys and accounts" below). Keep `CONTENT_MODE=preview` in both until launch day. A CPA firm's site is commercial, so the team needs the Pro plan. Do not run `vercel env pull`.
+
+## Forms: keys and accounts (set up 2026-12-09)
+
+Set up for the Phase 4 live test, which passed on 2026-12-09 from https://dev.shafiqhasancpa.com.
+
+- **Where the real keys live:**
+  - The real Turnstile and Resend keys are set only in Vercel's **Production** environment.
+  - `SUPABASE_SECRET_KEY` is also in **Production** only.
+  - None of them is in Preview or in `.env.local`.
+- **Local work** uses Cloudflare's Turnstile testing pair in `.env.local` (sitekey `1x00000000000000000000AA`, secret `1x0000000000000000000000000000000AA`), because `localhost` is not in the widget's hostname list.
+- **Cloudflare Turnstile:**
+  - one widget, mode **Managed**;
+  - hostnames: `shafiqhasancpa.com` and `dev.shafiqhasancpa.com`.
+- **Resend:**
+  - Sending domain: `notify.shafiqhasancpa.com`, verified through GoDaddy DNS with the records `resend._domainkey.notify`, `rsend.notify` and `send.notify`.
+  - Receiving off; open and click tracking off.
+  - The API key has **sending access for that domain only**.
+  - `LEADS_FROM_EMAIL` is `Shafiq Hasan CPA Website <website@notify.shafiqhasancpa.com>`.
+  - Resend's suggested `_dmarc` record was **not** added; see `09-LAUNCH-CHECKLIST.md`.
+- **Still to do before launch:**
+  - `LEADS_NOTIFY_EMAIL` is still the developer's address during testing;
+  - the Resend and Cloudflare accounts are not yet in the firm's name.
+
+  Both are on `09-LAUNCH-CHECKLIST.md`.
 
 ## Step 12 — Start Claude Code
 

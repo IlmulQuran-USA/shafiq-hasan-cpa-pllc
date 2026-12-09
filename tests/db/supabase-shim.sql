@@ -25,7 +25,7 @@ create table auth.users (
 create table auth.sessions (
   id uuid primary key,
   user_id uuid not null references auth.users (id) on delete cascade,
-  created_at timestamptz default now(),
+  created_at timestamptz, -- as in Supabase: no default (Auth always sets it)
   not_after timestamptz
 );
 

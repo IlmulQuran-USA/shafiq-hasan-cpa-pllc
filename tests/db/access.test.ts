@@ -19,6 +19,7 @@ const S_GONE = crypto.randomUUID(); // signed out: no session row
 const S_OTHER = crypto.randomUUID();
 const LEAD = crypto.randomUUID();
 const S_OLD = crypto.randomUUID(); // started more than 8 hours ago (D5)
+const S_NOSTART = crypto.randomUUID(); // no start time: treated as too old
 
 const staffMfa: Identity = { role: "authenticated", sub: STAFF, session: S_LIVE, aal: "aal2" };
 const staffNoMfa: Identity = { role: "authenticated", sub: STAFF, session: S_LIVE, aal: "aal1" };
@@ -26,6 +27,7 @@ const outsiderMfa: Identity = { role: "authenticated", sub: OUTSIDER, session: S
 const staffSignedOut: Identity = { role: "authenticated", sub: STAFF, session: S_GONE, aal: "aal2" };
 const staffExpired: Identity = { role: "authenticated", sub: STAFF, session: S_EXPIRED, aal: "aal2" };
 const staffOld: Identity = { role: "authenticated", sub: STAFF, session: S_OLD, aal: "aal2" };
+const staffNoStart: Identity = { role: "authenticated", sub: STAFF, session: S_NOSTART, aal: "aal2" };
 const otherSession: Identity = { role: "authenticated", sub: STAFF, session: S_OTHER, aal: "aal2" };
 
 let db: Awaited<ReturnType<typeof openDb>>;
@@ -48,14 +50,16 @@ async function seed(tx: Tx) {
     [STAFF, OTHER_STAFF, OUTSIDER],
   );
   await tx.q(
-    `insert into auth.sessions (id, user_id, not_after) values
-       ($1, $4, null), ($2, $4, now() - interval '1 minute'), ($3, $5, null), ($6, $7, null)`,
+    // created_at as Supabase Auth sets it (the real column has no default).
+    `insert into auth.sessions (id, user_id, created_at, not_after) values
+       ($1, $4, now(), null), ($2, $4, now(), now() - interval '1 minute'), ($3, $5, now(), null), ($6, $7, now(), null)`,
     [S_LIVE, S_EXPIRED, S_OUTSIDER, STAFF, OUTSIDER, S_OTHER, OTHER_STAFF],
   );
   await tx.q(`insert into auth.sessions (id, user_id, created_at) values ($1, $2, now() - interval '8 hours 1 minute')`, [
     S_OLD,
     STAFF,
   ]);
+  await tx.q(`insert into auth.sessions (id, user_id) values ($1, $2)`, [S_NOSTART, STAFF]);
   await tx.q(`insert into public.staff (user_id, full_name) values ($1, 'Staff One'), ($2, 'Staff Two')`, [
     STAFF,
     OTHER_STAFF,
@@ -97,6 +101,7 @@ describe(`no lead without MFA (${process.env.DB_TEST_URL ? "Supabase image" : "P
     ["signed out after a valid session (session row gone)", staffSignedOut],
     ["session past its time limit", staffExpired],
     ["session started more than 8 hours ago (D5)", staffOld],
+    ["session with no start time", staffNoStart],
   ];
   for (const [label, who] of refused) {
     it(`${label}: every read and change is refused, and no log row is written`, async () => {

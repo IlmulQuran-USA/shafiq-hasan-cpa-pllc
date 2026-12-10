@@ -232,22 +232,21 @@ test("About on a phone: a 104px square photo beside the heading, and text is the
   if (lcp !== null) expect(lcp, "largest paint").not.toBe("IMG");
 });
 
-/** Requests in flight (photos and route prefetches arrive while the page scrolls). */
-function countPending(page: Page) {
-  const state = { n: 0 };
-  page.on("request", () => state.n++);
-  page.on("requestfinished", () => state.n--);
-  page.on("requestfailed", () => state.n--);
+/** Time of the page's latest request (photos and route prefetches start while it scrolls). */
+function lastRequest(page: Page) {
+  const state = { at: Date.now() };
+  page.on("request", () => (state.at = Date.now()));
   return state;
 }
 
-/** Waits until no request has been in flight for 500 ms ("networkidle" does not settle after scrolling). */
-async function quiet(page: Page, pending: { n: number }) {
-  let idleSince = Date.now();
-  while (Date.now() - idleSince < 500) {
-    if (pending.n > 0) idleSince = Date.now();
-    await page.waitForTimeout(100);
-  }
+/**
+ * Waits until no request has started for 1 s, at most 15 s. Not "networkidle", which does not
+ * settle after scrolling, and not a count of requests in flight: in CI one never reports done.
+ */
+async function quiet(page: Page, last: { at: number }) {
+  const until = Date.now() + 15_000;
+  while (Date.now() - last.at < 1_000 && Date.now() < until) await page.waitForTimeout(100);
+  await page.waitForTimeout(500); // let the responses of the last requests arrive
 }
 
 test("a page downloads only its own photos, never those of the pages its links prefetch", async ({ page }) => {
@@ -263,19 +262,17 @@ test("a page downloads only its own photos, never those of the pages its links p
   };
   for (const [url, photos] of Object.entries(own)) {
     const seen = watchPhotos(page);
-    const pending = countPending(page);
+    const last = lastRequest(page);
     await page.goto(url);
     await page.waitForLoadState("networkidle");
     for (let y = 0; y < 8; y++) {
       await page.mouse.wheel(0, 700);
       await page.waitForTimeout(150);
     }
-    await quiet(page, pending);
+    await quiet(page, last);
     const foreign = [...new Set([...seen.values()].map((v) => v.photo))].filter((p) => !photos.includes(p));
     expect(foreign, `${url} downloaded another page's photo`).toEqual([]);
     page.removeAllListeners("response");
     page.removeAllListeners("request");
-    page.removeAllListeners("requestfinished");
-    page.removeAllListeners("requestfailed");
   }
 });

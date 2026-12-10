@@ -4,7 +4,7 @@ import { readAccess, type Access } from "@/lib/admin/access";
 import { ADMIN_COOKIE, adminCookieOptions } from "@/lib/admin/cookies";
 import { adminCsp, newNonce } from "@/lib/admin/csp";
 import { adminEnv } from "@/lib/admin/env";
-import { decide } from "@/lib/admin/routing";
+import { decide, homeTarget } from "@/lib/admin/routing";
 import type { Database } from "@/lib/supabase/database.types";
 
 /**
@@ -37,7 +37,11 @@ export async function proxy(request: NextRequest) {
         setAll: (list) => {
           for (const { name, value, options } of list) {
             request.cookies.set(name, value);
-            pending.push({ name, value, options: adminCookieOptions(options as Record<string, unknown> & { maxAge?: number }) });
+            pending.push({
+              name,
+              value,
+              options: adminCookieOptions(options as Record<string, unknown> & { maxAge?: number }),
+            });
           }
         },
       },
@@ -50,7 +54,12 @@ export async function proxy(request: NextRequest) {
     signOut = () => supabase.auth.signOut({ scope: "local" });
   }
 
-  const decision = decide(request.nextUrl.pathname, access);
+  let decision = decide(request.nextUrl.pathname, access);
+  const home =
+    decision.kind === "next" && access !== "unavailable" && access.state === "staff"
+      ? homeTarget(request.nextUrl.pathname, request.nextUrl.searchParams)
+      : null;
+  if (home) decision = { kind: "redirect", to: home };
   if (decision.kind === "redirect" && decision.signOut && signOut) {
     try {
       await signOut();

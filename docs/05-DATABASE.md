@@ -89,6 +89,8 @@ What follows from this:
 3. **No change beyond status and note.** Even a bug in a function cannot change an email, a message or a date: `lead_admin` has no right to.
 4. **Leads cannot be deleted from the admin.** Old leads are removed by a scheduled server job, after the retention period the firm chooses (open item).
 
+**Supabase Auth's own writes.** `tests/db/auth-role.test.ts` adds and removes an authenticator, changes a password and deletes an account as `supabase_auth_admin`, the role Supabase Auth writes with (it owns the auth tables and has nothing in `public` or `private`), and checks what the Auth triggers log.
+
 **Tests.** `tests/db/access.test.ts` runs every rule as each role (signed out, aal1, not staff, signed out after a session, expired session, a session older than 8 hours, staff with MFA): locally on PGlite with a small copy of Supabase's roles (`tests/db/supabase-shim.sql`), and in CI on the real Supabase image, together with Supabase's advisors and a check that a failing migration leaves nothing behind.
 
 ## Supabase project settings
@@ -103,7 +105,8 @@ Exact dashboard steps: `08-SETUP.md` → "Admin: Supabase settings".
 ## Changing the schema
 
 1. `npx supabase migration new <name>` and write the SQL in the new file.
-2. Prove it in CI first (the database job runs it on the real Supabase image with every test in `tests/db/`).
-3. The owner runs `npx supabase db push --remote --dry-run` (it must list only the new file), then `npx supabase db push --remote`. The CLI targets the local database unless `--remote` is given.
-4. `npx supabase gen types --lang=typescript --remote > src/lib/supabase/database.types.ts`.
-5. Never edit a migration that has been applied. Every new table gets RLS in the same migration, and never a policy for `anon`. Every new function: revoke `execute` from `public`, `anon` and `service_role` in the same migration, and add it to the list in `tests/db/access.test.ts`.
+2. Add `tests/db/live-rows/<the new file's name>.sql`: rows like the live database has just before this migration (stand-in data, written for the schema before it), and checks in `tests/db/live-rows.test.ts` that nothing is lost, nothing already written changes, and the live app's functions still answer. The tests apply the migrations in steps with those rows in between: on PGlite (`openDbInSteps` in `tests/db/harness.ts`), and in the database job on the real image with `supabase db push` (`tests/db/live-rows/apply.mjs`).
+3. Prove it in CI first (the database job runs it on the real Supabase image with every test in `tests/db/`).
+4. The owner runs `npx supabase db push --remote --dry-run` (it must list only the new file), then `npx supabase db push --remote`. The CLI targets the local database unless `--remote` is given.
+5. `npx supabase gen types --lang=typescript --remote > src/lib/supabase/database.types.ts`.
+6. Never edit a migration that has been applied. Every new table gets RLS in the same migration, and never a policy for `anon`. Every new function: revoke `execute` from `public`, `anon` and `service_role` in the same migration, and add it to the list in `tests/db/access.test.ts`.

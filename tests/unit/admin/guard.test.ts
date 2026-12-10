@@ -17,7 +17,7 @@ vi.mock("next/navigation", () => ({ redirect: (to: string) => redirect(to), notF
 
 const { readAccess, AdminUnavailable, SESSION_MAX_SECONDS, signedInAt, member } = await import("@/lib/admin/access");
 const { requireStaffPage, requireOwnerPage, staffOrNull } = await import("@/lib/admin/guard");
-const { decide } = await import("@/lib/admin/routing");
+const { decide, homeTarget } = await import("@/lib/admin/routing");
 const { ADMIN_COOKIE, adminCookieOptions } = await import("@/lib/admin/cookies");
 
 const USER = crypto.randomUUID();
@@ -242,6 +242,19 @@ describe("proxy decision", () => {
   it("a look-alike path is not a sign-in page", () => {
     expect(decide("/admin/login-x", out)).toEqual({ kind: "redirect", to: "/admin/login" });
     expect(decide("/admin/auth/confirm/x", out)).toEqual({ kind: "redirect", to: "/admin/login" });
+  });
+});
+
+describe("/admin goes to the leads with a plain redirect (homeTarget)", () => {
+  const q = (s: string) => new URLSearchParams(s);
+  it("only /admin itself, with the status and page of an old link kept", () => {
+    expect(homeTarget("/admin", q(""))).toBe("/admin/leads");
+    expect(homeTarget("/admin/", q(""))).toBe("/admin/leads");
+    expect(homeTarget("/admin", q("status=new&page=2"))).toBe("/admin/leads?status=new&page=2");
+    expect(homeTarget("/admin", q("page=3&x=<script>&next=https://evil.example"))).toBe("/admin/leads?page=3");
+    for (const path of ["/admin/leads", "/admin/login", "/admin/activity", "/admin/admin", "/administrator"]) {
+      expect(homeTarget(path, q("status=new")), path).toBeNull();
+    }
   });
 });
 

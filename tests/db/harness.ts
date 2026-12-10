@@ -44,7 +44,10 @@ async function pglite(): Promise<Backend> {
   const { PGlite } = await import("@electric-sql/pglite");
   const db = new PGlite();
   await db.exec(fs.readFileSync(path.join(process.cwd(), "tests/db/supabase-shim.sql"), "utf8"));
-  for (const file of fs.readdirSync(MIGRATIONS).filter((f) => f.endsWith(".sql")).sort()) {
+  for (const file of fs
+    .readdirSync(MIGRATIONS)
+    .filter((f) => f.endsWith(".sql"))
+    .sort()) {
     await db.exec(fs.readFileSync(path.join(MIGRATIONS, file), "utf8"));
   }
   return {
@@ -70,6 +73,50 @@ async function supabase(url: string): Promise<Backend> {
 export async function openDb(): Promise<Backend> {
   const url = process.env.DB_TEST_URL;
   return url ? supabase(url) : pglite();
+}
+
+/**
+ * Rows like the live database has, put in between migrations (tests/db/live-rows/).
+ * `<migration file>.sql` there holds the rows the live database has just before that
+ * migration is pushed, written for the schema of the migrations before it.
+ */
+export const LIVE_ROWS = path.join(process.cwd(), "tests", "db", "live-rows");
+
+/**
+ * The migrations in steps, the way the live database gets them: every migration in
+ * order, and before each one that has a file in tests/db/live-rows/, that file's rows
+ * (as postgres). So each migration meets data, as it will when the owner pushes it.
+ *
+ * - PGlite (locally and in both CI jobs): a new database, built here.
+ * - The Supabase image: the "database" job builds it the same way with
+ *   `supabase db push` and psql (tests/db/live-rows/apply.mjs) and passes its URL as
+ *   DB_STEPS_URL. This is a test-only switch, like DB_TEST_URL.
+ */
+export async function openDbInSteps(): Promise<Backend & { engine: string }> {
+  const url = process.env.DB_STEPS_URL;
+  if (url) return { ...(await supabase(url)), engine: "Supabase image, db push in steps" };
+  const { PGlite } = await import("@electric-sql/pglite");
+  const db = new PGlite();
+  await db.exec(fs.readFileSync(path.join(process.cwd(), "tests/db/supabase-shim.sql"), "utf8"));
+  const rows = new Set(fs.readdirSync(LIVE_ROWS).filter((f) => f.endsWith(".sql")));
+  const migrations = fs
+    .readdirSync(MIGRATIONS)
+    .filter((f) => f.endsWith(".sql"))
+    .sort();
+  for (const file of rows) {
+    if (!migrations.includes(file)) throw new Error(`live-rows/${file}: no migration of that name`);
+  }
+  for (const file of migrations) {
+    if (rows.has(file)) await db.exec(fs.readFileSync(path.join(LIVE_ROWS, file), "utf8"));
+    await db.exec(fs.readFileSync(path.join(MIGRATIONS, file), "utf8"));
+  }
+  return {
+    name: "pglite",
+    engine: "PGlite, in steps",
+    query: async (sql, params) => (await db.query<Row>(sql, params)).rows,
+    exec: async (sql) => void (await db.exec(sql)),
+    close: () => db.close(),
+  };
 }
 
 let savepoint = 0;

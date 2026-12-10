@@ -9,10 +9,14 @@ export const isPhone = (page: Page) => (page.viewportSize()?.width ?? 0) <= 760;
 
 /**
  * Wait until every time-based animation (popover slide-in, FAQ answer, page
- * cross-fade) has finished. Scroll-driven animations are left out: they are always
- * "running" because their clock is the scroll position (the header shadow, the
- * section reveals; use `revealed()` for those). The spinner loops forever and is
- * left out too.
+ * cross-fade) has finished, and every scroll-driven one (the header shadow, the
+ * section reveals) shows the current scroll position. Scroll-driven animations are
+ * always "running" because their clock is the scroll position; WebKit moves that clock
+ * a frame or more after a scroll, so a check made right after `scrollTo` could read a
+ * reveal still half-way from where the page was before (CI, /about in WebKit: a heading
+ * read at partial opacity). They are read again after two frames until nothing has
+ * moved. The spinner loops forever and is left out. Use `revealed()` to wait for a
+ * reveal to finish.
  */
 export async function settled(page: Page) {
   await page.waitForFunction(() =>
@@ -21,6 +25,21 @@ export async function settled(page: Page) {
       .filter((a) => a.timeline === document.timeline && a.playState === "running")
       .every((a) => a.effect?.getComputedTiming().iterations === Infinity),
   );
+  await expect
+    .poll(() =>
+      page.evaluate(async () => {
+        const read = () =>
+          document
+            .getAnimations()
+            .filter((a) => a.timeline !== document.timeline)
+            .map((a) => a.effect?.getComputedTiming().progress ?? null)
+            .join();
+        const before = read();
+        await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+        return read() === before;
+      }),
+    )
+    .toBe(true);
 }
 
 /**

@@ -669,7 +669,7 @@ Buttons follow DESIGN.md §7 (48 px). Every pending action shows the `<Spinner /
 - It is 1,672 × 941 px and 340 KB. The real logo inside it is 1,565 × 399 px: **about 58% of its height is empty transparent space.** The shape of the logo itself (3.9 : 1) matches the colour logo (3.8 : 1).
 - **The plan:**
   - Commit a copy with only the transparent margin removed (lossless; the logo itself is not cropped or changed), about 1,565 × 399. **N-D2.**
-  - Show it through `next/image`, 40 px tall in the footer (32 px on phones), `width`/`height` set, `loading="lazy"`, `sizes` of the real width.
+  - Show it through `next/image`, the same height as the header logo: 48 px tall in the footer (40 px on phones), `width`/`height` set, `loading="lazy"`, `sizes` of the real width. (First built at 40 px and 32 px; raised to the header's height in PR #16.)
   - The optimizer serves about a 320 px wide copy: **about 4–6 KB in AVIF** (a 96 px-tall trimmed copy measured 12 KB in WebP and 14 KB as PNG). The 340 KB file is never sent.
   - `alt` = the firm name; it stays a link to `/`, as the text is today.
   - DESIGN.md §2 is updated: the white logo replaces the white text on `--bg-dark`.

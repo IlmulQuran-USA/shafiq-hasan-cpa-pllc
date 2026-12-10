@@ -82,6 +82,29 @@ test("sign in, open a lead, change its status and note, see it in the history, s
   expect(violations).toEqual([]);
 });
 
+test("/admin: a plain redirect to the leads, with no page in between; the filters of an old link are kept", async ({
+  page,
+}) => {
+  await signIn(page);
+  for (const [from, to] of [
+    ["/admin", "/admin/leads"],
+    ["/admin?status=new&page=2", "/admin/leads?status=new&page=2"],
+  ]) {
+    const res = await page.request.get(from, { maxRedirects: 0 });
+    expect(res.status(), from).toBe(303);
+    const location = new URL(res.headers()["location"] ?? "", adminUse.baseURL);
+    expect(location.pathname + location.search, from).toBe(to);
+    // No page in between: Next.js sends the target address as plain text, never a document.
+    expect(res.headers()["content-type"] ?? "", from).not.toContain("text/html");
+    expect(await res.text(), from).not.toMatch(/<(html|meta|body)/i);
+    expect(res.headers()["cache-control"], from).toBe("private, no-store");
+  }
+  // Opened in the browser it lands on the leads.
+  await page.goto("/admin");
+  await expect(page).toHaveURL(/\/admin\/leads$/);
+  await expect(page.getByRole("heading", { level: 1, name: t.leads.title })).toBeVisible();
+});
+
 test("export: a CSV download with formula cells made harmless; another site cannot start one", async ({
   page,
   playwright,

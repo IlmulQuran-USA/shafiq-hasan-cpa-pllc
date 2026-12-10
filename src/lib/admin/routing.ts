@@ -36,3 +36,23 @@ export function decide(pathname: string, access: Access | "unavailable"): Decisi
   if (access.state === "no-access") return { kind: "redirect", to: "/admin/login?notice=no-access", signOut: true };
   return { kind: "redirect", to: "/admin/login" };
 }
+
+/**
+ * /admin is the Leads page until the Dashboard arrives (Stage 7). For a staff member the
+ * proxy answers it with a plain redirect, before anything is rendered: rendered as a
+ * page, /admin was served as a whole document (status 200) that then redirected from
+ * inside, a moment later, which put an extra page between sign-in and the leads (and a
+ * WebKit CSP report on that page in CI). The filters of an old link or bookmark
+ * (/admin?status=new&page=2) are kept. Returns null for any other address.
+ */
+export function homeTarget(pathname: string, search: URLSearchParams): string | null {
+  const path = pathname.length > 1 ? pathname.replace(/\/+$/, "") : pathname;
+  if (path !== "/admin") return null;
+  const q = new URLSearchParams();
+  for (const key of ["status", "page"]) {
+    const value = search.get(key);
+    if (value !== null) q.set(key, value);
+  }
+  const s = q.toString();
+  return s ? `/admin/leads?${s}` : "/admin/leads";
+}

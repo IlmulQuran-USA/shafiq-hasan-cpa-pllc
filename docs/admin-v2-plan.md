@@ -422,7 +422,7 @@ The proxy, every page, every action and every route handler use this. The databa
 **Turning one's own authenticator off** (staff, only when the policy is optional):
 1. The Settings form asks for a current 6-digit code.
 2. The action runs `challenge` + `verify` with it (a fresh proof), then `unenroll`.
-3. Supabase itself requires an `aal2` session to remove a verified factor.
+3. Supabase Auth also requires an `aal2` session to remove a verified factor (confirmed by a test in Stage 5).
 
 The owner never sees the button, and an owner without a factor is refused by the database anyway.
 
@@ -495,7 +495,7 @@ Each case is tested in `tests/db` (PGlite and the Supabase image), in `tests/uni
 
 | | Own counter (recommended) | Google Analytics 4 |
 |---|---|---|
-| Script on every page | ~0.4 KB gzip, our own code, after the page is idle | gtag.js, about 90 KB gzip, from Google |
+| Script on every page | ~0.4 KB gzip, our own code, after the page is idle | gtag.js, roughly 70–100 KB gzip, from Google |
 | Effect on the speed budget | none measurable (proved in J) | real TBT cost on a mid-range phone; risks Performance < 95 |
 | Cookies / storage | none | `_ga` cookies; consent questions |
 | Cookie banner | not needed | usually expected; CLAUDE.md §5 says no trackers unless asked |
@@ -549,7 +549,7 @@ For a CPA firm whose visitors want trust and speed, the counter answers the thre
 ### G5. The firewall rule that limits every POST
 
 The beacon is a POST, so it counts toward the existing rule (20 POSTs per minute per IP).
-- A real visitor makes one beacon per page, far below the limit, but it shares the budget with a form submission. Tests show a visitor can view 15 pages and still send a form within a minute.
+- A real visitor makes one beacon per page, far below the limit, but it shares the budget with a form submission. A Stage 6 test will check that a visitor can view 15 pages and still send a form within a minute.
 - Refused beacons (429) are simply not counted. The page is not affected, because a beacon never blocks.
 - **On Pro (launch):** I recommend a separate rule "Visit counter": path `/v`, 30 per minute per IP, deny. The beacon then stops sharing the "Other POSTs" budget. It is an owner step in the firewall (N), not code.
 - On Hobby (one rule only), the shared rule stays; this is acceptable.
@@ -587,7 +587,7 @@ Search engines that render JavaScript (Googlebot) are caught by layer 2.
 - **Range:** 30 days (default), 90 days, 12 months, as links.
 - **Colors:** DESIGN.md tokens only. Series differ by shape and label too, not by color alone.
 
-Charts would earn a library only if you later want zoom, brushing or animated transitions. Chart.js is ~70 KB gzip, Recharts ~100 KB, and both are admin-only.
+Charts would earn a library only if you later want zoom, brushing or animated transitions. Chart.js is roughly 70 KB gzip and Recharts roughly 100 KB; either would be admin-only.
 
 ---
 
@@ -684,7 +684,7 @@ None of these is in the plan above. Each needs your **yes** or **no**.
 | **L4** | **Export asks for a short reason too**, logged like the delete reason. | Every export is a copy of every client's contact details leaving the system. A reason in the log is what a WISP review or an incident check needs. | About 2 hours. |
 | **L5** | **"Time to first contact"** on the dashboard: the median business hours from received to the first contact entry, this week vs last week. | It is the number that most predicts whether a lead becomes a client, and the data is already there (contact log). | About 0.5 day. |
 | **L6** | **Follow-up from the contact buttons:** after "No answer" or "Left a voicemail", offer "Follow up next business day" in one click. | Most follow-ups are exactly that. It saves a date picker on every missed call. | About 2 hours. |
-| **L7** | **Keep the secret key out of the visitor counter.** A separate database login role that can only run `record_visit`, used by `/v` through a direct Postgres connection string (its own environment variable). | `/v` runs on every page view of every visitor, far more often than any other server code. With the secret key there, a bug in that path would risk the key that equals the owner's account (D). With its own role, a leak can only add visit counts. | About 0.5 day. Adds a small server-only dependency (the `postgres` client, ~ 30 KB, never sent to browsers). The owner sets the role's password once in the SQL editor and adds the variable in Vercel. |
+| **L7** | **Keep the secret key out of the visitor counter.** A separate database login role that can only run `record_visit`, used by `/v` through a direct Postgres connection string (its own environment variable). | `/v` runs on every page view of every visitor, far more often than any other server code. With the secret key there, a bug in that path would risk the key that equals the owner's account (D). With its own role, a leak can only add visit counts. | About 0.5 day. Adds a small server-only dependency (the `postgres` client, small, server-only, never sent to browsers). The owner sets the role's password once in the SQL editor and adds the variable in Vercel. |
 | **L8** | **Unique visitors** instead of visits: a SHA-256 of (a salt that changes every day and is never stored + IP + browser string), kept only for the current day to count distinct values, then thrown away. | "How many people" becomes a true count of people per day, like Plausible and Fathom do, still with no cookie and no stored IP. | About 0.5 day. The Privacy Policy paragraph must mention it. Some may consider a daily hash "pseudonymous data", so it is a privacy choice for the firm. |
 | **L9** | **Firm holidays** in `content/site.json` (a list of dates), used by "New for more than one business day" and "Due today". | During tax season the firm may be closed on holidays. Without the list, the dashboard flags leads as late on days nobody was working. | About 2 hours, plus the firm keeping the list. |
 | **L10** | **The audit log as CSV** for the owner (filtered, logged). | An incident review, an insurer or a WISP check needs the log outside the screen. Today it would take the SQL editor. | About 2 hours. |
@@ -735,7 +735,7 @@ None of these is in the plan above. Each needs your **yes** or **no**.
 |---|---|---|
 | **N-D1** | The existing tests for staff export and staff audit reading are kept with the same assertions **run as an owner**, new tests prove staff are refused, and `/admin` becomes the Dashboard (the list moves to `/admin/leads`; the tests follow it). Is that acceptable as "existing tests stay as they are"? | Yes. The alternative (staff keep export and log) contradicts your roles. |
 | **N-D2** | Footer logo: commit a trimmed copy (transparent margin removed, nothing else changed) as `shafiq-hasan-cpa-logo-white.png`, and keep your original out of git? Or should the firm send a tightly cropped file? | Trimmed copy, made by script, checked side by side. |
-| **N-D3** | "New for more than one business day" = **8 office hours** after the lead arrived (Mon–Fri 9–5 Central; Friday 4 pm → Monday 3 pm)? | Yes (plus L9 if the firm wants holidays). |
+| **N-D3** | "New for more than one business day" = **8 office hours** after the lead arrived (Mon–Fri 9–5 Central; a lead at Friday 4 pm is late from Monday 4 pm)? | Yes (plus L9 if the firm wants holidays). |
 | **N-D4** | "Against the week before": the cards count the **last 7 days against the 7 days before**. New = received; Contacted, Booked, Closed and Spam = leads that *moved into* that status in the period (from the log); total = received. "Booked this week" = moved to Booked since Monday 00:00 Central. | Yes. A rolling 7 days compares like with like on any weekday. |
 | **N-D5** | When a lead is deleted, its notes go with it (they are the client's personal data); the log keeps the count. Notes on a lead that exists can never be deleted. | Yes. |
 | **N-D6** | Leads closed before v2 get the outcome "not recorded (closed before v2)", which is never offered for new closings. | Yes. I must not invent an outcome. |
@@ -743,7 +743,7 @@ None of these is in the plan above. Each needs your **yes** or **no**.
 | **N-D8** | Staff who open an owner-only address get the admin's "not found" page (as if it did not exist), not "owner only". | Not-found. It reveals nothing and needs no extra text. |
 | **N-D9** | Bulk actions and delete: at most 30 leads per request (one page at the largest size). | Yes. |
 | **N-D10** | The visitor counter goes live only after the firm's Privacy Policy paragraph (G6). Until then it is built and tested but `off`. | Yes. |
-| **N-D11** | At the move to Pro: add the firewall rules "Admin work POSTs" (120/min) and "Visit counter" (`/v`, 30/min) beside the planned two. | Yes, once the log mode shows real numbers. |
+| **N-D11** | At the move to Pro: add the firewall rules "Admin work POSTs" (120/min) and "Visit counter" (`/v`, 30/min) beside the planned two, if the plan allows that many rate-limit rules (checked in the dashboard); otherwise fold `/v` into "Other POSTs". | Yes, once the log mode shows real numbers. |
 | **N-D12** | The improvements L1–L11: yes or no each. | Yes to L1, L2, L3, L4, L7, L9, L11. Your call on L5, L6, L8, L10. |
 | **N-D13** | Which account is the first owner: the one staff account today. Please confirm its name as it should appear in the history. | — |
 

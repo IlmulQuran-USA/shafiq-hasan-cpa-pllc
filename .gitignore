@@ -57,3 +57,6 @@ CLAUDE.old.md
 /test-results/
 /playwright-report/
 /.e2e-stub/
+
+# Python bytecode (the secret-scanner hook)
+__pycache__/

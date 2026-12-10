@@ -250,6 +250,7 @@
     "open_lead": "Open lead",
     "status_detail": "{from} to {to}",
     "export_detail": "{rows} rows",
+    "export_detail_one": "1 row",
     "list_detail": "page {page}",
     "empty": "No entries yet.",
     "unknown": "outside the admin"

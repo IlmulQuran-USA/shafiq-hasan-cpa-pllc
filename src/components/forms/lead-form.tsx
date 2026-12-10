@@ -12,7 +12,7 @@ import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { NativeSelect } from "@/components/ui/native-select";
 import { Textarea } from "@/components/ui/textarea";
-import { FIELD_LIMITS, FORM_NAMES, type FormVariant } from "@/lib/forms/limits";
+import { FIELD_LIMITS, FORM_NAMES, turnstileAction, type FormVariant } from "@/lib/forms/limits";
 import { leadResolver } from "@/lib/forms/resolver";
 import { leadSchema, type LeadErrorCode, type LeadOptions } from "@/lib/forms/schema";
 import { TurnstileBox } from "./turnstile-box";
@@ -293,6 +293,7 @@ export function LeadForm(props: LeadFormProps) {
         <div className="lead-form-verify">
           <TurnstileBox
             siteKey={siteKey}
+            action={turnstileAction(FORM_NAMES[variant])}
             active={active}
             resetKey={resetKey}
             onToken={(t) => settle(t)}

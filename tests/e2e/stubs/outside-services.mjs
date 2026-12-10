@@ -26,7 +26,6 @@ if (LOG) mkdirSync(path.dirname(LOG), { recursive: true });
 const SUPABASE = process.env.NEXT_PUBLIC_SUPABASE_URL ?? "";
 /** Cloudflare's documented testing secret ("always passes") and its dummy token. */
 const TEST_SECRET = "1x0000000000000000000000000000000AA";
-const DUMMY_TOKEN = "XXXX.DUMMY.TOKEN.XXXX";
 
 const json = (status, body) => new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } });
 const record = (entry) => LOG && appendFileSync(LOG, JSON.stringify({ at: Date.now(), ...entry }) + "\n");
@@ -41,11 +40,15 @@ globalThis.fetch = async function stubbedFetch(input, init) {
   const method = (init?.method ?? (input instanceof Request ? input.method : "GET")).toUpperCase();
 
   if (url.hostname === "challenges.cloudflare.com" && url.pathname === "/turnstile/v0/siteverify") {
+    // The browser stand-in (tests/e2e/helpers.ts) sends the dummy token with the widget's
+    // action added. Answered as a real widget on the live site would answer it: the
+    // site's hostname and that action. The bare dummy token is answered as Cloudflare's
+    // testing keys answer it: hostname "example.com" and no action, which the site refuses.
     const form = new URLSearchParams(await bodyText(input, init));
-    const ok = form.get("secret") === TEST_SECRET && form.get("response") === DUMMY_TOKEN;
-    return ok
-      ? json(200, { success: true, challenge_ts: new Date().toISOString(), hostname: "example.com", "error-codes": [] })
-      : json(200, { success: false, "error-codes": ["invalid-input-response"] });
+    const token = /^XXXX\.DUMMY\.TOKEN\.XXXX(?:\.([A-Za-z0-9_-]{1,32}))?$/.exec(form.get("response") ?? "");
+    if (form.get("secret") !== TEST_SECRET || !token) return json(200, { success: false, "error-codes": ["invalid-input-response"] });
+    const answer = token[1] ? { hostname: "shafiqhasancpa.com", action: token[1] } : { hostname: "example.com" };
+    return json(200, { success: true, challenge_ts: new Date().toISOString(), ...answer, "error-codes": [] });
   }
 
   if (url.hostname === "api.resend.com") {

@@ -66,18 +66,35 @@ export async function revealed(locator: Locator) {
 
 /**
  * A stand-in for Cloudflare's Turnstile script: `render` hands the form the dummy
- * token of Cloudflare's testing keys, `reset` hands a new one. The server checks it
- * against the stubbed siteverify (tests/e2e/stubs/outside-services.mjs).
+ * token of Cloudflare's testing keys with the widget's `action` added
+ * ("XXXX.DUMMY.TOKEN.XXXX.lead-contact"), `reset` hands a new one. The stubbed
+ * siteverify (tests/e2e/stubs/outside-services.mjs) answers such a token as a real
+ * widget on the live site would: the site's hostname and that action. `tokenAction`
+ * changes what goes in: null gives the bare dummy token, which siteverify answers as
+ * Cloudflare's testing keys do (hostname "example.com", no action); a string puts
+ * that action in instead of the widget's. Like the real widget it opens a frame from
+ * Cloudflare's host (hidden, answered locally), so the CSP `frame-src` is exercised.
  */
-const TURNSTILE_STUB = `(() => {
+const turnstileStub = (tokenAction?: string | null) => `(() => {
   const widgets = {};
   let n = 0;
-  const give = (id) => setTimeout(() => widgets[id] && widgets[id].callback && widgets[id].callback("XXXX.DUMMY.TOKEN.XXXX"), 30);
+  const forced = ${tokenAction === undefined ? "undefined" : JSON.stringify(tokenAction)};
+  const tokenFor = (o) => {
+    const action = forced === undefined ? o.action : forced;
+    return action ? "XXXX.DUMMY.TOKEN.XXXX." + action : "XXXX.DUMMY.TOKEN.XXXX";
+  };
+  const give = (id) => setTimeout(() => widgets[id] && widgets[id].callback && widgets[id].callback(tokenFor(widgets[id])), 30);
   window.turnstile = {
     render(el, options) {
       const id = "stub-" + ++n;
       widgets[id] = options;
-      (typeof el === "string" ? document.querySelector(el) : el).setAttribute("data-turnstile-stub", "rendered");
+      const host = typeof el === "string" ? document.querySelector(el) : el;
+      host.setAttribute("data-turnstile-stub", "rendered");
+      const frame = document.createElement("iframe");
+      frame.src = "https://challenges.cloudflare.com/cdn-cgi/challenge-platform/stub-frame";
+      frame.title = "Turnstile stand-in";
+      frame.style.display = "none";
+      host.appendChild(frame);
       give(id);
       return id;
     },
@@ -87,18 +104,44 @@ const TURNSTILE_STUB = `(() => {
 })();`;
 
 /**
- * Answers every request to Cloudflare's Turnstile host with the stand-in above, so no
- * test depends on Cloudflare. Pass a list to record the requested addresses.
+ * Answers every request to Cloudflare's Turnstile host with the stand-in above (the
+ * script) or an empty page (the frame), so no test depends on Cloudflare. Pass a list
+ * to record the addresses of the script requests.
  */
 const turnstileStubbed = new WeakSet<Page>();
-export async function stubTurnstile(page: Page, requests?: string[]) {
+export async function stubTurnstile(page: Page, requests?: string[], { tokenAction }: { tokenAction?: string | null } = {}) {
   // Once per page: a later route would be asked first and hide the recording one.
   if (turnstileStubbed.has(page)) return;
   turnstileStubbed.add(page);
   await page.route("https://challenges.cloudflare.com/**", (route) => {
-    requests?.push(route.request().url());
-    return route.fulfill({ contentType: "text/javascript", body: TURNSTILE_STUB });
+    const url = route.request().url();
+    if (!url.includes("/turnstile/v0/api.js")) {
+      return route.fulfill({ contentType: "text/html", body: "<!doctype html><title>Turnstile stand-in</title>" });
+    }
+    requests?.push(url);
+    return route.fulfill({ contentType: "text/javascript", body: turnstileStub(tokenAction) });
   });
+}
+
+/**
+ * Collects every Content Security Policy violation of a page, from the
+ * `securitypolicyviolation` event and the browser's own console report. Call before
+ * the first `goto`. An empty list at the end means nothing was blocked.
+ */
+export async function watchCsp(page: Page) {
+  const violations: string[] = [];
+  await page.addInitScript(() => {
+    document.addEventListener("securitypolicyviolation", (e) =>
+      console.warn(`csp-violation: ${e.violatedDirective} ${e.blockedURI} ${e.sourceFile}:${e.lineNumber}`),
+    );
+  });
+  page.on("console", (m) => {
+    const text = m.text();
+    if (text.startsWith("csp-violation:") || /Content Security Policy|Content-Security-Policy|Refused to (load|execute|apply|frame|connect|evaluate)/i.test(text)) {
+      violations.push(text);
+    }
+  });
+  return violations;
 }
 
 /**

@@ -149,6 +149,8 @@ npm run dev
 
 Open http://localhost:3000/taxprep.php: it must land on `/services/tax` (a 404 page for now, since the page is not built yet).
 
+**Since Phase 6** the security headers and the public CSP live in `src/lib/security/headers.ts` (`X-Frame-Options: DENY`, not the `SAMEORIGIN` of the starter file), and `next.config.ts` reads them from there; `docs/setup/next.config.ts.txt` is the starting point only (`06-SECURITY.md`).
+
 ## Step 9 — Git and GitHub
 
 ```bash
@@ -159,6 +161,14 @@ git commit -m "chore: Next.js scaffold, content, docs, CI"
 gh auth login
 gh repo create FIRM-ORG/shafiq-hasan-cpa-website --private --source=. --remote=origin --push
 ```
+
+Then, once in every clone, turn on the committed secret-scanning git hook (`.githooks/pre-commit`, `06-SECURITY.md` → "Secrets"). It runs the same scanner as the Claude Code hook on every commit, from any tool or worktree, and needs Python (`python3`, `python` or `py`):
+
+```bash
+git config core.hooksPath .githooks
+```
+
+On GitHub, under Settings → Code security: secret scanning, push protection, Dependabot alerts and Dependabot security updates on (done for this repository on 2026-12-10).
 
 ## Step 10 — Supabase
 
@@ -193,10 +203,10 @@ Set up for the Phase 4 live test, which passed on 2026-12-09 from https://dev.sh
   - The real Turnstile and Resend keys are set only in Vercel's **Production** environment.
   - `SUPABASE_SECRET_KEY` is also in **Production** only.
   - None of them is in Preview or in `.env.local`.
-- **Local work** uses Cloudflare's Turnstile testing pair in `.env.local` (sitekey `1x00000000000000000000AA`, secret `1x0000000000000000000000000000000AA`), because `localhost` is not in the widget's hostname list.
+- **Local work** uses Cloudflare's Turnstile testing pair in `.env.local` (sitekey `1x00000000000000000000AA`, secret `1x0000000000000000000000000000000AA`), because `localhost` is not in the widget's hostname list. Since Phase 6 the server accepts a token only from the three hostnames below and for the form's own action, and the testing keys answer `example.com` with no action, so a form sent locally against the real Cloudflare is refused ("We could not confirm…"). That is intended: local and CI tests use the stand-in (`tests/e2e/stubs/`), and the live test on the dev domain proves the real keys.
 - **Cloudflare Turnstile:**
   - one widget, mode **Managed**;
-  - hostnames: `shafiqhasancpa.com` and `dev.shafiqhasancpa.com`.
+  - hostnames: `shafiqhasancpa.com` and `dev.shafiqhasancpa.com` (2026-12-09). Phase 6: add `www.shafiqhasancpa.com`, so the list is exactly the three hostnames the server accepts (`TURNSTILE_HOSTNAMES` in `src/lib/forms/turnstile.ts`; owner step).
 - **Resend:**
   - Sending domain: `notify.shafiqhasancpa.com`, verified through GoDaddy DNS with the records `resend._domainkey.notify`, `rsend.notify` and `send.notify`.
   - Receiving off; open and click tracking off.
@@ -219,6 +229,8 @@ The owner does these, in this order. Claude never runs a command against the rem
   - "Allow new users to sign up": **off**.
   - "Allow anonymous sign-ins": **off**.
   - Email provider: **on**; "Confirm email": **on**.
+  - "Enable magic links and email OTP": **off**. Staff sign in only with a password and the 6-digit authenticator code; the invite and reset links still work with it off (checked 2026-12-10).
+  - Email OTP expiration: **3600** seconds, so an invite or reset link expires after 1 hour.
   - Minimum password length: **12**. Password requirements: **lowercase, uppercase letters, digits and symbols**.
 - **Authentication → Multi-Factor:** TOTP (App Authenticator) **Enabled**. Phone: **off**.
 - **Project Settings → JWT Keys:** the current signing key must be **ECC (P-256)**, so `getClaims()` checks tokens locally. If it is still the legacy HS256 secret, stop and tell the developer.

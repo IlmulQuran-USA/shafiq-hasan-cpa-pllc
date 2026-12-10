@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { expect, test, type Page } from "@playwright/test";
-import { isPhone, layoutProblems, open, revealed, scrollThrough, settled, stuckOnFirstScreen } from "./helpers";
+import { isPhone, layoutProblems, open, revealed, scrollThrough, settled, stuckOnFirstScreen, watchCsp } from "./helpers";
 
 /*
  * Phase 3c pages against the production build, in preview mode (the default
@@ -181,6 +181,7 @@ test.describe("Map (the component of the Contact page, on /dev/components with a
       route.fulfill({ status: 200, contentType: "text/html", body: "<!doctype html><title>map</title>" }),
     );
     const maps = watchMapHost(page);
+    const violations = await watchCsp(page);
     await page.goto("/dev/components");
     await page.waitForLoadState("networkidle");
     const details = page.locator("#map details.map-details");
@@ -202,6 +203,8 @@ test.describe("Map (the component of the Contact page, on /dev/components with a
       details.locator(".map-frame").evaluate((el) => el.clientHeight),
     ]);
     expect(Math.round(frameBox!.height)).toBe(boxHeight);
+    // The public CSP allows the map's frame host (frame-src): nothing was blocked.
+    expect(violations).toEqual([]);
   });
 
   test("the summary is a large enough tap target and works with the keyboard", async ({ page }) => {

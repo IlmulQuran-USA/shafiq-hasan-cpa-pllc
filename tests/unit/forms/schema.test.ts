@@ -54,7 +54,12 @@ describe("lead schema (one schema, browser and server)", () => {
     for (const bad of ["a,b@example.com", "a@example.com;b@x.co", "Name <a@example.com>", '"a"@example.com', "a@(x).com", String.raw`a\b@example.com`]) {
       expect(errorsOf({ ...validHome, email: bad })).toEqual({ email: "email" });
     }
+    // Nothing a mailto: link would read as more headers or a body (owner decision, Phase 6).
+    for (const bad of ["a?bcc=x@example.com", "a&b@example.com", "a=b@example.com", "a%40b@example.com", "a#b@example.com", "a@exam?ple.com", "a@example.com?bcc=b@x.co"]) {
+      expect(errorsOf({ ...validHome, email: bad }), bad).toEqual({ email: "email" });
+    }
     expect(errorsOf({ ...validHome, email: "first.last+tax@mail.example.co" })).toEqual({});
+    expect(errorsOf({ ...validHome, email: "o'neil_j-r@sub-domain.example.com" })).toEqual({});
     expect(errorsOf({ ...validHome, phone: "call me" })).toEqual({ phone: "phone" });
     expect(errorsOf({ ...validHome, phone: "12345" })).toEqual({ phone: "phone" });
     expect(errorsOf({ ...validHome, phone: "1234567890123456" })).toEqual({ phone: "phone" });

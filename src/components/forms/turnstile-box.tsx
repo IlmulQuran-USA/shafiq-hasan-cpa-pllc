@@ -46,12 +46,18 @@ function loadTurnstile(): Promise<TurnstileApi> {
  */
 export function TurnstileBox({
   siteKey,
+  action,
   active,
   resetKey,
   onToken,
   onLost,
 }: {
   siteKey: string;
+  /**
+   * Sent with the token; the lead forms' server accepts the token only for this form
+   * (turnstileAction). The admin's widget has none: Supabase checks its token.
+   */
+  action?: string;
   active: boolean;
   resetKey: number;
   onToken: (token: string) => void;
@@ -73,6 +79,7 @@ export function TurnstileBox({
         if (cancelled || !box.current || widget.current) return;
         widget.current = api.render(box.current, {
           sitekey: siteKey,
+          ...(action ? { action } : {}),
           theme: "light",
           size: "flexible",
           callback: (token: string) => callbacks.current.onToken(token),
@@ -91,7 +98,7 @@ export function TurnstileBox({
     };
     // A new resetKey removes the widget and renders a fresh one: a new token, and a
     // new try at loading the script if it failed before (no page reload needed).
-  }, [active, siteKey, resetKey]);
+  }, [active, siteKey, action, resetKey]);
 
   return <div ref={box} className="turnstile-box" />;
 }

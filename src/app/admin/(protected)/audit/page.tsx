@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { AdminUnavailable, rpcCode } from "@/lib/admin/access";
-import { AUDIT_PAGE, fill, formatWhen, pageParam, type LeadStatus } from "@/lib/admin/format";
+import { auditDetail, type AuditDetail } from "@/lib/admin/audit-detail";
+import { AUDIT_PAGE, fill, formatWhen, pageParam } from "@/lib/admin/format";
 import { requireStaffPage } from "@/lib/admin/guard";
 import { adminText } from "@/lib/admin/text";
 
@@ -9,25 +10,6 @@ export const metadata: Metadata = { title: adminText.audit.title };
 
 const t = adminText.audit;
 const actionText = adminText.actions as Record<string, string>;
-const statusText = adminText.statuses as Record<LeadStatus, string>;
-
-type Detail = { from?: string; to?: string; rows?: number; page?: number; status?: string | null } | null;
-
-function describe(action: string, detail: Detail) {
-  if (!detail) return "";
-  if (action === "status_changed" && detail.from && detail.to) {
-    return fill(t.status_detail, {
-      from: statusText[detail.from as LeadStatus] ?? detail.from,
-      to: statusText[detail.to as LeadStatus] ?? detail.to,
-    });
-  }
-  const filter = detail.status ? `${statusText[detail.status as LeadStatus] ?? detail.status}, ` : "";
-  if (action === "export" && typeof detail.rows === "number") return filter + fill(t.export_detail, { rows: detail.rows });
-  if ((action === "view_list" || action === "view_audit") && typeof detail.page === "number") {
-    return filter + fill(t.list_detail, { page: detail.page });
-  }
-  return "";
-}
 
 const href = (page: number) => (page > 1 ? `/admin/audit?page=${page}` : "/admin/audit");
 
@@ -80,7 +62,7 @@ export default async function AuditPage({ searchParams }: PageProps<"/admin/audi
                   <th scope="row" data-label={t.columns.action}>
                     {actionText[r.action] ?? r.action}
                   </th>
-                  <td data-label={t.columns.detail}>{describe(r.action, r.detail as Detail)}</td>
+                  <td data-label={t.columns.detail}>{auditDetail(r.action, r.detail as AuditDetail)}</td>
                   <td data-label={t.columns.lead}>
                     {r.lead_id ? (
                       <Link href={`/admin/leads/${r.lead_id}`} prefetch={false}>

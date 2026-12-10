@@ -113,9 +113,21 @@ describe("submitLead: step 3, Turnstile", () => {
   it("Cloudflare says no → verify_failed; nothing sent or stored", async () => {
     verifyTurnstile.mockResolvedValue(false);
     expect(await run({ ...validCallback, ...envelope })).toEqual({ status: "verify_failed" });
-    expect(verifyTurnstile).toHaveBeenCalledWith("XXXX.DUMMY.TOKEN.XXXX", "203.0.113.7");
+    expect(verifyTurnstile).toHaveBeenCalledWith("XXXX.DUMMY.TOKEN.XXXX", "203.0.113.7", "lead-callback");
     expect(sendLeadEmail).not.toHaveBeenCalled();
     expect(storeLead).not.toHaveBeenCalled();
+  });
+
+  it("asks Cloudflare for each form's own action", async () => {
+    for (const [lead, action] of [
+      [validContact, "lead-contact"],
+      [validHome, "lead-home"],
+      [validCallback, "lead-callback"],
+    ] as const) {
+      verifyTurnstile.mockClear();
+      await run({ ...lead, ...envelope });
+      expect(verifyTurnstile).toHaveBeenCalledWith(expect.any(String), "203.0.113.7", action);
+    }
   });
 
   it("missing, empty or oversized token → verify_failed without calling Cloudflare", async () => {

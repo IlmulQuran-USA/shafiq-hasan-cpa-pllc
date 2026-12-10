@@ -20,7 +20,11 @@ type HistoryRow = { at: string; action: string; detail: Json; staff_name: string
 /** What admin_get_lead returns: the lead and its newest 100 history rows, or null. */
 type LeadWithHistory = { lead: Database["public"]["Tables"]["leads"]["Row"]; history: HistoryRow[] } | null;
 
-/** A lead's email as a mailto: link only when it cannot add headers (?bcc=, &body=). */
+/**
+ * A lead's email as a mailto: link only when it cannot add headers (?bcc=, &body=). The
+ * public forms refuse these characters since Phase 6 (src/lib/forms/schema.ts); this
+ * still guards rows stored before that.
+ */
 const PLAIN_EMAIL = /^[^\s@?&=%#]+@[^\s@?&=%#]+$/;
 
 /**

@@ -956,9 +956,15 @@ details[open] > .motion-dropdown {
 
 /* ── 7. Global layout: header, menus, search, bottom bar, footer ── */
 
-/* Anchors and focused elements stop below the sticky header, never under it. */
+/* Anchors and focused elements stop below the sticky header, never under it; on
+   phones also above the fixed bottom bar (WCAG 2.2, 2.4.11 Focus Not Obscured). */
 html {
   scroll-padding-top: calc(var(--header-h) + 8px);
+}
+@media (max-width: 760px) {
+  html {
+    scroll-padding-bottom: calc(var(--bottombar-h) + env(safe-area-inset-bottom) + 8px);
+  }
 }
 /* The full-screen menu and the search panel lock the page behind them. */
 html:has(.menu-sheet:popover-open, .search-sheet:popover-open) {
@@ -1341,7 +1347,15 @@ html:has(.menu-sheet:popover-open, .search-sheet:popover-open) {
   .site-shell {
     padding-bottom: calc(var(--bottombar-h) + env(safe-area-inset-bottom));
   }
+  /* Tap targets of at least 44×44 on phones (DESIGN.md §12): a short link ("About")
+     gets the width, the firm's name the height. The text does not move. */
   .footer-link {
+    min-height: var(--tap-min);
+    min-width: var(--tap-min);
+  }
+  .footer-name {
+    display: inline-flex;
+    align-items: center;
     min-height: var(--tap-min);
   }
 }

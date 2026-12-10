@@ -168,8 +168,13 @@ describe(`Supabase Auth's own role fires the Auth triggers (C2, ${ENGINE})`, () 
       // A person of the firm keeps their name in the record for good (people, C0): Auth
       // cannot delete the account (the owner removes a person instead: Stage 5's ban).
       await asAuth(tx);
-      // 23001 restrict_violation: people.user_id references auth.users "on delete restrict".
-      expect(await tx.code("delete from auth.users where id = $1", [STAFF])).toBe("23001");
+      // Refused by a foreign key to auth.users: people.user_id "on delete restrict" (23001),
+      // or the log's user_id (23503) when that check runs first. Postgres runs the checks
+      // in the order of their internal ids, which differs between PGlite and the image.
+      // Either way the account stays, the person stays and nothing is logged (below).
+      expect(["23001", "23503"]).toContain(await tx.code("delete from auth.users where id = $1", [STAFF]));
+      await tx.as({ role: "postgres" });
+      expect(await tx.q("select 1 from auth.users where id = $1", [STAFF])).toHaveLength(1);
       await tx.as({ role: "postgres" });
       const left = await tx.q("select 1 from public.people where user_id = $1", [STAFF]);
       expect(left).toHaveLength(1);

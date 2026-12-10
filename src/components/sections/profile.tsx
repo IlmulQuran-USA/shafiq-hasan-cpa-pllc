@@ -10,16 +10,23 @@ import type { SectionProps } from "./types";
  * stock or AI image of Shafiq Hasan (CLAUDE.md §4).
  *
  * Facts are a <dl>: the label is read first, the value is shown first (CSS order).
+ *
+ * Used on About only, as the section under the banner: its photo is preloaded.
  */
 export function Profile({ section, headingId, site, mode }: SectionProps<"profile">) {
   const proof = [site.business.license_line, ...site.business.credentials].filter((s) => s !== "");
   return (
     <div className="profile-grid">
+      {/* Preloaded: on About this photo sits right under a banner with no image, so it is the
+          page's one first-screen image and its LCP at 375, 412 and 1440 (Phase 7, measured with
+          stand-in photos). Lazy loading would hold back the largest paint. */}
       <SectionImage
         image={section.image}
         ratio="4/5"
+        preload
         mode={mode}
-        sizes="(max-width: 760px) min(calc(100vw - 48px), 400px), (max-width: 1080px) 400px, 460px"
+        // Desktop: 5 of 12 columns of the 1200px container after the 64px gap (.profile-grid).
+        sizes="(max-width: 760px) min(calc(100vw - 48px), 400px), (max-width: 1080px) 400px, (max-width: 1248px) calc((100vw - 112px) * 5 / 12), 474px"
         className="profile-media reveal"
       />
 

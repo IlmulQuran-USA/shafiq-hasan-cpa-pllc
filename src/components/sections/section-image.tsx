@@ -41,8 +41,8 @@ export function imageShown(image: SectionImageData | undefined, mode: ContentMod
 
 /**
  * A photo slot (docs/03-CONTENT.md "Image file missing"):
- * - the file exists: next/image with fixed dimensions and `sizes`; `preload` only for
- *   the one image at the top of a page, all others lazy-load;
+ * - the file exists: next/image with fixed dimensions and `sizes`; `preload` (with high
+ *   fetch priority) only for the one image at the top of a page, all others lazy-load;
  * - missing and `required`: yellow placeholder naming the file (preview only; the
  *   production build refuses it);
  * - missing and not required: in preview, a neutral illustration, decorative, no
@@ -82,6 +82,10 @@ export function SectionImage({
           height={r.height}
           sizes={sizes}
           preload={preload}
+          // With `preload` alone, Next 16 preloads at the browser's default image priority
+          // ("Low"), behind the scripts: on a slow phone the About photo painted at 3.1 s
+          // (Lighthouse, Phase 7). High priority on the preload and the <img>, as the banner does.
+          fetchPriority={preload ? "high" : undefined}
           className="section-media-img"
         />
       </div>

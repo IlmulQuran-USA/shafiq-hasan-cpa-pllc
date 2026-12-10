@@ -75,6 +75,7 @@ for (const { url, first, photos } of PAGES) {
             width: Number(img.getAttribute("width")),
             height: Number(img.getAttribute("height")),
             loading: img.getAttribute("loading"),
+            fetchPriority: img.getAttribute("fetchpriority"),
             alt: img.getAttribute("alt"),
           };
         }),
@@ -90,13 +91,20 @@ for (const { url, first, photos } of PAGES) {
         expect(img.srcset.split(",").length, `${photo} srcset candidates`).toBeGreaterThanOrEqual(8);
         expect(img.srcset, photo!).toContain("/_next/image?url=");
         expect(img.loading, `${photo} loading`).toBe(photo === first ? null : "lazy");
+        // Without high priority the preloaded photo waits behind the scripts (About: LCP 3.1 s).
+        expect(img.fetchPriority, `${photo} fetchpriority`).toBe(photo === first ? "high" : null);
       }
 
       // One preload for a photo: the first-screen one.
-      const preloads = await page
-        .locator('head link[rel="preload"][as="image"]')
-        .evaluateAll((els) => els.map((el) => el.getAttribute("imagesrcset") ?? el.getAttribute("href") ?? ""));
-      expect(preloads.map((p) => photoOf(p.split(" ")[0])).filter(Boolean)).toEqual([first]);
+      const preloads = await page.locator('head link[rel="preload"][as="image"]').evaluateAll((els) =>
+        els.map((el) => ({
+          set: el.getAttribute("imagesrcset") ?? el.getAttribute("href") ?? "",
+          priority: el.getAttribute("fetchpriority"),
+        })),
+      );
+      const photoPreloads = preloads.filter((p) => photoOf(p.set.split(" ")[0]));
+      expect(photoPreloads.map((p) => photoOf(p.set.split(" ")[0]))).toEqual([first]);
+      expect(photoPreloads[0].priority, `${first} preload fetchpriority`).toBe("high");
     });
 
     test("the browser downloads the smallest sharp-enough file, in AVIF or WebP; nothing shifts", async ({ page }) => {
@@ -139,12 +147,10 @@ for (const { url, first, photos } of PAGES) {
         );
         const response = seen.get(r.src);
         expect(response?.type, `${photo} format`).toMatch(/^image\/(avif|webp)$/);
-        test
-          .info()
-          .annotations.push({
-            type: "photo",
-            description: `${photo}: ${r.chosen}w for ${Math.round(r.needed)}px, ${response?.type}, ${Math.round((response?.bytes ?? 0) / 1024)} KB`,
-          });
+        test.info().annotations.push({
+          type: "photo",
+          description: `${photo}: ${r.chosen}w for ${Math.round(r.needed)}px, ${response?.type}, ${Math.round((response?.bytes ?? 0) / 1024)} KB`,
+        });
         checked.push(photo);
       }
       expect(checked.length, "photos checked").toBeGreaterThan(0);

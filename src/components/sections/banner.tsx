@@ -1,6 +1,5 @@
 import Link from "next/link";
 import { getImageProps } from "next/image";
-import { preload } from "react-dom";
 import { BadgeCheck, ChevronRight, Phone } from "lucide-react";
 import type { ContentMode } from "@/lib/content";
 import { ContentText } from "@/components/preview/content-text";
@@ -157,16 +156,19 @@ function BannerImage({ image, mode }: { image: SectionImageData; mode: ContentMo
     height: r.height,
     sizes: SIZES,
   });
-  preload(props.src, {
-    as: "image",
-    fetchPriority: "high",
-    imageSrcSet: props.srcSet,
-    imageSizes: props.sizes,
-    media: WIDE,
-  });
-
   return (
     <div className={cn("section-media", r.className, "hero-media banner-media")}>
+      {/* The preload, as an element on this page only, with no href. Not react-dom `preload()`,
+          and no href (React would turn it into the same hint): both travel in the prefetch
+          data, so a desktop visitor scrolling /services downloaded every banner photo (Phase 7). */}
+      <link
+        rel="preload"
+        as="image"
+        fetchPriority="high"
+        imageSrcSet={props.srcSet}
+        imageSizes={props.sizes}
+        media={WIDE}
+      />
       <picture>
         <source media={WIDE} srcSet={props.srcSet} sizes={props.sizes} />
         {/* Art direction: next/image cannot hold a media-only source (getImageProps, docs "Art Direction"). */}

@@ -1,5 +1,6 @@
 import type { MetadataRoute } from "next";
 import { getContentMode, getPage, getSite, PAGE_KEYS } from "@/lib/content";
+import { sitemapEntries } from "@/lib/site/indexing";
 import { pageHref } from "@/lib/site/routes";
 
 /**
@@ -9,9 +10,12 @@ import { pageHref } from "@/lib/site/routes";
  * Static: built once from the content files, no request data and no dates.
  */
 export default function sitemap(): MetadataRoute.Sitemap {
-  if (getContentMode() !== "production") return [];
-  const domain = getSite().site.domain.replace(/\/+$/, "");
-  return PAGE_KEYS.filter((key) => key !== "404" && !getPage(key).noindex).map((key) => ({
-    url: `${domain}${pageHref(key)}`,
+  const mode = getContentMode();
+  if (mode !== "production") return [];
+  const pages = PAGE_KEYS.map((key) => ({
+    href: pageHref(key),
+    noindex: !!getPage(key).noindex,
+    notFound: key === "404",
   }));
+  return sitemapEntries(mode, getSite().site.domain, pages);
 }

@@ -8,7 +8,11 @@
         "http://localhost:3000/",
         "http://localhost:3000/about",
         "http://localhost:3000/services",
+        "http://localhost:3000/services/accounting-bookkeeping",
         "http://localhost:3000/services/tax",
+        "http://localhost:3000/services/payroll",
+        "http://localhost:3000/services/irs-representation",
+        "http://localhost:3000/services/business-formation-consulting",
         "http://localhost:3000/industries",
         "http://localhost:3000/contact",
         "http://localhost:3000/free-consultation",
@@ -16,24 +20,51 @@
         "http://localhost:3000/privacy",
         "http://localhost:3000/disclaimer",
         "http://localhost:3000/thank-you",
-        "http://localhost:3000/dev/components"
+        "http://localhost:3000/no-such-page",
+        "http://localhost:3000/dev/components",
+        "http://localhost:3000/dev/components/transition"
       ],
       "numberOfRuns": 3,
       "settings": {
         "formFactor": "mobile",
-        "skipAudits": ["is-crawlable"]
+        "skipAudits": ["is-crawlable"],
+        "ignoreStatusCode": true
       }
     },
     "assert": {
-      "assertions": {
-        "categories:performance": ["error", { "minScore": 0.95, "aggregationMethod": "median-run" }],
-        "categories:accessibility": ["error", { "minScore": 0.95, "aggregationMethod": "median-run" }],
-        "categories:best-practices": ["error", { "minScore": 0.95, "aggregationMethod": "median-run" }],
-        "categories:seo": ["error", { "minScore": 0.95, "aggregationMethod": "median-run" }],
-        "largest-contentful-paint": ["error", { "maxNumericValue": 2000, "aggregationMethod": "median-run" }],
-        "cumulative-layout-shift": ["error", { "maxNumericValue": 0.05, "aggregationMethod": "median-run" }],
-        "total-blocking-time": ["error", { "maxNumericValue": 150, "aggregationMethod": "median-run" }]
-      }
+      "assertMatrix": [
+        {
+          "matchingUrlPattern": "^(?!.*/no-such-page$).*$",
+          "assertions": {
+            "categories:performance": ["error", { "minScore": 0.95, "aggregationMethod": "median" }],
+            "categories:accessibility": ["error", { "minScore": 0.95, "aggregationMethod": "median" }],
+            "categories:best-practices": ["error", { "minScore": 0.95, "aggregationMethod": "median" }],
+            "categories:seo": ["error", { "minScore": 0.95, "aggregationMethod": "median" }],
+            "largest-contentful-paint": ["error", { "maxNumericValue": 2000, "aggregationMethod": "median" }],
+            "cumulative-layout-shift": ["error", { "maxNumericValue": 0.05, "aggregationMethod": "median" }],
+            "total-blocking-time": ["error", { "maxNumericValue": 150, "aggregationMethod": "median" }]
+          }
+        },
+        {
+          "matchingUrlPattern": "/no-such-page$",
+          "assertions": {
+            "categories:performance": ["error", { "minScore": 0.95, "aggregationMethod": "median" }],
+            "categories:accessibility": ["error", { "minScore": 0.95, "aggregationMethod": "median" }],
+            "categories:best-practices": ["error", { "minScore": 0.95, "aggregationMethod": "median" }],
+            "document-title": ["error", { "minScore": 1, "aggregationMethod": "median" }],
+            "meta-description": ["error", { "minScore": 1, "aggregationMethod": "median" }],
+            "link-text": ["error", { "minScore": 1, "aggregationMethod": "median" }],
+            "crawlable-anchors": ["error", { "minScore": 1, "aggregationMethod": "median" }],
+            "robots-txt": ["error", { "minScore": 1, "aggregationMethod": "median" }],
+            "image-alt": ["error", { "minScore": 1, "aggregationMethod": "median" }],
+            "hreflang": ["error", { "minScore": 1, "aggregationMethod": "median" }],
+            "canonical": ["error", { "minScore": 1, "aggregationMethod": "median" }],
+            "largest-contentful-paint": ["error", { "maxNumericValue": 2000, "aggregationMethod": "median" }],
+            "cumulative-layout-shift": ["error", { "maxNumericValue": 0.05, "aggregationMethod": "median" }],
+            "total-blocking-time": ["error", { "maxNumericValue": 150, "aggregationMethod": "median" }]
+          }
+        }
+      ]
     },
     "upload": {
       "target": "filesystem",

@@ -1,7 +1,16 @@
 import { BadgeCheck } from "lucide-react";
+import { getImageProps } from "next/image";
 import { ContentText } from "@/components/preview/content-text";
-import { SectionImage } from "./section-image";
+import { cn } from "@/lib/utils";
+import { RATIO, SectionImage } from "./section-image";
 import type { SectionProps } from "./types";
+
+/** Phones: the 104px square (.profile-has-photo). Tablets: up to 400px. Desktop: 5 of 12
+ *  columns of the 1200px container after the 64px gap (.profile-grid). */
+const SIZES =
+  "(max-width: 760px) 104px, (max-width: 1080px) 400px, (max-width: 1248px) calc((100vw - 112px) * 5 / 12), 474px";
+/** Where the photo is preloaded: wider than a phone (as the banner, `banner.tsx`). */
+const WIDE = "(min-width: 761px)";
 
 /**
  * The owner: real photo, name and title, bio, key facts, license and credentials as
@@ -10,18 +19,46 @@ import type { SectionProps } from "./types";
  * stock or AI image of Shafiq Hasan (CLAUDE.md §4).
  *
  * Facts are a <dl>: the label is read first, the value is shown first (CSS order).
+ *
+ * Used on About only, as the section under the banner.
+ *
+ * Phones (≤760px), when the photo exists: a small square photo (104px) beside the
+ * heading, the bio, facts and quote full width below (DESIGN.md §7 "Profile", owner
+ * decision 2026-12-10). At full width the portrait was the largest paint on the first
+ * screen, and Lighthouse's simulation then waits for all the JavaScript (About LCP
+ * 3.0–3.2 s, Phase 7); with the small photo the heading or the bio is the largest paint.
+ * Tablet and desktop keep the large portrait. While the photo is missing (preview only)
+ * the yellow marker keeps its full-size box.
  */
 export function Profile({ section, headingId, site, mode }: SectionProps<"profile">) {
   const proof = [site.business.license_line, ...site.business.credentials].filter((s) => s !== "");
+  // Preloaded on tablets and desktops only, lazy on phones: measured on a throttled
+  // connection (1.6 Mbps, 150 ms, CPU ×4; 5 loads, median), preloading made the large photo,
+  // the largest paint at 1440, arrive at 2.28 s instead of 2.87 s, while on a phone the early
+  // fetch of the small photo held back the text, the largest paint there (2.03 s against
+  // 1.76 s). Lighthouse mobile: 1.2-1.3 s either way.
+  // A <link> element in the page, not react-dom `preload()` and with no href: a Server
+  // Component's preload() call, and a <link> with an href (which React turns into the same
+  // hint), travel in the page's prefetch data, so every desktop page that prefetched /about
+  // (the header link) downloaded this photo. Without an href the element stays where it is
+  // rendered, just before the photo: a preload is valid in <body>, and it is only on About.
+  // Measured the same way: 2.40 s at 1440 (2.28 s in <head>, 2.87 s lazy), phones 1.76 s.
+  let preloadLink = null;
+  if (section.image?.exists) {
+    const r = RATIO["4/5"];
+    const { props } = getImageProps({
+      src: `/images/${section.image.file}`,
+      alt: "",
+      width: r.width,
+      height: r.height,
+      sizes: SIZES,
+    });
+    preloadLink = <link rel="preload" as="image" imageSrcSet={props.srcSet} imageSizes={props.sizes} media={WIDE} />;
+  }
   return (
-    <div className="profile-grid">
-      <SectionImage
-        image={section.image}
-        ratio="4/5"
-        mode={mode}
-        sizes="(max-width: 760px) min(calc(100vw - 48px), 400px), (max-width: 1080px) 400px, 460px"
-        className="profile-media reveal"
-      />
+    <div className={cn("profile-grid", section.image?.exists && "profile-has-photo")}>
+      {preloadLink}
+      <SectionImage image={section.image} ratio="4/5" mode={mode} sizes={SIZES} className="profile-media reveal" />
 
       <div className="profile-copy">
         <header className="reveal">

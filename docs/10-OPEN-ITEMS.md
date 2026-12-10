@@ -132,6 +132,27 @@ Design findings of the same review (not wording, so not for the firm), decided b
 - **Secret scanning after the repo goes private:** GitHub Team plus Secret Protection, or the hooks and the CI scan only; decided at launch (`09-LAUNCH-CHECKLIST.md`)
 - **The booking link:** when the firm sends `links.booking_url`, its origin is added to the CSP's `frame-src` by the build, and the CSP e2e spec fails on any page that the booking frame breaks
 
+## Phase 7: owner decisions (decided and built 2026-12-10)
+
+- **About on phones, with the photo of Shafiq Hasan, was over the speed budget** (LCP 3.0–3.2 s, Performance 93–94: as a full-width picture the portrait was the largest paint, and Lighthouse's simulation then counts all the JavaScript). Decided: on phones the photo is a 104px square beside the heading (option 2); tablets and desktops unchanged. Result and each run's LCP: the Phase 7 pull request; layout: DESIGN.md §7 "Profile"; framing for the firm: `docs/handoff/07-Photo-Requirements.md`.
+- **Rare false LCP failures in Lighthouse CI** (one run in three recorded the largest paint 1 µs after the first paint). Decided: every assertion uses the median of the 3 runs; each run is printed in the CI log; a unit test guards the limits (`00-PERFORMANCE.md` §5).
+
+## Phase 7 (SEO, speed, accessibility): for the firm (nothing changed)
+
+Found while testing every page on 2026-12-10. No wording was changed; these are for the firm when it reviews the text.
+
+- **Page titles:** all different, as they should be. The Home title is 62 characters ("Dallas CPA for Individuals & Small Business | Shafiq Hasan CPA"); Google often cuts titles after about 60, so the end may show as "…". The firm may shorten it.
+- **Page descriptions** (the text under the title in Google): all different. Google shows about 120 to 160 characters; with a short description it often picks a sentence from the page instead. Shorter than 100 characters today: Disclaimer 45, Career 51, IRS Representation 60, Contact 65, Free Consultation 69, Privacy Policy 72, Business Formation & Consulting 78, Payroll 80, Accounting & Bookkeeping 83, Tax Services 84, Services 99. The firm may lengthen them (the `description` line at the top of each file in `content/pages/`).
+- **Photos:** what to send, in which shape and size: `docs/handoff/07-Photo-Requirements.md`. With them, the short photo descriptions of F26 above.
+- **Structured data (information for Google) that could be added later.** Built now: the firm's name, address, phone, fax, email, hours, website and social and Google profile links, as the footer shows them; the states served on Home and Contact; Shafiq Hasan as founder on Home and About; the breadcrumb on the service pages (`02-SITE-STRUCTURE.md` → "SEO"). Not built, each needs something from the firm first:
+  - *Service* on each service page: needs the firm's approved service descriptions (the review sections).
+  - *Person* for Shafiq Hasan on About (name, job title, photo, credentials): needs the real photo and the approved profile text.
+  - *Map position* (latitude and longitude): only with values the firm confirms; not guessed from the address.
+  - *Logo:* needs the official logo file (REAL-05).
+  - *Star rating and reviews:* Google ignores ratings a business shows about itself on its own site, so not planned; the Google profile carries them.
+  - Not useful here: *FAQPage* (Google shows FAQ results only for government and health sites), *price range* (the firm publishes no prices).
+- **Old address `feedbackmail.php`:** the old contact form sent its messages there; it was never a page, so it now answers "not found" and has no redirect. If the firm knows of anything that still sends to it, tell the developer.
+
 ## Decisions for this project
 
 - Accounts in the firm's name: GitHub organization, Vercel (Pro), Supabase, Resend, Cloudflare

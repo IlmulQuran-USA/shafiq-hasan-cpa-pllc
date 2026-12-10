@@ -143,11 +143,20 @@ The header search icon opens a search box. It searches a small static index buil
 
 ## SEO
 
-- `title` and `description` of each page come from its JSON (`{{TODO}}` text stripped). Open Graph uses the same values and `src/app/opengraph-image.png`.
-- `AccountingService` schema (JSON-LD) in the root layout: name, url, telephone, email, address, opening hours, area served (`states_served`), founder (Shafiq Hasan, President, CPA), and `sameAs` from `links.google_profile`, `facebook`, `linkedin`, `instagram` (skip TODO and `NONE`).
+- `title` and `description` of each page come from its JSON (`{{TODO}}` text stripped). Open Graph and the Twitter card (`summary_large_image`) use the same values and `src/app/opengraph-image.png`; each page has its canonical address at `site.domain`, and `<html lang>` is `site.language`. `tests/e2e/seo.spec.ts` checks all of it on every public route, and that no two pages share a title or a description.
+- `AccountingService` schema (JSON-LD) on every content page (rendered by `PageSections`, `src/lib/site/json-ld.ts`): name, url, telephone, fax, email, address, opening hours (as `openingHoursSpecification`, the form Google documents; from `business.hours_schema`), and `sameAs` from `links.google_profile`, `facebook`, `linkedin`, `instagram` (skip TODO and `NONE`). These are in the footer of every page. Area served (`states_served`) is added only on Home and Contact, and founder (Shafiq Hasan, President, CPA) only on Home and About, the pages that show them (Phase 7, 2026-12-10). Reason: Google's structured-data rules say "Don't mark up content that is not visible to readers of the page"; until Phase 7 the full block sat in the root layout, so every page described states and an owner it did not show. `tests/e2e/seo.spec.ts` checks every value against the page's visible text and links, at both widths in both browsers, and that no block holds a TODO.
+- `BreadcrumbList` JSON-LD on the five service pages, matching the visible breadcrumb trail.
 - `sitemap.xml` (`src/app/sitemap.ts`) lists every page that is not `noindex` (not Thank You, not the 404 page) at `site.domain`, in production mode; in preview it is empty. `robots.txt` (`src/app/robots.ts`): production allows indexing except `/admin` and names the sitemap; preview disallows everything (see `03-CONTENT.md`). Both are static.
 - A page marked `noindex` in its JSON (Thank You) gets `noindex` in every mode; the 404 page too.
 
 ## Old-site redirects
 
 Every address of the old site (`*.php`) redirects with a 301 to the closest new page. The rules are in `next.config.ts` (source: `docs/setup/next.config.ts.txt`) and were checked against all 85 old pages. The original Apache version is `docs/handoff/old-site-redirects.htaccess`.
+
+`tests/e2e/redirects.spec.ts` (Phase 7) checks every old address named in `docs/old-site/` and every rule of `next.config.ts` against the Apache file's targets: a 301 to the right page, which answers 200. Behaviour it pins down:
+
+- **Letter case:** an old address matches in any case (`/About.php`, `/ABOUT.PHP`): Next.js compiles the rules case-insensitive. New addresses are lower case only; `/About` is a 404, never a second copy of the page.
+- **Trailing slash:** `/about.php/` takes two permanent hops: 308 to `/about.php` (Next.js drops the slash first), then 301 to `/about`. New pages: `/about/` → 308 → `/about`.
+- **Query string:** kept (`/about.php?utm_source=x` → `/about?utm_source=x`).
+- **The Apache file missed two old pages,** `footerpages.php` and `securitymeasures.php`; `next.config.ts` sends them home like the other utility pages.
+- **`feedbackmail.php`** was only the old contact form's POST target, never a page: it stays a 404.

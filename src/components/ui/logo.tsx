@@ -25,7 +25,8 @@ export function Logo({
       </Link>
     );
   return (
-    <Link href="/" className={cn("inline-flex items-center", className)}>
+    // min-h-11: a 44px tap target on phones, where the logo itself is 40px tall (DESIGN.md §12).
+    <Link href="/" className={cn("inline-flex min-h-11 items-center", className)}>
       <Image
         src={LOGO_SRC}
         alt={name}

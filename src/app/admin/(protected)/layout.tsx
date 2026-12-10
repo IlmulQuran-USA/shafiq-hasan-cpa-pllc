@@ -1,36 +1,12 @@
-import { getImageProps } from "next/image";
-import Link from "next/link";
 import { SignOutButton } from "@/components/admin/auth-forms";
 import { ActivityIcon, AuditIcon, LeadsIcon, SignOutIcon } from "@/components/admin/icons";
+import { AdminLogoLink } from "@/components/admin/logo";
 import { MenuDrawer } from "@/components/admin/menu-drawer";
 import { AdminNav, type NavItem } from "@/components/admin/nav";
-import { fill } from "@/lib/admin/format";
 import { requireStaffPage } from "@/lib/admin/guard";
-import { adminText, firmName } from "@/lib/admin/text";
+import { adminText } from "@/lib/admin/text";
 
 const t = adminText.header;
-
-/*
- * The firm's colour logo (DESIGN.md §2), 40px tall. Through the image optimizer, but
- * drawn as a plain <img>: next/image's <Image> adds an inline style attribute, which the
- * admin's nonce CSP (no 'unsafe-inline') would block.
- */
-const { props: logoProps } = getImageProps({
-  src: "/images/brand/shafiq-hasan-cpa-logo.png",
-  alt: firmName,
-  width: 152,
-  height: 40,
-});
-const logo = { ...logoProps, style: undefined };
-
-function Brand() {
-  return (
-    <Link href="/admin" prefetch={false} className="adm-logo" aria-label={fill(t.home, { firm: firmName })}>
-      {/* eslint-disable-next-line @next/next/no-img-element -- the optimizer's own props, without the inline style (above) */}
-      <img {...logo} alt="" />
-    </Link>
-  );
-}
 
 /**
  * The frame of every signed-in admin screen (docs/admin-v2-plan.md I, "Shell"):
@@ -72,13 +48,13 @@ export default async function ProtectedLayout({ children }: LayoutProps<"/admin"
       <div className="adm-shell">
         <header className="adm-topbar">
           <MenuDrawer label={t.menu} openLabel={t.menu_open} closeLabel={t.menu_close}>
-            <Brand />
+            <AdminLogoLink />
             {menu}
           </MenuDrawer>
-          <Brand />
+          <AdminLogoLink />
         </header>
         <aside className="adm-sidebar">
-          <Brand />
+          <AdminLogoLink />
           {menu}
         </aside>
         <main id="main" className="adm-main" tabIndex={-1}>

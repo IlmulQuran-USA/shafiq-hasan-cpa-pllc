@@ -54,7 +54,7 @@ for (const route of PUBLIC_ROUTES) {
       };
     });
     // The box has the logo's own shape whether or not the file is there yet.
-    expect(before.height).toBe(page.viewportSize()!.width <= 760 ? 32 : 40);
+    expect(before.height).toBe(page.viewportSize()!.width <= 760 ? 40 : 48);
     expect(before.width).toBeCloseTo(before.height * SHAPE, 0);
     if (before.below > FAR) {
       expect(requested, "requested while far below the first screen").toEqual([]);

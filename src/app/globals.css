@@ -106,8 +106,7 @@
   --eyebrow-dash-radius: 2px;
 
   /* §2 Logo, §5 Layout */
-  --logo-h: 40px; /* 48px from the tablet breakpoint */
-  --footer-logo-h: 32px; /* the white logo in the footer; 40px from the tablet breakpoint */
+  --logo-h: 40px; /* 48px from the tablet breakpoint; the header logo and the white footer logo */
   --container: 1200px;
   --gutter: 24px;
   --profile-thumb: 104px; /* About on phones: the photo beside the heading */
@@ -158,7 +157,6 @@
   :root {
     --body-size: 17px;
     --logo-h: 48px;
-    --footer-logo-h: 40px;
     --section-y: 80px;
   }
 }
@@ -1335,7 +1333,7 @@ html:has(.menu-sheet:popover-open, .search-sheet:popover-open) {
   }
   /* Its own shape (1567×403) and height, so its box is reserved before the file arrives. */
   .footer-logo img {
-    height: var(--footer-logo-h);
+    height: var(--logo-h);
     width: auto;
     aspect-ratio: 1567 / 403;
   }

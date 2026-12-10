@@ -73,15 +73,18 @@ export default function ComponentsPage() {
         </div>
       </header>
 
-      <Section id="logo" title="Logo" note="DESIGN.md §2: 48px tall, 40px on phones. Only on white or --bg-secondary; on dark, the name as white text.">
-        <div className="grid gap-4 tablet:grid-cols-3">
+      <Section id="logo" title="Logo" note="DESIGN.md §2: 48px tall, 40px on phones. The colour logo only on white or --bg-secondary; on --bg-dark the white logo (40px, 32px on phones); on --color-primary the name as white text.">
+        <div className="grid gap-4 tablet:grid-cols-2 desktop:grid-cols-4">
           <Swatch label="On white (--bg-primary)" className="bg-background">
             <Logo />
           </Swatch>
           <Swatch label="On --bg-secondary" className="bg-surface">
             <Logo />
           </Swatch>
-          <Swatch label="On --bg-dark: text version" className="on-dark bg-dark" dark>
+          <Swatch label="On --bg-dark: white logo" className="on-dark bg-dark" dark>
+            <Logo variant="white" />
+          </Swatch>
+          <Swatch label="On --color-primary: text version" className="on-dark bg-primary" dark>
             <Logo variant="text" />
           </Swatch>
         </div>

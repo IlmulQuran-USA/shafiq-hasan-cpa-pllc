@@ -52,7 +52,7 @@ The admin's text is in `content/admin.json`, outside the public content gate; th
 | CTA band | `site.json` → `cta_band`: heading, text, Free Consultation button, Call button. Skipped on pages with `"no_cta": true` (Contact, Free Consultation, Thank You, 404) |
 | Footer | `footer.about`, `business.license_line`, `business.credentials`, service links, `footer.quick_links` + Client Login, address, phone, fax, email, hours, "Get directions" (`business.map_link`), copyright with `site.copyright_year`, social links |
 
-The header logo is public/images/brand/shafiq-hasan-cpa-logo.png (alt = business.name). On dark backgrounds the firm name is white text until the firm supplies a white version of the logo.
+The header logo is public/images/brand/shafiq-hasan-cpa-logo.png (alt = business.name). In the footer (dark background) the firm's white logo, public/images/brand/shafiq-hasan-cpa-logo-white.png, lazy (DESIGN.md §2). The firm name stays visible as text in the copyright line.
 
 ## Sections per page
 

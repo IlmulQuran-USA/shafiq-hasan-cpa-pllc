@@ -153,6 +153,16 @@ Found while testing every page on 2026-12-10. No wording was changed; these are 
   - Not useful here: *FAQPage* (Google shows FAQ results only for government and health sites), *price range* (the firm publishes no prices).
 - **Old address `feedbackmail.php`:** the old contact form sent its messages there; it was never a page, so it now answers "not found" and has no redirect. If the firm knows of anything that still sends to it, tell the developer.
 
+## Admin v2: later, not now (owner, 2026-12-10)
+
+Agreed to build after Admin v2 (`docs/admin-v2-plan.md`), not in it:
+
+- An email to a person when a lead is assigned to them
+- A daily or weekly summary email of the leads
+- Note templates (ready-made texts for common notes)
+- Automatic deletion of leads after the retention period (the period itself is still open, under "Decisions for this project": how many months a lead is kept)
+- Letting staff export (in Admin v2 only the owner exports)
+
 ## Decisions for this project
 
 - Accounts in the firm's name: GitHub organization, Vercel (Pro), Supabase, Resend, Cloudflare

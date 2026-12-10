@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import type { GlobalContent } from "@/lib/content";
 import { ContentText } from "@/components/preview/content-text";
+import { Logo } from "@/components/ui/logo";
 import { pageHref } from "@/lib/site/routes";
 import { ExternalLink } from "./external-link";
 import { NavLink } from "./nav-link";
@@ -15,9 +16,7 @@ export function SiteFooter({ site }: { site: GlobalContent }) {
     <footer className="site-footer on-dark">
       <div className="container-site grid gap-10 py-14 tablet:grid-cols-2 desktop:grid-cols-4">
         <div className="flex flex-col gap-3">
-          <NavLink href="/" className="footer-name">
-            <ContentText text={b.name} />
-          </NavLink>
+          <Logo variant="white" />
           <p>
             <ContentText text={site.footer.about} />
           </p>

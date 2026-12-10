@@ -14,6 +14,7 @@ vi.mock("next/image", () => ({
     <img loading={loading} alt={alt} src={String(src)} width={width} height={height} />
   ),
 }));
+vi.mock("next/navigation", () => ({ usePathname: () => "/elsewhere" }));
 vi.mock("@/lib/content", () => ({ getSite: () => ({ business: { name: "Test Firm PLLC" } }) }));
 
 const { Button, ButtonLink } = await import("@/components/ui/button");
@@ -105,6 +106,15 @@ describe("Logo", () => {
     const img = screen.getByRole("img");
     expect(img.getAttribute("alt")).toBe("Test Firm PLLC");
     expect(img.getAttribute("loading")).toBe("eager");
+    expect(screen.getByRole("link").getAttribute("href")).toBe("/");
+  });
+
+  it("white variant: the white logo, lazy, linking home, with the firm name as alt text", () => {
+    render(<Logo variant="white" />);
+    const img = screen.getByRole("img");
+    expect(img.getAttribute("alt")).toBe("Test Firm PLLC");
+    expect(img.getAttribute("src")).toBe("/images/brand/shafiq-hasan-cpa-logo-white.png");
+    expect(img.getAttribute("loading")).toBe("lazy");
     expect(screen.getByRole("link").getAttribute("href")).toBe("/");
   });
 

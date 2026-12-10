@@ -1,6 +1,6 @@
 # Admin v2: plan (step 1, for approval)
 
-Status: **plan only, waiting for the owner's approval.** No code has been written.
+Status: **approved by the owner on 2026-12-10**, with the answers and corrections in "Agreed on 2026-12-10" below. Where that section and the rest of the plan disagree, that section wins. The first run builds stages 0, 1, 2 and 3.
 Branch: `admin-v2` (from `main` at `a7bc493`, after PR #12).
 Written 2026-12-10 from: CLAUDE.md §0 and §2–§6, DESIGN.md, `docs/04-ARCHITECTURE.md` "Admin", `docs/05-DATABASE.md`, `docs/06-SECURITY.md`, `docs/runbooks/lost-phone.md`, both applied migrations, and the admin code and tests as they are on `main`.
 
@@ -9,6 +9,46 @@ Words used below:
 - **Staff**: a person with the role `staff`.
 - **Member**: either of them.
 - **The log**: `public.audit_log`.
+
+## Agreed on 2026-12-10
+
+**Decisions:**
+- N-D1 yes.
+- N-D2 yes: commit the trimmed copy, never the original.
+- N-D3, N-D4, N-D5, N-D6 yes.
+- N-D7 yes, with the branch rule below.
+- N-D8: the not-found page.
+- N-D9, N-D10 yes.
+- N-D11 yes, at the move to Pro.
+- N-D13: the one staff account of today, with the name its staff row has now.
+
+**Improvements, with the stage each is built in:**
+
+| # | Answer | Built in |
+|---|---|---|
+| L1 tamper-evident chain | **Yes, changed.** The chain on the log in Stage 2; on the notes in Stage 3. The chain head is emailed **once a week, Monday morning Central time** (not daily), built in the last stage (8). The cost of one log write with the chain is measured and shown in the Stage 2 pull request: every page view writes a log row, so the chain must not slow the admin. | 2, 3, 8 |
+| L2 fresh code before dangerous owner actions | Yes | 4 (export, delete), 5 (team, MFA policy) |
+| L3 idle sign-out | Yes, **60 minutes**, the warning at 58 | 5 |
+| L4 reason for export | Yes | 4 |
+| L5 time to first contact | Yes | 7 |
+| L6 follow-up from the contact buttons | Yes | 3 |
+| L7 secret key out of the visitor counter | **The goal yes, the method no.** No new dependency and no direct database connection. Instead `record_visit` may be called with the **publishable key** and refuses unless the caller sends a token only the server knows. The token is the server's own environment variable; the database keeps only its hash, in a private table. A leaked token can only add visit counts, and it can be changed without touching anything else. | 6 |
+| L8 unique visitors (daily-salted hash) | Yes | 6 |
+| L9 firm holidays | Yes, the list **empty by default** | 7 |
+| L10 audit log as CSV (owner) | Yes | 4 (with the other export and L2) |
+| L11 "no authenticator" warning | Yes | 5 |
+
+**Corrections:**
+1. **The visitor beacon is not a POST** (Stage 6). Mobile networks put many visitors behind one address, and the firewall counts every POST per address. So page views could use up the limit and block a real visitor's form. The beacon is a `GET`, which the POST rule does not count. G2, G4 and G5 below are updated, including what replaces the `Origin` check.
+2. **Stage 2, triggers on the `auth` schema:** if the Supabase image refuses them, use the fallback (C2), say so in the pull request, and go on.
+3. **Until Stage 7, `/admin` goes to the Leads page**, and the side menu shows only the items that exist.
+4. **The chain must not slow the admin.** The Stage 2 pull request shows what one log write costs with the chain.
+
+**Branches and pull requests:**
+- Stage 0 starts from `admin-v2`, so this plan reaches `main` with it.
+- Each later stage's branch starts from the branch of the stage before it.
+- Every pull request targets `main`. The owner merges them in order with merge commits (not squash).
+- A stage is finished (every check green on its pull request) before the next begins. If a stage cannot be finished, the work stops there and is reported.
 
 ## Contents
 
@@ -100,7 +140,7 @@ Every line is **in the plan**. The stage numbers refer to section B.
 
 ## B. Stages
 
-Each stage is its own pull request into `main`, from its own branch (`admin-v2/1-footer-logo`, `admin-v2/2-roles-log`, …). Each one can be built, tested, shipped and used without the next. Each stage that changes the database adds **one new migration file** (made with `npx supabase migration new`). The two applied migrations are never edited.
+Each stage is its own pull request into `main`, from its own branch (`admin-v2/0-test-bed`, `admin-v2/1-footer-logo`, `admin-v2/2-roles-log`, `admin-v2/3-leads`, …). Each branch starts from the one before it, and the owner merges them in order with merge commits. Each one can be built, tested, shipped and used without the next. Each stage that changes the database adds **one new migration file** (made with `npx supabase migration new`). The two applied migrations are never edited.
 
 Every migration follows the existing rules:
 - every new table gets RLS;
@@ -119,7 +159,7 @@ Migrations are **expand first, contract later**. The app that is live while you 
 | **5. Team and settings** | Invite, role, remove (ban), reset authenticator, last sign-in; change password; own authenticator on and off; the firm's MFA policy. The secret-key module (D). | `…_admin_v2_team_settings.sql` | 4 days |
 | **6. Visitors** | The cookie-free counter on public pages, its endpoint, the Visitors page. It is switched on only after the firm has updated its Privacy Policy (G6). | `…_admin_v2_visits.sql` | 3 days |
 | **7. Dashboard** | Cards, needs attention, the seven charts, per-person table, my numbers, recent leads. | `…_admin_v2_dashboard.sql` (read functions only) | 3 days |
-| **8. Contract and docs** | Drop the replaced functions and retire `leads.staff_note` (after you confirm the notes migrated). Update the runbook, the architecture, database and security docs, and `02-SITE-STRUCTURE.md`. | `…_admin_v2_contract.sql` | 1 day |
+| **8. Contract and docs** | The weekly email of the chain head (L1, Monday morning Central time). Drop the replaced functions and retire `leads.staff_note` (after you confirm the notes migrated). Update the runbook, the architecture, database and security docs, and `02-SITE-STRUCTURE.md`. | `…_admin_v2_contract.sql` | 1 day |
 
 **Total: about 22 working days of build time**, plus your review and push between stages. Realistically **5 to 6 weeks** on the calendar.
 
@@ -510,23 +550,25 @@ For a CPA firm whose visitors want trust and speed, the counter answers the thre
 ### G2. How a page view is recorded without slowing a page or making it dynamic
 
 - A tiny client component, `<VisitBeacon/>`, lives in the public layout (`src/components/layout/`), not in the admin. Pages stay static: it renders nothing, and the server does nothing for it at build or visit.
-- It sends `navigator.sendBeacon('/v', …)` once per page view:
+- It sends one **`GET`** request per page view: `fetch('/v?p=…&r=…&e=…&u=…', {keepalive: true, credentials: 'omit', headers: {'X-Visit': '1'}})`. It is not a POST (correction 1, 2026-12-10): the firewall's rule counts every POST per address, and a page view must never use up a real visitor's form budget. It is sent:
   - only after the page has loaded and the browser is idle (`requestIdleCallback`, with a 3-second fallback);
   - on each client-side navigation (`usePathname`);
   - **not** while the page is prerendered or hidden (`document.prerendering`, `visibilityState`);
   - **not** from automated browsers (`navigator.webdriver`).
-- Body, about 60 bytes: `{p: "/services/tax", r: "google", e: 1}`.
+- Query, about 60 bytes: `p=/services/tax&r=google&e=1` (and `u=1` with L8, see G3).
   - `p` is the path.
   - `r` is the *source* worked out in the browser from `document.referrer`. Only a category goes out: `direct`, `google`, `bing`, `duckduckgo`, `yahoo`, `facebook`, `instagram`, `linkedin`, `x`, `youtube`, `email`, `other-site`. Never the full referring address.
   - `e` = 1 for the first page of a visit: no referrer from this site, and not a reload. Known without storage.
-- `/v` is a Route Handler (`src/app/v/route.ts`, `POST` only, `Cache-Control: no-store`). It is outside `/admin` and outside every page, so no page changes. It answers `204` at once and finishes the write after the answer (`after()`). The visitor never waits.
+- `/v` is a Route Handler (`src/app/v/route.ts`, `GET` only). It is dynamic: it reads the request, so neither the CDN nor the browser can cache it (`Cache-Control: no-store`). It is outside `/admin` and outside every page, so no page changes. It answers `204` at once and finishes the write after the answer (`after()`). The visitor never waits.
+- **L7 as agreed:** `/v` calls `record_visit(token, path, source, entry, unique)` with the **publishable key**, not the secret key. `record_visit` hashes the token (SHA-256) and compares it with the hash in a private table (`private.visit_token`), and refuses otherwise. The token is the server's own environment variable `VISIT_TOKEN` (32 random bytes), read only in `src/lib/visits/`. The database keeps only its hash. Changing it means one SQL `update` of the hash and one variable in Vercel.
 - `src/proxy.ts` still matches `/admin/:path*` only.
 
 ### G3. What is stored, and nothing more
 
 `visits_daily (day, path, source, views, entries)`, one row per day × page × source. Each beacon adds 1 to `views` (and to `entries` when `e` = 1).
 - No IP address, no user agent, no time of day, no identifier. A row cannot be tied to a person.
-- "People per day" is shown as **visits** (`entries`): one person who comes back twice in a day counts twice. Counting unique people needs a daily-salted hash of the IP and browser (how Plausible does it). That is improvement **L8**, your choice.
+- "People per day" is shown as **visits** (`entries`): one person who comes back twice in a day counts twice.
+- **L8 (agreed):** unique people per day are counted too. In the server, `/v` computes SHA-256 of (a random salt for the day + IP + user agent). The salt lives only in the database's private table for that day and is replaced at midnight Central. It adds the hash to `private.visitors_today`; if it was new, it adds 1 to that day's `people`. At midnight the day's hashes and salt are deleted; only the count stays. No IP or hash is ever kept beyond the day. The Privacy Policy paragraph (G6) must mention it.
 
 ### G4. Protection against misuse and against filling the database
 
@@ -535,11 +577,12 @@ For a CPA firm whose visitors want trust and speed, the counter answers the thre
   - `source` must be one of the 12 categories.
   - So at most about 20 × 12 = 240 rows a day (under 90,000 a year), whatever an attacker sends. Counts can be inflated, but the table cannot grow beyond that.
 - **The endpoint refuses:**
-  - any method but `POST`;
-  - a body over 200 bytes;
-  - a body that is not that exact shape (Zod);
-  - a missing `Origin` or one other than the site;
-  - `Sec-Fetch-Site` other than `same-origin`;
+  - any method but `GET` (a `HEAD` or `OPTIONS` gets nothing; CORS is never answered);
+  - a query over 200 bytes, or one that is not that exact shape (Zod);
+  - **in place of the `Origin` check** (a browser sends no `Origin` on a same-origin `GET`):
+    - `Sec-Fetch-Site: same-origin`, `Sec-Fetch-Mode: cors` and `Sec-Fetch-Dest: empty`, which a browser sets itself and a page cannot forge; a link, image, prefetch or top-level visit to `/v` carries other values and is refused;
+    - the custom header `X-Visit: 1`: another site's page cannot send a custom header to us without a CORS preflight, which `/v` never answers;
+    - a `Referer` whose origin is the site (sent by the site's `strict-origin-when-cross-origin` policy on same-origin requests);
   - a host that is not one of the live hostnames (preview and local builds count nothing);
   - a known bot user agent (a short list in our own code: crawlers, `Lighthouse`, `HeadlessChrome`, curl, and the like).
 
@@ -548,11 +591,9 @@ For a CPA firm whose visitors want trust and speed, the counter answers the thre
 
 ### G5. The firewall rule that limits every POST
 
-The beacon is a POST, so it counts toward the existing rule (20 POSTs per minute per IP).
-- A real visitor makes one beacon per page, far below the limit, but it shares the budget with a form submission. A Stage 6 test will check that a visitor can view 15 pages and still send a form within a minute.
-- Refused beacons (429) are simply not counted. The page is not affected, because a beacon never blocks.
-- **On Pro (launch):** I recommend a separate rule "Visit counter": path `/v`, 30 per minute per IP, deny. The beacon then stops sharing the "Other POSTs" budget. It is an owner step in the firewall (N), not code.
-- On Hobby (one rule only), the shared rule stays; this is acceptable.
+The beacon is a `GET`, so the existing rule (20 POSTs per minute per IP) never counts it. Many visitors behind one mobile-network address cannot use up a real visitor's form budget by reading pages. A Stage 6 test checks that the beacon is a `GET` and that 30 page views followed by a form submission send the form.
+- **What limits `/v` instead:** each request is cheap (it answers 204 before the database write), and the table cannot grow beyond its bound (G4). **On Pro (launch, N-D11):** a separate rule "Visit counter": method `GET`, path `/v`, 60 per minute per IP, deny for 1 minute. It is an owner step in the firewall, not code.
+- On Hobby (one rate-limit rule), `/v` is protected by the checks in G4 and the bounded table. A flood can inflate counts but cannot harm the forms or fill the database.
 
 ### G6. What the Privacy Policy must say (for the firm; I do not write legal text)
 
@@ -678,13 +719,13 @@ None of these is in the plan above. Each needs your **yes** or **no**.
 
 | # | Change | Why it is better | Cost |
 |---|---|---|---|
-| **L1** | **A tamper-evident log.** Each log row and note stores a hash of its own content plus the previous row's hash (a chain). The owner's Audit log page shows "Record intact ✓" after checking the chain. Once a day the current chain head is emailed to the owner's address (Resend, already in use). | Inside one database, the superuser (the Supabase dashboard) can always drop a trigger and edit rows (C3). With a chain, any such edit breaks the chain from that row on and shows at once, and the emailed heads prove what the log said on each day. This is what makes "nobody, the owner included" true in practice, not only in the app. | About 1.5 days. One small extra write per log row (microseconds). A daily scheduled job (Vercel Schedules) and one email a day. |
+| **L1** | **A tamper-evident log.** *(Agreed with changes: see "Agreed on 2026-12-10".)* Each log row and note stores a hash of its own content plus the previous row's hash (a chain). The owner's Audit log page shows "Record intact ✓" after checking the chain. Once a day the current chain head is emailed to the owner's address (Resend, already in use). | Inside one database, the superuser (the Supabase dashboard) can always drop a trigger and edit rows (C3). With a chain, any such edit breaks the chain from that row on and shows at once, and the emailed heads prove what the log said on each day. This is what makes "nobody, the owner included" true in practice, not only in the app. | About 1.5 days. One small extra write per log row (microseconds). A daily scheduled job (Vercel Schedules) and one email a day. |
 | **L2** | **A fresh code before dangerous owner actions:** export, delete, team changes, MFA policy. A 6-digit code entered within the last 5 minutes. | A stolen or unattended owner session (8 hours long) could otherwise export every lead or remove people. Banks and tax software do the same. | About 1 day. One extra step for the owner on those actions. |
-| **L3** | **Idle sign-out after 30 minutes** without activity (a warning at 28). | Office computers are shared and left unlocked. The FTC Safeguards Rule expects access controls. 8 hours of an open session on a front-desk PC is the biggest practical risk. | About 0.5 day. Supabase also offers a server-side "inactivity timeout" on Pro, which could back it up. |
+| **L3** | **Idle sign-out after 30 minutes** without activity (a warning at 28). *(Agreed as 60 minutes, warning at 58.)* | Office computers are shared and left unlocked. The FTC Safeguards Rule expects access controls. 8 hours of an open session on a front-desk PC is the biggest practical risk. | About 0.5 day. Supabase also offers a server-side "inactivity timeout" on Pro, which could back it up. |
 | **L4** | **Export asks for a short reason too**, logged like the delete reason. | Every export is a copy of every client's contact details leaving the system. A reason in the log is what a WISP review or an incident check needs. | About 2 hours. |
 | **L5** | **"Time to first contact"** on the dashboard: the median business hours from received to the first contact entry, this week vs last week. | It is the number that most predicts whether a lead becomes a client, and the data is already there (contact log). | About 0.5 day. |
 | **L6** | **Follow-up from the contact buttons:** after "No answer" or "Left a voicemail", offer "Follow up next business day" in one click. | Most follow-ups are exactly that. It saves a date picker on every missed call. | About 2 hours. |
-| **L7** | **Keep the secret key out of the visitor counter.** A separate database login role that can only run `record_visit`, used by `/v` through a direct Postgres connection string (its own environment variable). | `/v` runs on every page view of every visitor, far more often than any other server code. With the secret key there, a bug in that path would risk the key that equals the owner's account (D). With its own role, a leak can only add visit counts. | About 0.5 day. Adds a small server-only dependency (the `postgres` client, small, server-only, never sent to browsers). The owner sets the role's password once in the SQL editor and adds the variable in Vercel. |
+| **L7** | **Keep the secret key out of the visitor counter.** *(Goal agreed; method replaced: see "Agreed on 2026-12-10" and G2.)* A separate database login role that can only run `record_visit`, used by `/v` through a direct Postgres connection string (its own environment variable). | `/v` runs on every page view of every visitor, far more often than any other server code. With the secret key there, a bug in that path would risk the key that equals the owner's account (D). With its own role, a leak can only add visit counts. | About 0.5 day. Adds a small server-only dependency (the `postgres` client, small, server-only, never sent to browsers). The owner sets the role's password once in the SQL editor and adds the variable in Vercel. |
 | **L8** | **Unique visitors** instead of visits: a SHA-256 of (a salt that changes every day and is never stored + IP + browser string), kept only for the current day to count distinct values, then thrown away. | "How many people" becomes a true count of people per day, like Plausible and Fathom do, still with no cookie and no stored IP. | About 0.5 day. The Privacy Policy paragraph must mention it. Some may consider a daily hash "pseudonymous data", so it is a privacy choice for the firm. |
 | **L9** | **Firm holidays** in `content/site.json` (a list of dates), used by "New for more than one business day" and "Due today". | During tax season the firm may be closed on holidays. Without the list, the dashboard flags leads as late on days nobody was working. | About 2 hours, plus the firm keeping the list. |
 | **L10** | **The audit log as CSV** for the owner (filtered, logged). | An incident review, an insurer or a WISP check needs the log outside the screen. Today it would take the SQL editor. | About 2 hours. |

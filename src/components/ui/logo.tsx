@@ -7,8 +7,9 @@ import { cn } from "@/lib/utils";
 const LOGO_SRC = "/images/brand/shafiq-hasan-cpa-logo.png";
 
 /**
- * The firm's logo, linking home. Only on white or --bg-secondary.
- * On dark backgrounds use variant="text": the firm name as white text.
+ * The firm's colour logo, linking home. Only on white or --bg-secondary.
+ * The footer (--bg-dark) shows the firm's white logo (site-footer.tsx, DESIGN.md §2);
+ * variant="text" is the firm name as white text, for --color-primary.
  */
 export function Logo({
   variant = "image",

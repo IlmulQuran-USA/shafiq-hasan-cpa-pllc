@@ -1,3 +1,4 @@
+import Image from "next/image";
 import type { ReactNode } from "react";
 import type { GlobalContent } from "@/lib/content";
 import { ContentText } from "@/components/preview/content-text";
@@ -5,6 +6,9 @@ import { pageHref } from "@/lib/site/routes";
 import { ExternalLink } from "./external-link";
 import { NavLink } from "./nav-link";
 import { SocialLinks } from "./social-links";
+
+/* The firm's logo for dark backgrounds, 1567×403 (its transparent margin trimmed, nothing else changed). */
+const WHITE_LOGO = "/images/brand/shafiq-hasan-cpa-logo-white.png";
 
 /** Dark footer: firm, services, quick links, contact; then copyright and social links. */
 export function SiteFooter({ site }: { site: GlobalContent }) {
@@ -15,8 +19,16 @@ export function SiteFooter({ site }: { site: GlobalContent }) {
     <footer className="site-footer on-dark">
       <div className="container-site grid gap-10 py-14 tablet:grid-cols-2 desktop:grid-cols-4">
         <div className="flex flex-col gap-3">
-          <NavLink href="/" className="footer-name">
-            <ContentText text={b.name} />
+          {/* DESIGN.md §2: the firm's white logo on --bg-dark; below the first screen, so lazy. */}
+          <NavLink href="/" className="footer-logo">
+            <Image
+              src={WHITE_LOGO}
+              alt={b.name}
+              width={156}
+              height={40}
+              loading="lazy"
+              sizes="(min-width: 761px) 156px, 125px"
+            />
           </NavLink>
           <p>
             <ContentText text={site.footer.about} />

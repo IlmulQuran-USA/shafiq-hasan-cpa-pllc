@@ -13,6 +13,7 @@ Mostly white, some blue, very little orange. Calm, clear and trustworthy: a CPA 
 | File | Use |
 |---|---|
 | `public/images/brand/shafiq-hasan-cpa-logo.png` (1021×268, transparent) | Header logo. Full logo: mark + "SHAFIQ HASAN CPA P.L.L.C." |
+| `public/images/brand/shafiq-hasan-cpa-logo-white.png` (1567×403, transparent) | The firm's logo for dark backgrounds (footer). The firm's own file with only its empty transparent margin trimmed; the firm keeps the original |
 | `public/images/brand/shafiq-hasan-cpa-mark.png` (264×264, transparent) | The mark alone, where the full logo does not fit |
 | `src/app/icon.png`, `src/app/apple-icon.png` | Browser tab icon and phone home-screen icon (Next.js reads them automatically) |
 | `src/app/opengraph-image.png` (1200×630) | Image shown when a link to the site is shared |
@@ -20,7 +21,8 @@ Mostly white, some blue, very little orange. Calm, clear and trustworthy: a CPA 
 Rules:
 
 - Show the logo through `next/image`, 48px tall in the header (40px on phones), width automatic. `alt` = `business.name`. It links to `/`.
-- **Only on white or `--bg-secondary`.** The logo's dark blue lettering disappears on `--bg-dark` and on `--color-primary`. On those backgrounds (footer, CTA band) write the firm name as white text instead, until the firm supplies a white version of the logo.
+- **The colour logo only on white or `--bg-secondary`.** Its dark blue lettering disappears on `--bg-dark` and on `--color-primary`.
+- **On `--bg-dark` (the footer) use the white logo:** through `next/image`, 40px tall (32px on phones), width from its shape (1567 : 403), `loading="lazy"`, `alt` = `business.name`, linking to `/`. Its box is reserved in CSS (`.footer-logo img`), so it never shifts the page. On `--color-primary` (the CTA band) neither logo is used: write the firm name as white text if it is needed there.
 - Keep clear space around it of at least half the height of the mark. Never stretch, recolor, rotate, crop, or add a shadow or outline.
 - Do not redraw the logo as SVG or CSS. Use the files.
 
@@ -138,7 +140,7 @@ Disabled: 50% opacity, no hover. Loading: spinner in the text color, text stays.
 - **Values (About, four-column features):** on phones a compact list, the icon tile beside the title and line, instead of four full-width cards (owner decision F8, 2026-12-08).
 - **Profile (About, "Meet Shafiq Hasan"):** tablets and desktops: the 4:5 photo (12px corners, `--radius-card`) beside the heading, title, bio, facts, credentials and quote (5 and 7 of 12 columns from 1081px; stacked, photo up to 400px, on tablets). Phones: the same photo as a 104px square (`--profile-thumb`) with 8px corners (`--radius`, a small box) beside the heading and title, cut from the upper middle of the photo where the face is; the bio, facts, credentials and quote follow full width. The small photo keeps his face on the first screen and leaves text as the largest paint, inside the speed budget (owner decision, 2026-12-10; `docs/00-PERFORMANCE.md` §3). While the photo is missing (preview only) the yellow marker keeps its full-size box.
 - **CTA band:** `--bg-dark`, white heading, `--text-inverse-muted` text, Primary button + Outline-light button. Not on pages with `no_cta`.
-- **Footer:** `--bg-dark`, white headings, `--text-inverse-muted` text, white links (underline on hover), firm name as white text, 4 columns, stacked on phones.
+- **Footer:** `--bg-dark`, white headings, `--text-inverse-muted` text, white links (underline on hover), the white logo (§2) at the top of the first column, 4 columns, stacked on phones.
 - **Mobile bottom bar (phones, always visible):** white with a top border. Call · Email in `--color-primary`; Free Consult as the Primary button.
 - **Forms:** large fields on white, 1px `--field-border`, 8px corners, visible labels in `--text-heading`, required fields marked `*` in `--error`. An error shows an icon and plain-language text in `--error`, and the field border turns `--error`. Submit is the Primary button with a spinner while sending.
 - **Icons:** Lucide only, one consistent line style. No emoji icons.

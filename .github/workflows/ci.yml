@@ -58,6 +58,9 @@ jobs:
       - run: node scripts/lighthouse-shard.mjs ${{ matrix.shard }} 2 "$RUNNER_TEMP/lighthouserc.json"
       - name: Lighthouse CI
         run: npx lhci autorun --config="$RUNNER_TEMP/lighthouserc.json"
+      - name: Every Lighthouse run (LCP, Performance, FCP, TBT per route; the assertions use the median)
+        if: always()
+        run: node scripts/lighthouse-runs.mjs
       - name: Upload Lighthouse reports
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
@@ -95,6 +98,9 @@ jobs:
       - run: node scripts/lighthouse-shard.mjs 1 1 "$RUNNER_TEMP/lighthouserc.json" --paths=/,/about,/services/tax
       - name: Lighthouse CI with the stand-in photos
         run: npx lhci autorun --config="$RUNNER_TEMP/lighthouserc.json"
+      - name: Every Lighthouse run (LCP, Performance, FCP, TBT per route; the assertions use the median)
+        if: always()
+        run: node scripts/lighthouse-runs.mjs
       - name: Upload Lighthouse reports
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4

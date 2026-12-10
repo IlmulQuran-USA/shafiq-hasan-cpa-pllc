@@ -17,7 +17,9 @@ test.describe.configure({ timeout: 180_000 });
  */
 
 async function noAxeViolations(page: Page, screen: string) {
-  const { violations } = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]).analyze();
+  const { violations } = await new AxeBuilder({ page })
+    .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
+    .analyze();
   const found = violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(" ")).join(", ")}`);
   expect(found, screen).toEqual([]);
 }
@@ -43,7 +45,9 @@ test("sign-in screens: no axe violations, keyboard order, no sideways scroll", a
     const order: string[] = [];
     for (let i = 0; i < 4; i++) {
       await page.keyboard.press("Tab");
-      order.push(await page.evaluate(() => document.activeElement?.textContent?.trim() ?? document.activeElement?.tagName ?? ""));
+      order.push(
+        await page.evaluate(() => document.activeElement?.textContent?.trim() ?? document.activeElement?.tagName ?? ""),
+      );
     }
     expect(order.indexOf(t.sign_in.button)).toBeGreaterThanOrEqual(0);
     expect(order.indexOf(t.sign_in.forgot)).toBeGreaterThan(order.indexOf(t.sign_in.button));
@@ -76,7 +80,7 @@ test("sign-in screens: no axe violations, keyboard order, no sideways scroll", a
   await noAxeViolations(page, "code with an error");
   await page.getByRole("textbox", { name: t.code.label }).fill(GOOD_CODE);
   await page.getByRole("button", { name: t.code.button }).click();
-  await expect(page).toHaveURL(/\/admin$/);
+  await expect(page).toHaveURL(/\/admin\/leads$/);
 });
 
 test("signed-in screens: no axe violations, the skip link, no sideways scroll", async ({ page, browserName }) => {
@@ -96,14 +100,14 @@ test("signed-in screens: no axe violations, the skip link, no sideways scroll", 
   await page.keyboard.press("Enter");
   await expect(page.locator("main#main")).toBeFocused();
 
-  await page.goto("/admin?status=spam");
+  await page.goto("/admin/leads?status=spam");
   await noAxeViolations(page, "leads, filtered");
-  await page.goto("/admin?status=booked&page=9");
+  await page.goto("/admin/leads?status=booked&page=9");
   await expect(page.getByText(t.leads.past_end)).toBeVisible();
   await noAxeViolations(page, "leads, past the last page");
 
   // The lead whose name is one long formula-like word: it wraps, nothing scrolls sideways.
-  await page.goto("/admin");
+  await page.goto("/admin/leads");
   await page.getByRole("link", { name: /HYPERLINK/ }).click();
   await expect(page.locator(".adm-lead:visible")).toBeVisible();
   await noAxeViolations(page, "one lead");

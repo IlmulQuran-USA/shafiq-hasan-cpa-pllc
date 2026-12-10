@@ -10,10 +10,13 @@ vi.mock("@/lib/supabase/admin-server", () => ({ adminSupabase: vi.fn(async () =>
 const redirect = vi.fn((to: string) => {
   throw new Error(`NEXT_REDIRECT ${to}`);
 });
-vi.mock("next/navigation", () => ({ redirect: (to: string) => redirect(to) }));
+const notFound = vi.fn(() => {
+  throw new Error("NEXT_NOT_FOUND");
+});
+vi.mock("next/navigation", () => ({ redirect: (to: string) => redirect(to), notFound: () => notFound() }));
 
-const { readAccess, AdminUnavailable, SESSION_MAX_SECONDS, signedInAt } = await import("@/lib/admin/access");
-const { requireStaffPage, staffOrNull } = await import("@/lib/admin/guard");
+const { readAccess, AdminUnavailable, SESSION_MAX_SECONDS, signedInAt, member } = await import("@/lib/admin/access");
+const { requireStaffPage, requireOwnerPage, staffOrNull } = await import("@/lib/admin/guard");
 const { decide } = await import("@/lib/admin/routing");
 const { ADMIN_COOKIE, adminCookieOptions } = await import("@/lib/admin/cookies");
 
@@ -24,7 +27,14 @@ const amr = (ago = 60) => [
   { method: "totp", timestamp: nowSec() - ago + 5 },
   { method: "password", timestamp: nowSec() - ago },
 ];
-const claims = (extra: Record<string, unknown>) => ({ data: { claims: { sub: USER, amr: amr(), ...extra } }, error: null });
+const claims = (extra: Record<string, unknown>) => ({
+  data: { claims: { sub: USER, amr: amr(), ...extra } },
+  error: null,
+});
+/** admin_whoami's answer for a member with MFA. */
+const ME = { allowed: true, role: "staff", name: "Staff One" } as const;
+const OWNER_ME = { allowed: true, role: "owner", name: "Owner One" } as const;
+const STAFF_ACCESS = { state: "staff", userId: USER, role: "staff", name: "Staff One" } as const;
 
 beforeEach(() => {
   client.auth.getClaims.mockReset();
@@ -32,7 +42,7 @@ beforeEach(() => {
   redirect.mockClear();
 });
 
-describe("readAccess: the same rule as public.is_staff_mfa()", () => {
+describe("readAccess: the same rule as public.is_staff_mfa() (asked through admin_whoami)", () => {
   it("no session, an invalid token or a token without a user: signed out, and the database is not asked", async () => {
     for (const answer of [
       { data: null, error: null },
@@ -56,19 +66,47 @@ describe("readAccess: the same rule as public.is_staff_mfa()", () => {
 
   it("aal2: staff only when the database says so", async () => {
     client.auth.getClaims.mockResolvedValue(claims({ aal: "aal2" }));
-    client.rpc.mockResolvedValueOnce({ data: false, error: null });
+    client.rpc.mockResolvedValueOnce({ data: { allowed: false }, error: null });
     expect(await readAccess(client as never)).toEqual({ state: "no-access", userId: USER });
     client.rpc.mockResolvedValueOnce({ data: null, error: null });
     expect(await readAccess(client as never)).toEqual({ state: "no-access", userId: USER });
     client.rpc.mockResolvedValueOnce({ data: "true", error: null });
     expect(await readAccess(client as never)).toEqual({ state: "no-access", userId: USER });
     client.rpc.mockResolvedValueOnce({ data: true, error: null });
-    expect(await readAccess(client as never)).toEqual({ state: "staff", userId: USER });
-    expect(client.rpc).toHaveBeenCalledWith("is_staff_mfa");
+    expect(await readAccess(client as never)).toEqual({ state: "no-access", userId: USER });
+    client.rpc.mockResolvedValueOnce({ data: ME, error: null });
+    expect(await readAccess(client as never)).toEqual(STAFF_ACCESS);
+    client.rpc.mockResolvedValueOnce({ data: OWNER_ME, error: null });
+    expect(await readAccess(client as never)).toEqual({
+      state: "staff",
+      userId: USER,
+      role: "owner",
+      name: "Owner One",
+    });
+    expect(client.rpc).toHaveBeenCalledWith("admin_whoami");
+  });
+
+  it("the database's answer is read strictly: an unknown role, a missing name or allowed not true is no access", () => {
+    expect(member(ME)).toEqual({ role: "staff", name: "Staff One" });
+    for (const bad of [
+      { ...ME, allowed: "true" },
+      { ...ME, role: "admin" },
+      { ...ME, role: undefined },
+      { ...ME, name: "" },
+      { ...ME, name: "   " },
+      { ...ME, name: "x".repeat(101) },
+      { ...ME, name: 7 },
+      [ME],
+      "owner",
+    ]) {
+      expect(member(bad), JSON.stringify(bad)).toBeNull();
+    }
   });
 
   it("8 hours after sign-in the session is over, even with a fresh token; the database is not asked", async () => {
-    client.auth.getClaims.mockResolvedValueOnce(claims({ aal: "aal2", amr: amr(SESSION_MAX_SECONDS + 30), iat: nowSec() }));
+    client.auth.getClaims.mockResolvedValueOnce(
+      claims({ aal: "aal2", amr: amr(SESSION_MAX_SECONDS + 30), iat: nowSec() }),
+    );
     expect(await readAccess(client as never)).toEqual({ state: "expired", userId: USER });
     client.auth.getClaims.mockResolvedValueOnce(claims({ aal: "aal1", amr: amr(SESSION_MAX_SECONDS + 30) }));
     expect(await readAccess(client as never)).toEqual({ state: "expired", userId: USER });
@@ -78,12 +116,17 @@ describe("readAccess: the same rule as public.is_staff_mfa()", () => {
     expect(client.rpc).not.toHaveBeenCalled();
     // Just inside the 8 hours: still asked.
     client.auth.getClaims.mockResolvedValueOnce(claims({ aal: "aal2", amr: amr(SESSION_MAX_SECONDS - 60) }));
-    client.rpc.mockResolvedValueOnce({ data: true, error: null });
-    expect(await readAccess(client as never)).toEqual({ state: "staff", userId: USER });
+    client.rpc.mockResolvedValueOnce({ data: ME, error: null });
+    expect(await readAccess(client as never)).toEqual(STAFF_ACCESS);
   });
 
   it("the sign-in time is the earliest valid amr time", () => {
-    expect(signedInAt([{ method: "totp", timestamp: 200 }, { method: "password", timestamp: 100 }])).toBe(100);
+    expect(
+      signedInAt([
+        { method: "totp", timestamp: 200 },
+        { method: "password", timestamp: 100 },
+      ]),
+    ).toBe(100);
     expect(signedInAt([{ method: "password", timestamp: "100" }, { method: "otp" }])).toBeNull();
     expect(signedInAt("password")).toBeNull();
     expect(signedInAt([])).toBeNull();
@@ -91,7 +134,7 @@ describe("readAccess: the same rule as public.is_staff_mfa()", () => {
 
   it("a database error is an error, never access", async () => {
     client.auth.getClaims.mockResolvedValue(claims({ aal: "aal2" }));
-    client.rpc.mockResolvedValueOnce({ data: true, error: { code: "PGRST301" } });
+    client.rpc.mockResolvedValueOnce({ data: ME, error: { code: "PGRST301" } });
     await expect(readAccess(client as never)).rejects.toBeInstanceOf(AdminUnavailable);
   });
 });
@@ -101,31 +144,52 @@ describe("guard for pages, actions and route handlers", () => {
     for (const [answer, ok] of [
       [{ data: null, error: null }, null],
       [claims({ aal: "aal1" }), null],
-      [claims({ aal: "aal2" }), false],
+      [claims({ aal: "aal2" }), { allowed: false }],
     ] as const) {
       client.auth.getClaims.mockResolvedValueOnce(answer);
       if (ok !== null) client.rpc.mockResolvedValueOnce({ data: ok, error: null });
       await expect(requireStaffPage()).rejects.toThrow("NEXT_REDIRECT /admin/login");
     }
     client.auth.getClaims.mockResolvedValueOnce(claims({ aal: "aal2" }));
-    client.rpc.mockResolvedValueOnce({ data: true, error: null });
-    await expect(requireStaffPage()).resolves.toEqual({ supabase: client, userId: USER });
+    client.rpc.mockResolvedValueOnce({ data: ME, error: null });
+    await expect(requireStaffPage()).resolves.toEqual({
+      supabase: client,
+      userId: USER,
+      role: "staff",
+      name: "Staff One",
+    });
+  });
+
+  it("owner pages: a staff member gets the not-found page; an owner gets in; anyone else signs in", async () => {
+    client.auth.getClaims.mockResolvedValueOnce(claims({ aal: "aal2" }));
+    client.rpc.mockResolvedValueOnce({ data: ME, error: null });
+    await expect(requireOwnerPage()).rejects.toThrow("NEXT_NOT_FOUND");
+    client.auth.getClaims.mockResolvedValueOnce(claims({ aal: "aal1" }));
+    await expect(requireOwnerPage()).rejects.toThrow("NEXT_REDIRECT /admin/login");
+    client.auth.getClaims.mockResolvedValueOnce(claims({ aal: "aal2" }));
+    client.rpc.mockResolvedValueOnce({ data: OWNER_ME, error: null });
+    await expect(requireOwnerPage()).resolves.toEqual({
+      supabase: client,
+      userId: USER,
+      role: "owner",
+      name: "Owner One",
+    });
   });
 
   it("actions and route handlers: null unless staff", async () => {
     client.auth.getClaims.mockResolvedValueOnce(claims({ aal: "aal1" }));
     expect(await staffOrNull()).toBeNull();
     client.auth.getClaims.mockResolvedValueOnce(claims({ aal: "aal2" }));
-    client.rpc.mockResolvedValueOnce({ data: false, error: null });
+    client.rpc.mockResolvedValueOnce({ data: { allowed: false }, error: null });
     expect(await staffOrNull()).toBeNull();
     client.auth.getClaims.mockResolvedValueOnce(claims({ aal: "aal2" }));
-    client.rpc.mockResolvedValueOnce({ data: true, error: null });
-    expect(await staffOrNull()).toEqual({ supabase: client, userId: USER });
+    client.rpc.mockResolvedValueOnce({ data: ME, error: null });
+    expect(await staffOrNull()).toEqual({ supabase: client, userId: USER, role: "staff", name: "Staff One" });
   });
 });
 
 describe("proxy decision", () => {
-  const staff = { state: "staff", userId: USER } as const;
+  const staff = STAFF_ACCESS;
   const mfa = { state: "needs-mfa", userId: USER } as const;
   const out = { state: "signed-out" } as const;
   const none = { state: "no-access", userId: USER } as const;
@@ -189,6 +253,9 @@ describe("session cookie", () => {
   it("every write keeps 8 hours over @supabase/ssr's 400 days; a deletion stays a deletion", () => {
     expect(adminCookieOptions({ ...ADMIN_COOKIE, maxAge: 400 * 24 * 60 * 60 }).maxAge).toBe(28_800);
     expect(adminCookieOptions({ ...ADMIN_COOKIE, maxAge: 0 }).maxAge).toBe(0);
-    expect(adminCookieOptions({ path: "/admin" } as { path: string; maxAge?: number })).toEqual({ path: "/admin", maxAge: 28_800 });
+    expect(adminCookieOptions({ path: "/admin" } as { path: string; maxAge?: number })).toEqual({
+      path: "/admin",
+      maxAge: 28_800,
+    });
   });
 });

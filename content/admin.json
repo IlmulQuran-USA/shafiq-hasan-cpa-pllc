@@ -118,7 +118,16 @@
     "sign_out": "Sign out",
     "signed_in_as": "Signed in as",
     "nav": "Admin",
-    "skip": "Skip to content"
+    "skip": "Skip to content",
+    "activity": "My activity",
+    "menu_open": "Open the menu",
+    "menu_close": "Close the menu",
+    "home": "{firm}, staff admin home",
+    "roles": {
+      "owner": "Owner",
+      "staff": "Staff"
+    },
+    "menu": "Menu"
   },
   "statuses": {
     "new": "New",
@@ -210,7 +219,27 @@
     "view_audit": "Viewed the audit log",
     "status_changed": "Changed the status",
     "note_changed": "Changed the staff note",
-    "deleted": "Deleted a lead"
+    "deleted": "Deleted a lead",
+    "assigned": "Assigned a lead",
+    "follow_up_set": "Set a follow-up date",
+    "closed": "Closed a lead",
+    "note_added": "Added a note",
+    "contact_logged": "Logged a contact",
+    "bulk_changed": "Changed several leads",
+    "view_dashboard": "Viewed the dashboard",
+    "view_activity": "Viewed My activity",
+    "view_team": "Viewed the team",
+    "view_visitors": "Viewed the visitor counts",
+    "member_invited": "Invited a person",
+    "member_added": "Added a team member",
+    "role_changed": "Changed a role",
+    "member_removed": "Removed a team member",
+    "member_restored": "Restored a team member",
+    "mfa_reset": "Reset an authenticator",
+    "mfa_enrolled": "Set up an authenticator",
+    "mfa_removed": "Removed an authenticator",
+    "password_changed": "Changed the password",
+    "mfa_policy_changed": "Changed the sign-in rule"
   },
   "export": {
     "button": "Export CSV",
@@ -239,10 +268,10 @@
   },
   "audit": {
     "title": "Audit log",
-    "intro": "Every view, export and change in the admin, newest first. Nobody can edit or delete these entries.",
+    "intro": "Every view, export and change in the admin, by everyone, newest first. Nobody can edit or delete these entries. Only owners see this page.",
     "columns": {
       "at": "When",
-      "staff": "Staff",
+      "staff": "Person",
       "action": "Action",
       "lead": "Lead",
       "detail": "Detail"
@@ -253,6 +282,54 @@
     "export_detail_one": "1 row",
     "list_detail": "page {page}",
     "empty": "No entries yet.",
-    "unknown": "outside the admin"
+    "unknown": "outside the admin",
+    "filters": "Filter the log",
+    "person": "Person",
+    "action": "Action",
+    "from": "From",
+    "to": "To",
+    "any_person": "Everyone",
+    "any_action": "Every action",
+    "apply": "Show",
+    "clear": "Clear the filters",
+    "one_lead": "Showing the entries for one lead.",
+    "all_leads": "Show every lead",
+    "empty_filtered": "No entries match these filters.",
+    "count_one": "1 entry",
+    "count_many": "{n} entries",
+    "role_detail": "{person}: {from} to {to}",
+    "person_detail": "{person}",
+    "factor_detail": "Authenticator app",
+    "by_detail": "by {person}",
+    "someone": "someone outside the admin",
+    "chain_ok": "The record is complete: each of the {n} entries is linked to the one before it, and none has been changed or removed.",
+    "chain_broken": "Warning: the record has been changed outside the admin. The first entry that no longer matches is number {seq}. Tell the firm's owner and your IT contact today.",
+    "chain_head_broken": "Warning: the newest entries of the record were removed outside the admin. Tell the firm's owner and your IT contact today.",
+    "bad_dates": "The From date must be on or before the To date.",
+    "this_lead": "Entries for this lead",
+    "check": "Check the record",
+    "check_hint": "Checks every entry against the one before it. This can take a few seconds.",
+    "chain_head": "Fingerprint of entry {seq}: {head}. Keep a note of it now and then, with the date. If the record were ever rebuilt outside the admin, your IT contact can compare your note with entry {seq} in the database: a different fingerprint shows the rebuild."
+  },
+  "activity": {
+    "title": "My activity",
+    "intro": "What you did in the admin, newest first. Only you and the firm's owners can see this.",
+    "empty": "Nothing yet.",
+    "columns": {
+      "at": "When",
+      "action": "Action",
+      "detail": "Detail",
+      "lead": "Lead"
+    },
+    "count_one": "1 entry",
+    "count_many": "{n} entries"
+  },
+  "loading": {
+    "label": "Loading"
+  },
+  "not_found": {
+    "title": "Page not found",
+    "body": "This page does not exist, or the link is incomplete.",
+    "back": "Go to the leads"
   }
 }

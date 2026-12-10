@@ -1,6 +1,6 @@
 import { test, type Download } from "@playwright/test";
 import { readFileSync } from "node:fs";
-import { adminText as t, adminUse, expect, signIn, watchCsp } from "./admin-helpers";
+import { adminText as t, adminUse, expect, openMenu, signIn, watchCsp } from "./admin-helpers";
 import { STUB_LOG } from "./form-env";
 
 const stubLog = (): { kind: string; fn?: string; email?: string | null }[] =>
@@ -39,7 +39,7 @@ test("no leads yet: the empty list says so, the export is off, a filter says the
   await expect(page.getByText(t.leads.empty_all)).toBeVisible();
   await expect(page.locator(".adm-table:visible")).toHaveCount(0);
   await expect(page.getByRole("button", { name: t.export.button })).toBeDisabled();
-  await page.goto("/admin?status=new");
+  await page.goto("/admin/leads?status=new");
   await expect(page.getByText(t.leads.empty_status)).toBeVisible();
 });
 
@@ -57,7 +57,8 @@ test("sign in, open a lead, change its status and note, see it in the history, s
 
   // The four browsers and widths run at once against one stand-in, so each edits a lead
   // of its own (Lead3 to Lead6).
-  const own = 3 + Math.max(0, ["chromium-375", "chromium-1440", "webkit-375", "webkit-1440"].indexOf(test.info().project.name));
+  const own =
+    3 + Math.max(0, ["chromium-375", "chromium-1440", "webkit-375", "webkit-1440"].indexOf(test.info().project.name));
   await page.getByRole("link", { name: t.lead.back }).click();
   await page.getByRole("link", { name: new RegExp(`from Lead${own}( |$)`) }).click();
   await expect(page.getByRole("heading", { level: 1 })).toContainText(`Lead${own}`);
@@ -70,7 +71,7 @@ test("sign in, open a lead, change its status and note, see it in the history, s
   // The lead viewed before stays hidden in the document (Next.js keeps it for "back").
   await expect(page.locator(".adm-history:visible")).toContainText(t.actions.view_lead);
 
-  await page.getByRole("button", { name: t.header.sign_out }).click();
+  await (await openMenu(page)).getByRole("button", { name: t.header.sign_out }).click();
   await expect(page).toHaveURL(/\/admin\/login\?notice=signed-out$/);
   // A full page load: nothing of the leads stays in the document, not even hidden.
   await expect(page.locator(".adm-table, .adm-lead")).toHaveCount(0);
@@ -81,7 +82,10 @@ test("sign in, open a lead, change its status and note, see it in the history, s
   expect(violations).toEqual([]);
 });
 
-test("export: a CSV download with formula cells made harmless; another site cannot start one", async ({ page, playwright }) => {
+test("export: a CSV download with formula cells made harmless; another site cannot start one", async ({
+  page,
+  playwright,
+}) => {
   await signIn(page);
   const request = await playwright.request.newContext({ ...adminUse });
   const exportForm = page.locator("form[action='/admin/leads/export']");
@@ -114,7 +118,7 @@ test("export: a CSV download with formula cells made harmless; another site cann
   expect(lines(plainCsv)).toHaveLength(lines(csv).length);
   expect(lines(plainCsv)[0]).toBe(lines(csv)[0]);
   expect(plainCsv).toContain(`"'=HYPERLINK(""http://evil.test"",""Click"")"`);
-  await expect(page).toHaveURL(/\/admin$/);
+  await expect(page).toHaveURL(/\/admin\/leads$/);
 
   // With this signed-in browser's own cookies, a request that does not come from the
   // admin page itself (another Origin) is refused by the export route.
@@ -133,15 +137,25 @@ test("export: a CSV download with formula cells made harmless; another site cann
   await request.dispose();
 });
 
-test("audit log: read only, newest first, and looking at it is logged too", async ({ page }) => {
+// Stage 2 (N-D1): the full log is the owner's; staff@example.test is the owner.
+test("audit log (owner): read only, newest first, and looking at it is logged too", async ({ page }) => {
   await signIn(page);
-  await page.getByRole("navigation", { name: t.header.nav }).getByRole("link", { name: t.header.audit }).click();
+  await (
+    await openMenu(page)
+  )
+    .getByRole("navigation", { name: t.header.nav })
+    .getByRole("link", { name: t.header.audit })
+    .click();
   await expect(page.getByRole("heading", { level: 1, name: t.audit.title })).toBeVisible();
-  await expect(page.getByRole("link", { name: t.header.audit })).toHaveAttribute("aria-current", "page");
+  await expect(page.locator(".adm-menu-item[href='/admin/audit']").first()).toHaveAttribute("aria-current", "page");
   // The newest row is this visit itself.
   const log = page.getByRole("table");
   await expect(log.getByRole("row").nth(1)).toContainText(t.actions.view_audit);
   await expect(log).toContainText(t.actions.view_list);
-  // Nothing to edit: no form, no button in the log.
-  await expect(page.getByRole("main").locator("form:visible, button:visible")).toHaveCount(0);
+  // Nothing to edit: the only form is the filter (a GET that reads), its only button "Show".
+  const main = page.getByRole("main");
+  await expect(main.locator("form:visible")).toHaveCount(1);
+  await expect(main.locator("form:visible")).toHaveAttribute("method", "get");
+  await expect(main.locator("button:visible")).toHaveCount(1);
+  await expect(main.locator("button:visible")).toHaveText(t.audit.apply);
 });

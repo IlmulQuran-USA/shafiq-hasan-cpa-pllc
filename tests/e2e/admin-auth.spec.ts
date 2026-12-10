@@ -11,7 +11,14 @@ import { stubTurnstile } from "./helpers";
 test.use(adminUse);
 test.describe.configure({ timeout: 180_000 });
 
-type StubEntry = { kind: string; fn?: string; email?: string | null; aal?: string | null; type?: string; token_hash?: string };
+type StubEntry = {
+  kind: string;
+  fn?: string;
+  email?: string | null;
+  aal?: string | null;
+  type?: string;
+  token_hash?: string;
+};
 const stubLog = (): StubEntry[] =>
   readFileSync(STUB_LOG, "utf8")
     .split("\n")
@@ -65,7 +72,7 @@ test("a wrong code is refused, focus goes to the code field; the right one opens
   await codeStep(page, "12345");
   await expect(page.getByText(t.code.errors.format)).toBeVisible();
   await codeStep(page, GOOD_CODE);
-  await expect(page).toHaveURL(/\/admin$/);
+  await expect(page).toHaveURL(/\/admin\/leads$/);
 });
 
 test("password only: the stand-in would hand out leads, the app still shows none", async ({ page }) => {
@@ -131,7 +138,7 @@ test("first-time set-up: QR code and key, then the code, then the leads", async 
   await expect(page.getByTestId("totp-secret")).toHaveText(/^[A-Z2-7]{4}( [A-Z2-7]{1,4})+$/);
   await page.getByRole("textbox", { name: t.code.label }).fill(GOOD_CODE);
   await page.getByRole("button", { name: t.enrol.button }).click();
-  await expect(page).toHaveURL(/\/admin$/);
+  await expect(page).toHaveURL(/\/admin\/leads$/);
   await expect(page.getByRole("heading", { level: 1, name: t.leads.title })).toBeVisible();
   expect(violations).toEqual([]);
 });
@@ -163,7 +170,7 @@ test("invitation from the mail client (another site): a scanner's GETs use nothi
   await expect(page.getByRole("heading", { level: 1, name: t.enrol.title })).toBeVisible();
   await page.getByRole("textbox", { name: t.code.label }).fill(GOOD_CODE);
   await page.getByRole("button", { name: t.enrol.button }).click();
-  await expect(page).toHaveURL(/\/admin$/);
+  await expect(page).toHaveURL(/\/admin\/leads$/);
   await expect(page.getByRole("heading", { level: 1, name: t.leads.title })).toBeVisible();
 
   // The link worked once.
@@ -185,7 +192,9 @@ test("password reset from the mail client: link, code first (an authenticator is
   await page.getByRole("button", { name: t.forgot.button }).click();
   await expect(page.getByRole("status")).toHaveText(t.forgot.sent);
 
-  const mail = [...stubLog()].reverse().find((e) => e.kind === "auth-email" && e.type === "recovery" && e.email === email);
+  const mail = [...stubLog()]
+    .reverse()
+    .find((e) => e.kind === "auth-email" && e.type === "recovery" && e.email === email);
   expect(mail?.token_hash).toBeTruthy();
   await page.context().clearCookies();
   await openFromMail(page, `${adminUse.baseURL}/admin/auth/confirm?token_hash=${mail!.token_hash}&type=recovery`);
@@ -203,7 +212,7 @@ test("password reset from the mail client: link, code first (an authenticator is
   await page.locator("input[name=password]").fill("New-Reset-Phrase-9!");
   await page.locator("input[name=repeat]").fill("New-Reset-Phrase-9!");
   await page.getByRole("button", { name: t.set_password.button }).click();
-  await expect(page).toHaveURL(/\/admin$/);
+  await expect(page).toHaveURL(/\/admin\/leads$/);
 });
 
 test("an unknown address asking for a reset gets the same answer", async ({ page }) => {

@@ -24,4 +24,31 @@ describe("auditDetail", () => {
     expect(auditDetail("view_lead", null)).toBe("");
     expect(auditDetail("note_changed", {})).toBe("");
   });
+
+  it("names the person of a team change when their name is known, never their id", () => {
+    const id = crypto.randomUUID();
+    const names = new Map([[id, "Staff Two"]]);
+    expect(auditDetail("role_changed", { person: id, from: "staff", to: "owner" }, names)).toBe(
+      "Staff Two: Staff to Owner",
+    );
+    expect(auditDetail("role_changed", { person: id, from: "staff", to: "owner" })).toBe("Staff to Owner");
+    expect(auditDetail("member_added", { person: id, role: "staff" }, names)).toBe("Staff Two");
+    expect(auditDetail("member_removed", { person: id, role: "staff" })).toBe("");
+  });
+
+  it("says who changed an authenticator or password when it was someone else", () => {
+    const owner = crypto.randomUUID();
+    const names = new Map([[owner, "Owner One"]]);
+    expect(auditDetail("mfa_enrolled", { type: "totp" })).toBe("Authenticator app");
+    expect(auditDetail("mfa_removed", { type: "totp", by: owner }, names)).toBe("Authenticator app, by Owner One");
+    expect(auditDetail("mfa_removed", { type: "totp", by: null }, names)).toBe(
+      "Authenticator app, by someone outside the admin",
+    );
+    expect(auditDetail("password_changed", {})).toBe("");
+    expect(auditDetail("password_changed", { by: null })).toBe("by someone outside the admin");
+  });
+
+  it("shows the page of My activity", () => {
+    expect(auditDetail("view_activity", { page: 3 })).toBe("page 3");
+  });
 });

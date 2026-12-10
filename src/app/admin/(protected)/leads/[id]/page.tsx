@@ -68,7 +68,7 @@ export default async function LeadPage({ params, searchParams }: PageProps<"/adm
   return (
     <>
       <p className="adm-back">
-        <Link href="/admin" prefetch={false}>
+        <Link href="/admin/leads" prefetch={false}>
           {t.back}
         </Link>
       </p>
@@ -103,7 +103,13 @@ export default async function LeadPage({ params, searchParams }: PageProps<"/adm
             ))}
           </dl>
           <h3 className="adm-h3">{t.fields.message}</h3>
-          {row.message ? <p className="adm-message" dir="auto">{row.message}</p> : <p>{none}</p>}
+          {row.message ? (
+            <p className="adm-message" dir="auto">
+              {row.message}
+            </p>
+          ) : (
+            <p>{none}</p>
+          )}
         </section>
 
         <div className="adm-side">
@@ -133,9 +139,7 @@ export default async function LeadPage({ params, searchParams }: PageProps<"/adm
                       : "";
                   return (
                     <li key={`${h.at}-${i}`}>
-                      <span className="adm-history-what">
-                        {(actionText[h.action] ?? h.action) + change}
-                      </span>
+                      <span className="adm-history-what">{(actionText[h.action] ?? h.action) + change}</span>
                       <span className="adm-history-meta">
                         <time dateTime={h.at}>{formatWhen(h.at)}</time>{" "}
                         {h.staff_name ? fill(t.history_by, { name: h.staff_name }) : t.history_unknown}

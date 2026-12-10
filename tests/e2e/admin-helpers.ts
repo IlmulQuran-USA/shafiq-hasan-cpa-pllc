@@ -43,8 +43,27 @@ export async function signIn(page: Page, email = "staff@example.test") {
   await expect(page.getByRole("heading", { level: 1, name: text.code.title })).toBeVisible();
   await page.getByRole("textbox", { name: text.code.label }).fill(GOOD_CODE);
   await page.getByRole("button", { name: text.code.button }).click();
-  await expect(page).toHaveURL(/\/admin$/);
+  await expect(page).toHaveURL(/\/admin\/leads$/);
   await expect(page.getByRole("heading", { level: 1, name: text.leads.title })).toBeVisible();
+}
+
+/**
+ * The admin menu (Stage 2): the side menu from 761px; on phones the drawer, which is
+ * opened first. Returns the part of the page that holds the menu.
+ */
+export async function openMenu(page: Page) {
+  const button = page.getByRole("button", { name: text.header.menu_open });
+  if (await button.isVisible()) {
+    const drawer = page.getByRole("dialog", { name: text.header.menu });
+    // A tap before React has hydrated the button does nothing (the page is server-rendered
+    // first), so tap again until the drawer is open. A wait for the page, not a weaker check.
+    await expect(async () => {
+      if (!(await drawer.isVisible())) await button.click();
+      await expect(drawer).toBeVisible({ timeout: 1_000 });
+    }).toPass({ timeout: 15_000 });
+    return drawer;
+  }
+  return page.locator(".adm-sidebar");
 }
 
 /** Collects CSP violations on every page this tab opens (none are allowed in the admin). */

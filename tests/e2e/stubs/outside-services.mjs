@@ -18,7 +18,12 @@
  */
 import { appendFileSync, mkdirSync } from "node:fs";
 import path from "node:path";
-import { handleSupabaseAdmin } from "./supabase-admin.mjs";
+import { handleSupabaseAdmin, warmUpDatabase } from "./supabase-admin.mjs";
+
+// The stand-in's database (the real migrations on PGlite) takes several seconds to
+// start. Started here, in the Next.js process only (not in npx, which launches it), and
+// awaited: Next.js begins to listen only once it is ready, so no test waits for it.
+if (/[\\/]next[\\/]dist[\\/]/.test(process.argv[1] ?? "")) await warmUpDatabase();
 
 const realFetch = globalThis.fetch;
 const LOG = process.env.STUB_LOG;
@@ -68,7 +73,7 @@ globalThis.fetch = async function stubbedFetch(input, init) {
       return new Response(null, { status: 201 });
     }
     const headers = new Headers(init?.headers ?? (input instanceof Request ? input.headers : undefined));
-    const answer = handleSupabaseAdmin(url, method, await bodyText(input, init), headers, record);
+    const answer = await handleSupabaseAdmin(url, method, await bodyText(input, init), headers, record);
     if (answer) return answer;
     return json(404, { message: "stub: not handled" });
   }

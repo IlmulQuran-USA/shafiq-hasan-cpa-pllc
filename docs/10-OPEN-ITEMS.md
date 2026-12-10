@@ -132,6 +132,10 @@ Design findings of the same review (not wording, so not for the firm), decided b
 - **Secret scanning after the repo goes private:** GitHub Team plus Secret Protection, or the hooks and the CI scan only; decided at launch (`09-LAUNCH-CHECKLIST.md`)
 - **The booking link:** when the firm sends `links.booking_url`, its origin is added to the CSP's `frame-src` by the build, and the CSP e2e spec fails on any page that the booking frame breaks
 
+## Phase 7: owner decision
+
+- **About on phones, with the photo of Shafiq Hasan: over the speed budget.** The CI job `photos` (stand-in photos of real size) measures About at LCP 3.1 s and Performance 94 against 2.0 s and 95; Home and Tax Services pass. Why: on a phone the photo is the largest thing on the first screen, and when the largest paint is an image, Lighthouse's slow-phone simulation counts every script that finished loading before the first paint (165 KB of the site's JavaScript), so the photo's paint time becomes "after all the JavaScript". Text paints are not counted that way, which is why every other page passes. A lighter photo or a higher fetch priority (done) does not close a gap this size. Options: (1) **recommended:** on phones only, show the profile heading, text and facts first and the photo after them (desktop unchanged); a local prototype made the heading the largest paint again (about 1.2 s, like the other pages); (2) a smaller photo beside the heading on phones; (3) cut the site's JavaScript, a larger piece of work. This is a visual change, so it waits for the owner (CLAUDE.md §6). Until then the `photos` job stays red on this one check.
+
 ## Phase 7 (SEO, speed, accessibility): for the firm (nothing changed)
 
 Found while testing every page on 2026-12-10. No wording was changed; these are for the firm when it reviews the text.

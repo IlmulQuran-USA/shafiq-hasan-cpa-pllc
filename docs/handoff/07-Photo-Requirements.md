@@ -35,7 +35,7 @@ Why these sizes: the largest box a photo fills is about 640 px wide (4:3 photos)
 
 ## How the site was checked before the photos arrived
 
-The photos' path was tested with stand-in pictures of the same size and weight (made by the test, never on the site): each photo gets the right size and format for the screen; only the photo on the first screen is loaded early; the others load as the visitor scrolls; and nothing moves while they arrive. The speed budget held on Home, About and Tax Services (`docs/00-PERFORMANCE.md` §4; Phase 7 pull request). The same check runs on every change (`photos` job in CI) and runs again with the real photos when they arrive.
+The photos' path was tested with stand-in pictures of the same size and weight (made by the test, never on the site): each photo gets the right size and format for the screen; only the photo on the first screen is loaded early; the others load as the visitor scrolls; and nothing moves while they arrive. The speed budget held on Home and Tax Services. On About it did not on phones: the photo of Shafiq Hasan is the largest thing on the first screen there, and Lighthouse's slow-phone simulation puts its arrival at 3.1 s against a budget of 2.0 s. The developer has asked the owner how to fix the layout (`docs/10-OPEN-ITEMS.md`); the photo itself needs no change. The same check runs on every change (`photos` job in CI) and runs again with the real photos when they arrive.
 
 ## How to send them
 

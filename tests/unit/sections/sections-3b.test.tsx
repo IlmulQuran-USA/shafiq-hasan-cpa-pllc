@@ -43,8 +43,8 @@ afterEach(cleanup);
 
 const realSite = SiteSchema.parse(realSiteJson);
 
-function renderReal(key: PageKey, json: unknown, withExtras = false) {
-  const ctx = makeCtx("preview", realSite);
+function renderReal(key: PageKey, json: unknown, withExtras = false, files: string[] = []) {
+  const ctx = makeCtx("preview", realSite, files);
   const page = preparePage(key, PageSchema.parse(json), ctx);
   const global = prepareGlobal(realSite, ctx).value;
   const extras = withExtras ? serviceExtras(global, key as "services/tax") : undefined;
@@ -104,6 +104,20 @@ describe("About (real content, preview)", () => {
     // The license line is still missing: a yellow marker in the list.
     expect(profile.querySelector(".profile-credentials mark.todo")).not.toBeNull();
     expect(profile.querySelector("blockquote")?.textContent).toMatch(/^Financial freedom/);
+  });
+
+  it("profile with the photo: the phone layout class and a 104px size on phones; none while it is missing", () => {
+    const missing = renderReal("about", realAbout).container.querySelector(".profile-grid") as HTMLElement;
+    expect(missing.classList.contains("profile-has-photo")).toBe(false);
+    cleanup();
+    const { container } = renderReal("about", realAbout, false, ["photos/shafiq-hasan-cpa.jpg"]);
+    const grid = container.querySelector(".profile-grid") as HTMLElement;
+    expect(grid.classList.contains("profile-has-photo")).toBe(true);
+    const img = grid.querySelector(".profile-media img") as HTMLImageElement;
+    expect(img.getAttribute("alt")).toBe("Shafiq Hasan, CPA, President");
+    expect(img.getAttribute("sizes")).toMatch(/^\(max-width: 760px\) 104px, /);
+    // The heading is the copy's first child: on phones it sits beside the photo (globals.css).
+    expect(grid.querySelector(".profile-copy > header:first-child h2")).not.toBeNull();
   });
 
   it("team: shown in preview with the hidden-on-live note; a person icon, never a photo", () => {

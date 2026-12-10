@@ -109,6 +109,7 @@
   --logo-h: 40px; /* 48px from the tablet breakpoint */
   --container: 1200px;
   --gutter: 24px;
+  --profile-thumb: 104px; /* About on phones: the photo beside the heading */
   --narrow: 820px;
   --section-y: 54px; /* 80px from the tablet breakpoint */
   --topbar-h: 36px;
@@ -2518,6 +2519,33 @@ html:has(.menu-sheet:popover-open, .search-sheet:popover-open) {
 @media (max-width: 760px) {
   .lead-form-submit .btn {
     width: 100%;
+  }
+  /* Profile (About) on phones, with the photo (DESIGN.md §7 "Profile", owner decision
+     2026-12-10): a 104px square of the same photo beside the heading, the rest full width
+     below. Full width, the portrait was the largest paint of the first screen and missed
+     the LCP budget. The copy's children join the grid (display: contents) so the heading
+     can sit beside the photo; their 20px rhythm stays (.profile-copy > * + *). */
+  .profile-has-photo {
+    grid-template-columns: var(--profile-thumb) minmax(0, 1fr);
+    gap: 0 16px;
+    align-items: center;
+  }
+  .profile-has-photo > .profile-copy {
+    display: contents;
+  }
+  .profile-has-photo > .profile-copy > :not(header) {
+    grid-column: 1 / -1;
+  }
+  .profile-has-photo > .profile-media {
+    width: var(--profile-thumb);
+    aspect-ratio: 1 / 1;
+    border-radius: var(--radius);
+    justify-self: start;
+  }
+  /* The square is cut from the 4:5 photo: keep the face, which sits in its upper middle
+     (docs/handoff/07-Photo-Requirements.md). */
+  .profile-has-photo > .profile-media .section-media-img {
+    object-position: 50% 20%;
   }
   /* Values (About, F8): a compact list on phones, icon beside the title and line,
      not four tall cards. Two columns do not fit: a word like "Professionalism" is

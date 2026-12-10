@@ -18,18 +18,35 @@ import { isPhone, settled } from "./helpers";
 
 test.skip(!process.env.STAND_IN_PHOTOS, "needs the stand-in photos (scripts/stand-in-photos.mjs; the CI job `photos`)");
 
+/**
+ * `first`: the one photo preloaded. `firstLoading`: its <img> loading attribute.
+ * `preloadMedia`: the screens its preload is for (null: all). About's photo is preloaded
+ * on tablets and desktops only and lazy on phones, where it is the 104px square beside the
+ * heading (measured, src/components/sections/profile.tsx). The service banner is not
+ * shown on phones at all.
+ */
 const PAGES = [
   {
     url: "/",
     first: "hero-cpa-client-meeting-dallas.jpg",
+    firstLoading: null,
+    preloadMedia: null,
     photos: ["hero-cpa-client-meeting-dallas.jpg", "shafiq-hasan-client-meeting.jpg", "contact-client-support.jpg"],
   },
   {
     url: "/about",
     first: "shafiq-hasan-cpa.jpg",
+    firstLoading: "lazy",
+    preloadMedia: "(min-width: 761px)",
     photos: ["shafiq-hasan-cpa.jpg", "accounting-team-working-environment.jpg"],
   },
-  { url: "/services/tax", first: "tax-preparation-services.jpg", photos: ["tax-preparation-services.jpg"] },
+  {
+    url: "/services/tax",
+    first: "tax-preparation-services.jpg",
+    firstLoading: null,
+    preloadMedia: "(min-width: 761px)",
+    photos: ["tax-preparation-services.jpg"],
+  },
 ] as const;
 
 const photoOf = (url: string) =>
@@ -59,7 +76,7 @@ async function startShiftWatch(page: Page) {
   });
 }
 
-for (const { url, first, photos } of PAGES) {
+for (const { url, first, firstLoading, preloadMedia, photos } of PAGES) {
   test.describe(url, () => {
     test("every photo: optimizer srcset, sizes, width and height; the first-screen one preloaded, the rest lazy", async ({
       page,
@@ -89,14 +106,20 @@ for (const { url, first, photos } of PAGES) {
         expect(img.alt, `${photo} alt`).toBeTruthy();
         expect(img.srcset.split(",").length, `${photo} srcset candidates`).toBeGreaterThanOrEqual(8);
         expect(img.srcset, photo!).toContain("/_next/image?url=");
-        expect(img.loading, `${photo} loading`).toBe(photo === first ? null : "lazy");
+        expect(img.loading, `${photo} loading`).toBe(photo === first ? firstLoading : "lazy");
       }
 
-      // One preload for a photo: the first-screen one.
-      const preloads = await page
-        .locator('head link[rel="preload"][as="image"]')
-        .evaluateAll((els) => els.map((el) => el.getAttribute("imagesrcset") ?? el.getAttribute("href") ?? ""));
-      expect(preloads.map((p) => photoOf(p.split(" ")[0])).filter(Boolean)).toEqual([first]);
+      // One preload for a photo: the first-screen one, for the screens it is meant for. In <head>
+      // (next/image) or just before the photo (About, banners: a <link> that stays on its page).
+      const preloads = await page.locator('link[rel="preload"][as="image"]').evaluateAll((els) =>
+        els.map((el) => ({
+          set: el.getAttribute("imagesrcset") ?? el.getAttribute("href") ?? "",
+          media: el.getAttribute("media"),
+        })),
+      );
+      const photoPreloads = preloads.filter((p) => photoOf(p.set.split(" ")[0]));
+      expect(photoPreloads.map((p) => photoOf(p.set.split(" ")[0]))).toEqual([first]);
+      expect(photoPreloads[0].media, `${first} preload media`).toBe(preloadMedia);
     });
 
     test("the browser downloads the smallest sharp-enough file, in AVIF or WebP; nothing shifts", async ({ page }) => {
@@ -139,12 +162,10 @@ for (const { url, first, photos } of PAGES) {
         );
         const response = seen.get(r.src);
         expect(response?.type, `${photo} format`).toMatch(/^image\/(avif|webp)$/);
-        test
-          .info()
-          .annotations.push({
-            type: "photo",
-            description: `${photo}: ${r.chosen}w for ${Math.round(r.needed)}px, ${response?.type}, ${Math.round((response?.bytes ?? 0) / 1024)} KB`,
-          });
+        test.info().annotations.push({
+          type: "photo",
+          description: `${photo}: ${r.chosen}w for ${Math.round(r.needed)}px, ${response?.type}, ${Math.round((response?.bytes ?? 0) / 1024)} KB`,
+        });
         checked.push(photo);
       }
       expect(checked.length, "photos checked").toBeGreaterThan(0);
@@ -180,4 +201,81 @@ test("service page on a phone: the banner photo is not downloaded at all", async
   await page.evaluate(() => window.scrollTo({ top: document.documentElement.scrollHeight, behavior: "instant" }));
   await page.waitForLoadState("networkidle");
   expect([...seen.values()].map((v) => v.photo)).toEqual([]);
+});
+
+test("About on a phone: a 104px square photo beside the heading, and text is the largest paint", async ({ page }) => {
+  test.skip(!isPhone(page), "phones only (owner decision, 2026-12-10)");
+  await page.goto("/about");
+  await page.waitForLoadState("networkidle");
+  const photo = page.locator(".profile-media img");
+  const heading = page.locator(".profile-grid h2");
+  await expect.poll(() => photo.evaluate((el: HTMLImageElement) => el.complete && el.naturalWidth > 1)).toBe(true);
+  const p = (await photo.boundingBox())!;
+  const h = (await heading.boundingBox())!;
+  expect(Math.round(p.width)).toBe(104);
+  expect(Math.round(p.height)).toBe(104);
+  expect(h.x, "the heading is right of the photo").toBeGreaterThanOrEqual(p.x + p.width);
+  expect(h.y < p.y + p.height && p.y < h.y + h.height, "the heading sits beside the photo").toBe(true);
+  expect(p.y + p.height, "the photo is on the first screen").toBeLessThanOrEqual(page.viewportSize()!.height);
+  // The largest paint is text, not the photo: the reason for the small photo (LCP budget).
+  // WebKit does not report largest-contentful-paint; Chromium does (Lighthouse uses Chromium).
+  const lcp = await page.evaluate(() =>
+    PerformanceObserver.supportedEntryTypes.includes("largest-contentful-paint")
+      ? new Promise<string>((resolve) =>
+          new PerformanceObserver((list) => {
+            const last = list.getEntries().at(-1) as (PerformanceEntry & { element?: Element }) | undefined;
+            resolve(last?.element?.tagName ?? "");
+          }).observe({ type: "largest-contentful-paint", buffered: true }),
+        )
+      : null,
+  );
+  if (lcp !== null) expect(lcp, "largest paint").not.toBe("IMG");
+});
+
+/** Requests in flight (photos and route prefetches arrive while the page scrolls). */
+function countPending(page: Page) {
+  const state = { n: 0 };
+  page.on("request", () => state.n++);
+  page.on("requestfinished", () => state.n--);
+  page.on("requestfailed", () => state.n--);
+  return state;
+}
+
+/** Waits until no request has been in flight for 500 ms ("networkidle" does not settle after scrolling). */
+async function quiet(page: Page, pending: { n: number }) {
+  let idleSince = Date.now();
+  while (Date.now() - idleSince < 500) {
+    if (pending.n > 0) idleSince = Date.now();
+    await page.waitForTimeout(100);
+  }
+}
+
+test("a page downloads only its own photos, never those of the pages its links prefetch", async ({ page }) => {
+  test.skip(isPhone(page), "the header links and the service cards are prefetched on wide screens");
+  test.setTimeout(120_000);
+  // A Server Component's react-dom preload() travels in the prefetch data: Home, Contact and
+  // Services downloaded the About photo and the service banners (Phase 7). The preloads are
+  // now <link> elements, rendered on their own page only.
+  const own: Record<string, string[]> = {
+    "/": ["hero-cpa-client-meeting-dallas.jpg", "shafiq-hasan-client-meeting.jpg", "contact-client-support.jpg"],
+    "/contact": [],
+    "/services": [],
+  };
+  for (const [url, photos] of Object.entries(own)) {
+    const seen = watchPhotos(page);
+    const pending = countPending(page);
+    await page.goto(url);
+    await page.waitForLoadState("networkidle");
+    for (let y = 0; y < 8; y++) {
+      await page.mouse.wheel(0, 700);
+      await page.waitForTimeout(150);
+    }
+    await quiet(page, pending);
+    const foreign = [...new Set([...seen.values()].map((v) => v.photo))].filter((p) => !photos.includes(p));
+    expect(foreign, `${url} downloaded another page's photo`).toEqual([]);
+    page.removeAllListeners("response");
+    page.removeAllListeners("request");
+    page.removeAllListeners("requestfinished");
+    page.removeAllListeners("requestfailed");
+  }
 });

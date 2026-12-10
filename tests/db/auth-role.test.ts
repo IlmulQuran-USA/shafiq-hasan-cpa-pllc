@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
-import { inTx, openDb, type Tx } from "./harness";
+import { inTx, openDbAsSuperuser, type Tx } from "./harness";
 
 vi.mock("server-only", () => ({}));
 
@@ -9,7 +9,9 @@ vi.mock("server-only", () => ({}));
  * tables and has usage on the auth schema, and nothing in public or private. So the
  * triggers must write the log with their own rights (security definer), never the
  * caller's. Runs on PGlite (tests/db/supabase-shim.sql sets the role up as Supabase does)
- * and on the Supabase image in the "database" job (the real role).
+ * and on the Supabase image in the "database" job (the real role). There `postgres` may
+ * not take Auth's role, so this file connects as the local stack's superuser and sets
+ * each role in turn (harness.ts openDbAsSuperuser); the rows are still written as postgres.
  */
 
 const AUTH_ROLE = "supabase_auth_admin";
@@ -19,9 +21,9 @@ const OWNER = crypto.randomUUID();
 const STAFF = crypto.randomUUID();
 const OUTSIDER = crypto.randomUUID();
 
-let db: Awaited<ReturnType<typeof openDb>>;
+let db: Awaited<ReturnType<typeof openDbAsSuperuser>>;
 beforeAll(async () => {
-  db = await openDb();
+  db = await openDbAsSuperuser();
 }, 60_000);
 afterAll(async () => {
   await db?.close();

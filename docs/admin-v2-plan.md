@@ -140,7 +140,7 @@ Every line is **in the plan**. The stage numbers refer to section B.
 
 ## B. Stages
 
-Each stage is its own pull request into `main`, from its own branch (`admin-v2/0-test-bed`, `admin-v2/1-footer-logo`, `admin-v2/2-roles-log`, `admin-v2/3-leads`, …). Each branch starts from the one before it, and the owner merges them in order with merge commits. Each one can be built, tested, shipped and used without the next. Each stage that changes the database adds **one new migration file** (made with `npx supabase migration new`). The two applied migrations are never edited.
+Each stage is its own pull request into `main`, from its own branch (`admin-v2-0-test-bed`, `admin-v2-1-footer-logo`, `admin-v2-2-roles-log`, `admin-v2-3-leads`, …; git cannot hold `admin-v2/…` beside the `admin-v2` branch). Each branch starts from the one before it, and the owner merges them in order with merge commits. Each one can be built, tested, shipped and used without the next. Each stage that changes the database adds **one new migration file** (made with `npx supabase migration new`). The two applied migrations are never edited.
 
 Every migration follows the existing rules:
 - every new table gets RLS;

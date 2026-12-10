@@ -1,9 +1,14 @@
 /**
- * Test-only stand-in for Supabase Auth and the admin's database functions, used by
+ * Test-only stand-in for Supabase Auth and the Data API, used by
  * tests/e2e/stubs/outside-services.mjs inside the e2e server process (never by the
  * app). The app talks to it exactly as to the real project: it signs real ES256
  * access tokens and serves its public key at /auth/v1/.well-known/jwks.json, so the
  * app's getClaims() really verifies every token.
+ *
+ * The database is real (Stage 0 of docs/admin-v2-plan.md): every /rest/v1/rpc/<name>
+ * runs the migrations' own function in PGlite (tests/e2e/stubs/stub-db.mjs) with the
+ * caller's claims, and each person and session here is copied into auth.users,
+ * auth.sessions and public.staff there. Only Auth (passwords, codes, links) is faked.
  *
  * People (all sign in with STUB_STAFF_PHRASE from tests/e2e/form-env.ts):
  * - staff@example.test       staff, authenticator set up
@@ -24,6 +29,7 @@
  * Every call is written to the stub log (path, function, email, aal), never a password.
  */
 import { createHash, generateKeyPairSync, randomUUID, sign } from "node:crypto";
+import { enqueue, rpc as dbRpc } from "./stub-db.mjs";
 
 /** Same made-up value as STUB_STAFF_PHRASE in tests/e2e/form-env.ts. */
 const STAFF_PHRASE = "Correct-Horse-9!";
@@ -61,6 +67,14 @@ function issue(user, sessionId, aal, url) {
   // old-*: a full sign-in (password and code) that started more than 8 hours ago.
   const since = /^old-/.test(user.email) && aal === "aal2" ? now() - 8 * 3600 - 60 : (sessions.get(sessionId)?.since ?? now());
   sessions.set(sessionId, { userId: user.id, aal, since });
+  // The database's copy: is_staff_mfa() checks that the session exists and its age.
+  void db(async (pg) => {
+    await pg.query(
+      `insert into auth.sessions (id, user_id, created_at) values ($1, $2, to_timestamp($3))
+       on conflict (id) do update set created_at = excluded.created_at`,
+      [sessionId, user.id, since],
+    );
+  });
   const iat = now();
   const payload = {
     aud: "authenticated",
@@ -137,7 +151,7 @@ function caller(headers) {
   }
 }
 
-/* ── Leads, audit log ────────────────────────────────────────────────────────── */
+/* ── The database: seed and calls ───────────────────────────────────────────── */
 const STATUSES = ["new", "contacted", "booked", "closed", "spam"];
 const leads = Array.from({ length: 30 }, (_, i) => ({
   id: `00000000-0000-4000-8000-${String(i + 1).padStart(12, "0")}`,
@@ -158,84 +172,62 @@ const leads = Array.from({ length: 30 }, (_, i) => ({
   status: i < 18 ? "new" : STATUSES[i % 5],
   staff_note: null,
 }));
-const audit = [];
-let auditId = 0;
-const log = (user, action, leadId = null, detail = {}) =>
-  audit.push({ id: ++auditId, at: new Date().toISOString(), user_id: user?.id ?? null, action, lead_id: leadId, detail });
-const nameOf = (userId) => byId(userId)?.name ?? null;
+const LEAD_COLUMNS = Object.keys(leads[0]);
 
-/** The database's is_staff_mfa(), and the "leaky" person for whom it forgets its rules. */
-const allowed = (who) => !!who && (who.user.email === "leaky@example.test" || (who.claims.aal === "aal2" && who.user.staff));
-
-const LIST_COLUMNS = ["id", "created_at", "form", "first_name", "last_name", "company", "email", "phone", "service", "status"];
-const pick = (row, cols) => Object.fromEntries(cols.map((c) => [c, row[c]]));
-const filtered = (status) => leads.filter((l) => !status || l.status === status);
-
-function rpc(fn, args, who) {
-  if (fn === "is_staff_mfa") return [200, allowed(who)];
-  if (!allowed(who)) return [403, { code: "42501", message: "not allowed", details: null, hint: null }];
-  const user = who.user;
-  switch (fn) {
-    case "admin_list_leads": {
-      if (user.email === "down@example.test") return [503, { code: "PGRST002", message: "stub: database unavailable" }];
-      const page = Math.max(1, Number(args.p_page) || 1);
-      const all = user.email === "empty@example.test" ? [] : filtered(args.p_status);
-      const rows = all.slice((page - 1) * 25, page * 25).map((l) => ({ ...pick(l, LIST_COLUMNS), total: all.length }));
-      log(user, "view_list", null, { status: args.p_status ?? null, page, rows: rows.length });
-      return [200, rows];
-    }
-    case "admin_get_lead": {
-      // Like the migration: the lead and its newest 100 history rows (this view included), or null.
-      const lead = leads.find((l) => l.id === args.p_id);
-      if (!lead) return [200, null];
-      log(user, "view_lead", lead.id);
-      const history = audit
-        .filter((a) => a.lead_id === lead.id)
-        .reverse()
-        .slice(0, 100)
-        .map((a) => ({ at: a.at, action: a.action, detail: a.detail, staff_name: nameOf(a.user_id) }));
-      return [200, { lead, history }];
-    }
-    case "admin_update_lead": {
-      const lead = leads.find((l) => l.id === args.p_id);
-      if (!lead) return [200, false];
-      if (!STATUSES.includes(args.p_status)) return [400, { code: "22P02", message: "invalid input value for enum" }];
-      const note = typeof args.p_staff_note === "string" && args.p_staff_note.trim() ? args.p_staff_note.trim() : null;
-      if (note && note.length > 2000) return [400, { code: "23514", message: "check violation" }];
-      if (lead.status !== args.p_status) {
-        log(user, "status_changed", lead.id, { from: lead.status, to: args.p_status });
-        lead.status = args.p_status;
-      }
-      if (lead.staff_note !== note) {
-        log(user, "note_changed", lead.id);
-        lead.staff_note = note;
-      }
-      return [200, true];
-    }
-    case "admin_export_leads": {
-      const rows = filtered(args.p_status);
-      log(user, "export", null, { status: args.p_status ?? null, rows: rows.length });
-      return [200, rows];
-    }
-    case "admin_audit": {
-      const page = Math.max(1, Number(args.p_page) || 1);
-      log(user, "view_audit", null, { page });
-      const all = [...audit].reverse();
-      return [
-        200,
-        all.slice((page - 1) * 50, page * 50).map((a) => ({
-          at: a.at,
-          action: a.action,
-          detail: a.detail,
-          lead_id: a.lead_id,
-          staff_name: nameOf(a.user_id),
-          total: all.length,
-        })),
-      ];
-    }
-    default:
-      return [404, { code: "PGRST202", message: "stub: no such function" }];
+/** The 30 leads every e2e run starts with (inserted as the table owner, like a form would). */
+async function seed(pg) {
+  for (const lead of leads) {
+    await pg.query(
+      `insert into public.leads (${LEAD_COLUMNS.join(", ")}) values (${LEAD_COLUMNS.map((_, i) => `$${i + 1}`).join(", ")})`,
+      LEAD_COLUMNS.map((c) => lead[c]),
+    );
   }
+}
+
+/** Copies every person not yet in the database (auth.users, and public.staff for staff). */
+const synced = new Set();
+async function syncPeople(pg) {
+  for (const user of users.values()) {
+    if (synced.has(user.id)) continue;
+    await pg.query("insert into auth.users (id, email) values ($1, $2) on conflict (id) do nothing", [user.id, user.email]);
+    if (user.staff) {
+      await pg.query("insert into public.staff (user_id, full_name) values ($1, $2) on conflict (user_id) do nothing", [
+        user.id,
+        user.name,
+      ]);
+    }
+    synced.add(user.id);
+  }
+}
+
+/** A statement for the database, after the people are in it, in order with every other call. */
+const db = (fn) =>
+  enqueue(seed, async (pg) => {
+    await syncPeople(pg);
+    await fn(pg);
+  });
+
+/** Starts the database and copies the people into it (see outside-services.mjs). */
+export const warmUpDatabase = () => db(async () => {});
+
+async function rpc(fn, args, who) {
+  if (!who) {
+    if (fn === "is_staff_mfa") return [200, false];
+    return [403, { code: "42501", message: "not allowed", details: null, hint: null }];
+  }
+  if (fn === "admin_list_leads" && who.user.email === "down@example.test") {
+    return [503, { code: "PGRST002", message: "stub: database unavailable" }];
+  }
+  await db(async () => {});
+  // leaky: the database "forgets" its rules: it is told the session passed the second
+  // factor. The app must still refuse, because the token itself says aal1.
+  const claims = who.user.email === "leaky@example.test" ? { ...who.claims, aal: "aal2" } : who.claims;
+  // empty: the database has no leads for this person (launch day); nothing is kept.
+  const options =
+    who.user.email === "empty@example.test"
+      ? { rollback: true, before: (pg) => pg.exec("DELETE FROM public.leads") }
+      : {};
+  return dbRpc(seed, fn, args, claims, options);
 }
 
 /* ── HTTP ────────────────────────────────────────────────────────────────────── */
@@ -322,6 +314,7 @@ function authRoute(method, path, query, body, headers, url, record) {
 
   if (method === "POST" && path === "/logout") {
     sessions.delete(who.claims.session_id);
+    void db((pg) => pg.query("DELETE FROM auth.sessions WHERE id = $1", [who.claims.session_id]));
     return [204, null];
   }
 
@@ -371,7 +364,7 @@ function authRoute(method, path, query, body, headers, url, record) {
  * Answers a request to the stub Supabase URL, or returns null when it is not one of
  * the admin's (the caller handles the lead form's insert).
  */
-export function handleSupabaseAdmin(url, method, bodyText, headers, record) {
+export async function handleSupabaseAdmin(url, method, bodyText, headers, record) {
   const body = bodyText ? JSON.parse(bodyText) : {};
   let result = null;
   if (url.pathname.startsWith("/auth/v1/")) {
@@ -383,11 +376,11 @@ export function handleSupabaseAdmin(url, method, bodyText, headers, record) {
     const fn = url.pathname.slice("/rest/v1/rpc/".length);
     const who = caller(headers);
     record({ kind: "supabase-rpc", fn, email: who?.user.email ?? null, aal: who?.claims.aal ?? null });
-    result = rpc(fn, body, who);
+    result = await rpc(fn, body, who);
   }
   if (!result) return null;
   const [status, payload] = result;
-  record({ kind: "supabase-answer", path: url.pathname, status });
+  record({ kind: "supabase-answer", path: url.pathname, status, ...(typeof payload === "boolean" ? { value: payload } : {}) });
   return payload === null
     ? new Response(null, { status })
     : new Response(JSON.stringify(payload), { status, headers: { "content-type": "application/json" } });

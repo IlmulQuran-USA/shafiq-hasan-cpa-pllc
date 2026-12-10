@@ -11,30 +11,30 @@ The old ProSites site stays online until the new site has been tested. Before ch
 - [ ] Phone and email links work; the bottom bar shows on phones; no WhatsApp anywhere
 - [ ] Fax number shows in the footer and on Contact
 - [ ] The seven form variables are set in Vercel's Production environment with the real values (`NEXT_PUBLIC_SUPABASE_URL`, `SUPABASE_SECRET_KEY`, `RESEND_API_KEY`, `LEADS_FROM_EMAIL`, `LEADS_NOTIFY_EMAIL`, `NEXT_PUBLIC_TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET_KEY`). The production build refuses to run while one is missing or a Cloudflare Turnstile testing key is set (launch guard, `src/lib/forms/launch-guard.ts`); there is no switch to skip it
-- [ ] The lead-form Turnstile widget's hostname list in Cloudflare is exactly `shafiqhasancpa.com`, `www.shafiqhasancpa.com` and `dev.shafiqhasancpa.com`, the list the server accepts (`TURNSTILE_HOSTNAMES`, `06-SECURITY.md` → "Forms")
+- [x] The lead-form Turnstile widget's hostname list in Cloudflare is exactly `shafiqhasancpa.com`, `www.shafiqhasancpa.com` and `dev.shafiqhasancpa.com`, the list the server accepts (`TURNSTILE_HOSTNAMES`, `06-SECURITY.md` → "Forms"). Done 2026-12-10, `www` added to both widgets
 - [ ] `LEADS_NOTIFY_EMAIL` in Vercel Production set to `info@shafiqhasancpa.com` (during testing it is the developer's address), then redeploy
-- [ ] The test rows of 2026-12-09 deleted from `leads` (the Phase 4 live test)
+- [ ] The test rows of 2026-12-09 and 2026-12-10 deleted from `leads` (the Phase 4, 5 and 6 live tests)
 - [ ] All three forms send the email (check the spam folder too), store the lead, and show Thank You
 - [ ] Booking calendar opens; Client Login opens the existing portal in a new tab
 - [ ] Every row of `06-SECURITY.md` checked
-- [ ] Reading `leads` with the publishable key fails (the exact `curl` is in the Phase 6 pull request, "Owner steps"; it only reads)
+- [x] Reading `leads` with the publishable key fails (the exact `curl` is in the Phase 6 pull request, "Owner steps"; it only reads). Done 2026-12-10: `leads`, `audit_log` and `staff` each return 401
 - [ ] The public CSP and headers on the production domain: `curl -sI https://shafiqhasancpa.com/` shows the `content-security-policy` of `06-SECURITY.md`, no `x-powered-by`, no `set-cookie`, and `x-vercel-cache: HIT` on a second request
-- [ ] The Vercel Toolbar is off for Preview and Production (Project → Settings → General → Vercel Toolbar): the public CSP blocks its scripts
+- [x] The Vercel Toolbar is off for Preview and Production (Project → Settings → General → Vercel Toolbar): the public CSP blocks its scripts. Done 2026-12-10
 - [ ] The accepted `npm audit` findings looked at again (`06-SECURITY.md` → "Dependencies", re-check date 2027-03-10)
 - [ ] Supabase moved to Pro; each staff member has MFA set up and a row in `staff`
 - [ ] Supabase Pro: Authentication → Attack Protection → **leaked-password protection on** (owner decision D6; `06-SECURITY.md` → "Admin", remaining risk). The firm knows to watch the Auth logs for many failed code checks on one account
 - [ ] Admin: the only staff account today is the developer's test account. Before handover, invite the firm's staff (`08-SETUP.md` → "Admin: Supabase settings and owner steps"), then remove the developer's `staff` row and ban that user (`docs/runbooks/lost-phone.md` → "Someone leaves the firm")
 - [ ] Admin: the two admin variables are set in Vercel Production (`NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `NEXT_PUBLIC_TURNSTILE_ADMIN_SITE_KEY`, the admin widget's real sitekey) and `NEXT_PUBLIC_SUPABASE_URL` is `https://<project ref>.supabase.co`; the production build refuses otherwise (launch guard)
 - [ ] Admin: every Supabase setting of `08-SETUP.md` → "Admin: Supabase settings and owner steps" checked again; Authentication → Sessions time-box 8 hours and inactivity 1 hour (Pro)
-- [ ] Admin: Site URL in Supabase changed to `https://shafiqhasancpa.com`; the admin Turnstile widget's hostname list holds the production domain
-- [ ] Vercel Firewall (`06-SECURITY.md` → "Rate limit"): until Pro, the one Hobby rule "POST limit per IP" (every POST, 20 per 60 s per IP) is published and answers 429, not just logs
+- [ ] Admin: Site URL in Supabase changed to `https://shafiqhasancpa.com`; the admin Turnstile widget's hostname list holds the production domain (it holds `shafiqhasancpa.com` and `www.shafiqhasancpa.com` since 2026-12-10)
+- [ ] Vercel Firewall (`06-SECURITY.md` → "Rate limit"): until Pro, the one Hobby rule "POST limit per IP" (every POST, 20 per 60 s per IP) is published and answers 429, not just logs. **Open:** published in log mode on 2026-12-10; switch it to 429 after one or two days of logs
 - [ ] Vercel Pro: the Hobby rule replaced by two rules: "Admin sign-in POSTs" (POST to a path starting `/admin/session/`, or `/admin/logout`, `/admin/leads/export`; 10 per 60 s per IP; deny, kept for 15 minutes) above "Other POSTs" (every other POST; 20 per 60 s per IP; 429). Each first in log mode for a day
 - [ ] Admin: the firm has reviewed the admin's text (`content/admin.json`) and the invite and reset email templates
 - [ ] Admin: the live test of the pull request (invite, set password, authenticator, a lead, status, note, export, audit rows, sign-out, three refused attempts) passes on the production domain
 - [ ] Every public page meets the performance budget (`00-PERFORMANCE.md` §4) in Lighthouse mobile mode; axe run on every page
 - [ ] `npm run build` lists every public route as static
 - [ ] `/dev/components` removed or blocked
-- [ ] **Secret scanning once the repo is private (decide here):** secret scanning and push protection are free only on a public repository (on since 2026-12-10). For a private organization repository they need GitHub Team ($4 per user a month) plus the paid Secret Protection add-on (price to confirm on github.com/pricing). Without it, the two commit hooks and the gitleaks job in CI remain (`06-SECURITY.md` → "Secrets")
+- [ ] **Secret scanning once the repo is private (decide here):** secret scanning and push protection are free only on a public repository (on since 2026-12-10, with Dependabot security updates; `core.hooksPath` set the same day). For a private organization repository they need GitHub Team ($4 per user a month) plus the paid Secret Protection add-on (price to confirm on github.com/pricing). Without it, the two commit hooks and the gitleaks job in CI remain (`06-SECURITY.md` → "Secrets")
 - [ ] **GitHub repo made private** (it is public during development so the free Vercel plan can deploy it): `gh repo edit IlmulQuran-USA/shafiq-hasan-cpa-pllc --visibility private --accept-visibility-change-consequences`, then confirm deploys still work (Vercel Pro)
 - [ ] GitHub repo, Vercel project and Supabase project transferred to the firm's own accounts, together with the Resend and Cloudflare Turnstile accounts (not in the firm's name yet)
 

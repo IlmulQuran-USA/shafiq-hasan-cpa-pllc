@@ -168,6 +168,8 @@ Then, once in every clone, turn on the committed secret-scanning git hook (`.git
 git config core.hooksPath .githooks
 ```
 
+Set in the developer's clone on 2026-12-10.
+
 On GitHub, under Settings → Code security: secret scanning, push protection, Dependabot alerts and Dependabot security updates on (done for this repository on 2026-12-10).
 
 ## Step 10 — Supabase
@@ -195,6 +197,12 @@ npx vercel link
 
 In the Vercel dashboard add every variable of `.env.example` for Production and Preview, except the form secrets: those are set in Production only (see "Forms: keys and accounts" below). Keep `CONTENT_MODE=preview` in both until launch day. A CPA firm's site is commercial, so the team needs the Pro plan. Do not run `vercel env pull`.
 
+Phase 6 settings (done 2026-12-10):
+
+- **Vercel Toolbar off** (Project → Settings → General → Vercel Toolbar): the public CSP blocks its scripts.
+- **Firewall rule "POST limit per IP"** (every POST, 20 per 60 seconds per IP; `06-SECURITY.md` → "Rate limit"): published in **log mode**. Switch it to 429 after one or two days of logs (open: `09-LAUNCH-CHECKLIST.md`).
+- **Supabase read check:** reading `leads`, `audit_log` and `staff` with the publishable key returns 401.
+
 ## Forms: keys and accounts (set up 2026-12-09)
 
 Set up for the Phase 4 live test, which passed on 2026-12-09 from https://dev.shafiqhasancpa.com.
@@ -206,7 +214,8 @@ Set up for the Phase 4 live test, which passed on 2026-12-09 from https://dev.sh
 - **Local work** uses Cloudflare's Turnstile testing pair in `.env.local` (sitekey `1x00000000000000000000AA`, secret `1x0000000000000000000000000000000AA`), because `localhost` is not in the widget's hostname list. Since Phase 6 the server accepts a token only from the three hostnames below and for the form's own action, and the testing keys answer `example.com` with no action, so a form sent locally against the real Cloudflare is refused ("We could not confirm…"). That is intended: local and CI tests use the stand-in (`tests/e2e/stubs/`), and the live test on the dev domain proves the real keys.
 - **Cloudflare Turnstile:**
   - one widget, mode **Managed**;
-  - hostnames: `shafiqhasancpa.com` and `dev.shafiqhasancpa.com` (2026-12-09). Phase 6: add `www.shafiqhasancpa.com`, so the list is exactly the three hostnames the server accepts (`TURNSTILE_HOSTNAMES` in `src/lib/forms/turnstile.ts`; owner step).
+  - hostnames: `shafiqhasancpa.com`, `www.shafiqhasancpa.com` and `dev.shafiqhasancpa.com`, exactly the three hostnames the server accepts (`TURNSTILE_HOSTNAMES` in `src/lib/forms/turnstile.ts`). The first two were set on 2026-12-09, `www` on 2026-12-10 (Phase 6 owner step).
+- **Live test with the hostname and action check (2026-12-10):** all three forms sent from https://dev.shafiqhasancpa.com passed after Phase 6 was merged.
 - **Resend:**
   - Sending domain: `notify.shafiqhasancpa.com`, verified through GoDaddy DNS with the records `resend._domainkey.notify`, `rsend.notify` and `send.notify`.
   - Receiving off; open and click tracking off.
@@ -255,7 +264,7 @@ The owner does these, in this order. Claude never runs a command against the rem
 
 ### 2. The second Turnstile widget (owner decision D2)
 
-- Cloudflare → Turnstile → Add widget: name `Staff sign-in`, mode **Managed**, hostnames `shafiqhasancpa.com` and `dev.shafiqhasancpa.com`.
+- Cloudflare → Turnstile → Add widget: name `Staff sign-in`, mode **Managed**, hostnames `shafiqhasancpa.com`, `www.shafiqhasancpa.com` and `dev.shafiqhasancpa.com` (`www` added 2026-12-10).
 - Supabase → **Authentication → Attack Protection** → "Enable Captcha protection": **on**, provider **Cloudflare Turnstile**, secret key = **this widget's secret** (not the lead forms' widget).
 - Vercel → Production (and Preview, if staff will use Preview): `NEXT_PUBLIC_TURNSTILE_ADMIN_SITE_KEY` = this widget's **sitekey**. Then redeploy.
 - `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` is already set in Vercel.

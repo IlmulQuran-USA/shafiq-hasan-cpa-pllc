@@ -32,23 +32,33 @@ Constraint `leads_contact_present`: a row needs an email or a phone. Indexes: `c
 
 ### `public.staff` — who may use the admin
 
-`user_id` (uuid, primary key, references `auth.users`, cascade delete), `full_name`, `created_at`.
+`user_id` (uuid, primary key, references `auth.users`, cascade delete, and `people`), `full_name`, `created_at`, `role` (`owner` or `staff`, default `staff`; admin v2), `added_by`.
+
+At least one owner always remains: a trigger (`private.keep_an_owner`) locks the owner rows and refuses a change or delete that would leave none, from any path, the SQL editor included. `truncate staff` is refused. Adding, removing or changing the role of a member is logged by a trigger (`member_added`, `member_removed`, `role_changed`).
+
+### `public.people` — everyone who was ever a member (admin v2)
+
+`user_id` (primary key, references `auth.users` **on delete restrict**), `full_name`, `email_at_invite`, `first_added_at`. Never deleted, so a person who leaves keeps their name in every lead's history and in the log. A trigger adds the row when a `staff` row is added. Because of the restrict, the Auth account of anyone who was ever a member cannot be deleted; a member is removed by deleting their `staff` row (and ending their sessions). RLS is on; no API role has any right on it.
 
 ### `public.audit_log` — who saw or changed what
 
 `id` (identity), `at`, `user_id` (the staff member; null for a change made outside the admin, for example in the SQL editor), `action`, `lead_id`, `detail` (jsonb: the filter and row count of a list or export, the old and new status of a change; never a note's text or a lead's contents).
 
-`action` is one of `view_list`, `view_lead`, `export`, `view_audit`, `status_changed`, `note_changed`, `deleted`.
+`action` is one of `view_list`, `view_lead`, `export`, `view_audit`, `status_changed`, `note_changed`, `deleted`, and since admin v2 Stage 2 the C1 list in `docs/admin-v2-plan.md` (among them `view_activity`, `member_added`, `member_removed`, `role_changed`, `mfa_enrolled`, `mfa_removed`, `password_changed`).
 
-Indexes (migration `20261209084355_admin_access.sql`): `leads (status, created_at desc, id desc)` for the filtered list, `audit_log (at desc, id desc)` and `audit_log (lead_id, at desc)`.
+**Add-only (admin v2).** Triggers refuse every `update`, `delete` and `truncate` on `audit_log`, for every role, `postgres` included. A correction is a new row.
+
+**Chained (admin v2, L1).** Each row carries `chain_seq`, `prev_hash` and `hash` = SHA-256 of the previous row's hash and the row's own fields (`private.audit_row_hash`). A `BEFORE INSERT` trigger sets them (a writer cannot choose them); the newest hash is kept in `private.log_chain`, whose row lock gives each new row its place in turn. `private.audit_chain_status()` recomputes the whole chain and reports the first row that no longer matches; the owner runs it from the Audit log page ("Check the record"). It reads every row, so it is not run on every page view.
+
+Indexes (migration `20261209084355_admin_access.sql`): `leads (status, created_at desc, id desc)` for the filtered list, `audit_log (at desc, id desc)` and `audit_log (lead_id, at desc)`. Admin v2 adds `audit_log (user_id, at desc, id desc)` (My activity, the person filter) and a unique index on `chain_seq`.
 
 ## Access rules
 
-Migrations: `20261207123859_init_leads.sql` (applied, never edited) and `20261209084355_admin_access.sql` (Phase 5). RLS is on for all three tables.
+Migrations: `20261207123859_init_leads.sql` (applied, never edited), `20261209084355_admin_access.sql` (Phase 5) and `20261210113453_admin_v2_roles_log.sql` (admin v2 Stage 2: roles, people, the add-only chained log). RLS is on for every table.
 
 **The API roles hold almost nothing.** `anon`, `authenticated` and `service_role` have no right on `leads` or `audit_log`, except: `service_role` may **insert** a lead (the forms' `submitLead`, nothing else), and `authenticated` may read its own `staff` row. New tables and sequences in `public` get no rights for them by default either. New functions are different: Postgres gives every new function `EXECUTE` to everyone, and a per-schema default cannot take that away, so every migration revokes it for each new function, and `tests/db/access.test.ts` lists exactly which functions the API roles can run (a new one fails the test).
 
-**Staff read and change leads only through six functions**, each `security definer` with an empty `search_path`, owned by `lead_admin` (a role that cannot log in and does not bypass RLS; it holds `select` on `leads`, `update` on `status` and `staff_note` only, `select` on `staff`, `select, insert` on `audit_log`):
+**Staff read and change leads only through these functions**, each `security definer` with an empty `search_path`, owned by `lead_admin` (a role that cannot log in and does not bypass RLS; it holds `select` on `leads`, `update` on `status` and `staff_note` only, `select` on `staff` and `people`, `select, insert` on `audit_log`, and `execute` on `is_owner_mfa()` and `private.audit_chain_status()`):
 
 | Function | Does | Logs |
 |---|---|---|
@@ -56,8 +66,13 @@ Migrations: `20261207123859_init_leads.sql` (applied, never edited) and `2026120
 | `admin_get_lead(id)` | the lead and its newest 100 history rows, as one JSON value (null if there is no such lead) | `view_lead` |
 | `admin_update_lead(id, status, note)` | changes status and note | by the trigger |
 | `admin_export_leads(status)` | every row of the filter | `export` (with the count) |
-| `admin_audit(page)` | the log, 50 rows a page, with staff names | `view_audit` |
+| `admin_audit(page)` | the log, 50 rows a page, with staff names. Owners only since admin v2; dropped in Stage 8 | `view_audit` |
+| `admin_audit_log(page, person, action, lead, from, to, check)` | owners only: the log with filters (dates in Central time), the people list, and the chain's check when `check` is true | `view_audit` (with the filters) |
+| `admin_my_activity(page)` | the caller's own rows only, 50 a page | `view_activity` |
+| `admin_whoami()` | `{allowed, role, name}` for the menu and the website's guards | — |
 | `is_staff_mfa()` | the gate below | — |
+
+`public.is_owner_mfa()` is `is_staff_mfa()` and the role `owner`; only `lead_admin` may run it. Triggers on Supabase Auth's `auth.mfa_factors` and `auth.users` log `mfa_enrolled`, `mfa_removed` and `password_changed` for the firm's people (if the Supabase image allows them; see the Stage 2 pull request).
 
 Each one first checks `is_staff_mfa()` and raises error 42501 if it is false. The log row is written in the same transaction as the read: if the row cannot be written, no data comes back. A trigger on `leads` (`private.log_lead_change()`, owned by `postgres`) logs every update and delete, from any path, with the signed-in user's id. Staff cannot insert, update or delete log rows themselves.
 

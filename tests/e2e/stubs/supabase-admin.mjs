@@ -11,7 +11,8 @@
  * auth.sessions and public.staff there. Only Auth (passwords, codes, links) is faked.
  *
  * People (all sign in with STUB_STAFF_PHRASE from tests/e2e/form-env.ts):
- * - staff@example.test       staff, authenticator set up
+ * - staff@example.test       owner (Stage 2), authenticator set up
+ * - helper@example.test      staff (not an owner), authenticator set up
  * - outsider@example.test    authenticator set up, not in `staff`
  * - leaky@example.test       staff, authenticator set up; the database stand-in
  *                            "forgets" its rules for this person and hands out leads
@@ -44,14 +45,15 @@ const now = () => Math.floor(Date.now() / 1000);
 
 /* ── People, sessions, links ─────────────────────────────────────────────────── */
 const users = new Map(); // email -> user
-function addUser(email, { staff, factor, name }) {
+function addUser(email, { staff, factor, name, role = "staff" }) {
   const id = randomUUID();
-  const user = { id, email, password: STAFF_PHRASE, staff, name, factors: [] };
+  const user = { id, email, password: STAFF_PHRASE, staff, name, role, factors: [] };
   if (factor) user.factors.push({ id: randomUUID(), status: "verified", friendly_name: "phone" });
   users.set(email, user);
   return user;
 }
-addUser("staff@example.test", { staff: true, factor: true, name: "Staff One" });
+addUser("staff@example.test", { staff: true, factor: true, name: "Staff One", role: "owner" });
+addUser("helper@example.test", { staff: true, factor: true, name: "Helper Two" });
 addUser("outsider@example.test", { staff: false, factor: true, name: null });
 addUser("leaky@example.test", { staff: true, factor: true, name: "Leaky Test" });
 addUser("down@example.test", { staff: true, factor: true, name: "Down Test" });
@@ -65,7 +67,8 @@ const links = new Map(); // token_hash -> { email, type, used }
 function issue(user, sessionId, aal, url) {
   // The sign-in time stays with the session (a refresh or the second factor keeps it).
   // old-*: a full sign-in (password and code) that started more than 8 hours ago.
-  const since = /^old-/.test(user.email) && aal === "aal2" ? now() - 8 * 3600 - 60 : (sessions.get(sessionId)?.since ?? now());
+  const since =
+    /^old-/.test(user.email) && aal === "aal2" ? now() - 8 * 3600 - 60 : (sessions.get(sessionId)?.since ?? now());
   sessions.set(sessionId, { userId: user.id, aal, since });
   // The database's copy: is_staff_mfa() checks that the session exists and its age.
   quietly(async (pg) => {
@@ -88,13 +91,22 @@ function issue(user, sessionId, aal, url) {
     user_metadata: {},
     role: "authenticated",
     aal,
-    amr: aal === "aal2" ? [{ method: "totp", timestamp: iat }, { method: "password", timestamp: since }] : [{ method: "password", timestamp: since }],
+    amr:
+      aal === "aal2"
+        ? [
+            { method: "totp", timestamp: iat },
+            { method: "password", timestamp: since },
+          ]
+        : [{ method: "password", timestamp: since }],
     session_id: sessionId,
     is_anonymous: false,
   };
   const head = b64u({ alg: "ES256", typ: "JWT", kid: KID });
   const body = b64u(payload);
-  const signature = sign("sha256", Buffer.from(`${head}.${body}`), { key: privateKey, dsaEncoding: "ieee-p1363" }).toString("base64url");
+  const signature = sign("sha256", Buffer.from(`${head}.${body}`), {
+    key: privateKey,
+    dsaEncoding: "ieee-p1363",
+  }).toString("base64url");
   const refresh = randomUUID();
   refreshTokens.set(refresh, sessionId);
   return {
@@ -189,12 +201,15 @@ const synced = new Set();
 async function syncPeople(pg) {
   for (const user of users.values()) {
     if (synced.has(user.id)) continue;
-    await pg.query("insert into auth.users (id, email) values ($1, $2) on conflict (id) do nothing", [user.id, user.email]);
+    await pg.query("insert into auth.users (id, email) values ($1, $2) on conflict (id) do nothing", [
+      user.id,
+      user.email,
+    ]);
     if (user.staff) {
-      await pg.query("insert into public.staff (user_id, full_name) values ($1, $2) on conflict (user_id) do nothing", [
-        user.id,
-        user.name,
-      ]);
+      await pg.query(
+        "insert into public.staff (user_id, full_name, role) values ($1, $2, $3) on conflict (user_id) do nothing",
+        [user.id, user.name, user.role],
+      );
     }
     synced.add(user.id);
   }
@@ -242,7 +257,13 @@ async function rpc(fn, args, who) {
 const authError = (status, code, msg = code) => [status, { code, msg, error_code: code, message: msg }];
 
 function strong(password) {
-  return password.length >= 12 && /[a-z]/.test(password) && /[A-Z]/.test(password) && /\d/.test(password) && /[^A-Za-z0-9]/.test(password);
+  return (
+    password.length >= 12 &&
+    /[a-z]/.test(password) &&
+    /[A-Z]/.test(password) &&
+    /\d/.test(password) &&
+    /[^A-Za-z0-9]/.test(password)
+  );
 }
 
 function authRoute(method, path, query, body, headers, url, record) {
@@ -254,11 +275,15 @@ function authRoute(method, path, query, body, headers, url, record) {
     const email = String(body.email ?? "").toLowerCase();
     record({ email, aal: null });
     if (!captchaOk) return authError(400, "captcha_failed", "captcha protection: request disallowed");
-    if (email === "ratelimited@example.test") return authError(429, "over_request_rate_limit", "Request rate limit reached");
+    if (email === "ratelimited@example.test")
+      return authError(429, "over_request_rate_limit", "Request rate limit reached");
     let user = users.get(email);
-    if (!user && /^enrol-[a-z0-9-]+@example\.test$/.test(email)) user = addUser(email, { staff: true, factor: false, name: "New Staff" });
-    if (!user && /^old-[a-z0-9-]+@example\.test$/.test(email)) user = addUser(email, { staff: true, factor: true, name: "Old Session" });
-    if (!user || user.password !== body.password) return authError(400, "invalid_credentials", "Invalid login credentials");
+    if (!user && /^enrol-[a-z0-9-]+@example\.test$/.test(email))
+      user = addUser(email, { staff: true, factor: false, name: "New Staff" });
+    if (!user && /^old-[a-z0-9-]+@example\.test$/.test(email))
+      user = addUser(email, { staff: true, factor: true, name: "Old Session" });
+    if (!user || user.password !== body.password)
+      return authError(400, "invalid_credentials", "Invalid login credentials");
     return [200, issue(user, randomUUID(), "aal1", url)];
   }
 
@@ -294,7 +319,8 @@ function authRoute(method, path, query, body, headers, url, record) {
       link = { email: `${invite[1]}@example.test`, type: "invite", used: false };
       links.set(tokenHash, link);
     }
-    if (!link || link.used || link.type !== body.type) return authError(403, "otp_expired", "Email link is invalid or has expired");
+    if (!link || link.used || link.type !== body.type)
+      return authError(403, "otp_expired", "Email link is invalid or has expired");
     link.used = true;
     let user = users.get(link.email);
     if (!user) user = addUser(link.email, { staff: true, factor: false, name: "Invited Staff" });
@@ -313,7 +339,8 @@ function authRoute(method, path, query, body, headers, url, record) {
       if (who.user.factors.some((f) => f.status === "verified") && who.claims.aal !== "aal2") {
         return authError(401, "insufficient_aal", "AAL2 session is required to update the password");
       }
-      if (!strong(body.password)) return authError(422, "weak_password", "Password is known to be weak and easy to guess");
+      if (!strong(body.password))
+        return authError(422, "weak_password", "Password is known to be weak and easy to guess");
       if (body.password === who.user.password) return authError(422, "same_password");
       who.user.password = body.password;
     }
@@ -329,7 +356,12 @@ function authRoute(method, path, query, body, headers, url, record) {
   if (method === "POST" && path === "/factors") {
     const factor = { id: randomUUID(), status: "unverified", friendly_name: body.friendly_name };
     who.user.factors.push(factor);
-    const secret = createHash("sha256").update(factor.id).digest("hex").slice(0, 32).toUpperCase().replace(/[^A-Z2-7]/g, "A");
+    const secret = createHash("sha256")
+      .update(factor.id)
+      .digest("hex")
+      .slice(0, 32)
+      .toUpperCase()
+      .replace(/[^A-Z2-7]/g, "A");
     return [
       200,
       {
@@ -339,7 +371,8 @@ function authRoute(method, path, query, body, headers, url, record) {
         totp: {
           // Raw SVG, as the Auth server sends it; supabase-js turns it into a data URL. The
           // "#" colour checks that the page encodes it (a raw "#" would end the URL).
-          qr_code: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><rect width="10" height="10" fill="white"/><rect x="2" y="2" width="6" height="6" fill="#000"/></svg>',
+          qr_code:
+            '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><rect width="10" height="10" fill="white"/><rect x="2" y="2" width="6" height="6" fill="#000"/></svg>',
           secret,
           uri: `otpauth://totp/${encodeURIComponent(body.issuer ?? "stub")}:${who.user.email}?secret=${secret}`,
         },

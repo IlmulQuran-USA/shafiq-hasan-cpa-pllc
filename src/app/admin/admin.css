@@ -230,102 +230,268 @@
 .adm-skip:focus-visible {
   transform: none;
 }
-.adm-header {
+/* Text for screen readers only (the menu button's name, for example). */
+.adm-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/*
+ * The shell (docs/admin-v2-plan.md I): phones get a top bar and a drawer; from 761px a
+ * menu on the left, icons only up to 1080px, icons and text (240px) from 1081px.
+ */
+.adm-shell {
+  /* The shell's own sizes (docs/admin-v2-plan.md I). */
+  --adm-menu-icons: 76px;
+  --adm-menu-full: 240px;
+  --adm-topbar-h: 64px;
+  --adm-drawer-w: min(320px, 86vw);
+  min-height: 100dvh;
+}
+@media (min-width: 761px) {
+  .adm-shell {
+    display: grid;
+    grid-template-columns: var(--adm-menu-icons) minmax(0, 1fr);
+  }
+}
+@media (min-width: 1081px) {
+  .adm-shell {
+    grid-template-columns: var(--adm-menu-full) minmax(0, 1fr);
+  }
+}
+
+.adm-topbar {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: var(--adm-topbar-h);
+  padding: 8px 12px;
   border-bottom: 1px solid var(--border-color);
   background-color: var(--bg-primary);
 }
-.adm-header-inner {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px 24px;
-  max-width: var(--container);
-  margin: 0 auto;
-  padding: 12px 16px;
-}
 @media (min-width: 761px) {
-  .adm-header-inner {
-    padding: 12px var(--gutter);
+  .adm-topbar {
+    display: none;
   }
 }
-/* a.adm-brand: outranks the admin's link rule (.adm a:not(.btn)). */
-.adm a.adm-brand {
-  display: flex;
-  flex-direction: column;
-  color: var(--text-heading);
-  font-family: var(--font-family-heading);
-  font-weight: 700;
-  line-height: 1.25;
-  text-decoration: none;
-}
-.adm a.adm-brand:hover {
-  text-decoration: underline;
-}
-.adm-brand span {
-  color: var(--text-muted);
-  font-size: var(--text-small);
-}
-.adm-nav {
-  display: flex;
-  gap: 4px;
-  order: 3;
-  width: 100%;
+
+.adm-sidebar {
+  display: none;
 }
 @media (min-width: 761px) {
-  .adm-nav {
-    order: 0;
-    width: auto;
+  .adm-sidebar {
+    position: sticky;
+    top: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    height: 100dvh;
+    padding: 16px 12px;
+    overflow-y: auto;
+    border-right: 1px solid var(--border-color);
+    background-color: var(--bg-primary);
   }
 }
-.adm .adm-nav a {
+@media (min-width: 1081px) {
+  .adm-sidebar {
+    padding: 20px 16px;
+  }
+}
+
+/* The colour logo, 40px tall, linking home. Icons-only width: only the mark shows. */
+.adm a.adm-logo {
   display: inline-flex;
-  min-height: var(--tap-min);
   align-items: center;
+  min-height: var(--tap-min);
+  border-radius: var(--radius);
+}
+.adm-logo img {
+  display: block;
+  width: auto;
+  height: 40px;
+  aspect-ratio: 1021 / 268;
+}
+@media (min-width: 761px) and (max-width: 1080px) {
+  .adm-sidebar .adm-logo {
+    align-self: center;
+  }
+  .adm-sidebar .adm-logo img {
+    width: 40px;
+    object-fit: cover;
+    object-position: left center;
+  }
+}
+
+/* Menu items: 48px tall, icon and text; the current page marked by colour and a bar. */
+.adm-menu ul {
+  display: grid;
+  gap: 4px;
+}
+.adm .adm-menu-item {
+  position: relative;
+  display: flex;
+  min-height: var(--button-h);
+  align-items: center;
+  gap: 12px;
   padding: 0 12px;
   border-radius: var(--radius);
   color: var(--text-heading);
   font-family: var(--font-family-heading);
+  font-size: var(--text-menu);
   font-weight: 700;
   text-decoration: none;
 }
-.adm .adm-nav a:hover {
+.adm .adm-menu-item:hover {
   background-color: var(--bg-secondary);
   color: var(--text-heading);
 }
-.adm .adm-nav a[aria-current="page"] {
+.adm .adm-menu-item[aria-current="page"] {
   background-color: var(--bg-secondary);
   color: var(--color-primary);
-  /* The current page's 3px bar along the bottom (a background, not a shadow: DESIGN.md §6). */
+  /* A 3px bar on the left (a background, not a shadow: DESIGN.md §6). */
   background-image: linear-gradient(var(--color-primary), var(--color-primary));
-  background-position: bottom;
-  background-size: 100% 3px;
+  background-position: left;
+  background-size: 3px 100%;
   background-repeat: no-repeat;
 }
-.adm-account {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  margin-left: auto;
+.adm-menu-item svg,
+.adm-signout svg {
+  flex: none;
 }
-.adm-who {
-  display: none;
-  color: var(--text-muted);
-  font-size: var(--text-small);
-}
-@media (min-width: 761px) {
-  .adm-who {
-    display: block;
+
+/* Icons only (761–1080px): the text becomes a tooltip on hover and focus, and stays the
+   link's accessible name (it is never display: none). */
+@media (min-width: 761px) and (max-width: 1080px) {
+  .adm-sidebar .adm-menu-item,
+  .adm-sidebar .adm-signout {
+    justify-content: center;
+    padding: 0;
+  }
+  .adm-sidebar .adm-menu-label {
+    position: absolute;
+    left: calc(100% + 8px);
+    top: 50%;
+    z-index: 6;
+    padding: 6px 10px;
+    border-radius: var(--radius);
+    background-color: var(--bg-dark);
+    color: var(--text-inverse);
+    font-family: var(--font-family-body);
+    font-size: var(--text-small);
+    font-weight: 600;
+    white-space: nowrap;
+    pointer-events: none;
+    transform: translateY(-50%);
+    clip-path: inset(50%);
+  }
+  .adm-sidebar :is(.adm-menu-item, .adm-signout):is(:hover, :focus-visible) .adm-menu-label {
+    clip-path: none;
+  }
+  /* A scrolling box would clip the tooltip at its edge; the short menu fits without one. */
+  .adm-sidebar {
+    overflow: visible;
+  }
+  /* Same as .adm-sr: the name and role stay for screen readers. */
+  .adm-sidebar .adm-who {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
   }
 }
-.adm-who-email {
+
+/* Name, role and Sign out, at the foot of the menu. */
+.adm-account {
+  display: grid;
+  gap: 12px;
+  margin-top: auto;
+  padding-top: 16px;
+  border-top: 1px solid var(--border-color);
+}
+.adm-who {
+  display: grid;
+  overflow-wrap: anywhere;
+}
+.adm-who-name {
   color: var(--text-heading);
   font-weight: 600;
 }
-.adm-signout {
-  min-height: var(--tap-min);
-  padding-block: 0;
+.adm-who-role {
+  color: var(--text-muted);
+  font-size: var(--text-small);
 }
+.adm-signout {
+  position: relative;
+  width: 100%;
+  gap: 8px;
+}
+
+/* Phones: the menu button and the drawer (a native <dialog>). */
+.adm-menu-button {
+  display: inline-flex;
+  width: var(--button-h);
+  height: var(--button-h);
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  border-radius: var(--radius);
+  background-color: transparent;
+  color: var(--text-heading);
+  cursor: pointer;
+}
+.adm-menu-button:hover {
+  background-color: var(--bg-secondary);
+}
+.adm-drawer {
+  width: var(--adm-drawer-w);
+  max-width: none;
+  height: 100dvh;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background-color: var(--bg-primary);
+  color: var(--text-body);
+}
+.adm-drawer::backdrop {
+  /* As the site's own dialogs: the dark token, see-through. */
+  background-color: var(--bg-dark);
+  opacity: 0.4;
+}
+.adm-drawer-inner {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-height: 100%;
+  padding: 8px 16px 24px;
+}
+.adm-drawer-close {
+  align-self: flex-end;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .adm-drawer[open] {
+    animation: adm-drawer-in var(--dur-fast) var(--ease-out);
+  }
+}
+@keyframes adm-drawer-in {
+  from {
+    transform: translateX(-24px);
+    opacity: 0;
+  }
+}
+
 .adm-main {
+  width: 100%;
   max-width: var(--container);
   margin: 0 auto;
   padding: 24px 16px 48px;
@@ -469,7 +635,7 @@
 /* ── Leads table: a table on desktops, one card per lead on phones ──────────── */
 .adm-table-wrap {
   padding: 0;
-  overflow: hidden;
+  overflow-x: auto;
 }
 .adm-table {
   width: 100%;
@@ -526,6 +692,18 @@
 .adm-contact span {
   display: block;
   overflow-wrap: anywhere;
+}
+/* Beside the menu the table is narrower: the contact column keeps room for a usual
+   email on one line; only a longer one wraps. The table scrolls sideways only if a
+   row truly cannot fit. */
+@media (min-width: 761px) {
+  .adm-table .adm-contact span {
+    min-width: 13em;
+  }
+  /* A name with no spaces (or a pasted formula) wraps instead of pushing Status out. */
+  .adm-table .adm-row-link {
+    overflow-wrap: anywhere;
+  }
 }
 @media (max-width: 760px) {
   .adm-table thead {
@@ -701,5 +879,96 @@
   .adm-export {
     justify-items: end;
     text-align: right;
+  }
+}
+
+/* ── Log pages: the chain check, filters ────────────────────────────────────── */
+.adm-chain {
+  margin-bottom: 16px;
+  padding: 12px 14px;
+  border-left: 3px solid var(--color-primary);
+  border-radius: var(--radius);
+  background-color: var(--bg-primary);
+  color: var(--text-body);
+}
+.adm-chain .adm-hash {
+  margin-top: 8px;
+  overflow-wrap: anywhere;
+}
+.adm-chain-broken {
+  border-left-color: var(--error);
+  color: var(--error);
+  font-weight: 600;
+}
+.adm-filters {
+  display: grid;
+  gap: 16px;
+  margin-bottom: 16px;
+}
+@media (min-width: 761px) {
+  .adm-filters {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: end;
+  }
+}
+@media (min-width: 1081px) {
+  .adm-filters {
+    grid-template-columns: repeat(4, minmax(0, 1fr)) auto;
+  }
+}
+.adm-filters-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+}
+.adm-lead-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 16px;
+}
+/* Links of the log pages: 44px to tap, like the other admin links. */
+.adm :is(.adm-filters-actions, .adm-lead-links) a,
+.adm .adm-one-lead a,
+.adm .adm-check a {
+  display: inline-flex;
+  min-height: var(--tap-min);
+  align-items: center;
+}
+
+/* ── Loading: the page's shape while it loads ───────────────────────────────── */
+.adm-skeleton {
+  display: grid;
+  gap: 12px;
+}
+.adm-skeleton span {
+  display: block;
+  border-radius: var(--radius);
+  background-color: var(--border-color);
+}
+.adm-skeleton-title {
+  width: min(280px, 70%);
+  height: 36px;
+}
+.adm-skeleton-line {
+  width: min(520px, 90%);
+  height: 20px;
+  margin-bottom: 12px;
+}
+.adm-skeleton-panel {
+  display: grid;
+  gap: 14px;
+}
+.adm-skeleton-row {
+  height: 22px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .adm-skeleton span {
+    animation: adm-pulse 1.4s var(--ease-in-out) infinite alternate;
+  }
+}
+@keyframes adm-pulse {
+  to {
+    opacity: 0.45;
   }
 }

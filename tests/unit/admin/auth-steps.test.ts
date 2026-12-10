@@ -29,7 +29,10 @@ const form = (fields: Record<string, string>) => {
 };
 const err = (code: string, status = 400) => ({ error: { code, status, name: "AuthApiError" } });
 const signedIn = () => [{ method: "password", timestamp: Math.floor(Date.now() / 1000) - 60 }];
-const claims = (aal: string | null) => ({ data: aal ? { claims: { sub: USER, aal, amr: signedIn() } } : null, error: null });
+const claims = (aal: string | null) => ({
+  data: aal ? { claims: { sub: USER, aal, amr: signedIn() } } : null,
+  error: null,
+});
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -39,8 +42,14 @@ beforeEach(() => {
 
 describe("sign-in with email and password", () => {
   it("empty fields are named; nothing is sent", async () => {
-    expect(await A.signInStep(null, form({ email: "", password: "x" }))).toMatchObject({ error: "email", field: "email" });
-    expect(await A.signInStep(null, form({ email: "a@b.test", password: "" }))).toMatchObject({ error: "password", field: "password" });
+    expect(await A.signInStep(null, form({ email: "", password: "x" }))).toMatchObject({
+      error: "email",
+      field: "email",
+    });
+    expect(await A.signInStep(null, form({ email: "a@b.test", password: "" }))).toMatchObject({
+      error: "password",
+      field: "password",
+    });
     expect(auth.signInWithPassword).not.toHaveBeenCalled();
   });
 
@@ -53,17 +62,27 @@ describe("sign-in with email and password", () => {
 
   it("too many attempts, a failed security check, an outage", async () => {
     auth.signInWithPassword.mockResolvedValueOnce(err("over_request_rate_limit", 429));
-    expect(await A.signInStep(null, form({ email: "a@b.test", password: "pw" }))).toMatchObject({ error: "rate_limited" });
+    expect(await A.signInStep(null, form({ email: "a@b.test", password: "pw" }))).toMatchObject({
+      error: "rate_limited",
+    });
     auth.signInWithPassword.mockResolvedValueOnce(err("captcha_failed"));
     expect(await A.signInStep(null, form({ email: "a@b.test", password: "pw" }))).toMatchObject({ error: "captcha" });
     auth.signInWithPassword.mockResolvedValueOnce(err("unexpected_failure", 500));
-    expect(await A.signInStep(null, form({ email: "a@b.test", password: "pw" }))).toMatchObject({ error: "unavailable" });
+    expect(await A.signInStep(null, form({ email: "a@b.test", password: "pw" }))).toMatchObject({
+      error: "unavailable",
+    });
   });
 
   it("success goes to the next step; the Turnstile token goes to Supabase", async () => {
     auth.signInWithPassword.mockResolvedValueOnce({ error: null });
-    expect(await A.signInStep(null, form({ email: " a@b.test ", password: "pw", captcha: "tok" }))).toMatchObject({ go: "/admin/login" });
-    expect(auth.signInWithPassword).toHaveBeenCalledWith({ email: "a@b.test", password: "pw", options: { captchaToken: "tok" } });
+    expect(await A.signInStep(null, form({ email: " a@b.test ", password: "pw", captcha: "tok" }))).toMatchObject({
+      go: "/admin/login",
+    });
+    expect(auth.signInWithPassword).toHaveBeenCalledWith({
+      email: "a@b.test",
+      password: "pw",
+      options: { captchaToken: "tok" },
+    });
   });
 
   it("logs carry the error code only", async () => {
@@ -86,7 +105,9 @@ describe("the second factor", () => {
 
   it("no session any more: back to the password with a notice", async () => {
     auth.getClaims.mockResolvedValueOnce(claims(null));
-    expect(await A.verifyCodeStep(null, form({ code: "123456" }))).toMatchObject({ go: "/admin/login?notice=timed-out" });
+    expect(await A.verifyCodeStep(null, form({ code: "123456" }))).toMatchObject({
+      go: "/admin/login?notice=timed-out",
+    });
   });
 
   it("a wrong or old code: the same message; an expired challenge is never shown", async () => {
@@ -103,18 +124,22 @@ describe("the second factor", () => {
   it("right code: staff go to the leads (or back to set-password); anyone else is signed out", async () => {
     auth.getClaims.mockResolvedValueOnce(claims("aal1")).mockResolvedValueOnce(claims("aal2"));
     auth.mfa.challengeAndVerify.mockResolvedValueOnce({ error: null });
-    client.rpc.mockResolvedValueOnce({ data: true, error: null });
+    client.rpc.mockResolvedValueOnce({ data: { allowed: true, role: "staff", name: "Staff One" }, error: null });
     expect(await A.verifyCodeStep(null, form({ code: "123456" }))).toMatchObject({ go: "/admin" });
 
     auth.getClaims.mockResolvedValueOnce(claims("aal1")).mockResolvedValueOnce(claims("aal2"));
     auth.mfa.challengeAndVerify.mockResolvedValueOnce({ error: null });
-    client.rpc.mockResolvedValueOnce({ data: true, error: null });
-    expect(await A.verifyCodeStep(null, form({ code: "123456", next: "set-password" }))).toMatchObject({ go: "/admin/set-password" });
+    client.rpc.mockResolvedValueOnce({ data: { allowed: true, role: "staff", name: "Staff One" }, error: null });
+    expect(await A.verifyCodeStep(null, form({ code: "123456", next: "set-password" }))).toMatchObject({
+      go: "/admin/set-password",
+    });
 
     auth.getClaims.mockResolvedValueOnce(claims("aal1")).mockResolvedValueOnce(claims("aal2"));
     auth.mfa.challengeAndVerify.mockResolvedValueOnce({ error: null });
-    client.rpc.mockResolvedValueOnce({ data: false, error: null });
-    expect(await A.verifyCodeStep(null, form({ code: "123456" }))).toMatchObject({ go: "/admin/login?notice=no-access" });
+    client.rpc.mockResolvedValueOnce({ data: { allowed: false }, error: null });
+    expect(await A.verifyCodeStep(null, form({ code: "123456" }))).toMatchObject({
+      go: "/admin/login?notice=no-access",
+    });
     expect(auth.signOut).toHaveBeenCalledWith({ scope: "local" });
   });
 
@@ -150,23 +175,33 @@ describe("invitation and reset links", () => {
   });
 
   it("the button's POST uses the token once; a bad or used link gets its own message", async () => {
-    expect(await A.confirmLinkStep(null, form({ token_hash: "x", type: "invite" }))).toMatchObject({ error: "invalid" });
-    expect(await A.confirmLinkStep(null, form({ token_hash: hash, type: "signup" }))).toMatchObject({ error: "invalid" });
+    expect(await A.confirmLinkStep(null, form({ token_hash: "x", type: "invite" }))).toMatchObject({
+      error: "invalid",
+    });
+    expect(await A.confirmLinkStep(null, form({ token_hash: hash, type: "signup" }))).toMatchObject({
+      error: "invalid",
+    });
     auth.verifyOtp.mockResolvedValueOnce(err("otp_expired", 403));
-    expect(await A.confirmLinkStep(null, form({ token_hash: hash, type: "invite" }))).toMatchObject({ error: "expired_invite" });
+    expect(await A.confirmLinkStep(null, form({ token_hash: hash, type: "invite" }))).toMatchObject({
+      error: "expired_invite",
+    });
     auth.verifyOtp.mockResolvedValueOnce(err("otp_expired", 403));
     expect(await A.confirmLinkStep(null, form({ token_hash: hash, type: "recovery" }))).toMatchObject({
       error: "expired_recovery",
     });
     auth.verifyOtp.mockResolvedValueOnce({ error: null });
-    expect(await A.confirmLinkStep(null, form({ token_hash: hash, type: "invite" }))).toMatchObject({ go: "/admin/set-password" });
+    expect(await A.confirmLinkStep(null, form({ token_hash: hash, type: "invite" }))).toMatchObject({
+      go: "/admin/set-password",
+    });
     expect(auth.verifyOtp).toHaveBeenLastCalledWith({ token_hash: hash, type: "invite" });
   });
 });
 
 describe("choosing a password", () => {
   it("length and repeat are checked first", async () => {
-    expect(await A.setPasswordStep(null, form({ password: "short", repeat: "short" }))).toMatchObject({ error: "short" });
+    expect(await A.setPasswordStep(null, form({ password: "short", repeat: "short" }))).toMatchObject({
+      error: "short",
+    });
     expect(await A.setPasswordStep(null, form({ password: "x".repeat(73), repeat: "x".repeat(73) }))).toMatchObject({
       error: "long",
     });
@@ -179,7 +214,9 @@ describe("choosing a password", () => {
 
   it("someone with an authenticator passes it before the password changes", async () => {
     auth.getClaims.mockResolvedValueOnce(claims("aal1"));
-    expect(await A.setPasswordStep(null, form({ password: OK_PHRASE, repeat: OK_PHRASE }))).toMatchObject({ go: "/admin/login?next=set-password" });
+    expect(await A.setPasswordStep(null, form({ password: OK_PHRASE, repeat: OK_PHRASE }))).toMatchObject({
+      go: "/admin/login?next=set-password",
+    });
     expect(auth.updateUser).not.toHaveBeenCalled();
   });
 
@@ -191,7 +228,9 @@ describe("choosing a password", () => {
       error: "weak",
     });
     auth.updateUser.mockResolvedValueOnce({ error: null });
-    expect(await A.setPasswordStep(null, form({ password: OK_PHRASE, repeat: OK_PHRASE }))).toMatchObject({ go: "/admin/login?notice=password-set" });
+    expect(await A.setPasswordStep(null, form({ password: OK_PHRASE, repeat: OK_PHRASE }))).toMatchObject({
+      go: "/admin/login?notice=password-set",
+    });
   });
 });
 
@@ -233,7 +272,9 @@ describe("the steps' address (POST /admin/session/<step>)", () => {
 
   it("another site cannot send a step; an unknown step does not exist", async () => {
     const fields = form({ email: "staff@example.test", password: OK_PHRASE });
-    expect((await send("sign-in", { origin: "https://evil.test", host: "admin.example.test" }, fields)).status).toBe(403);
+    expect((await send("sign-in", { origin: "https://evil.test", host: "admin.example.test" }, fields)).status).toBe(
+      403,
+    );
     expect((await send("sign-in", { ...SAME, "sec-fetch-site": "cross-site" }, fields)).status).toBe(403);
     expect(auth.signInWithPassword).not.toHaveBeenCalled();
     for (const step of ["toString", "__proto__", "constructor", "logout"]) {

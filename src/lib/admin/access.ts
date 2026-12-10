@@ -9,15 +9,18 @@ import type { Database } from "@/lib/supabase/database.types";
  *
  * - getClaims() verifies the access token's signature (locally with the project's
  *   asymmetric key, or with the Auth server). getSession() is never trusted here.
- * - is_staff_mfa runs in the database with the user's own token, so the answer is the
- *   database's, not a value from the cookie.
+ * - admin_whoami runs in the database with the user's own token (the same rule as
+ *   is_staff_mfa, plus the person's role and name), so the answer is the database's,
+ *   not a value from the cookie.
  */
+export type Role = "owner" | "staff";
+
 export type Access =
   | { state: "signed-out" }
   | { state: "expired"; userId: string }
   | { state: "needs-mfa"; userId: string }
   | { state: "no-access"; userId: string }
-  | { state: "staff"; userId: string };
+  | { state: "staff"; userId: string; role: Role; name: string };
 
 export class AdminUnavailable extends Error {
   constructor(public readonly code: string) {
@@ -54,7 +57,17 @@ export async function readAccess(supabase: SupabaseClient<Database>): Promise<Ac
   const since = signedInAt(claims.amr);
   if (since === null || Date.now() / 1000 - since > SESSION_MAX_SECONDS) return { state: "expired", userId };
   if (claims.aal !== "aal2") return { state: "needs-mfa", userId };
-  const { data: ok, error: dbError } = await supabase.rpc("is_staff_mfa");
+  const { data: whoami, error: dbError } = await supabase.rpc("admin_whoami");
   if (dbError) throw new AdminUnavailable(rpcCode(dbError));
-  return ok === true ? { state: "staff", userId } : { state: "no-access", userId };
+  const me = member(whoami);
+  return me ? { state: "staff", userId, ...me } : { state: "no-access", userId };
+}
+
+/** The database's answer, read strictly: anything unexpected is "no access". */
+export function member(answer: unknown): { role: Role; name: string } | null {
+  if (!answer || typeof answer !== "object" || Array.isArray(answer)) return null;
+  const { allowed, role, name } = answer as Record<string, unknown>;
+  if (allowed !== true || (role !== "owner" && role !== "staff")) return null;
+  if (typeof name !== "string" || name.trim() === "" || name.length > 100) return null;
+  return { role, name };
 }

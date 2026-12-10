@@ -39,6 +39,20 @@ describe("who can reach SUPABASE_SECRET_KEY", () => {
     expect(using(/SUPABASE_SECRET_KEY/)).toEqual(["src/lib/forms/env.ts", "src/lib/forms/launch-guard.ts"]);
   });
 
+  it("no other file can build the name: 'SECRET' appears only in the same two files", () => {
+    expect(using(/SECRET/)).toEqual(["src/lib/forms/env.ts", "src/lib/forms/launch-guard.ts"]);
+  });
+
+  it("variables read by a computed name, or the whole environment passed on, only where listed", () => {
+    // A computed read (process.env[name]) could reach the key without naming it.
+    expect(using(/process\.env\s*\[/)).toEqual(["src/lib/admin/env.ts", "src/lib/forms/env.ts"]);
+    // The whole environment goes only to the launch guard (which checks names are set).
+    expect(using(/process\.env\s*[^\s.[]/)).toEqual(["src/components/sections/contact-form-section.tsx"]);
+    expect(code(path.join(SRC, "components/sections/contact-form-section.tsx"))).toMatch(
+      /formEnvProblems\(process\.env\)/,
+    );
+  });
+
   it("the launch guard only checks that the variable is set; it never passes its value on", () => {
     const guard = code(path.join(SRC, "lib/forms/launch-guard.ts"));
     expect(guard).not.toMatch(/supabaseSecret|createClient/);

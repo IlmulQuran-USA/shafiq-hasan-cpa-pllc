@@ -68,7 +68,7 @@ function issue(user, sessionId, aal, url) {
   const since = /^old-/.test(user.email) && aal === "aal2" ? now() - 8 * 3600 - 60 : (sessions.get(sessionId)?.since ?? now());
   sessions.set(sessionId, { userId: user.id, aal, since });
   // The database's copy: is_staff_mfa() checks that the session exists and its age.
-  void db(async (pg) => {
+  quietly(async (pg) => {
     await pg.query(
       `insert into auth.sessions (id, user_id, created_at) values ($1, $2, to_timestamp($3))
        on conflict (id) do update set created_at = excluded.created_at`,
@@ -207,14 +207,22 @@ const db = (fn) =>
     await fn(pg);
   });
 
+/**
+ * A write that the Auth answer does not wait for (the session row). A failure is
+ * printed in the server log, and the test that depends on it fails on is_staff_mfa,
+ * instead of an unhandled rejection stopping the e2e server.
+ */
+function quietly(fn) {
+  db(fn).catch((err) => console.error(`[stub-db] session write failed (${err?.code ?? "error"})`));
+}
+
 /** Starts the database and copies the people into it (see outside-services.mjs). */
 export const warmUpDatabase = () => db(async () => {});
 
 async function rpc(fn, args, who) {
-  if (!who) {
-    if (fn === "is_staff_mfa") return [200, false];
-    return [403, { code: "42501", message: "not allowed", details: null, hint: null }];
-  }
+  // No valid token: the call runs as anon, as PostgREST runs it (every admin function
+  // has execute revoked from anon, so the database itself refuses: 401).
+  if (!who) return dbRpc(seed, fn, args, null);
   if (fn === "admin_list_leads" && who.user.email === "down@example.test") {
     return [503, { code: "PGRST002", message: "stub: database unavailable" }];
   }
@@ -314,7 +322,7 @@ function authRoute(method, path, query, body, headers, url, record) {
 
   if (method === "POST" && path === "/logout") {
     sessions.delete(who.claims.session_id);
-    void db((pg) => pg.query("DELETE FROM auth.sessions WHERE id = $1", [who.claims.session_id]));
+    quietly((pg) => pg.query("DELETE FROM auth.sessions WHERE id = $1", [who.claims.session_id]));
     return [204, null];
   }
 
@@ -380,7 +388,7 @@ export async function handleSupabaseAdmin(url, method, bodyText, headers, record
   }
   if (!result) return null;
   const [status, payload] = result;
-  record({ kind: "supabase-answer", path: url.pathname, status, ...(typeof payload === "boolean" ? { value: payload } : {}) });
+  record({ kind: "supabase-answer", path: url.pathname, status });
   return payload === null
     ? new Response(null, { status })
     : new Response(JSON.stringify(payload), { status, headers: { "content-type": "application/json" } });

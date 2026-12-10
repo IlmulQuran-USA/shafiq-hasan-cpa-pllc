@@ -61,8 +61,18 @@ async function returnsSet(fn) {
   return setReturning.get(fn);
 }
 
-/** PostgREST's status for a database error. */
-const httpStatus = (code) => (code === "42501" ? 403 : code === "42883" || code === "PGRST202" ? 404 : 400);
+/**
+ * PostgREST's status for a database error (docs: "HTTP status codes"): a refused right
+ * is 401 for anon and 403 for a signed-in caller; a unique or foreign-key conflict is
+ * 409; an unknown function 404; other errors raised by a function 400.
+ */
+function httpStatus(code, anon) {
+  if (code === "42501") return anon ? 401 : 403;
+  if (code === "23505" || code === "23503") return 409;
+  if (code === "42883" || code === "PGRST202") return 404;
+  return 400;
+}
+const NO_FUNCTION = [404, { code: "PGRST202", message: "stub: no such function", details: null, hint: null }];
 const errorBody = (err) => ({
   code: String(err?.code ?? "XX000"),
   message: String(err?.message ?? "error"),
@@ -77,11 +87,11 @@ const errorBody = (err) => ({
  */
 export function rpc(seed, fn, args, claims, { rollback = false, before = null } = {}) {
   return enqueue(seed, async (pg) => {
-    if (!NAME.test(fn)) return [404, { code: "PGRST202", message: "stub: no such function" }];
+    if (!NAME.test(fn)) return NO_FUNCTION;
     const exists = (
       await pg.query("select 1 from pg_proc where pronamespace = 'public'::regnamespace and proname = $1", [fn])
     ).rows.length;
-    if (!exists) return [404, { code: "PGRST202", message: "stub: no such function" }];
+    if (!exists) return NO_FUNCTION;
     const names = Object.keys(args ?? {});
     if (!names.every((n) => NAME.test(n))) return [400, { code: "PGRST100", message: "stub: bad argument name" }];
     const values = names.map((n) => {
@@ -104,7 +114,7 @@ export function rpc(seed, fn, args, claims, { rollback = false, before = null } 
       return [200, rows[0]?.j ?? null];
     } catch (err) {
       await pg.exec("rollback");
-      return [httpStatus(err?.code), errorBody(err)];
+      return [httpStatus(err?.code, !claims), errorBody(err)];
     }
   });
 }

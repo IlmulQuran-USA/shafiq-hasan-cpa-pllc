@@ -363,7 +363,7 @@ Every rule below is a separate test, run as each identity:
 | Page size | 10, 20, 30 accepted; 25 or 1000 refused |
 | Sort | an unknown sort column → refused (no SQL built from the input) |
 | Delete | reason missing or too long → refused; the `deleted` row has no name, email, phone or message; 31 ids → refused |
-| Visits | (G) only `service_role` may call `record_visit`; an unknown path or source is stored as `other`; no column can hold an IP |
+| Visits | (G) `record_visit` refuses without the right token (L7), for every role; no other function is open to `anon`; an unknown path or source is stored as `other`; no column can hold an IP |
 | MFA policy | every case in E |
 | Function list | the existing test that lists exactly which functions each API role can run, extended with every new function |
 
@@ -393,7 +393,7 @@ That is true today already, whatever the database grants. So the key is equal to
 | Lead forms (unchanged) | `src/lib/forms/store.ts` | insert a lead |
 | **Invite** a person (the existing "Invite user" email from `08-SETUP.md`) | `src/lib/team/auth-admin.ts` → `inviteUser(email)` | only Auth can create an account and send the invitation |
 | **Ban** a removed person; lift the ban on restore | `src/lib/team/auth-admin.ts` → `banUser(id)`, `unbanUser(id)` | only Auth can ban |
-| Visits (Stage 6) | `src/lib/visits/store.ts` → `recordVisit()` | calls `record_visit`, the one function `service_role` may run besides inserting a lead. The improvement **L7** removes the key from this path. |
+| ~~Visits (Stage 6)~~ | — | **Not with the key** (L7 as agreed): `/v` calls `record_visit` with the publishable key and the `VISIT_TOKEN` (G2). |
 
 Not through the key:
 - reset authenticator, end sessions, last sign-in, roles: database functions run with the owner's own session (C8);
@@ -562,6 +562,7 @@ For a CPA firm whose visitors want trust and speed, the counter answers the thre
 - `/v` is a Route Handler (`src/app/v/route.ts`, `GET` only). It is dynamic: it reads the request, so neither the CDN nor the browser can cache it (`Cache-Control: no-store`). It is outside `/admin` and outside every page, so no page changes. It answers `204` at once and finishes the write after the answer (`after()`). The visitor never waits.
 - **L7 as agreed:** `/v` calls `record_visit(token, path, source, entry, unique)` with the **publishable key**, not the secret key. `record_visit` hashes the token (SHA-256) and compares it with the hash in a private table (`private.visit_token`), and refuses otherwise. The token is the server's own environment variable `VISIT_TOKEN` (32 random bytes), read only in `src/lib/visits/`. The database keeps only its hash. Changing it means one SQL `update` of the hash and one variable in Vercel.
 - `src/proxy.ts` still matches `/admin/:path*` only.
+- **CLAUDE.md §0 and `docs/00-PERFORMANCE.md` change with it.** Today they say that no public request runs server code except form submissions, never `no-store` on a public route, and `"use client"` only for the menu, dropdown, search and forms. `/v` and `<VisitBeacon/>` are a deliberate exception, agreed with the owner for the counter. Stage 6 adds that exception to both files, worded narrowly (one route, `GET`, no page changes), and the owner approves the wording in that pull request.
 
 ### G3. What is stored, and nothing more
 
@@ -587,7 +588,7 @@ For a CPA firm whose visitors want trust and speed, the counter answers the thre
   - a known bot user agent (a short list in our own code: crawlers, `Lighthouse`, `HeadlessChrome`, curl, and the like).
 
   A refused request also gets `204`, so a prober learns nothing. It is not written.
-- **Database:** `record_visit()` is the only function `service_role` gains. It increments with `insert … on conflict do update` and can do nothing else.
+- **Database:** `record_visit()` is the only function `anon` may run (the publishable key, L7 as agreed). It refuses unless the token's hash matches `private.visit_token`, increments with `insert … on conflict do update`, and can do nothing else. It is a function grant, not a table policy: `anon` still has no policy on any table (CLAUDE.md §5).
 
 ### G5. The firewall rule that limits every POST
 
@@ -739,10 +740,10 @@ None of these is in the plan above. Each needs your **yes** or **no**.
 |---|---|
 | Supabase refuses triggers on `auth.mfa_factors` / `auth.users` | Proven on the Supabase image on day 1 of Stage 2. The fallback is in C2. I tell you which before merging. |
 | PGlite behaves differently from real Supabase (time zones, the `auth` schema) | Every database test also runs on the real image in CI (the `database` job). The shim gains only what the image has. A difference is fixed in the shim, never by changing a rule. |
-| A migration pushed while the old app is live breaks it | Expand first, contract in Stage 8. Each migration is tested against the previous stage's e2e suite too. You push the migration, then I merge the stage's pull request the same hour. |
+| A migration pushed while the old app is live breaks it | Expand first, contract in Stage 8. Each migration is tested against the previous stage's e2e suite too. You push the migration, then merge the stage's pull request the same hour. |
 | The owner locks themselves out (resets their own authenticator, or demotes the last owner) | The last-owner trigger. Resetting your own authenticator leads to set-up at the next sign-in, not to a lockout, because the password still works. The SQL runbook stays as the last resort. |
 | The secret key's reach grows | Only `auth-admin.ts` and the existing store use it. Enforced by lint and the guard test (D). L7 removes it from `/v`. |
-| The visitor endpoint is flooded (function cost on Hobby) | The firewall's POST rule per IP; refused requests are not billed. The table is bounded (G4). On Pro, a separate `/v` rule. |
+| The visitor endpoint is flooded (function cost on Hobby) | `/v` is a `GET` (correction 1), so the POST rule does not cover it. On Hobby: the checks in G4, a 204 before the write, and the bounded table (a flood can inflate counts, not fill the database or block a form). On Pro: the separate "Visit counter" rule (G5), whose refused requests are not billed. |
 | **Busy office staff hit the 20-POSTs-per-minute rule** (every admin click is a POST, and the whole office shares one IP) | Bulk changes are one request. On Pro, I recommend splitting "Admin work POSTs" (`/admin/*`, 120 per minute per IP) from the public "Other POSTs" (N-D11). On Hobby, measure first (the firewall log mode shows it). |
 | The beacon slows a public page | After idle, `sendBeacon`, ≤ 0.5 KB. Proved per route (J2). |
 | Admin CSS or JS leaks into public pages | `admin-scope.spec.ts`, plus route sizes identical in stages 2–5 and 7. |

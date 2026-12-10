@@ -10,12 +10,17 @@
 // when a route's JS, CSS or HTML differs, so a stage that must change nothing public
 // can say "identical" with proof. Admin pages are never prerendered, so they are not
 // in the list.
+//
+// What it counts: the <script src> and stylesheet files each page's HTML names (what a
+// visit loads before any interaction). The build's random id, which every HTML file
+// carries, is replaced by a fixed text first, so two builds of the same code compare
+// as identical. A file the HTML names but the build lacks stops the script (exit 2).
 import { existsSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { gzipSync } from "node:zlib";
 
 const args = process.argv.slice(2);
-const opt = (name) => {
+const option = (name) => {
   const i = args.indexOf(name);
   return i >= 0 ? args[i + 1] : null;
 };
@@ -25,71 +30,89 @@ if (!existsSync(APP)) {
   console.error("No build found: run `npm run build` first.");
   process.exit(2);
 }
+const BUILD_ID = readFileSync(path.join(NEXT, "BUILD_ID"), "utf8").trim();
 
 function htmlFiles(dir) {
-  return readdirSync(dir, { withFileTypes: true }).flatMap((e) => {
-    const p = path.join(dir, e.name);
-    if (e.isDirectory()) return htmlFiles(p);
-    return e.name.endsWith(".html") ? [p] : [];
+  return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
+    const p = path.join(dir, entry.name);
+    if (entry.isDirectory()) return htmlFiles(p);
+    return entry.name.endsWith(".html") ? [p] : [];
   });
 }
 
-const route = (file) => {
-  const r =
+function routeOf(file) {
+  const route =
     "/" +
     path
       .relative(APP, file)
       .split(path.sep)
       .join("/")
       .replace(/\.html$/, "");
-  return r === "/index" ? "/" : r;
-};
+  return route === "/index" ? "/" : route;
+}
 
-const gz = (buf) => gzipSync(buf, { level: 9 }).length;
-function assets(html, pattern) {
+const gzipBytes = (buffer) => gzipSync(buffer, { level: 9 }).length;
+
+/** The files named by `pattern` in the page's HTML: how many, and their gzip bytes together. */
+function linkedFiles(html, pattern, route) {
   const urls = new Set([...html.matchAll(pattern)].map((m) => m[1]));
-  let bytes = 0;
-  for (const u of urls) {
-    const file = path.join(NEXT, decodeURIComponent(u.replace(/^\/_next\//, "").split("?")[0]));
-    if (existsSync(file)) bytes += gz(readFileSync(file));
+  let gzip = 0;
+  for (const url of urls) {
+    const file = path.join(NEXT, decodeURIComponent(url.replace(/^\/_next\//, "").split("?")[0]));
+    if (!existsSync(file)) {
+      console.error(`${route}: ${url} is named in the HTML but is not in the build.`);
+      process.exit(2);
+    }
+    gzip += gzipBytes(readFileSync(file));
   }
-  return { files: urls.size, gzip: bytes };
+  return { files: urls.size, gzip };
 }
 
 const sizes = {};
 for (const file of htmlFiles(APP).sort()) {
-  const r = route(file);
-  if (r.startsWith("/admin") || r === "/_global-error") continue;
+  const route = routeOf(file);
+  if (route.startsWith("/admin") || route === "/_global-error") continue;
   const html = readFileSync(file, "utf8");
-  sizes[r] = {
-    js: assets(html, /<script[^>]*\ssrc="([^"]+)"/g),
-    css: assets(html, /<link[^>]*\shref="([^"]+\.css[^"]*)"/g),
-    html: { gzip: gz(Buffer.from(html)) },
+  sizes[route] = {
+    js: linkedFiles(html, /<script[^>]*\ssrc="([^"]+)"/g, route),
+    css: linkedFiles(html, /<link[^>]*\shref="([^"]+\.css[^"]*)"/g, route),
+    html: { gzip: gzipBytes(Buffer.from(html.split(BUILD_ID).join("BUILD_ID"))) },
   };
 }
 
-const kb = (b) => `${(b / 1024).toFixed(2)} KB`;
-const out = opt("--out");
-if (out) writeFileSync(out, JSON.stringify(sizes, null, 1) + "\n");
+const outFile = option("--out");
+if (outFile) writeFileSync(outFile, JSON.stringify(sizes, null, 1) + "\n");
 
-const base = opt("--compare") ? JSON.parse(readFileSync(opt("--compare"), "utf8")) : null;
-let changed = 0;
+const baseFile = option("--compare");
+const base = baseFile ? JSON.parse(readFileSync(baseFile, "utf8")) : null;
+const KINDS = ["js", "css", "html"];
+const kilobytes = (bytes) => `${(bytes / 1024).toFixed(2)} KB`;
+
+let differences = 0;
 console.log("route".padEnd(42) + "JS gzip".padEnd(24) + "CSS gzip".padEnd(24) + "HTML gzip");
-for (const r of [...new Set([...Object.keys(sizes), ...Object.keys(base ?? {})])].sort()) {
-  const now = sizes[r];
-  const was = base?.[r];
-  const cell = (k) => {
-    if (!now) return "missing".padEnd(24);
-    const v = now[k].gzip;
-    if (!was) return kb(v).padEnd(24);
-    const d = v - was[k].gzip;
-    if (d !== 0) changed++;
-    return `${kb(v)} ${d === 0 ? "(same)" : `(${d > 0 ? "+" : ""}${d} B)`}`.padEnd(24);
-  };
-  if (base && (!now || !was)) changed++;
-  console.log(r.padEnd(42) + cell("js") + cell("css") + (now ? cell("html").trim() : ""));
+for (const route of [...new Set([...Object.keys(sizes), ...Object.keys(base ?? {})])].sort()) {
+  const now = sizes[route];
+  const was = base?.[route];
+  if (!now) {
+    differences++;
+    console.log(route.padEnd(42) + "missing from this build");
+    continue;
+  }
+  if (base && !was) differences++;
+  const deltas = KINDS.map((kind) => (was ? now[kind].gzip - was[kind].gzip : 0));
+  differences += deltas.filter((d) => d !== 0).length;
+  const cells = KINDS.map((kind, i) => {
+    if (!was) return kilobytes(now[kind].gzip);
+    const d = deltas[i];
+    return `${kilobytes(now[kind].gzip)} ${d === 0 ? "(same)" : `(${d > 0 ? "+" : ""}${d} B)`}`;
+  });
+  console.log(
+    route.padEnd(42) + cells[0].padEnd(24) + cells[1].padEnd(24) + cells[2] + (base && !was ? "  (new)" : ""),
+  );
 }
 if (base) {
-  console.log(changed ? `${changed} value(s) differ from the base.` : "Every public route is identical to the base.");
-  process.exit(changed ? 1 : 0);
+  console.log(
+    differences ? `${differences} value(s) differ from the base.` : "Every public route is identical to the base.",
+  );
+  process.exit(differences ? 1 : 0);
 }

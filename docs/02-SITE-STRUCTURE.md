@@ -152,3 +152,11 @@ The header search icon opens a search box. It searches a small static index buil
 ## Old-site redirects
 
 Every address of the old site (`*.php`) redirects with a 301 to the closest new page. The rules are in `next.config.ts` (source: `docs/setup/next.config.ts.txt`) and were checked against all 85 old pages. The original Apache version is `docs/handoff/old-site-redirects.htaccess`.
+
+`tests/e2e/redirects.spec.ts` (Phase 7) checks every old address named in `docs/old-site/` and every rule of `next.config.ts` against the Apache file's targets: a 301 to the right page, which answers 200. Behaviour it pins down:
+
+- **Letter case:** an old address matches in any case (`/About.php`, `/ABOUT.PHP`): Next.js compiles the rules case-insensitive. New addresses are lower case only; `/About` is a 404, never a second copy of the page.
+- **Trailing slash:** `/about.php/` takes two permanent hops: 308 to `/about.php` (Next.js drops the slash first), then 301 to `/about`. New pages: `/about/` → 308 → `/about`.
+- **Query string:** kept (`/about.php?utm_source=x` → `/about?utm_source=x`).
+- **The Apache file missed two old pages,** `footerpages.php` and `securitymeasures.php`; `next.config.ts` sends them home like the other utility pages.
+- **`feedbackmail.php`** was only the old contact form's POST target, never a page: it stays a 404.

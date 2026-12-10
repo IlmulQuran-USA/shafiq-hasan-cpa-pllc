@@ -1328,6 +1328,10 @@ html:has(.menu-sheet:popover-open, .search-sheet:popover-open) {
     align-self: flex-start;
     display: inline-flex;
     align-items: center;
+    color: var(--text-inverse); /* the alt text (the firm's name), should the file not load */
+    font-family: var(--font-family-heading);
+    font-weight: 700;
+    text-decoration: none;
   }
   /* Its own shape (1567×403) and height, so its box is reserved before the file arrives. */
   .footer-logo img {

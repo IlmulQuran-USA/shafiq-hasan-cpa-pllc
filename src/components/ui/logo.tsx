@@ -1,23 +1,28 @@
 import Image from "next/image";
 import Link from "next/link";
+import { NavLink } from "@/components/layout/nav-link";
 import { getSite } from "@/lib/content";
 import { cn } from "@/lib/utils";
 
-/* DESIGN.md §2. The PNG is 1021×268; at 48px tall it is 183px wide. */
-const LOGO_SRC = "/images/brand/shafiq-hasan-cpa-logo.png";
+/*
+ * DESIGN.md §2. The firm's two logo files and the size each is drawn at.
+ * - colour: 1021×268, header, on white or --bg-secondary. 48px tall (183px wide).
+ * - white: 1567×403 (the firm's file with its empty margin trimmed), footer, on
+ *   --bg-dark. 40px tall (156px wide), 32px on phones (the CSS token --footer-logo-h).
+ * `width`/`height` are the size at the larger height; the CSS sets the real height,
+ * and next/image builds a 1x/2x srcset from the width.
+ */
+const COLOUR = { src: "/images/brand/shafiq-hasan-cpa-logo.png", width: 183, height: 48 };
+const WHITE = { src: "/images/brand/shafiq-hasan-cpa-logo-white.png", width: 156, height: 40 };
 
 /**
- * The firm's colour logo, linking home. Only on white or --bg-secondary.
- * The footer (--bg-dark) shows the firm's white logo (site-footer.tsx, DESIGN.md §2);
- * variant="text" is the firm name as white text, for --color-primary.
+ * The firm's logo, linking home.
+ * - "image" (default): the colour logo, for white or --bg-secondary. In the header, so eager.
+ * - "white": the white logo, for --bg-dark (the footer). Below the first screen, so lazy;
+ *   its box is reserved in CSS (.footer-logo img). Marks itself as the current page on Home.
+ * - "text": the firm name as white text, for --color-primary.
  */
-export function Logo({
-  variant = "image",
-  className,
-}: {
-  variant?: "image" | "text";
-  className?: string;
-}) {
+export function Logo({ variant = "image", className }: { variant?: "image" | "white" | "text"; className?: string }) {
   const name = getSite().business.name;
   if (variant === "text")
     return (
@@ -25,14 +30,20 @@ export function Logo({
         {name}
       </Link>
     );
+  if (variant === "white")
+    return (
+      <NavLink href="/" className={cn("footer-logo", className)}>
+        <Image src={WHITE.src} alt={name} width={WHITE.width} height={WHITE.height} loading="lazy" />
+      </NavLink>
+    );
   return (
     // min-h-11: a 44px tap target on phones, where the logo itself is 40px tall (DESIGN.md §12).
     <Link href="/" className={cn("inline-flex min-h-11 items-center", className)}>
       <Image
-        src={LOGO_SRC}
+        src={COLOUR.src}
         alt={name}
-        width={183}
-        height={48}
+        width={COLOUR.width}
+        height={COLOUR.height}
         loading="eager"
         sizes="183px"
         style={{ height: "var(--logo-h)", width: "auto" }}

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { prepareGlobal } from "@/lib/content/rules";
-import { accountingServiceJsonLd, serializeJsonLd } from "@/lib/site/json-ld";
+import { accountingServiceJsonLd, openingHoursSpecification, PAGE_FACTS, serializeJsonLd } from "@/lib/site/json-ld";
 import { isCurrent, pageHref } from "@/lib/site/routes";
 import { buildSearchIndex, matchPages, normalize, type SearchEntry } from "@/lib/site/search";
 import { makeCtx, makeSite } from "../content/fixtures";
@@ -79,8 +79,8 @@ describe("AccountingService JSON-LD", () => {
     return prepareGlobal(site, makeCtx("preview", site)).value;
   };
 
-  it("takes every value from site.json", () => {
-    const ld = accountingServiceJsonLd(global());
+  it("takes every value from site.json; the states and the owner only when asked for", () => {
+    const ld = accountingServiceJsonLd(global(), ["areaServed", "founder"]);
     expect(ld).toMatchObject({
       "@context": "https://schema.org",
       "@type": "AccountingService",
@@ -97,7 +97,14 @@ describe("AccountingService JSON-LD", () => {
         postalCode: "75080",
         addressCountry: "US",
       },
-      openingHours: "Mo-Fr 09:00-17:00",
+      openingHoursSpecification: [
+        {
+          "@type": "OpeningHoursSpecification",
+          dayOfWeek: ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"],
+          opens: "09:00",
+          closes: "17:00",
+        },
+      ],
       areaServed: [
         { "@type": "State", name: "Texas" },
         { "@type": "State", name: "Florida" },
@@ -106,8 +113,30 @@ describe("AccountingService JSON-LD", () => {
     });
   });
 
+  it("by default only the footer's facts: no states served, no founder", () => {
+    const ld = accountingServiceJsonLd(global());
+    expect(ld).not.toHaveProperty("areaServed");
+    expect(ld).not.toHaveProperty("founder");
+    expect(ld).toHaveProperty("openingHoursSpecification");
+    expect(accountingServiceJsonLd(global(), ["areaServed"])).not.toHaveProperty("founder");
+    expect(accountingServiceJsonLd(global(), ["founder"])).not.toHaveProperty("areaServed");
+  });
+
+  it("the pages that show the states or the owner, and no other page", () => {
+    expect(PAGE_FACTS).toEqual({ index: ["areaServed", "founder"], about: ["founder"], contact: ["areaServed"] });
+  });
+
+  it("keeps the hours text when it is not in the Mo-Fr 09:00-17:00 form", () => {
+    const ld = accountingServiceJsonLd(global((s) => (s.business.hours_schema = "Weekdays 9 to 5")));
+    expect(ld).toMatchObject({ openingHours: "Weekdays 9 to 5" });
+    expect(ld).not.toHaveProperty("openingHoursSpecification");
+  });
+
   it("has no honorificSuffix when the owner has none", () => {
-    const ld = accountingServiceJsonLd(global((s) => (s.business.owner = "Test Owner")));
+    const ld = accountingServiceJsonLd(
+      global((s) => (s.business.owner = "Test Owner")),
+      ["founder"],
+    );
     expect(ld.founder).toEqual({ "@type": "Person", name: "Test Owner", jobTitle: "President" });
   });
 
@@ -127,5 +156,37 @@ describe("AccountingService JSON-LD", () => {
     const out = serializeJsonLd(data);
     expect(out).not.toContain("<");
     expect(JSON.parse(out)).toEqual(data);
+  });
+});
+
+describe("openingHoursSpecification", () => {
+  it("one rule, a single day, several rules", () => {
+    expect(openingHoursSpecification("Mo-Fr 09:00-17:00")).toEqual([
+      {
+        "@type": "OpeningHoursSpecification",
+        dayOfWeek: ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"],
+        opens: "09:00",
+        closes: "17:00",
+      },
+    ]);
+    expect(openingHoursSpecification("Sa 10:00-14:00")).toEqual([
+      { "@type": "OpeningHoursSpecification", dayOfWeek: ["Saturday"], opens: "10:00", closes: "14:00" },
+    ]);
+    expect(openingHoursSpecification("Mo-Th 08:30-17:00; Fr 08:30-12:00")?.map((s) => s.dayOfWeek.length)).toEqual([
+      4, 1,
+    ]);
+  });
+
+  it("null for anything else: words, a backwards range, an impossible time, an empty string", () => {
+    for (const bad of [
+      "Weekdays 9-5",
+      "Fr-Mo 09:00-17:00",
+      "Mo-Fr 9:00-17:00",
+      "Mo-Fr 09:00-25:00",
+      "",
+      "{{TODO: hours}}",
+    ]) {
+      expect(openingHoursSpecification(bad), bad).toBeNull();
+    }
   });
 });

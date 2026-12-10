@@ -26,26 +26,48 @@ jobs:
       - run: npm run build
         env:
           NEXT_PUBLIC_TURNSTILE_SITE_KEY: 1x00000000000000000000AA
-      # The three layout popovers (menu, Services, search) in Chromium and WebKit (Safari), at 375 and 1440.
+      # Every e2e spec (pages, SEO, redirects, accessibility, forms, admin) in Chromium and WebKit (Safari), at 375 and 1440.
       - run: npx playwright install --with-deps chromium webkit
       - run: npm run e2e
-      # Performance budget, docs/00-PERFORMANCE.md §4 (assertions in lighthouserc.json).
+      # Every package: no high or critical finding. Production packages: no moderate or worse
+      # (the four moderate dev-only findings are accepted in docs/06-SECURITY.md → "Dependencies").
+      - run: npm audit --audit-level=high
+      - run: npm audit --omit=dev --audit-level=moderate
+
+  lighthouse:
+    # Performance budget, docs/00-PERFORMANCE.md §4, on every public route (URLs and
+    # assertions in lighthouserc.json; tests/e2e/seo.spec.ts fails if a route is missing).
+    # The routes are split over two parallel jobs (scripts/lighthouse-shard.mjs): the same
+    # 3 runs per URL and the same assertions, each URL measured once, in about half the
+    # wall time of one job.
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2]
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+        env:
+          NEXT_PUBLIC_TURNSTILE_SITE_KEY: 1x00000000000000000000AA
+      - run: node scripts/lighthouse-shard.mjs ${{ matrix.shard }} 2 "$RUNNER_TEMP/lighthouserc.json"
       - name: Lighthouse CI
-        run: npx lhci autorun
+        run: npx lhci autorun --config="$RUNNER_TEMP/lighthouserc.json"
       - name: Upload Lighthouse reports
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
-          name: lighthouse-reports
+          name: lighthouse-reports-${{ matrix.shard }}
           path: .lighthouseci/
           # upload-artifact v4 skips hidden folders such as .lighthouseci/ unless told otherwise.
           include-hidden-files: true
           if-no-files-found: ignore
           retention-days: 14
-      # Every package: no high or critical finding. Production packages: no moderate or worse
-      # (the four moderate dev-only findings are accepted in docs/06-SECURITY.md → "Dependencies").
-      - run: npm audit --audit-level=high
-      - run: npm audit --omit=dev --audit-level=moderate
 
   secrets:
     # Secret scan of the whole git history on every pull request and push to main

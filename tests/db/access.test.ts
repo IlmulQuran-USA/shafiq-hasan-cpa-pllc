@@ -97,8 +97,18 @@ const READS: [string, string, unknown[]][] = [
   ["admin_audit", "select * from public.admin_audit(1)", []],
   ["admin_audit_log", "select public.admin_audit_log(1)", []],
   ["admin_my_activity", "select public.admin_my_activity(1)", []],
+  // Stage 3 (C4)
+  ["admin_leads", "select public.admin_leads()", []],
+  ["admin_lead", "select public.admin_lead($1)", [LEAD]],
+  ["admin_assign", "select public.admin_assign(array[$1]::uuid[], null)", [LEAD]],
+  ["admin_log_contact", "select public.admin_log_contact($1, 'spoke', null)", [LEAD]],
+  ["admin_add_note", "select public.admin_add_note($1, 'note')", [LEAD]],
+  ["admin_set_follow_up", "select public.admin_set_follow_up($1, null)", [LEAD]],
+  ["admin_set_status", "select public.admin_set_status(array[$1]::uuid[], 'booked')", [LEAD]],
+  ["admin_bulk", "select public.admin_bulk(array[$1]::uuid[], 'booked')", [LEAD]],
   ["select leads", "select * from public.leads", []],
   ["select audit_log", "select * from public.audit_log", []],
+  ["select lead_notes", "select * from public.lead_notes", []],
 ];
 
 describe(`no lead without MFA (${process.env.DB_TEST_URL ? "Supabase image" : "PGlite"})`, () => {
@@ -237,8 +247,12 @@ describe("staff with MFA: every read writes its own log row", () => {
   });
 });
 
-describe("changes: only status and staff note, each logged by the trigger", () => {
-  it("status and note change; the trigger logs status_changed and note_changed with the staff id", async () => {
+describe("changes: only the allowed columns, each logged by a trigger", () => {
+  // Stage 3 (K): notes are add only. The Phase 5 save, kept for the app that is live while
+  // the Stage 3 migration is pushed, adds a changed note to the timeline; the single note
+  // stays as it was (read only, dropped in Stage 8). Before Stage 3 this test expected
+  // note_changed and the new text in staff_note.
+  it("status and note change; the triggers log status_changed and note_added with the staff id", async () => {
     await inTx(db, async (tx) => {
       await seed(tx);
       await tx.as(staffMfa);
@@ -252,18 +266,22 @@ describe("changes: only status and staff note, each logged by the trigger", () =
       const log = await auditRows(tx);
       expect(log.map((r) => [r.user_id, r.action, r.lead_id, r.detail])).toEqual([
         [STAFF, "status_changed", LEAD, { from: "new", to: "booked" }],
-        [STAFF, "note_changed", LEAD, {}],
+        [STAFF, "note_added", LEAD, { kind: "note", note: expect.any(Number) }],
       ]);
       const [lead] = await tx.q("select status, staff_note from public.leads where id = $1", [LEAD]);
-      expect(lead).toEqual({ status: "booked", staff_note: "Called back, booked for Monday." });
-      // The lead's history shows both changes (and the view that reads it).
+      expect(lead).toEqual({ status: "booked", staff_note: null });
+      expect(
+        await tx.q("select author_id, kind::text as kind, body from public.lead_notes where lead_id = $1", [LEAD]),
+      ).toEqual([{ author_id: STAFF, kind: "note", body: "Called back, booked for Monday." }]);
+      // The old screen shows the newest note where the single note was, and the history.
       await tx.as(staffMfa);
       const [{ admin_get_lead: got }] = await tx.q<{
-        admin_get_lead: { history: { action: string; staff_name: string }[] };
+        admin_get_lead: { lead: { staff_note: string | null }; history: { action: string; staff_name: string }[] };
       }>("select public.admin_get_lead($1)", [LEAD]);
+      expect(got.lead.staff_note).toBe("Called back, booked for Monday.");
       expect(got.history.map((h) => [h.action, h.staff_name])).toEqual([
         ["view_lead", "Staff One"],
-        ["note_changed", "Staff One"],
+        ["note_added", "Staff One"],
         ["status_changed", "Staff One"],
       ]);
     });
@@ -293,12 +311,13 @@ describe("changes: only status and staff note, each logged by the trigger", () =
     });
   });
 
-  it("even the functions' owner (lead_admin) can change only status and staff_note", async () => {
+  // Stage 3 (C0): status, person, follow-up and outcome; no longer the single note.
+  it("even the functions' owner (lead_admin) can change only status, person, follow-up and outcome", async () => {
     await inTx(db, async (tx) => {
       await seed(tx);
       await tx.as(staffMfa);
       await tx.q("set local role lead_admin");
-      for (const col of ["email", "message", "first_name", "created_at", "form"]) {
+      for (const col of ["email", "message", "first_name", "created_at", "form", "staff_note", "closed_at"]) {
         expect(await tx.code(`update public.leads set ${col} = ${col} where id = $1`, [LEAD]), col).toBe("42501");
       }
       expect(await tx.code("delete from public.leads where id = $1", [LEAD])).toBe("42501");
@@ -451,12 +470,20 @@ describe("rights", () => {
          order by 1, 2`,
       );
       const admin = [
+        "admin_add_note",
+        "admin_assign",
         "admin_audit",
         "admin_audit_log",
+        "admin_bulk",
         "admin_export_leads",
         "admin_get_lead",
+        "admin_lead",
+        "admin_leads",
         "admin_list_leads",
+        "admin_log_contact",
         "admin_my_activity",
+        "admin_set_follow_up",
+        "admin_set_status",
         "admin_update_lead",
         "admin_whoami",
       ];
@@ -476,12 +503,20 @@ describe("rights", () => {
          where n.nspname = 'public' and p.proname like 'admin\\_%' order by 1`,
       );
       expect(owners.map((o) => o.proname)).toEqual([
+        "admin_add_note",
+        "admin_assign",
         "admin_audit",
         "admin_audit_log",
+        "admin_bulk",
         "admin_export_leads",
         "admin_get_lead",
+        "admin_lead",
+        "admin_leads",
         "admin_list_leads",
+        "admin_log_contact",
         "admin_my_activity",
+        "admin_set_follow_up",
+        "admin_set_status",
         "admin_update_lead",
         "admin_whoami",
       ]);

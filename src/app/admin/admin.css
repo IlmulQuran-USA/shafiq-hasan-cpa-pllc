@@ -1051,3 +1051,410 @@
     opacity: 0.45;
   }
 }
+
+/* ── Leads, the daily work (Stage 3) ────────────────────────────────────────── */
+.adm-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+/* Search first, the filters folded under it. */
+.adm-search {
+  display: grid;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+.adm-search-row {
+  display: grid;
+  gap: 12px;
+  align-items: start;
+}
+@media (min-width: 761px) {
+  .adm-search-row {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  /* The button lines up with the box, not with its hint. */
+  .adm-search-row > .btn {
+    margin-top: calc(var(--text-small) * 1.5 + 6px);
+  }
+}
+.adm-more summary {
+  display: inline-flex;
+  min-height: var(--tap-min);
+  align-items: center;
+  color: var(--link-color);
+  font-weight: 700;
+  cursor: pointer;
+}
+.adm-more summary:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+.adm-more .adm-filters {
+  margin: 8px 0 0;
+}
+@media (min-width: 1081px) {
+  .adm-more .adm-filters {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+.adm-list-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  margin-bottom: 8px;
+}
+.adm-list-bar .adm-count {
+  margin: 0;
+}
+.adm-sizes {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--text-body);
+  font-size: var(--text-small);
+}
+.adm-sizes span {
+  margin-right: 4px;
+}
+.adm .adm-sizes a {
+  display: inline-flex;
+  min-width: var(--tap-min);
+  min-height: var(--tap-min);
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--radius);
+  color: var(--link-color);
+  font-weight: 700;
+}
+.adm .adm-sizes a[aria-current="page"] {
+  background-color: var(--color-primary);
+  color: var(--text-inverse);
+  text-decoration: none;
+}
+
+/* Column heads that sort. */
+.adm .adm-sort {
+  display: inline-flex;
+  min-height: 32px;
+  align-items: center;
+  gap: 4px;
+  color: inherit;
+  text-decoration: none;
+}
+.adm .adm-sort:hover {
+  color: var(--color-primary);
+}
+.adm-sort svg {
+  width: 14px;
+  height: 14px;
+  flex: none;
+}
+.adm-table th[aria-sort] .adm-sort {
+  color: var(--color-primary);
+}
+
+/* The tick boxes: 24px boxes in a 44px cell, above the row's own link. */
+.adm-table .adm-pick {
+  width: 1%;
+  padding-right: 0;
+}
+.adm-box {
+  position: relative;
+  z-index: 1;
+  width: 22px;
+  height: 22px;
+  margin: 0;
+  accent-color: var(--color-primary);
+  cursor: pointer;
+}
+.adm-table td.adm-pick {
+  padding-top: 12px;
+}
+.adm-sub {
+  display: block;
+  color: var(--text-muted);
+  font-size: var(--text-small);
+  font-weight: 400;
+}
+.adm-before,
+.adm-due,
+.adm-outcome {
+  display: inline-block;
+  margin-top: 4px;
+  padding: 0 8px;
+  border: 1px solid currentColor;
+  border-radius: var(--radius);
+  font-size: var(--text-small);
+  font-weight: 700;
+  white-space: nowrap;
+}
+.adm-before {
+  color: var(--color-primary);
+}
+.adm-due {
+  display: block;
+  width: fit-content;
+}
+.adm-due-today {
+  color: var(--text-heading);
+}
+.adm-due-overdue {
+  border-color: var(--error);
+  background-color: var(--error);
+  color: var(--text-inverse);
+}
+.adm-outcome {
+  margin-top: 0;
+  color: var(--text-heading);
+}
+@media (max-width: 760px) {
+  /* Cards: the tick box sits at the card's top right, out of the label column. */
+  .adm-table tbody tr {
+    position: relative;
+  }
+  .adm-table td.adm-pick {
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    display: flex;
+    width: var(--tap-min);
+    height: var(--tap-min);
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+  }
+  .adm-table td.adm-pick::before {
+    content: none;
+  }
+  .adm-table tbody th {
+    padding-right: var(--tap-min);
+  }
+  .adm-table thead .adm-pick {
+    display: none;
+  }
+}
+
+/* The bar for the ticked leads: fixed at the bottom of the screen while any are ticked. */
+.adm-bulk {
+  position: sticky;
+  bottom: 0;
+  z-index: 5;
+  display: grid;
+  gap: 12px;
+  margin-top: 16px;
+  padding: 16px;
+  border: 1px solid var(--color-primary);
+  border-radius: var(--radius);
+  background-color: var(--bg-primary);
+  box-shadow: var(--shadow);
+}
+.adm-bulk[hidden] {
+  display: none;
+}
+.adm-bulk-count {
+  color: var(--text-heading);
+  font-weight: 700;
+}
+.adm-bulk .field {
+  margin: 0;
+}
+.adm-bulk-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+}
+@media (min-width: 1081px) {
+  .adm-bulk {
+    grid-template-columns: auto repeat(3, minmax(0, 12rem)) 1fr;
+    align-items: end;
+  }
+  .adm-bulk .adm-alert {
+    grid-column: 1 / -1;
+  }
+  .adm-bulk-count {
+    align-self: center;
+  }
+  .adm-bulk-actions {
+    justify-content: end;
+  }
+}
+
+/* One lead. */
+.adm-lead-badges {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.adm-lead-badges .adm-due {
+  margin: 0;
+}
+.adm-done {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  margin-bottom: 16px;
+  padding: 12px 16px;
+  border-left: 3px solid var(--color-primary);
+  border-radius: var(--radius);
+  background-color: var(--bg-primary);
+  color: var(--text-heading);
+  font-weight: 600;
+}
+.adm-quick {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  margin-bottom: 20px;
+}
+.adm-quick .btn svg {
+  width: 18px;
+  height: 18px;
+}
+.adm-copy-number {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.adm-copy-number .btn svg {
+  width: 18px;
+  height: 18px;
+}
+.adm-copy-status {
+  color: var(--text-body);
+  font-size: var(--text-small);
+}
+.adm-others {
+  display: grid;
+  gap: 4px;
+  margin-top: 8px;
+}
+.adm-others li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 12px;
+}
+.adm .adm-others a {
+  display: inline-flex;
+  min-height: var(--tap-min);
+  align-items: center;
+}
+.adm-work {
+  display: grid;
+  gap: 20px;
+}
+.adm-work .adm-h2 {
+  margin-bottom: 0;
+}
+.adm-work > .adm-work-form + .adm-work-form {
+  padding-top: 20px;
+  border-top: 1px solid var(--border-color);
+}
+.adm-work-form {
+  display: grid;
+  gap: 12px;
+}
+.adm-work-form .field {
+  margin: 0;
+}
+.adm-work-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+}
+.adm-choices {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.adm-choices legend {
+  margin-bottom: 4px;
+  color: var(--text-heading);
+  font-weight: 700;
+}
+.adm-choice {
+  display: flex;
+  min-height: var(--tap-min);
+  align-items: center;
+  gap: 10px;
+  color: var(--text-heading);
+  cursor: pointer;
+}
+.adm-choice input {
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  accent-color: var(--color-primary);
+}
+.adm-contact-buttons {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.adm-contact-buttons .btn {
+  width: 100%;
+  min-height: var(--button-h);
+  padding-inline: 10px;
+  white-space: normal;
+}
+.adm-next-day {
+  display: contents;
+}
+.adm-tl-body {
+  margin: 2px 0;
+  color: var(--text-body);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.adm-history li.adm-tl-note {
+  border-left-color: var(--color-primary);
+}
+.adm-history li.adm-tl-contact {
+  border-left-color: var(--text-heading);
+}
+@media (forced-colors: active) {
+  .adm-due-overdue,
+  .adm .adm-sizes a[aria-current="page"] {
+    border: 1px solid CanvasText;
+  }
+}
+/* Phones: sorting and "select all" above the cards (the table's head is hidden there). */
+.adm-phone-tools {
+  display: grid;
+  gap: 4px;
+  margin-bottom: 8px;
+}
+.adm-sorts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 12px;
+  color: var(--text-body);
+  font-size: var(--text-small);
+}
+.adm .adm-sorts .adm-sort {
+  min-height: var(--tap-min);
+  color: var(--link-color);
+  font-weight: 700;
+}
+.adm .adm-sorts .adm-sort[aria-current] {
+  color: var(--text-heading);
+  text-decoration: underline;
+}
+@media (min-width: 761px) {
+  .adm-phone-tools {
+    display: none;
+  }
+}

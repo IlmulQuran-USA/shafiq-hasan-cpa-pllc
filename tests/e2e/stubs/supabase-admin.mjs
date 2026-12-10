@@ -172,7 +172,8 @@ const leads = Array.from({ length: 30 }, (_, i) => ({
   first_name: i === 1 ? '=HYPERLINK("http://evil.test","Click")' : `Lead${i + 1}`,
   last_name: i % 3 === 0 ? `Person${i + 1}` : null,
   company: i % 4 === 0 ? `Company ${i + 1}, LLC` : null,
-  email: i % 3 === 2 ? null : `lead${i + 1}@example.test`,
+  // Lead30, the oldest, wrote from Lead1's address too: Lead1 has "contacted us before" (Stage 3).
+  email: i === 29 ? "LEAD1@example.test " : i % 3 === 2 ? null : `lead${i + 1}@example.test`,
   phone: i === 1 ? "+1 214 555 0102" : `214-555-01${String(i).padStart(2, "0")}`,
   preferred_contact: i % 3 === 2 ? null : "Email",
   industry: i % 3 === 0 ? "Restaurants" : null,
@@ -238,7 +239,8 @@ async function rpc(fn, args, who) {
   // No valid token: the call runs as anon, as PostgREST runs it (every admin function
   // has execute revoked from anon, so the database itself refuses: 401).
   if (!who) return dbRpc(seed, fn, args, null);
-  if (fn === "admin_list_leads" && who.user.email === "down@example.test") {
+  // The leads list's function (Stage 3: admin_leads; admin_list_leads before it).
+  if (["admin_leads", "admin_list_leads"].includes(fn) && who.user.email === "down@example.test") {
     return [503, { code: "PGRST002", message: "stub: database unavailable" }];
   }
   await db(async () => {});

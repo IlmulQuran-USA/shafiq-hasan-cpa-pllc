@@ -1,11 +1,22 @@
+import { Mail, Phone } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { LeadForm } from "@/components/admin/lead-form";
+import {
+  ContactForm,
+  CopyNumber,
+  FollowUpForm,
+  NextDayForm,
+  NoteForm,
+  PersonForm,
+  StatusForm,
+} from "@/components/admin/lead-work";
 import { AdminUnavailable, rpcCode } from "@/lib/admin/access";
+import { auditDetail, type AuditDetail } from "@/lib/admin/audit-detail";
+import { addDays, formatDay, nextBusinessDay } from "@/lib/admin/dates";
 import { fill, formatWhen, fullName, isUuid, type LeadStatus } from "@/lib/admin/format";
-import type { Database, Json } from "@/lib/supabase/database.types";
 import { requireStaffPage } from "@/lib/admin/guard";
+import { timeline, type LeadFull } from "@/lib/admin/leads-data";
 import { adminText } from "@/lib/admin/text";
 
 export const metadata: Metadata = { title: adminText.lead.details };
@@ -13,12 +24,10 @@ export const metadata: Metadata = { title: adminText.lead.details };
 const t = adminText.lead;
 const formText = adminText.forms as Record<string, string>;
 const statusText = adminText.statuses as Record<LeadStatus, string>;
+const outcomeText = adminText.outcomes as Record<string, string>;
 const actionText = adminText.actions as Record<string, string>;
-
-type Detail = { from?: string; to?: string } | null;
-type HistoryRow = { at: string; action: string; detail: Json; staff_name: string | null };
-/** What admin_get_lead returns: the lead and its newest 100 history rows, or null. */
-type LeadWithHistory = { lead: Database["public"]["Tables"]["leads"]["Row"]; history: HistoryRow[] } | null;
+const kindText = t.kinds as Record<string, string>;
+const doneText = t.done as Record<string, string>;
 
 /**
  * A lead's email as a mailto: link only when it cannot add headers (?bcc=, &body=). The
@@ -26,42 +35,48 @@ type LeadWithHistory = { lead: Database["public"]["Tables"]["leads"]["Row"]; his
  * still guards rows stored before that.
  */
 const PLAIN_EMAIL = /^[^\s@?&=%#]+@[^\s@?&=%#]+$/;
+const telHref = (phone: string) => `tel:${phone.replace(/[^\d+]/g, "")}`;
 
 /**
- * /admin/leads/[id]: one lead in full, its status and staff note, and its history.
- * admin_get_lead returns the lead with its history and logs the view, in one transaction.
+ * /admin/leads/[id]: one lead (docs/admin-v2-plan.md I). Left: the details, quick actions
+ * and earlier requests from the same person. Right: the work (person, status, follow-up,
+ * contact log, notes) and one timeline. admin_lead reads it all and logs the view.
  */
 export default async function LeadPage({ params, searchParams }: PageProps<"/admin/leads/[id]">) {
-  const { supabase } = await requireStaffPage();
+  const { supabase, userId, role } = await requireStaffPage();
   const { id } = await params;
   if (!isUuid(id)) notFound();
-  const saved = (await searchParams).saved === "1";
+  const query = await searchParams;
+  const done = typeof query.done === "string" && query.done in doneText ? query.done : null;
+  const missedCall = done === "contact" && (query.kind === "no_answer" || query.kind === "voicemail");
 
-  const got = await supabase.rpc("admin_get_lead", { p_id: id });
+  const got = await supabase.rpc("admin_lead", { p_id: id });
   if (got.error) throw new AdminUnavailable(rpcCode(got.error));
-  const found = got.data as LeadWithHistory;
+  const found = got.data as LeadFull | null;
   if (!found) notFound();
-  const row = found.lead;
-  const history = found.history ?? [];
+  const { lead, today, others, people } = found;
+  const items = timeline(found.notes ?? [], found.history ?? []);
+  const nextDay = nextBusinessDay(today);
 
-  const name = fullName(row.first_name, row.last_name);
+  const name = fullName(lead.first_name, lead.last_name);
+  const names = new Map(people.map((p) => [p.user_id, p.name]));
+  // A former member still has a name in the record (people), so the lead's person shows.
+  if (lead.assigned_to && lead.assignee) names.set(lead.assigned_to, lead.assignee);
   const none = <span className="adm-none">{t.none}</span>;
+  const plainEmail = lead.email && PLAIN_EMAIL.test(lead.email) ? lead.email : null;
   const fields: [string, React.ReactNode][] = [
-    [t.fields.form, formText[row.form] ?? row.form],
-    [t.fields.first_name, row.first_name],
-    [t.fields.last_name, row.last_name ?? none],
-    [t.fields.company, row.company ?? none],
-    [
-      t.fields.email,
-      row.email ? PLAIN_EMAIL.test(row.email) ? <a href={`mailto:${row.email}`}>{row.email}</a> : row.email : none,
-    ],
-    [t.fields.phone, row.phone ? <a href={`tel:${row.phone.replace(/[^\d+]/g, "")}`}>{row.phone}</a> : none],
-    [t.fields.preferred_contact, row.preferred_contact ?? none],
-    [t.fields.industry, row.industry ?? none],
-    [t.fields.service, row.service ?? none],
-    [t.fields.best_time, row.best_time ?? none],
-    [t.fields.heard_from, row.heard_from ?? none],
-    [t.fields.wants_updates, row.wants_updates ? t.yes : t.no],
+    [t.fields.form, formText[lead.form] ?? lead.form],
+    [t.fields.first_name, lead.first_name],
+    [t.fields.last_name, lead.last_name ?? none],
+    [t.fields.company, lead.company ?? none],
+    [t.fields.email, lead.email ? plainEmail ? <a href={`mailto:${plainEmail}`}>{lead.email}</a> : lead.email : none],
+    [t.fields.phone, lead.phone ? <a href={telHref(lead.phone)}>{lead.phone}</a> : none],
+    [t.fields.preferred_contact, lead.preferred_contact ?? none],
+    [t.fields.industry, lead.industry ?? none],
+    [t.fields.service, lead.service ?? none],
+    [t.fields.best_time, lead.best_time ?? none],
+    [t.fields.heard_from, lead.heard_from ?? none],
+    [t.fields.wants_updates, lead.wants_updates ? t.yes : t.no],
   ];
 
   const [titleBefore, titleAfter = ""] = t.title.split("{name}");
@@ -81,77 +96,185 @@ export default async function LeadPage({ params, searchParams }: PageProps<"/adm
             {titleAfter}
           </h1>
           <p className="adm-intro">
-            {t.received} <time dateTime={row.created_at}>{formatWhen(row.created_at)}</time>
+            {t.received} <time dateTime={lead.created_at}>{formatWhen(lead.created_at)}</time>
+            {lead.assignee && (
+              <>
+                {" · "}
+                {fill(t.intro_person, { name: lead.assignee })}
+              </>
+            )}
           </p>
         </div>
-        <span className={`adm-status adm-status-${row.status}`}>{statusText[row.status]}</span>
+        <div className="adm-lead-badges">
+          <span className={`adm-status adm-status-${lead.status}`}>{statusText[lead.status]}</span>
+          {lead.status === "closed" && lead.outcome && <span className="adm-outcome">{outcomeText[lead.outcome]}</span>}
+          {lead.due && <DueBadge due={lead.due} />}
+        </div>
       </div>
 
-      <div className="adm-lead">
-        <section className="adm-panel" aria-labelledby="adm-details">
-          <h2 id="adm-details" className="adm-h2">
-            {t.details}
-          </h2>
-          <dl className="adm-fields">
-            {fields.map(([label, value]) => (
-              <div key={label}>
-                <dt>{label}</dt>
-                <dd>
-                  <bdi>{value}</bdi>
-                </dd>
-              </div>
-            ))}
-          </dl>
-          <h3 className="adm-h3">{t.fields.message}</h3>
-          {row.message ? (
-            <p className="adm-message" dir="auto">
-              {row.message}
-            </p>
-          ) : (
-            <p>{none}</p>
+      {done && (
+        <div className="adm-done" role="status">
+          <p>{doneText[done]}</p>
+          {/* L6: after a missed call, the next business day in one click. */}
+          {missedCall && lead.follow_up_on !== nextDay && (
+            <NextDayForm id={lead.id} day={nextDay} label={fill(t.next_day, { date: formatDay(nextDay) })} />
           )}
-        </section>
+        </div>
+      )}
 
+      <div className="adm-lead">
         <div className="adm-side">
-          <section className="adm-panel" aria-labelledby="adm-manage">
-            <h2 id="adm-manage" className="adm-h2">
-              {t.manage}
+          <section className="adm-panel" aria-labelledby="adm-details-h">
+            <h2 id="adm-details-h" className="adm-h2">
+              {t.details}
             </h2>
-            <LeadForm id={row.id} status={row.status} note={row.staff_note ?? ""} saved={saved} />
+            {(lead.phone || plainEmail) && (
+              <div className="adm-quick" role="group" aria-label={t.quick}>
+                {lead.phone && (
+                  <a href={telHref(lead.phone)} className="btn btn-primary">
+                    <Phone aria-hidden="true" />
+                    {t.call}
+                  </a>
+                )}
+                {plainEmail && (
+                  <a href={`mailto:${plainEmail}`} className="btn btn-outline">
+                    <Mail aria-hidden="true" />
+                    {t.email}
+                  </a>
+                )}
+                {lead.phone && <CopyNumber number={lead.phone} />}
+              </div>
+            )}
+            <dl className="adm-fields">
+              {fields.map(([label, value]) => (
+                <div key={label}>
+                  <dt>{label}</dt>
+                  <dd>
+                    <bdi>{value}</bdi>
+                  </dd>
+                </div>
+              ))}
+            </dl>
+            <h3 className="adm-h3">{t.fields.message}</h3>
+            {lead.message ? (
+              <p className="adm-message" dir="auto">
+                {lead.message}
+              </p>
+            ) : (
+              <p>{none}</p>
+            )}
           </section>
 
-          <section className="adm-panel" aria-labelledby="adm-history">
-            <h2 id="adm-history" className="adm-h2">
-              {t.history}
+          {others.length > 0 && (
+            <section className="adm-panel" aria-labelledby="adm-others-h">
+              <h2 id="adm-others-h" className="adm-h2">
+                {t.others}
+              </h2>
+              <p className="adm-aside">{t.others_intro}</p>
+              <ul className="adm-others">
+                {others.map((o) => (
+                  <li key={o.id}>
+                    <Link href={`/admin/leads/${o.id}`} prefetch={false}>
+                      {fill(t.other_lead, { form: formText[o.form] ?? o.form, date: formatWhen(o.created_at) })}
+                    </Link>
+                    <span className={`adm-status adm-status-${o.status}`}>{statusText[o.status]}</span>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+        </div>
+
+        <div className="adm-side">
+          <section className="adm-panel adm-work" aria-labelledby="adm-work-h">
+            <h2 id="adm-work-h" className="adm-h2">
+              {t.work}
             </h2>
-            {history.length === 0 ? (
-              <p className="adm-none">{t.history_empty}</p>
+            <PersonForm id={lead.id} assignedTo={lead.assigned_to} people={people} me={userId} />
+            <StatusForm
+              id={lead.id}
+              status={lead.status}
+              outcome={lead.outcome === "not_recorded" ? null : lead.outcome}
+            />
+            <FollowUpForm id={lead.id} on={lead.follow_up_on} today={today} max={addDays(today, 730)} />
+          </section>
+
+          <section className="adm-panel" aria-labelledby="adm-contact-h">
+            <h2 id="adm-contact-h" className="adm-h2">
+              {t.contact}
+            </h2>
+            <ContactForm id={lead.id} />
+          </section>
+
+          <section className="adm-panel" aria-labelledby="adm-note-h">
+            <h2 id="adm-note-h" className="adm-h2">
+              {t.add_note}
+            </h2>
+            <NoteForm id={lead.id} />
+          </section>
+
+          <section className="adm-panel" aria-labelledby="adm-timeline-h">
+            <h2 id="adm-timeline-h" className="adm-h2">
+              {t.timeline}
+            </h2>
+            {items.length === 0 ? (
+              <p className="adm-none">{t.timeline_empty}</p>
             ) : (
               <ol className="adm-history">
-                {history.map((h, i) => {
-                  const d = h.detail as Detail;
-                  const change =
-                    h.action === "status_changed" && d?.from && d?.to
-                      ? ` (${fill(adminText.audit.status_detail, {
-                          from: statusText[d.from as LeadStatus] ?? d.from,
-                          to: statusText[d.to as LeadStatus] ?? d.to,
-                        })})`
-                      : "";
-                  return (
-                    <li key={`${h.at}-${i}`}>
-                      <span className="adm-history-what">{(actionText[h.action] ?? h.action) + change}</span>
+                {items.map((item, i) =>
+                  item.type === "note" ? (
+                    <li
+                      key={`n${item.note.id}`}
+                      className={item.note.kind === "note" ? "adm-tl-note" : "adm-tl-contact"}
+                    >
+                      <span className="adm-history-what">{kindText[item.note.kind]}</span>
+                      {item.note.body && (
+                        <p className="adm-tl-body" dir="auto">
+                          {item.note.body}
+                        </p>
+                      )}
                       <span className="adm-history-meta">
-                        <time dateTime={h.at}>{formatWhen(h.at)}</time>{" "}
-                        {h.staff_name ? fill(t.history_by, { name: h.staff_name }) : t.history_unknown}
+                        <time dateTime={item.at}>{formatWhen(item.at)}</time>{" "}
+                        {item.note.author ? fill(t.history_by, { name: item.note.author }) : t.author_unknown}
                       </span>
                     </li>
-                  );
-                })}
+                  ) : (
+                    <li key={`h${i}`}>
+                      <span className="adm-history-what">
+                        {item.times > 1
+                          ? fill(t.times, { action: actionText[item.row.action] ?? item.row.action, n: item.times })
+                          : (actionText[item.row.action] ?? item.row.action)}
+                        {detailText(item.row.action, item.row.detail as AuditDetail, names)}
+                      </span>
+                      <span className="adm-history-meta">
+                        <time dateTime={item.at}>{formatWhen(item.at)}</time>{" "}
+                        {item.row.staff_name ? fill(t.history_by, { name: item.row.staff_name }) : t.history_unknown}
+                      </span>
+                    </li>
+                  ),
+                )}
               </ol>
+            )}
+            {/* The owner can also see this lead's rows in the Audit log (C5), with the log's filters. */}
+            {role === "owner" && (
+              <p className="adm-aside adm-check">
+                <Link href={`/admin/audit?lead=${lead.id}`} prefetch={false}>
+                  {t.full_record}
+                </Link>
+              </p>
             )}
           </section>
         </div>
       </div>
     </>
   );
+}
+
+function detailText(action: string, detail: AuditDetail, names: ReadonlyMap<string, string>) {
+  const text = auditDetail(action, detail, names);
+  return text ? ` (${text})` : "";
+}
+
+function DueBadge({ due }: { due: "today" | "overdue" }) {
+  return <span className={`adm-due adm-due-${due}`}>{due === "today" ? t.due_today : t.overdue}</span>;
 }

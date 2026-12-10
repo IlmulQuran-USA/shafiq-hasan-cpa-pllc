@@ -1,18 +1,31 @@
+import { ArrowDown, ArrowUp, ArrowUpDown } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
+import { BulkForm } from "@/components/admin/bulk-form";
 import { ExportButton } from "@/components/admin/export-button";
+import { Pager } from "@/components/admin/pager";
+import { Button } from "@/components/ui/button";
+import { Field } from "@/components/ui/field";
+import { Input } from "@/components/ui/input";
+import { NativeSelect } from "@/components/ui/native-select";
 import { AdminUnavailable, rpcCode } from "@/lib/admin/access";
-import {
-  fill,
-  formatWhen,
-  fullName,
-  isStatus,
-  LIST_PAGE,
-  pageParam,
-  STATUSES,
-  type LeadStatus,
-} from "@/lib/admin/format";
+import { formatDayShort } from "@/lib/admin/dates";
+import { fill, formatWhen, fullName, STATUSES, type LeadStatus } from "@/lib/admin/format";
 import { requireStaffPage } from "@/lib/admin/guard";
+import type { LeadsList } from "@/lib/admin/leads-data";
+import {
+  badDates,
+  filtered,
+  FORMS,
+  leadsArgs,
+  leadsHref,
+  readLeadsQuery,
+  SEARCH_MAX,
+  SIZES,
+  VIEWS,
+  type LeadsQuery,
+  type Sort,
+} from "@/lib/admin/leads-query";
 import { adminText } from "@/lib/admin/text";
 
 export const metadata: Metadata = { title: adminText.leads.title };
@@ -20,32 +33,33 @@ export const metadata: Metadata = { title: adminText.leads.title };
 const t = adminText.leads;
 const statusText = adminText.statuses as Record<LeadStatus, string>;
 const formText = adminText.forms as Record<string, string>;
-
-const href = (status: LeadStatus | null, page = 1) => {
-  const q = new URLSearchParams();
-  if (status) q.set("status", status);
-  if (page > 1) q.set("page", String(page));
-  const s = q.toString();
-  return s ? `/admin/leads?${s}` : "/admin/leads";
-};
+const viewText = t.views as Record<string, string>;
+const bulkText = t.bulk;
 
 /**
- * /admin/leads: the leads, newest first, 25 a page, with a status filter. Only the columns
- * shown here leave the database (admin_list_leads), and the view is logged there.
+ * /admin/leads: the daily list (docs/admin-v2-plan.md C4, I). Views, search, filters,
+ * sorting and page size live in the address, so a list can be bookmarked and Back works.
+ * admin_leads reads one page and logs the view (never the search text).
  */
 export default async function LeadsPage({ searchParams }: PageProps<"/admin/leads">) {
   const { supabase } = await requireStaffPage();
   const params = await searchParams;
-  const status = isStatus(params.status) ? params.status : null;
-  const page = pageParam(params.page);
+  const q = readLeadsQuery(params);
+  const wrongDates = badDates(q);
+  const bulkDone = params.done === "bulk" ? Number(params.n) : null;
 
-  const { data, error } = await supabase.rpc("admin_list_leads", { p_status: status, p_page: page });
-  if (error) throw new AdminUnavailable(rpcCode(error));
-  const rows = data ?? [];
-  const total = rows[0]?.total ?? 0;
-  const pages = Math.max(1, Math.ceil(total / LIST_PAGE));
-  // Past the last page the count is unknown (it comes with the rows), not zero.
-  const pastEnd = rows.length === 0 && page > 1;
+  let list: LeadsList = { rows: [], total: 0, today: "", people: [], services: [] };
+  if (!wrongDates) {
+    const { data, error } = await supabase.rpc("admin_leads", leadsArgs(q));
+    if (error) throw new AdminUnavailable(rpcCode(error));
+    list = data as LeadsList;
+  }
+  const { rows, total, people, services } = list;
+  const pages = Math.max(1, Math.ceil(total / q.size));
+  // Past the last page: say so, with a link to the first (the count alone cannot tell).
+  const pastEnd = rows.length === 0 && q.page > 1;
+  const narrowed = filtered(q);
+  const here = leadsHref(q, { page: q.page });
 
   return (
     <>
@@ -54,114 +68,318 @@ export default async function LeadsPage({ searchParams }: PageProps<"/admin/lead
           <h1 className="adm-title">{t.title}</h1>
           <p className="adm-intro">{t.intro}</p>
         </div>
-        <ExportButton status={status} disabled={total === 0 && !pastEnd} />
+        <ExportButton status={q.status} disabled={total === 0} />
       </div>
 
-      <nav aria-label={t.filter_label} className="adm-filter">
-        <span className="adm-filter-label" aria-hidden="true">
-          {t.filter_label}
-        </span>
+      {bulkDone !== null && Number.isInteger(bulkDone) && (
+        <p className="adm-done" role="status">
+          {bulkDone === 1 ? bulkText.done_one : fill(bulkText.done_many, { n: bulkDone })}
+        </p>
+      )}
+
+      <nav aria-label={t.views_label} className="adm-filter">
         <ul>
-          {[null, ...STATUSES].map((s) => (
-            <li key={s ?? "all"}>
-              <Link href={href(s)} prefetch={false} aria-current={s === status ? "page" : undefined}>
-                {s ? statusText[s] : t.all}
+          {VIEWS.map((v) => (
+            <li key={v}>
+              <Link
+                href={leadsHref({ ...q, view: v })}
+                prefetch={false}
+                aria-current={v === q.view ? "page" : undefined}
+              >
+                {viewText[v]}
               </Link>
             </li>
           ))}
         </ul>
       </nav>
 
-      {rows.length === 0 ? (
-        <div className="adm-panel adm-empty" role="status">
-          {pastEnd ? (
-            <p>
-              {t.past_end}{" "}
-              <Link href={href(status)} prefetch={false}>
-                {t.first_page}
-              </Link>
-            </p>
-          ) : (
-            <p>{status ? t.empty_status : t.empty_all}</p>
-          )}
+      <form method="get" action="/admin/leads" className="adm-panel adm-search" role="search">
+        {q.view !== "all" && <input type="hidden" name="view" value={q.view} />}
+        {q.sort !== "received" && <input type="hidden" name="sort" value={q.sort} />}
+        {q.dir !== "desc" && <input type="hidden" name="dir" value={q.dir} />}
+        {q.size !== 20 && <input type="hidden" name="size" value={q.size} />}
+        <div className="adm-search-row">
+          <Field id="adm-q" label={t.search_label} hint={t.search_hint} className="adm-search-field">
+            {(p) => (
+              <Input {...p} type="search" name="q" defaultValue={q.q ?? ""} maxLength={SEARCH_MAX} autoComplete="off" />
+            )}
+          </Field>
+          <Button type="submit">{t.search}</Button>
         </div>
-      ) : (
-        <>
-          <p className="adm-count" role="status">
-            {total === 1 ? t.count_one : fill(t.count_many, { n: total })}
-          </p>
-          <div className="adm-panel adm-table-wrap">
-            <table className="adm-table">
-              <thead>
-                <tr>
-                  <th scope="col">{t.columns.received}</th>
-                  <th scope="col">{t.columns.name}</th>
-                  <th scope="col">{t.columns.company}</th>
-                  <th scope="col">{t.columns.form}</th>
-                  <th scope="col">{t.columns.service}</th>
-                  <th scope="col">{t.columns.contact}</th>
-                  <th scope="col">{t.columns.status}</th>
-                </tr>
-              </thead>
-              <tbody>
-                {rows.map((r) => {
-                  const name = fullName(r.first_name, r.last_name);
-                  return (
-                    <tr key={r.id}>
-                      <td data-label={t.columns.received} className="adm-nowrap">
-                        <time dateTime={r.created_at}>{formatWhen(r.created_at)}</time>
-                      </td>
-                      <th scope="row" data-label={t.columns.name}>
-                        <Link
-                          href={`/admin/leads/${r.id}`}
-                          prefetch={false}
-                          aria-label={fill(t.open, { name })}
-                          className="adm-row-link"
-                        >
-                          {/* bdi: a name in a right-to-left script keeps its own direction. */}
-                          <bdi>{name}</bdi>
-                        </Link>
-                      </th>
-                      <td data-label={t.columns.company}>
-                        {r.company ? <bdi>{r.company}</bdi> : <span className="adm-none">{t.none}</span>}
-                      </td>
-                      <td data-label={t.columns.form}>{formText[r.form] ?? r.form}</td>
-                      <td data-label={t.columns.service}>{r.service ?? <span className="adm-none">{t.none}</span>}</td>
-                      <td data-label={t.columns.contact} className="adm-contact">
-                        {r.email && <span>{r.email}</span>}
-                        {r.phone && <span>{r.phone}</span>}
-                      </td>
-                      <td data-label={t.columns.status}>
-                        <span className={`adm-status adm-status-${r.status}`}>{statusText[r.status]}</span>
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
+        <details className="adm-more" open={narrowed && !q.q ? true : undefined}>
+          <summary>{t.filters}</summary>
+          <div className="adm-filters">
+            <Field id="adm-f-status" label={t.status}>
+              {(p) => (
+                <NativeSelect {...p} name="status" defaultValue={q.status ?? ""}>
+                  <option value="">{t.any_status}</option>
+                  {STATUSES.map((s) => (
+                    <option key={s} value={s}>
+                      {statusText[s]}
+                    </option>
+                  ))}
+                </NativeSelect>
+              )}
+            </Field>
+            <Field id="adm-f-form" label={t.form}>
+              {(p) => (
+                <NativeSelect {...p} name="form" defaultValue={q.form ?? ""}>
+                  <option value="">{t.any_form}</option>
+                  {FORMS.map((f) => (
+                    <option key={f} value={f}>
+                      {formText[f] ?? f}
+                    </option>
+                  ))}
+                </NativeSelect>
+              )}
+            </Field>
+            <Field id="adm-f-service" label={t.service}>
+              {(p) => (
+                <NativeSelect {...p} name="service" defaultValue={q.service ?? ""}>
+                  <option value="">{t.any_service}</option>
+                  {services.map((s) => (
+                    <option key={s} value={s}>
+                      {s}
+                    </option>
+                  ))}
+                </NativeSelect>
+              )}
+            </Field>
+            <Field id="adm-f-person" label={t.person}>
+              {(p) => (
+                <NativeSelect {...p} name="person" defaultValue={q.person ?? ""}>
+                  <option value="">{t.anyone}</option>
+                  <option value="none">{t.nobody}</option>
+                  {people.map((m) => (
+                    <option key={m.user_id} value={m.user_id}>
+                      {m.name}
+                    </option>
+                  ))}
+                </NativeSelect>
+              )}
+            </Field>
+            <Field id="adm-f-from" label={t.from} error={wrongDates ? t.bad_dates : undefined}>
+              {(p) => <Input {...p} name="from" type="date" defaultValue={q.from ?? ""} />}
+            </Field>
+            <Field id="adm-f-to" label={t.to}>
+              {(p) => (
+                <Input {...p} name="to" type="date" defaultValue={q.to ?? ""} aria-invalid={wrongDates || undefined} />
+              )}
+            </Field>
+            <div className="adm-filters-actions">
+              <Button type="submit" variant="outline">
+                {t.apply}
+              </Button>
+              {narrowed && (
+                <Link
+                  href={leadsHref({
+                    ...q,
+                    q: null,
+                    status: null,
+                    form: null,
+                    service: null,
+                    person: null,
+                    from: null,
+                    to: null,
+                  })}
+                  prefetch={false}
+                >
+                  {t.clear}
+                </Link>
+              )}
+            </div>
           </div>
-        </>
-      )}
+        </details>
+      </form>
 
-      {pages > 1 && (
-        <nav aria-label={t.pagination} className="adm-pager">
-          {page > 1 ? (
-            <Link href={href(status, page - 1)} prefetch={false} className="btn btn-outline" rel="prev">
-              {t.previous}
-            </Link>
-          ) : (
-            <span />
-          )}
-          <span className="adm-pager-at">{fill(t.page_of, { page: Math.min(page, pages), pages })}</span>
-          {page < pages ? (
-            <Link href={href(status, page + 1)} prefetch={false} className="btn btn-outline" rel="next">
-              {t.next}
-            </Link>
-          ) : (
-            <span />
-          )}
-        </nav>
-      )}
+      {!wrongDates &&
+        (rows.length === 0 ? (
+          <div className="adm-panel adm-empty" role="status">
+            {pastEnd ? (
+              <p>
+                {t.past_end}{" "}
+                <Link href={leadsHref(q)} prefetch={false}>
+                  {t.first_page}
+                </Link>
+              </p>
+            ) : (
+              <p>{narrowed ? t.empty_filtered : q.view === "all" ? t.empty_all : t.empty_view}</p>
+            )}
+          </div>
+        ) : (
+          <>
+            <div className="adm-list-bar">
+              <p className="adm-count" role="status">
+                {total === 1 ? t.count_one : fill(t.count_many, { n: total.toLocaleString("en-US") })}
+              </p>
+              <nav aria-label={t.size_label} className="adm-sizes">
+                <span aria-hidden="true">{t.size_label}</span>
+                {SIZES.map((s) => (
+                  <Link
+                    key={s}
+                    href={leadsHref(q, { size: s })}
+                    prefetch={false}
+                    aria-current={s === q.size ? "page" : undefined}
+                  >
+                    {s}
+                  </Link>
+                ))}
+              </nav>
+            </div>
+            <BulkForm people={people} back={here}>
+              {/* Phones: the table's head is hidden (one card per lead), so sorting and
+                  "select all" are here instead. */}
+              <div className="adm-phone-tools">
+                <label className="adm-choice">
+                  <input type="checkbox" data-select-all className="adm-box" />
+                  <span>{t.select_page}</span>
+                </label>
+                <nav aria-label={t.sort_by} className="adm-sorts">
+                  <span aria-hidden="true">{t.sort_by}</span>
+                  {SORT_COLUMNS.map(([sort, column]) => (
+                    <SortLink key={sort} q={q} sort={sort} label={t.columns[column]} />
+                  ))}
+                </nav>
+              </div>
+              <div className="adm-panel adm-table-wrap">
+                <table className="adm-table adm-leads">
+                  <thead>
+                    <tr>
+                      <th scope="col" className="adm-pick">
+                        <input type="checkbox" data-select-all aria-label={t.select_all} className="adm-box" />
+                      </th>
+                      <SortHead q={q} sort="received" label={t.columns.received} />
+                      <SortHead q={q} sort="name" label={t.columns.name} />
+                      <th scope="col">{t.columns.contact}</th>
+                      <th scope="col">{t.columns.request}</th>
+                      <SortHead q={q} sort="person" label={t.columns.person} />
+                      <SortHead q={q} sort="follow_up" label={t.columns.follow_up} />
+                      <SortHead q={q} sort="status" label={t.columns.status} />
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {rows.map((r) => {
+                      const name = fullName(r.first_name, r.last_name);
+                      return (
+                        <tr key={r.id}>
+                          <td className="adm-pick">
+                            <input
+                              type="checkbox"
+                              name="ids"
+                              value={r.id}
+                              aria-label={fill(t.select_one, { name })}
+                              className="adm-box"
+                            />
+                          </td>
+                          <td data-label={t.columns.received} className="adm-nowrap">
+                            <time dateTime={r.created_at}>{formatWhen(r.created_at)}</time>
+                          </td>
+                          <th scope="row" data-label={t.columns.name}>
+                            <Link
+                              href={`/admin/leads/${r.id}`}
+                              prefetch={false}
+                              aria-label={fill(t.open, { name })}
+                              className="adm-row-link"
+                            >
+                              {/* bdi: a name in a right-to-left script keeps its own direction. */}
+                              <bdi>{name}</bdi>
+                            </Link>
+                            {r.company && (
+                              <span className="adm-sub">
+                                <bdi>{r.company}</bdi>
+                              </span>
+                            )}
+                            {r.before && (
+                              <span className="adm-before" title={t.before_title}>
+                                {t.before}
+                                <span className="adm-sr">: {t.before_title}</span>
+                              </span>
+                            )}
+                          </th>
+                          <td data-label={t.columns.contact} className="adm-contact">
+                            {r.email && <span>{r.email}</span>}
+                            {r.phone && <span>{r.phone}</span>}
+                          </td>
+                          <td data-label={t.columns.request}>
+                            {formText[r.form] ?? r.form}
+                            {r.service && <span className="adm-sub">{r.service}</span>}
+                          </td>
+                          <td data-label={t.columns.person}>
+                            {r.assignee ? <bdi>{r.assignee}</bdi> : <span className="adm-none">{t.no_one}</span>}
+                          </td>
+                          <td data-label={t.columns.follow_up} className="adm-nowrap">
+                            {r.follow_up_on ? (
+                              <>
+                                <time dateTime={r.follow_up_on}>{formatDayShort(r.follow_up_on)}</time>
+                                {r.due && (
+                                  <span className={`adm-due adm-due-${r.due}`}>
+                                    {r.due === "today" ? t.due_today : t.overdue}
+                                  </span>
+                                )}
+                              </>
+                            ) : (
+                              <span className="adm-none">{t.none}</span>
+                            )}
+                          </td>
+                          <td data-label={t.columns.status}>
+                            <span className={`adm-status adm-status-${r.status}`}>{statusText[r.status]}</span>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            </BulkForm>
+          </>
+        ))}
+
+      <Pager page={q.page} pages={pages} href={(page) => leadsHref(q, { page })} />
     </>
+  );
+}
+
+const SORT_COLUMNS: [Sort, keyof typeof t.columns][] = [
+  ["received", "received"],
+  ["name", "name"],
+  ["person", "person"],
+  ["follow_up", "follow_up"],
+  ["status", "status"],
+];
+
+/** Where a sort link goes: the other way round when active, else the column's natural order. */
+function sortTarget(q: LeadsQuery, sort: Sort) {
+  const active = q.sort === sort;
+  const dir: "asc" | "desc" = active ? (q.dir === "asc" ? "desc" : "asc") : sort === "received" ? "desc" : "asc";
+  const Icon = !active ? ArrowUpDown : q.dir === "asc" ? ArrowUp : ArrowDown;
+  return { active, href: leadsHref(q, { sort, dir }), Icon };
+}
+
+/** The phone layout's sort links. */
+function SortLink({ q, sort, label }: { q: LeadsQuery; sort: Sort; label: string }) {
+  const { active, href, Icon } = sortTarget(q, sort);
+  return (
+    <Link href={href} prefetch={false} className="adm-sort" aria-current={active ? "true" : undefined}>
+      {label}
+      <Icon aria-hidden="true" />
+    </Link>
+  );
+}
+
+/** A column head that sorts the table: the first click uses the column's natural order. */
+function SortHead({ q, sort, label }: { q: LeadsQuery; sort: Sort; label: string }) {
+  const { active, href, Icon } = sortTarget(q, sort);
+  return (
+    <th scope="col" aria-sort={active ? (q.dir === "asc" ? "ascending" : "descending") : undefined}>
+      <Link
+        href={href}
+        prefetch={false}
+        className="adm-sort"
+        aria-label={fill(t.sort_label, { column: label })}
+      >
+        {label}
+        <Icon aria-hidden="true" />
+      </Link>
+    </th>
   );
 }

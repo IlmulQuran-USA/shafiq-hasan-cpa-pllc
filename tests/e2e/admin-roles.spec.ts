@@ -71,7 +71,11 @@ test("owner: the log's filters, the chain check, and an unknown filter value ign
   // The chain is checked only when asked (it reads the whole log).
   await page.getByRole("link", { name: t.audit.check }).click();
   await expect(page).toHaveURL(/\/admin\/audit\?check=1$/);
-  await expect(page.locator(".adm-chain")).toHaveText(/^The record is complete: each of the [\d,]+ entries is linked/);
+  // Both chains (Stage 3): the log, then the notes.
+  await expect(page.locator(".adm-chain").first()).toHaveText(
+    /^The record is complete: each of the [\d,]+ entries is linked/,
+  );
+  await expect(page.locator(".adm-chain").nth(1)).toHaveText(/^The notes are complete: each of the [\d,]+ notes/);
   await page.goto("/admin/audit");
 
   await page.getByLabel(t.audit.action).selectOption({ label: t.actions.view_list });

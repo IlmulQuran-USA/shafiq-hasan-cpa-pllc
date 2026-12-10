@@ -40,36 +40,75 @@ test("no leads yet: the empty list says so, the export is off, a filter says the
   await expect(page.locator(".adm-table:visible")).toHaveCount(0);
   await expect(page.getByRole("button", { name: t.export.button })).toBeDisabled();
   await page.goto("/admin/leads?status=new");
-  await expect(page.getByText(t.leads.empty_status)).toBeVisible();
+  await expect(page.getByText(t.leads.empty_filtered)).toBeVisible();
+  await page.goto("/admin/leads?view=mine");
+  await expect(page.getByText(t.leads.empty_view)).toBeVisible();
 });
 
-test("sign in, open a lead, change its status and note, see it in the history, sign out", async ({ page }) => {
+test("sign in, work on a lead: person, contact, next business day, note, status with outcome; sign out", async ({
+  page,
+}) => {
   const violations = await watchCsp(page);
   await signIn(page);
+  const done = (text: string) => page.getByRole("status").filter({ hasText: text });
 
-  // 25 a page, a pager, the newest first.
-  await expect(page.locator(".adm-table tbody tr")).toHaveCount(25);
+  // 20 a page (Stage 3), a pager, the newest first.
+  await expect(page.locator(".adm-table tbody tr")).toHaveCount(20);
   await expect(page.getByRole("navigation", { name: t.leads.pagination })).toBeVisible();
 
   // The lead with a formula-like name is shown as text, never run.
   await page.getByRole("link", { name: /HYPERLINK/ }).click();
   await expect(page.getByRole("heading", { level: 1 })).toContainText("HYPERLINK");
 
-  // The four browsers and widths run at once against one stand-in, so each edits a lead
-  // of its own (Lead3 to Lead6).
-  const own =
-    3 + Math.max(0, ["chromium-375", "chromium-1440", "webkit-375", "webkit-1440"].indexOf(test.info().project.name));
+  // The four browsers and widths run at once against one stand-in, so each works on a
+  // lead of its own (Lead3 to Lead6).
+  const run = test.info().project.name;
+  const own = 3 + Math.max(0, ["chromium-375", "chromium-1440", "webkit-375", "webkit-1440"].indexOf(run));
   await page.getByRole("link", { name: t.lead.back }).click();
   await page.getByRole("link", { name: new RegExp(`from Lead${own}( |$)`) }).click();
   await expect(page.getByRole("heading", { level: 1 })).toContainText(`Lead${own}`);
 
-  await page.getByLabel(t.lead.status).selectOption("contacted");
-  await page.getByLabel(t.lead.note).fill(`Called back ${test.info().project.name}.`);
-  await page.getByRole("button", { name: t.lead.save }).click();
-  await expect(page.getByRole("status").filter({ hasText: t.lead.saved })).toBeVisible();
-  await expect(page.getByLabel(t.lead.note)).toHaveValue(`Called back ${test.info().project.name}.`);
-  // The lead viewed before stays hidden in the document (Next.js keeps it for "back").
-  await expect(page.locator(".adm-history:visible")).toContainText(t.actions.view_lead);
+  // Person: one click.
+  await page.getByRole("button", { name: t.lead.take }).click();
+  await expect(done(t.lead.done.assigned)).toBeVisible();
+  await expect(page.getByRole("button", { name: t.lead.take })).toHaveCount(0);
+  // Next.js keeps earlier pages hidden in the document for "back", so the lead's own
+  // fields are found by their ids and the badges by being visible.
+  await expect(page.locator("#adm-person:visible option:checked")).toHaveText("Staff One");
+
+  // A missed call: logged, the lead moves to Contacted, and the next business day is one click.
+  await page.getByRole("button", { name: t.lead.kinds.no_answer }).click();
+  await expect(done(t.lead.done.contact)).toBeVisible();
+  await expect(page.locator(".adm-lead-badges:visible .adm-status")).toHaveText(t.statuses.contacted);
+  await page.getByRole("button", { name: /^Follow up next business day/ }).click();
+  await expect(done(t.lead.done.follow_up)).toBeVisible();
+  expect(await page.locator("#adm-follow-up:visible").inputValue()).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+
+  // A note: added to the timeline with its author.
+  await page.locator("#adm-note:visible").fill(`Called back ${run}.`);
+  await page.getByRole("button", { name: t.lead.note_save }).click();
+  await expect(done(t.lead.done.note)).toBeVisible();
+  const timeline = page.locator(".adm-history:visible");
+  // The newest note; the newest line of all is this page's own view (checklist 2.15).
+  await expect(timeline.locator("li.adm-tl-note").first()).toContainText(`Called back ${run}.`);
+  await expect(timeline.locator("li").first()).toContainText(t.actions.view_lead);
+  await expect(timeline).toContainText(t.lead.kinds.no_answer);
+  expect(await page.locator("#adm-note:visible").inputValue()).toBe("");
+
+  // Closing asks how the lead ended; without an answer nothing is saved. The question
+  // appears once the page's script runs, so the test waits for that state first.
+  await expect(page.locator("form:visible:has(#adm-status)")).toHaveAttribute("data-ready", "");
+  await page.locator("#adm-status:visible").selectOption("closed");
+  await page.getByRole("button", { name: t.lead.save_status }).click();
+  await expect(page.getByText(t.lead.errors.outcome)).toBeVisible();
+  // The choice stays as made: React does not put the field back after the refusal.
+  expect(await page.locator("#adm-status:visible").inputValue()).toBe("closed");
+  await page.getByRole("radio", { name: t.outcomes.client }).check();
+  await page.getByRole("button", { name: t.lead.save_status }).click();
+  await expect(done(t.lead.done.status)).toBeVisible();
+  await expect(page.locator(".adm-lead-badges:visible")).toContainText(t.outcomes.client);
+  // A closed lead is never due.
+  await expect(page.locator(".adm-lead-badges:visible .adm-due")).toHaveCount(0);
 
   await (await openMenu(page)).getByRole("button", { name: t.header.sign_out }).click();
   await expect(page).toHaveURL(/\/admin\/login\?notice=signed-out$/);
@@ -181,4 +220,79 @@ test("audit log (owner): read only, newest first, and looking at it is logged to
   await expect(main.locator("form:visible")).toHaveAttribute("method", "get");
   await expect(main.locator("button:visible")).toHaveCount(1);
   await expect(main.locator("button:visible")).toHaveText(t.audit.apply);
+});
+
+test("leads list: search, views, sorting, page size, and several leads changed at once", async ({ page }) => {
+  const violations = await watchCsp(page);
+  await signIn(page);
+  const run = test.info().project.name;
+  // Each browser and width changes two leads of its own (Lead8 and Lead9 to Lead14 and Lead15).
+  const i = Math.max(0, ["chromium-375", "chromium-1440", "webkit-375", "webkit-1440"].indexOf(run));
+  const [a, b] = [8 + 2 * i, 9 + 2 * i];
+  const rows = page.locator(".adm-table tbody tr");
+
+  // Search: by name, email or phone; the search text stays in the box.
+  await page.getByLabel(t.leads.search_label).fill(`Lead${a}`);
+  await page.getByRole("button", { name: t.leads.search, exact: true }).click();
+  await expect(page).toHaveURL(new RegExp(`q=Lead${a}`));
+  await expect(rows).toHaveCount(1);
+  await expect(page.getByText(t.leads.count_one)).toBeVisible();
+  await expect(page.getByLabel(t.leads.search_label)).toHaveValue(`Lead${a}`);
+
+  // "Before": Lead1 wrote again from an address an older request used (Lead30).
+  await page.goto("/admin/leads?q=lead1%40");
+  await expect(rows).toHaveCount(2);
+  await expect(rows.first()).toContainText(t.leads.before);
+
+  // Page size and sorting live in the address.
+  await page.goto("/admin/leads");
+  await page
+    .getByRole("navigation", { name: t.leads.size_label })
+    .getByRole("link", { name: "10", exact: true })
+    .click();
+  await expect(rows).toHaveCount(10);
+  // On a desktop the column head sorts; on a phone (cards, no head) the links above them.
+  const phone = (page.viewportSize()?.width ?? 1440) < 761;
+  if (phone) {
+    await page
+      .getByRole("navigation", { name: t.leads.sort_by })
+      .getByRole("link", { name: t.leads.columns.received })
+      .click();
+    await expect(page).toHaveURL(/dir=asc/);
+  } else {
+    await page.getByRole("link", { name: `Sort by ${t.leads.columns.received}` }).click();
+    await expect(page).toHaveURL(/dir=asc/);
+    await expect(page.getByRole("columnheader", { name: new RegExp(t.leads.columns.received) })).toHaveAttribute(
+      "aria-sort",
+      "ascending",
+    );
+  }
+  await expect(rows.first()).toContainText("Lead30");
+
+  // Two leads ticked: the bar counts them; Booked and "Me" in one request.
+  await page.goto("/admin/leads");
+  const bar = page.getByRole("region", { name: t.leads.bulk.label });
+  await expect(bar).toBeHidden();
+  // The bar counts ticks with the page's script: wait until it runs.
+  await expect(page.locator("form:visible:has(.adm-table)")).toHaveAttribute("data-ready", "");
+  for (const n of [a, b]) await page.getByRole("checkbox", { name: new RegExp(`from Lead${n}( |$)`) }).check();
+  await expect(bar).toBeVisible();
+  await expect(bar).toContainText("2 leads selected");
+  await bar.getByLabel(t.leads.bulk.status).selectOption("booked");
+  await bar.getByLabel(t.leads.bulk.person).selectOption("me");
+  await bar.getByRole("button", { name: t.leads.bulk.apply }).click();
+  await expect(page.getByRole("status").filter({ hasText: "2 leads changed." })).toBeVisible();
+  for (const n of [a, b]) {
+    const row = rows.filter({ has: page.getByRole("link", { name: new RegExp(`from Lead${n}( |$)`) }) });
+    await expect(row).toContainText(t.statuses.booked);
+    await expect(row).toContainText("Staff One");
+  }
+
+  // My leads: the view holds them.
+  await page
+    .getByRole("navigation", { name: t.leads.views_label })
+    .getByRole("link", { name: t.leads.views.mine })
+    .click();
+  await expect(page.getByRole("link", { name: new RegExp(`from Lead${a}( |$)`) })).toBeVisible();
+  expect(violations).toEqual([]);
 });

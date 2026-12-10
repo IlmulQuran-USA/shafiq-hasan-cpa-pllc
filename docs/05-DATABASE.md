@@ -26,9 +26,24 @@ The database holds form messages only. No client documents, no tax data, no SSN.
 | `wants_updates` | boolean | default false (the "tax deadline reminders" checkbox) |
 | `message` | text | ≤ 5000 |
 | `status` | `lead_status` | `new` (default), `contacted`, `booked`, `closed`, `spam` |
-| `staff_note` | text | written by staff in the admin, ≤ 2000 (`leads_staff_note_length`) |
+| `staff_note` | text | the single note before admin v2, ≤ 2000. Since Stage 3 read only: carried into `lead_notes`, dropped in Stage 8 |
+| `assigned_to` | uuid | admin v2 Stage 3: the person the lead is given to (references `people`), or null |
+| `follow_up_on` | date | the follow-up day (Central time), from today to two years ahead in the admin |
+| `outcome` | `lead_outcome` | how a closed lead ended: `client`, `not_fit`, `no_reply`; `not_recorded` for a lead closed before v2 or closed outside the new screens |
+| `closed_at` | timestamptz | set by a trigger when the lead is closed, cleared when it is reopened |
+| `email_norm`, `phone_digits` | text, generated | the email lower-cased and trimmed; the last 10 digits of the phone (when it has 7 or more). For search and "contacted us before" |
 
-Constraint `leads_contact_present`: a row needs an email or a phone. Indexes: `created_at desc`, and `(status, created_at desc, id desc)` for the admin's filtered list (it replaced the single `status` index).
+Constraint `leads_contact_present`: a row needs an email or a phone. Indexes: `created_at desc`, and `(status, created_at desc, id desc)` for the admin's filtered list (it replaced the single `status` index); Stage 3 adds `assigned_to`, `follow_up_on`, `email_norm` and `phone_digits`.
+
+Constraint `leads_closed_outcome` (Stage 3, validated): a closed lead has an outcome. A `BEFORE INSERT OR UPDATE` trigger (`private.keep_lead_state`) keeps it true from every path: closing sets `closed_at` and, when no outcome came with it, `not_recorded`; any other status clears both.
+
+### `public.lead_notes` — the notes and contact log of a lead (admin v2 Stage 3)
+
+`id` (identity), `lead_id` (cascade delete), `at`, `author_id` (references `people`; null when unknown), `kind` (`note`, `no_answer`, `voicemail`, `emailed`, `spoke`, `carried_over`), `body` (a note 1 to 2,000 characters; a contact's optional note up to 500), and the chain columns `chain_seq`, `prev_hash`, `hash`.
+
+**Add-only and chained**, like the log: triggers refuse every `update` and `truncate`, for every role; a `delete` is refused while the lead exists. When a lead is deleted its notes go with it, and each leaves a tombstone in `private.lead_note_gone` (its place and hashes only, no text), so the chain still checks. `private.notes_chain_status()` checks it; "Check the record" runs it together with the log's. Adding a note writes a log row (`note_added`, or `contact_logged` for a contact) with the note's id, never its text. Staff add notes only as themselves (a policy on `author_id`).
+
+The single staff note of each lead was copied in as its first entry (`carried_over`), with the author and time of the newest `note_changed` log row for that lead, or "author unknown".
 
 ### `public.staff` — who may use the admin
 
@@ -54,20 +69,23 @@ Indexes (migration `20261209084355_admin_access.sql`): `leads (status, created_a
 
 ## Access rules
 
-Migrations: `20261207123859_init_leads.sql` (applied, never edited), `20261209084355_admin_access.sql` (Phase 5) and `20261210113453_admin_v2_roles_log.sql` (admin v2 Stage 2: roles, people, the add-only chained log). RLS is on for every table.
+Migrations: `20261207123859_init_leads.sql` (applied, never edited), `20261209084355_admin_access.sql` (Phase 5), `20261210113453_admin_v2_roles_log.sql` (admin v2 Stage 2: roles, people, the add-only chained log) and `20261210193035_admin_v2_leads.sql` (Stage 3: person, follow-up, outcome, notes timeline, search). RLS is on for every table.
 
 **The API roles hold almost nothing.** `anon`, `authenticated` and `service_role` have no right on `leads` or `audit_log`, except: `service_role` may **insert** a lead (the forms' `submitLead`, nothing else), and `authenticated` may read its own `staff` row. New tables and sequences in `public` get no rights for them by default either. New functions are different: Postgres gives every new function `EXECUTE` to everyone, and a per-schema default cannot take that away, so every migration revokes it for each new function, and `tests/db/access.test.ts` lists exactly which functions the API roles can run (a new one fails the test).
 
-**Staff read and change leads only through these functions**, each `security definer` with an empty `search_path`, owned by `lead_admin` (a role that cannot log in and does not bypass RLS; it holds `select` on `leads`, `update` on `status` and `staff_note` only, `select` on `staff` and `people`, `select, insert` on `audit_log`, and `execute` on `is_owner_mfa()` and `private.audit_chain_status()`):
+**Staff read and change leads only through these functions**, each `security definer` with an empty `search_path`, owned by `lead_admin` (a role that cannot log in and does not bypass RLS; it holds `select` on `leads`, `update` on `status`, `assigned_to`, `follow_up_on` and `outcome` only (Stage 3 took `staff_note` away), `select, insert` on `lead_notes`, `select` on `staff` and `people`, `select, insert` on `audit_log`, and `execute` on `is_owner_mfa()` and `private.audit_chain_status()`):
 
 | Function | Does | Logs |
 |---|---|---|
-| `admin_list_leads(status, page)` | 25 rows a page, list columns only, with the total | `view_list` |
-| `admin_get_lead(id)` | the lead and its newest 100 history rows, as one JSON value (null if there is no such lead) | `view_lead` |
-| `admin_update_lead(id, status, note)` | changes status and note | by the trigger |
+| `admin_leads(search, status, form, service, person, unassigned, from, to, view, sort, dir, page, size)` | Stage 3: one page (10, 20 or 30 rows) with the total, the firm's today, the members and the services; each row says whether it is due and whether an earlier request shares its email or phone | `view_list` (the filters; `search: true`, never the text) |
+| `admin_lead(id)` | Stage 3: the lead, its notes, the newest 200 history rows, up to 20 other requests with the same email or phone, the members | `view_lead` |
+| `admin_assign(ids, person)` · `admin_set_status(ids, status, outcome)` · `admin_set_follow_up(id, date)` · `admin_log_contact(id, kind, note)` · `admin_add_note(id, body)` · `admin_bulk(ids, status, outcome, person, unassign)` | Stage 3: one change each; several leads (1 to 30) change all together or not at all. Closing needs `client`, `not_fit` or `no_reply`. The first contact moves a New lead to Contacted | by the triggers; `admin_bulk` adds `bulk_changed` |
+| `admin_list_leads(status, page)` | Phase 5: 25 rows a page. Kept for the screens live before Stage 3; dropped in Stage 8 | `view_list` |
+| `admin_get_lead(id)` | Phase 5: the lead and its newest 100 history rows; since Stage 3 `staff_note` is the newest note. Kept until Stage 8 | `view_lead` |
+| `admin_update_lead(id, status, note)` | Phase 5: since Stage 3 a changed note is added to the timeline, and closing records `not_recorded`. Kept until Stage 8 | by the triggers |
 | `admin_export_leads(status)` | every row of the filter | `export` (with the count) |
 | `admin_audit(page)` | the log, 50 rows a page, with staff names. Owners only since admin v2; dropped in Stage 8 | `view_audit` |
-| `admin_audit_log(page, person, action, lead, from, to, check)` | owners only: the log with filters (dates in Central time), the people list, and the chain's check when `check` is true | `view_audit` (with the filters) |
+| `admin_audit_log(page, person, action, lead, from, to, check)` | owners only: the log with filters (dates in Central time), the people list, and the check of both chains (the log and, since Stage 3, the notes) when `check` is true | `view_audit` (with the filters) |
 | `admin_my_activity(page)` | the caller's own rows only, 50 a page | `view_activity` |
 | `admin_whoami()` | `{allowed, role, name}` for the menu and the website's guards | — |
 | `is_staff_mfa()` | the gate below | — |
@@ -86,7 +104,7 @@ What follows from this:
 
 1. **The public can read and write nothing.** Lead rows are inserted only by the server action, with `SUPABASE_SECRET_KEY`. The browser key cannot touch `leads`.
 2. **No lead is read without MFA, and no read without a log row.** Without `aal2` every function refuses; there is no other way to read.
-3. **No change beyond status and note.** Even a bug in a function cannot change an email, a message or a date: `lead_admin` has no right to.
+3. **No change beyond status, person, follow-up date and outcome**, and notes that can only be added. Even a bug in a function cannot change an email, a message or a date: `lead_admin` has no right to.
 4. **Leads cannot be deleted from the admin.** Old leads are removed by a scheduled server job, after the retention period the firm chooses (open item).
 
 **Supabase Auth's own writes.** `tests/db/auth-role.test.ts` adds and removes an authenticator, changes a password and deletes an account as `supabase_auth_admin`, the role Supabase Auth writes with (it owns the auth tables and has nothing in `public` or `private`), and checks what the Auth triggers log.

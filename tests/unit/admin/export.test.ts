@@ -27,6 +27,13 @@ const lead = (over: Record<string, unknown> = {}) => ({
   message: 'Line one, "quoted"\nLine two',
   status: "new" as const,
   staff_note: null,
+  // Stage 3 columns: not in the CSV (CSV_COLUMNS), present in the rows the export reads.
+  assigned_to: null,
+  follow_up_on: null,
+  outcome: null,
+  closed_at: null,
+  email_norm: "lead@example.test",
+  phone_digits: "2145550100",
   ...over,
 });
 
@@ -46,7 +53,15 @@ beforeEach(() => {
 
 describe("CSV cells (formula injection, owner decision D6)", () => {
   it("a cell that a spreadsheet would run gets a leading quote mark", () => {
-    for (const risky of ["=1+1", "+1 214 555 0100", "-2", "@SUM(A1)", "\tx", "\rx", '=HYPERLINK("http://evil.test","x")']) {
+    for (const risky of [
+      "=1+1",
+      "+1 214 555 0100",
+      "-2",
+      "@SUM(A1)",
+      "\tx",
+      "\rx",
+      '=HYPERLINK("http://evil.test","x")',
+    ]) {
       expect(csvCell(risky).startsWith(`"'`), risky).toBe(true);
     }
     expect(csvCell("214-555-0100")).toBe('"214-555-0100"');
@@ -62,7 +77,10 @@ describe("CSV cells (formula injection, owner decision D6)", () => {
 
 describe("the file", () => {
   it("BOM, header row from content/admin.json, CRLF rows, labels instead of codes", () => {
-    const csv = leadsCsv([lead(), lead({ first_name: "=cmd", status: "spam", wants_updates: false, form: "callback" })]);
+    const csv = leadsCsv([
+      lead(),
+      lead({ first_name: "=cmd", status: "spam", wants_updates: false, form: "callback" }),
+    ]);
     expect(csv.startsWith("﻿")).toBe(true);
     const rows = csv.slice(1).split("\r\n");
     expect(rows).toHaveLength(4); // header, two leads, final empty
@@ -111,7 +129,9 @@ describe("POST /admin/leads/export", () => {
 
   it("Origin this host and Sec-Fetch-Site same-origin: accepted (behind a proxy, X-Forwarded-Host is the host)", async () => {
     expect((await POST(post(SAME))).status).toBe(200);
-    expect((await POST(post({ ...SAME, host: "internal:3000", "x-forwarded-host": "admin.example.test" }))).status).toBe(200);
+    expect(
+      (await POST(post({ ...SAME, host: "internal:3000", "x-forwarded-host": "admin.example.test" }))).status,
+    ).toBe(200);
   });
 
   it("not staff: 401; the database down: 503; nothing read", async () => {
@@ -140,6 +160,8 @@ describe("POST /admin/leads/export", () => {
   it("a database error: 503, and the log has the code only", async () => {
     staff.supabase.rpc.mockResolvedValueOnce({ data: null, error: { code: "42501", message: "ann@example.test" } });
     expect((await POST(post(SAME))).status).toBe(503);
-    expect(JSON.stringify((console.warn as unknown as { mock: { calls: unknown[] } }).mock.calls)).not.toContain("ann@");
+    expect(JSON.stringify((console.warn as unknown as { mock: { calls: unknown[] } }).mock.calls)).not.toContain(
+      "ann@",
+    );
   });
 });

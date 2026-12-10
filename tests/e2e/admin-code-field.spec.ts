@@ -81,7 +81,8 @@ test("typing: each digit in its own box, the next box marked, letters refused, s
   await codeScreen(page);
   await field(page).click();
   // The focus ring is drawn around the row (the input's own outline, outside the boxes).
-  expect(await field(page).evaluate((el) => getComputedStyle(el).outlineColor)).not.toBe("rgba(0, 0, 0, 0)");
+  // It fades in (DESIGN.md §9), so wait for the fade rather than read it mid-way.
+  await expect.poll(() => field(page).evaluate((el) => getComputedStyle(el).outlineColor)).not.toBe("rgba(0, 0, 0, 0)");
   await expect(boxes(page).nth(0)).toHaveAttribute("data-next", "");
 
   await page.keyboard.type("12a3");

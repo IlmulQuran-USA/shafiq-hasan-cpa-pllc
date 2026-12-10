@@ -55,18 +55,18 @@
 .adm-firm {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  align-items: flex-start;
+  /* DESIGN.md §2: clear space around the logo of half the mark's height (40px). */
+  gap: 20px;
   margin-bottom: 20px;
-  color: var(--color-primary);
+}
+.adm-area {
+  color: var(--text-muted);
   font-family: var(--font-family-heading);
   font-size: var(--text-small);
   font-weight: 700;
   letter-spacing: var(--tracking-eyebrow);
   text-transform: uppercase;
-}
-.adm-firm span {
-  color: var(--text-muted);
-  font-weight: 700;
 }
 .adm-title {
   color: var(--text-heading);
@@ -138,11 +138,90 @@
   min-height: 65px;
 }
 
-/* Authenticator code: digits spaced for reading */
-.adm-code {
-  max-width: 12rem;
+/* The 6-digit code (DESIGN.md §7, "Code field"): one real input under six drawn boxes,
+   three, a gap, three, as wide as the button below. The input takes every click, tap,
+   paste and auto-fill; its own text and caret are transparent, and the boxes (on top,
+   aria-hidden, no pointer events) show the same value. */
+.adm-otp {
+  position: relative;
+  width: 100%;
+  direction: ltr; /* a code reads left to right in every language */
+}
+.adm .adm-otp-input {
+  position: absolute;
+  inset: 0;
+  height: 100%;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  background-color: transparent;
+  color: transparent;
+  -webkit-text-fill-color: transparent;
+  caret-color: transparent;
+}
+.adm-otp-input::selection {
+  background-color: transparent;
+}
+.adm-otp-boxes {
+  position: relative;
+  display: grid;
+  /* Three, a small gap (the empty fourth column), three. */
+  grid-template-columns: repeat(3, minmax(0, 1fr)) 8px repeat(3, minmax(0, 1fr));
+  column-gap: 8px;
+  pointer-events: none;
+}
+.adm-otp-box:nth-child(4) {
+  grid-column: 5;
+}
+.adm-otp-box {
+  position: relative;
+  display: grid;
+  place-items: center;
+  height: var(--field-h);
+  border: 1px solid var(--field-border);
+  border-radius: var(--radius-field);
+  background-color: var(--bg-primary);
+  color: var(--text-heading);
+  font-family: var(--font-family-heading);
+  font-size: var(--text-h2);
+  font-weight: 700;
   font-variant-numeric: tabular-nums;
-  letter-spacing: 0.3em;
+  line-height: 1;
+}
+.adm-otp:hover .adm-otp-box {
+  border-color: var(--text-heading);
+}
+/* Where the next digit goes: a thicker blue edge and a caret bar while it is empty. */
+.adm-otp:focus-within .adm-otp-box[data-next] {
+  border-color: var(--color-primary);
+  outline: 2px solid var(--color-primary);
+  outline-offset: -2px;
+}
+.adm-otp:focus-within .adm-otp-box[data-next]:empty::after {
+  width: 2px;
+  height: 50%;
+  background-color: var(--color-primary);
+  content: "";
+}
+/* The error shows on every box, as on a single field (DESIGN.md §7, "Forms"). */
+.adm-otp:has(> .adm-otp-input[aria-invalid="true"]) .adm-otp-box {
+  border-color: var(--error);
+}
+.adm-otp:has(> .adm-otp-input[aria-invalid="true"]):focus-within .adm-otp-box[data-next] {
+  outline-color: var(--error);
+}
+/* The whole code selected (to replace it): shown on every box. */
+.adm-otp:focus-within .adm-otp-boxes[data-all] .adm-otp-box {
+  background-color: var(--bg-secondary);
+}
+/* Windows high contrast: keep the input's text hidden and the caret bar drawn. */
+@media (forced-colors: active) {
+  .adm .adm-otp-input {
+    forced-color-adjust: none;
+  }
+  .adm-otp:focus-within .adm-otp-box[data-next]:empty::after {
+    background-color: CanvasText;
+  }
 }
 
 /* First-time set-up */

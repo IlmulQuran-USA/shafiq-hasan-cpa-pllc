@@ -24,7 +24,7 @@ What follows from it:
 - Forms use Server Actions. The action runs only when a form is sent; the page that shows the form stays static.
 - `/admin` lives outside `(site)` and is the only dynamic part.
 - **The visit counter is the one agreed exception** (admin v2 Stage 6, owner decision; `docs/admin-v2-plan.md` G):
-  - The firm's setting `analytics.visit_counter` in `content/site.json` is read when the site is built. `"off"` (the default) renders no beacon, so a page sends nothing and stores nothing; `/v` writes nothing.
+  - The firm's setting `analytics.visit_counter` in `content/site.json` is read when the site is built. `"off"` (the default) leaves the beacon out of the build entirely (`next.config.ts` writes the setting in as a constant), so every public page is byte-for-byte as before, sends nothing and stores nothing; `/v` writes nothing.
   - `"on"`: every public page carries `<VisitBeacon/>` (`src/components/layout/visit-beacon.tsx`, a client component that renders nothing). It sends one `GET /v` per page view, same origin, without cookies, after the `load` event, once the page is visible and the browser is idle (at most 3 seconds later). It never delays rendering or an interaction.
   - `/v` (`src/app/v/route.ts`) is outside `(site)` and outside every page: it is the only public route that runs server code on a visit. It answers an empty `204` with `Cache-Control: no-store` at once and writes the count afterwards (`after()`).
   - The pages stay static and cached; `ensureStatic`, the public CSP (`connect-src 'self'` already covers `/v`) and the Lighthouse budget are unchanged. Nothing else may use this exception.

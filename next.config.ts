@@ -1,4 +1,5 @@
 import type { NextConfig } from "next";
+import site from "./content/site.json";
 import { headerRules } from "./src/lib/security/headers";
 
 const to = (files: string[], destination: string) =>
@@ -51,6 +52,10 @@ const oldSiteRedirects = [
 const nextConfig: NextConfig = {
   // No "X-Powered-By: Next.js" header (docs/06-SECURITY.md → "Headers").
   poweredByHeader: false,
+  // The firm's visit-counter setting (content/site.json analytics.visit_counter), written
+  // into the build as a constant: with "off" the beacon's code is left out of every public
+  // page, not only not rendered (src/components/layout/site-chrome.tsx).
+  env: { VISIT_COUNTER: site.analytics.visit_counter },
   cacheComponents: true,
   partialPrefetching: true,
   experimental: {

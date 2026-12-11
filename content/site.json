@@ -100,7 +100,7 @@
   },
 
   "analytics": {
-    "_help": "ga4_id: leave empty to disable; paste a Google Analytics 4 Measurement ID (G-XXXXXXX) to enable. visit_counter: the site's own cookie-free visit counter (Admin > Visitors). Keep \"off\" until the firm has approved the Privacy Policy paragraph about it; then \"on\". Takes effect with the next deployment.",
+    "_help": "Leave empty to disable. Paste a Google Analytics 4 Measurement ID (G-XXXXXXX) to enable.",
     "ga4_id": "",
     "visit_counter": "off"
   },

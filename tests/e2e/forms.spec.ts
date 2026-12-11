@@ -143,10 +143,20 @@ for (const f of FORMS) {
     test("success: email and row are sent, then /thank-you, with no CSP violation and no cookie", async ({ page }, info) => {
       const violations = await watchCsp(page);
       const cookies: string[] = [];
-      page.on("response", async (r) => {
-        const set = await r.headerValue("set-cookie");
-        // Only the site's own responses (the test server); Cloudflare's host is a stand-in here.
-        if (set && new URL(r.url()).hostname === "127.0.0.1") cookies.push(`${r.request().method()} ${r.url()}`);
+      // Every response's headers are read before the check below, which waits for them
+      // all. A response that comes after the check (the page closing at the end of the
+      // test) is not read: its headers may be gone with the page, and an error from a
+      // listener after the test would fail the whole run although every test passed.
+      const reads: Promise<void>[] = [];
+      let checked = false;
+      page.on("response", (r) => {
+        if (checked) return;
+        reads.push(
+          r.headerValue("set-cookie").then((set) => {
+            // Only the site's own responses (the test server); Cloudflare's host is a stand-in here.
+            if (set && new URL(r.url()).hostname === "127.0.0.1") cookies.push(`${r.request().method()} ${r.url()}`);
+          }),
+        );
       });
       await open(page, f.url);
       const form = formOf(page);
@@ -169,6 +179,8 @@ for (const f of FORMS) {
       // The static public CSP let the form, Turnstile and the Server Action work, and the
       // site set no cookie on the way (docs/06-SECURITY.md → "Headers").
       expect(violations).toEqual([]);
+      checked = true;
+      await Promise.all(reads);
       expect(cookies).toEqual([]);
     });
 

@@ -98,20 +98,25 @@ Details of the Phase 4 build:
 Routes: `02-SITE-STRUCTURE.md`. Database side: `05-DATABASE.md`. Security side: `06-SECURITY.md`.
 
 **Sign-in (owner decisions D1, D2, D5).**
-- `/admin/login` shows the step the session is at: email + password (with the admin's own Turnstile widget, which Supabase Auth verifies), then first-time authenticator set-up (QR code and key) or the 6-digit code. No public sign-up: the owner invites staff from the Supabase dashboard and adds their row to `staff`.
+- `/admin/login` shows the step the session is at: email + password (with the admin's own Turnstile widget, which Supabase Auth verifies), then first-time authenticator set-up (QR code and key) or the 6-digit code. No public sign-up: an owner invites people from the Team page (admin v2 Stage 5; before it, from the Supabase dashboard).
 - Invitation and reset emails link to `/admin/auth/confirm?token_hash=…&type=invite|recovery`. Opening the link (GET) uses nothing, so a mail scanner cannot spend it; the page's button POSTs and only then is the token verified. Then `/admin/set-password` (12 characters at least; after a reset, the 6-digit code first if an authenticator is set up).
 - Each form posts to `POST /admin/session/<step>` (a route handler in `src/app/admin/session/[step]/route.ts`, not a Server Action) and gets JSON back: an error to show, or `go` (where to go next). The browser then loads that address with a full page load, so the next page is rendered with the new cookies. The forms also work as plain HTML forms before the JavaScript has loaded (the `data-ready` marker tells the tests when it has). Why not Server Actions: a Server Action that sets cookies re-renders the page in the same answer, still with the old cookies, and the staff member saw a "This page couldn't load" flash.
 - Sign-out: `POST /admin/logout` (a plain form), which signs the session out in Supabase (`scope: "local"`, so the database refuses that session at once) and answers 303 to `/admin/login?notice=signed-out`.
 
 **Session.** `@supabase/ssr` with the publishable key; the cookie is HttpOnly, Secure, `SameSite=Strict`, `Path=/admin`, 8 hours (`src/lib/admin/cookies.ts`). A sign-in lasts 8 hours from the password step, also across token refreshes: the earliest time in the token's `amr` list counts (`src/lib/admin/access.ts`), and the database checks the same 8 hours on the session row. `proxy.ts` refreshes the session (once per request, and only there) and verifies it with `getClaims()`.
 
-**Who may see what.** `readAccess()` (`src/lib/admin/access.ts`) gives one of: signed out, expired, needs the code, no access (not in `staff`), staff. `proxy.ts` redirects early; every page (`requireStaffPage()`), the action and each route handler (`staffOrNull()`) checks again (`src/lib/admin/guard.ts`); the database checks a third time inside every function. If Supabase does not answer, the pages show "not available right now" (`error.tsx`) with no data and no details.
+**Who may see what.** `readAccess()` (`src/lib/admin/access.ts`) gives one of: signed out, expired, needs the code, needs the set-up, no access (not in `staff`), staff. Since Stage 5 it asks the database `admin_me()` at every level, so the firm's sign-in rule decides (plan E2): at `aal1` the site lets in only a staff member with no authenticator while the rule is Optional, and only when the database says so too. `proxy.ts` redirects early; every page (`requireStaffPage()`), the action and each route handler (`staffOrNull()`) checks again (`src/lib/admin/guard.ts`); the database checks a third time inside every function. If Supabase does not answer, the pages show "not available right now" (`error.tsx`) with no data and no details.
 
 **Leads.**
 - `/admin`: 25 rows a page, newest first, only the columns the list shows, a status filter. `/admin/leads/[id]`: every field, the status and staff note form (`updateLeadAction`, Zod-checked on the server), and the lead's history (the newest 100 log rows, read in the same database call that logs the view). `/admin/audit`: the whole log, 50 rows a page.
 - Export: `POST /admin/leads/export` (the button sends the current status filter) answers a CSV file: UTF-8 with a byte-order mark, CRLF line ends, every cell quoted, the lead's id first, Received as `2026-12-09 14:03` in Central time, a cell that starts with `= + - @`, a tab or a carriage return gets a leading `'` (owner decision D6). The route checks `Origin` and `Sec-Fetch-Site` itself (`src/lib/admin/origin.ts`).
 - Every list view, lead view, export and audit view writes an `audit_log` row in the same transaction as the read; every change is logged by a trigger.
-- Admin pages use the signed-in staff member's own session (publishable key + RLS). The secret key is used only by `submitLead`.
+- Admin pages use the signed-in staff member's own session (publishable key + RLS). The secret key is used by `submitLead` and, since Stage 5, by the Team page's Auth calls only (`src/lib/team/auth-admin.ts`, imported by `src/actions/team.ts` alone; `06-SECURITY.md`).
+
+**Team and settings (admin v2 Stage 5).**
+- `/admin/team` (owners): everyone on the team and everyone who was, with role, authenticator, last sign-in and state, and per person the changes that apply (role, reset the authenticator, remove, block sign-in again, restore, send the invitation again, withdraw it). Each change is a dialog (`src/components/admin/team-dialogs.tsx`) that posts to the Server Action `teamAction` (`src/actions/team.ts`); success reloads the page with its message (`?done=`).
+- `/admin/settings` (everyone): the password (a current code, then the new one twice), one's own authenticator (off with a current code, only for staff while the rule is Optional; on through `/admin/settings/authenticator`), and for owners the firm's sign-in rule with the warning and the tick box (`src/actions/settings.ts`).
+- The protected layout adds Team and Settings to the menu, the idle sign-out (`src/components/admin/idle-guard.tsx`: a warning at 58 minutes, the sign-out at 60, shared across the browser's admin tabs through `localStorage`) and, for staff signed in without an authenticator, the reminder (`src/components/admin/mfa-nudge.tsx`; "Remind me next week" sets a 7-day cookie on `/admin`).
 - Responses are `Cache-Control: private, no-store`, `X-Robots-Tag: noindex`.
 
 ## Environment variables
@@ -122,7 +127,7 @@ Routes: `02-SITE-STRUCTURE.md`. Database side: `05-DATABASE.md`. Security side: 
 | `CONTENT_MODE` | `preview` (default) or `production` | No |
 | `NEXT_PUBLIC_SUPABASE_URL` | Supabase clients (forms and admin); the production build requires `https://<project ref>.supabase.co` | No |
 | `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | the admin's Supabase client (read per request in `src/lib/admin/env.ts`) | No |
-| `SUPABASE_SECRET_KEY` | `submitLead` only | **Yes** |
+| `SUPABASE_SECRET_KEY` | `submitLead`, and the Team page's Auth calls (`src/lib/team/auth-admin.ts`) | **Yes** |
 | `RESEND_API_KEY` | `lib/forms/email.ts` | **Yes** |
 | `LEADS_FROM_EMAIL` | sender address on a domain verified in Resend | No |
 | `LEADS_NOTIFY_EMAIL` | where leads are sent (info@shafiqhasancpa.com) | No |

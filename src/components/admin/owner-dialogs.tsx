@@ -39,7 +39,8 @@ const t = adminText.owner;
 const errorText = t.errors as Record<OwnerProblem, string>;
 const REASON_MAX = 300;
 const noSubscribe = () => () => {};
-const useReady = () =>
+/** "" once React has taken over in the browser (e2e waits for data-ready), undefined before. */
+export const useReady = () =>
   useSyncExternalStore(
     noSubscribe,
     () => "",
@@ -48,8 +49,13 @@ const useReady = () =>
 
 /** A code checked in this tab after the page was drawn (the page's own time is older). */
 let checkedHere: number | null = null;
-const askForCode = (codeAt: number | null) => codeNeeded(Math.max(codeAt ?? 0, checkedHere ?? 0) || null);
-const CODE_PROBLEMS: readonly OwnerProblem[] = ["code_format", "code_wrong", "code_needed", "rate_limited"];
+/** Whether a dialog asks for a code when it opens: the last one is more than 4 minutes old. */
+export const askForCode = (codeAt: number | null) => codeNeeded(Math.max(codeAt ?? 0, checkedHere ?? 0) || null);
+/** A code was typed and sent from this tab: the next dialog within 5 minutes need not ask. */
+export const codeTypedNow = () => {
+  checkedHere = Date.now() / 1000;
+};
+export const CODE_PROBLEMS: readonly OwnerProblem[] = ["code_format", "code_wrong", "code_needed", "rate_limited"];
 
 /**
  * The dialog itself: a heading, a close button, the content. It does not close while
@@ -57,7 +63,7 @@ const CODE_PROBLEMS: readonly OwnerProblem[] = ["code_format", "code_wrong", "co
  * as the bar of ticked leads, can open it; its events stop at its edge for the same
  * reason (React passes them up its own tree, through the portal).
  */
-function Dialog({
+export function Dialog({
   dialogRef,
   title,
   busy,
@@ -105,7 +111,7 @@ function Dialog({
 }
 
 /** Why: 10 to 300 characters, with a count; never names or contact details (the hint says so). */
-function ReasonField({ id, label, hint, error }: { id: string; label: string; hint: string; error?: string }) {
+export function ReasonField({ id, label, hint, error }: { id: string; label: string; hint: string; error?: string }) {
   const [length, setLength] = useState(0);
   return (
     <Field id={id} label={label} hint={hint} required error={error}>
@@ -210,7 +216,7 @@ export function DeleteDialog({
     e.preventDefault();
     if (pending) return;
     const data = new FormData(e.currentTarget);
-    if (String(data.get("code") ?? "").trim()) checkedHere = Date.now() / 1000;
+    if (String(data.get("code") ?? "").trim()) codeTypedNow();
     // Once shown, the code field stays (another mistake must not hide it).
     if (data.has("code")) setAsk(true);
     setShown((state?.n ?? 0) + 1);
@@ -398,7 +404,7 @@ export function DownloadDialog({
         setError(problem);
         return;
       }
-      if (typed) checkedHere = Date.now() / 1000;
+      if (typed) codeTypedNow();
       await save(res, `${kind === "audit" ? t.audit_export.file : adminText.export.file}.csv`);
       const rows = Number(res.headers.get("x-audit-rows"));
       const total = Number(res.headers.get("x-audit-total"));

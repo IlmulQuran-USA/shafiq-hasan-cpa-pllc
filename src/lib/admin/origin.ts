@@ -9,10 +9,19 @@
  * A request without either header is refused.
  */
 export function sameOrigin(request: Request) {
-  if (request.headers.get("sec-fetch-site") !== "same-origin") return false;
-  const origin = request.headers.get("origin");
+  return sameOriginHeaders(request.headers);
+}
+
+/**
+ * The same check for a Server Action, from its request headers (next/headers): Next.js
+ * checks the Origin of every Server Action itself; the team and settings actions add
+ * this second lock (docs/admin-v2-plan.md D, step 1).
+ */
+export function sameOriginHeaders(headers: Pick<Headers, "get">) {
+  if (headers.get("sec-fetch-site") !== "same-origin") return false;
+  const origin = headers.get("origin");
   if (!origin) return false;
-  const host = request.headers.get("x-forwarded-host") || request.headers.get("host");
+  const host = headers.get("x-forwarded-host") || headers.get("host");
   try {
     return new URL(origin).host === host;
   } catch {

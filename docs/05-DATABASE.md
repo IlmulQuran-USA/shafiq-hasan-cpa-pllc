@@ -55,11 +55,15 @@ At least one owner always remains: a trigger (`private.keep_an_owner`) locks the
 
 `user_id` (primary key, references `auth.users` **on delete restrict**), `full_name`, `email_at_invite`, `first_added_at`. Never deleted, so a person who leaves keeps their name in every lead's history and in the log. A trigger adds the row when a `staff` row is added. Because of the restrict, the Auth account of anyone who was ever a member cannot be deleted; a member is removed by deleting their `staff` row (and ending their sessions). RLS is on; no API role has any right on it.
 
+### `public.firm_settings` — the firm's sign-in rule (admin v2 Stage 5)
+
+One row only (`id` is always true; inserting a second row, deleting or truncating is refused). `mfa_policy` is `required` (the default) or `optional`; `updated_at`, `updated_by`. A trigger logs every change as `mfa_policy_changed {from, to}`, from any path. Only an owner with a fresh code changes it, through `settings_set_mfa_policy` (C10).
+
 ### `public.audit_log` — who saw or changed what
 
 `id` (identity), `at`, `user_id` (the staff member; null for a change made outside the admin, for example in the SQL editor), `action`, `lead_id`, `detail` (jsonb: the filter and row count of a list or export, the old and new status of a change; never a note's text or a lead's contents).
 
-`action` is one of `view_list`, `view_lead`, `export`, `view_audit`, `status_changed`, `note_changed`, `deleted`, and since admin v2 Stage 2 the C1 list in `docs/admin-v2-plan.md` (among them `view_activity`, `member_added`, `member_removed`, `role_changed`, `mfa_enrolled`, `mfa_removed`, `password_changed`), and since Stage 4 `audit_downloaded` (the owner downloaded the Audit log as a file; an export of leads stays `export`).
+`action` is one of `view_list`, `view_lead`, `export`, `view_audit`, `status_changed`, `note_changed`, `deleted`, and since admin v2 Stage 2 the C1 list in `docs/admin-v2-plan.md` (among them `view_activity`, `member_added`, `member_removed`, `role_changed`, `mfa_enrolled`, `mfa_removed`, `password_changed`), since Stage 4 `audit_downloaded` (the owner downloaded the Audit log as a file; an export of leads stays `export`), and since Stage 5 `view_team`, `member_invited`, `member_restored`, `mfa_reset`, `mfa_policy_changed`, `sign_in_blocked` and `sign_in_unblocked`.
 
 **Add-only (admin v2).** Triggers refuse every `update`, `delete` and `truncate` on `audit_log`, for every role, `postgres` included. A correction is a new row.
 
@@ -69,7 +73,7 @@ Indexes (migration `20261209084355_admin_access.sql`): `leads (status, created_a
 
 ## Access rules
 
-Migrations: `20261207123859_init_leads.sql` (applied, never edited), `20261209084355_admin_access.sql` (Phase 5), `20261210113453_admin_v2_roles_log.sql` (admin v2 Stage 2: roles, people, the add-only chained log) `20261210193035_admin_v2_leads.sql` (Stage 3: person, follow-up, outcome, notes timeline, search) and `20261211100512_admin_v2_delete_export.sql` (Stage 4: the owner's delete, export and Audit log file, with a reason and a fresh code). RLS is on for every table.
+Migrations: `20261207123859_init_leads.sql` (applied, never edited), `20261209084355_admin_access.sql` (Phase 5), `20261210113453_admin_v2_roles_log.sql` (admin v2 Stage 2: roles, people, the add-only chained log) `20261210193035_admin_v2_leads.sql` (Stage 3: person, follow-up, outcome, notes timeline, search) `20261211100512_admin_v2_delete_export.sql` (Stage 4: the owner's delete, export and Audit log file, with a reason and a fresh code) and `20261211120000_admin_v2_team_settings.sql` (Stage 5: the team, the firm's sign-in rule, `firm_admin`). RLS is on for every table.
 
 **The API roles hold almost nothing.** `anon`, `authenticated` and `service_role` have no right on `leads` or `audit_log`, except: `service_role` may **insert** a lead (the forms' `submitLead`, nothing else), and `authenticated` may read its own `staff` row. New tables and sequences in `public` get no rights for them by default either. New functions are different: Postgres gives every new function `EXECUTE` to everyone, and a per-schema default cannot take that away, so every migration revokes it for each new function, and `tests/db/access.test.ts` lists exactly which functions the API roles can run (a new one fails the test).
 
@@ -97,11 +101,34 @@ Migrations: `20261207123859_init_leads.sql` (applied, never edited), `2026120908
 
 Each one first checks `is_staff_mfa()` and raises error 42501 if it is false. The log row is written in the same transaction as the read: if the row cannot be written, no data comes back. A trigger on `leads` (`private.log_lead_change()`, owned by `postgres`) logs every update and delete, from any path, with the signed-in user's id. Staff cannot insert, update or delete log rows themselves.
 
-**`public.is_staff_mfa()`** is true only when all of these hold:
-1. the token's `aal` is `aal2` (password and authenticator code);
+**`public.is_staff_mfa()`** is true only when all of these hold (Stage 5 wrote the firm's rule into it, `docs/admin-v2-plan.md` E1):
+1. the token's `aal` is `aal2` (password and authenticator code), **or**, only while `firm_settings.mfa_policy` is `optional`: the token is `aal1`, the person's role is `staff` (never an owner) and they have no verified authenticator in `auth.mfa_factors` (an unverified one counts as none);
 2. the user has a row in `staff`;
 3. the token's session still exists in `auth.sessions` (signing out cuts access at once) and has not passed its `not_after`;
 4. that session was created less than 8 hours ago (owner decision D5; the website checks the same limit).
+
+The rule is read on every call: a switch back to `required`, or an authenticator set up, counts from the next request. For an owner at `aal2` the answer is the same as before Stage 5 (`tests/db/live-rows.test.ts`). `is_owner_mfa()` still needs `aal2`.
+
+**The team (Stage 5).** These functions are owned by a second role, `firm_admin` (cannot log in, does not bypass RLS, holds no right on `leads` or `lead_notes`; `lead_admin` holds none on the team). Each needs an owner with MFA and a fresh code (L2), and writes its log row in the same transaction:
+
+| Function | Does | Logs |
+|---|---|---|
+| `admin_me()` | `{allowed, role, name, has_factor, policy}` for the app's access check (E2); `admin_whoami()` stays for the app that was live before | — |
+| `team_list()` | every person ever on the team: name, email, role, last sign-in, accepted, blocked, authenticator, removed | `view_team` |
+| `team_begin_invite(email, name, role)` | refuses a current member (`AD010`); an address that ever was a member answers `restore` (one account per person); otherwise logs the invitation before the email is sent | `member_invited` |
+| `team_add_member(user, email, name, role)` | after Supabase Auth created the account: the `people` and `staff` rows | `member_added` (trigger) |
+| `team_set_role(user, role)` | the last-owner rule of Stage 2 applies | `role_changed` (trigger) |
+| `team_remove(user, reason)` | deletes the `staff` row and every session of the person together (access ends at once); never oneself (`AD011`); called again for a removed person whose block failed, it only ends any session again (the block's result is logged by `team_log_sign_in`) | `member_removed` with the reason (trigger) |
+| `team_withdraw_invite(user)` | the same for an invitation nobody accepted (`AD012` once accepted) | `member_removed {withdrawn}` |
+| `team_resend_invite(user)` | returns the address for a new invitation email (not yet accepted only) | `member_invited {resend}` |
+| `team_restore(user, role)` | a former person back with the same account; for a current member, only the unblock is retried | `member_restored` (trigger) |
+| `team_log_sign_in(user, blocked, ok, code)` | Supabase Auth's answer to the block or unblock (a short code, never a message) | `sign_in_blocked` / `sign_in_unblocked` |
+| `team_reset_mfa(user)` | removes the person's authenticators and sessions; refused for oneself and when it would leave no owner with an authenticator (`23514`) | `mfa_reset` (and `mfa_removed` per authenticator, by the Auth trigger) |
+| `settings_set_mfa_policy(policy, acknowledged)` | refused unless the warning was ticked (`AD013`) | `mfa_policy_changed` (trigger) |
+
+The few reads and deletes in Supabase Auth's tables (sessions, authenticators, the email, last sign-in, the ban state) are small `postgres`-owned functions in `private`, each checking the owner itself; only `firm_admin` may run them, and no role is granted any right on the `auth` schema. The migration first checks that `postgres` holds the rights these functions need there; if one is missing, the push stops with a message that names it and nothing is changed.
+
+Error codes the app shows in words: `AD001` a new code is needed, `42501` refused, `22023` invalid, `P0002` no longer on the list, `23514` the last owner, `40P01`/`40001` two owners at the same moment (try again), `AD010` already a member, `AD011` oneself, `AD012` already accepted, `AD013` the warning not ticked.
 
 What follows from this:
 

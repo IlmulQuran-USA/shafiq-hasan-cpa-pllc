@@ -1,28 +1,18 @@
 # Runbook · A staff member lost their authenticator phone
 
-The admin has no recovery codes (owner decision D4). The owner resets the second factor by hand, in the Supabase dashboard's **SQL Editor**. Placeholders are in CAPITALS. Nobody else does this, and never on a request that came only by email or chat.
+The admin has no recovery codes (owner decision D4). Since Stage 5 an owner resets the authenticator on the **Team** page of the admin (`/admin/team`). The SQL Editor is only the fallback for the last owner (section "If no owner can sign in"). Nobody does this on a request that came only by email or chat.
 
 ## 1. Check who is asking
 
 Call the staff member back on the phone number the firm already has for them (not a number given in the request). If the request cannot be confirmed this way, stop.
 
-## 2. Cut off the old phone and any open session
+## 2. Reset the authenticator on the Team page
 
-```sql
--- Who it is (check the email and the name before going on).
-select u.id, u.email, s.full_name
-from auth.users u join public.staff s on s.user_id = u.id
-where u.email = 'STAFF@EXAMPLE.COM';
+1. Sign in as an owner and open **Team**.
+2. In the person's row, choose **Reset authenticator** and confirm. If your last code is more than 5 minutes old, the dialog asks for a new one first.
+3. Their authenticator is removed and every session of theirs ends at once, on every device. An open browser loses access on its next request.
 
--- End every session of this person at once. The database refuses a session as soon
--- as its row is gone (public.is_staff_mfa), so an open browser loses access too.
-delete from auth.sessions
-where user_id = (select id from auth.users where email = 'STAFF@EXAMPLE.COM');
-
--- Remove the lost authenticator. The next sign-in shows the first-time set-up.
-delete from auth.mfa_factors
-where user_id = (select id from auth.users where email = 'STAFF@EXAMPLE.COM');
-```
+The Audit log records it as "Reset an authenticator", with the person's name. An owner cannot reset their own authenticator here (another owner can), and the firm must keep at least one owner with an authenticator: the page says "Refused" otherwise.
 
 ## 3. If the password may be known to someone else
 
@@ -34,24 +24,31 @@ They sign in with their password. Because no authenticator is set up, the admin 
 
 ## 5. Look at the log
 
-```sql
--- What this person's account did in the last 14 days, newest first.
-select at, action, lead_id, detail
-from public.audit_log
-where user_id = (select id from auth.users where email = 'STAFF@EXAMPLE.COM')
-  and at > now() - interval '14 days'
-order by at desc;
-```
-
-Anything the staff member does not recognise (a view or an export after the phone was lost) is a possible incident: tell the firm's owner the same day, and follow the firm's written information security plan (`06-SECURITY.md` → "The firm's own duty").
+On the **Audit log** page, choose the person in "Person" and look at the last 14 days. Anything the staff member does not recognise (a view or an export after the phone was lost) is a possible incident: tell the firm's owner the same day, and follow the firm's written information security plan (`06-SECURITY.md` → "The firm's own duty").
 
 ## Someone leaves the firm
 
-```sql
-delete from public.staff
-where user_id = (select id from auth.users where email = 'STAFF@EXAMPLE.COM');
-delete from auth.sessions
-where user_id = (select id from auth.users where email = 'STAFF@EXAMPLE.COM');
-```
+On the **Team** page, choose **Remove** in their row and give a short reason (no personal details). In one step:
 
-Removing the `staff` row ends their access at once, even with a valid password and code. Then **ban** the user in **Authentication → Users** (do not delete): `audit_log.user_id` refers to the user, so the database refuses to delete a user who has log rows, and the record of what they saw stays. The admin shows their rows without a name.
+- their access ends at once (the `staff` row and every session are removed, with the log row, in one transaction);
+- then their sign-in is blocked in Supabase Auth (a ban; the account is never deleted, so the record of what they saw stays).
+
+If the page says the sign-in could not be blocked, their access has still ended. Choose **Block sign-in** in their row to try again. If they come back later, **Restore** brings back the same account; inviting their address again does the same.
+
+## If no owner can sign in
+
+Only when the last owner lost their phone and no other owner exists. In the Supabase dashboard's **SQL Editor** (placeholders in CAPITALS):
+
+```sql
+-- Who it is (check the email and the name before going on).
+select u.id, u.email, s.full_name, s.role
+from auth.users u join public.staff s on s.user_id = u.id
+where u.email = 'OWNER@EXAMPLE.COM';
+
+-- End every session, then remove the lost authenticator. The Auth trigger logs the
+-- removal ("Removed an authenticator"); the next sign-in shows the first-time set-up.
+delete from auth.sessions
+where user_id = (select id from auth.users where email = 'OWNER@EXAMPLE.COM');
+delete from auth.mfa_factors
+where user_id = (select id from auth.users where email = 'OWNER@EXAMPLE.COM');
+```

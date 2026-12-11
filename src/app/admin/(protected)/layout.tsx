@@ -1,9 +1,13 @@
+import { cookies } from "next/headers";
 import { SignOutButton } from "@/components/admin/auth-forms";
-import { ActivityIcon, AuditIcon, LeadsIcon, SignOutIcon } from "@/components/admin/icons";
+import { ActivityIcon, AuditIcon, LeadsIcon, SettingsIcon, SignOutIcon, TeamIcon } from "@/components/admin/icons";
+import { IdleGuard } from "@/components/admin/idle-guard";
 import { AdminLogoLink } from "@/components/admin/logo";
 import { MenuDrawer } from "@/components/admin/menu-drawer";
+import { MfaNudge } from "@/components/admin/mfa-nudge";
 import { AdminNav, type NavItem } from "@/components/admin/nav";
 import { requireStaffPage } from "@/lib/admin/guard";
+import { NUDGE_COOKIE } from "@/lib/admin/nudge";
 import { adminText } from "@/lib/admin/text";
 
 const t = adminText.header;
@@ -17,14 +21,21 @@ const t = adminText.header;
  * Below the items: the person's name and role, and Sign out. Owner-only items are not
  * rendered for staff. The guard runs here and again in each page (Next.js renders a
  * layout and its page side by side, so a layout check alone protects nothing).
+ * Stage 5: Team (owners) and Settings (everyone); the idle sign-out (L3); and, for staff
+ * signed in without an authenticator under the Optional rule, the reminder (L11).
  */
 export default async function ProtectedLayout({ children }: LayoutProps<"/admin">) {
-  const { role, name } = await requireStaffPage();
+  const { role, name, hasFactor } = await requireStaffPage();
+  const owner = role === "owner";
   const items: NavItem[] = [
     { href: "/admin/leads", label: t.leads, icon: <LeadsIcon /> },
     { href: "/admin/activity", label: t.activity, icon: <ActivityIcon /> },
-    ...(role === "owner" ? [{ href: "/admin/audit", label: t.audit, icon: <AuditIcon /> }] : []),
+    ...(owner ? [{ href: "/admin/audit", label: t.audit, icon: <AuditIcon /> }] : []),
+    ...(owner ? [{ href: "/admin/team", label: t.team, icon: <TeamIcon /> }] : []),
+    { href: "/admin/settings", label: t.settings, icon: <SettingsIcon /> },
   ];
+  // Only someone the rule let in without an authenticator (staff, Optional) gets here without one.
+  const nudge = !hasFactor && !(await cookies()).has(NUDGE_COOKIE);
   const menu = (
     <>
       <AdminNav label={t.nav} items={items} />
@@ -58,9 +69,11 @@ export default async function ProtectedLayout({ children }: LayoutProps<"/admin"
           {menu}
         </aside>
         <main id="main" className="adm-main" tabIndex={-1}>
+          {nudge && <MfaNudge />}
           {children}
         </main>
       </div>
+      <IdleGuard />
     </>
   );
 }

@@ -24,6 +24,9 @@ Based on `docs/handoff/01-Site-Structure.md`, adapted to Next.js and to the owne
 | Leads inbox (status filter, 25 a page, CSV export button) | `/admin` | `admin/(protected)/page.tsx` | `admin.json` |
 | One lead (details, status and staff note, history) | `/admin/leads/[id]` | `admin/(protected)/leads/[id]/page.tsx` | `admin.json` |
 | Audit log (read only, 50 a page) | `/admin/audit` | `admin/(protected)/audit/page.tsx` | `admin.json` |
+| Team (owners: invite, role, remove, restore, reset an authenticator; admin v2 Stage 5) | `/admin/team` | `admin/(protected)/team/page.tsx` | `admin.json` → `team` |
+| Settings (password, own authenticator, the firm's sign-in rule for owners; Stage 5) | `/admin/settings` | `admin/(protected)/settings/page.tsx` | `admin.json` → `settings` |
+| Set up an authenticator from Settings (Stage 5) | `/admin/settings/authenticator` | `admin/(protected)/settings/authenticator/page.tsx` | `admin.json` → `settings.enrol` |
 | CSV export (POST only) | `/admin/leads/export` | `admin/(protected)/leads/export/route.ts` | `admin.json` → `export` |
 | Sign-in steps (POST only, JSON answer; `<step>` is `sign-in`, `code`, `enrol`, `forgot`, `confirm` or `set-password`) | `/admin/session/<step>` | `admin/session/[step]/route.ts` | `admin.json` |
 | Sign out (POST only) | `/admin/logout` | `admin/logout/route.ts` | none |

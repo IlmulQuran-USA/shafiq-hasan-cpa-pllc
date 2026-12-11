@@ -23,6 +23,11 @@ What follows from it:
 - The 5 service pages are 5 static route files (`(site)/services/<slug>/page.tsx`), each naming its content key and rendering the shared `ServicePage`. There is no `/services/[slug]` route: with Cache Components, `dynamicParams = false` is not available, so a dynamic route would render an unknown slug on the server. With explicit routes an unknown address gets the static 404 and no server code runs (owner decision, 2026-12-08). `tests/unit/site/service-routes.test.ts` keeps the route files and `content/pages/services/*.json` in step.
 - Forms use Server Actions. The action runs only when a form is sent; the page that shows the form stays static.
 - `/admin` lives outside `(site)` and is the only dynamic part.
+- **The visit counter is the one agreed exception** (admin v2 Stage 6, owner decision; `docs/admin-v2-plan.md` G):
+  - The firm's setting `analytics.visit_counter` in `content/site.json` is read when the site is built. `"off"` (the default) renders no beacon, so a page sends nothing and stores nothing; `/v` writes nothing.
+  - `"on"`: every public page carries `<VisitBeacon/>` (`src/components/layout/visit-beacon.tsx`, a client component that renders nothing). It sends one `GET /v` per page view, same origin, without cookies, after the `load` event, once the page is visible and the browser is idle (at most 3 seconds later). It never delays rendering or an interaction.
+  - `/v` (`src/app/v/route.ts`) is outside `(site)` and outside every page: it is the only public route that runs server code on a visit. It answers an empty `204` with `Cache-Control: no-store` at once and writes the count afterwards (`after()`).
+  - The pages stay static and cached; `ensureStatic`, the public CSP (`connect-src 'self'` already covers `/v`) and the Lighthouse budget are unchanged. Nothing else may use this exception.
 - `src/proxy.ts` matches `/admin/:path*` only. A public request never runs the proxy.
 - Public pages get their Content Security Policy as a static header in `next.config.ts`. A nonce-based policy forces every page to render per request, so nonces are used on `/admin` only (see `06-SECURITY.md`).
 
@@ -68,7 +73,7 @@ Add a remote cache only if one of these becomes true: a public page must show da
 
 **JavaScript**
 
-- Server Components by default. `"use client"` only where the browser must react: mobile menu, services dropdown, search box, the forms.
+- Server Components by default. `"use client"` only where the browser must react: mobile menu, services dropdown, search box, the forms, and the visit counter's beacon (§1, rendered only when the firm turns the counter on).
 - Prefer HTML and CSS over JavaScript: `<details>` for FAQs, CSS for hover and sticky effects.
 - No animation, carousel, date or utility libraries. A new client-side dependency needs a stated reason and its gzip size in the pull request.
 - Motion follows DESIGN.md §9: CSS and the built-in View Transitions only; transform and opacity only.

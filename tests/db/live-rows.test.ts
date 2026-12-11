@@ -641,3 +641,69 @@ describe(`Stage 5 (20261211120000_admin_v2_team_settings) on the live rows (${EN
     });
   });
 });
+
+describe(`Stage 6 (20261211164739_admin_v2_visits) on the live rows (${ENGINE})`, () => {
+  async function owner(tx: Parameters<Parameters<typeof inTx>[1]>[0], aal: "aal1" | "aal2", codeAt?: number) {
+    const session = crypto.randomUUID();
+    await tx.as({ role: "postgres" });
+    await tx.q("insert into auth.sessions (id, user_id, created_at) values ($1, $2, now())", [session, FRONT_DESK]);
+    await tx.as({ role: "authenticated", sub: FRONT_DESK, session, aal, codeAt });
+  }
+
+  // No rows file of its own: it meets the Stage 5 rows, whose newest log row is the owner's view of the list.
+  it("the migration wrote no log row and changed no earlier one; the chain is intact", async () => {
+    await inTx(db, async (tx) => {
+      await tx.as({ role: "postgres" });
+      expect(
+        await tx.q("select user_id, action, detail from public.audit_log order by chain_seq desc limit 1"),
+      ).toEqual([{ user_id: FRONT_DESK, action: "view_list", detail: { page: 1, rows: 12, status: null } }]);
+      const [{ log }] = await tx.q<{ log: object }>("select private.audit_chain_status() as log");
+      expect(log).toMatchObject({ intact: true, first_broken: null });
+    });
+  });
+
+  it("the Stage 5 app keeps working on the Stage 6 database: sign-in rule, whoami, leads, log, team", async () => {
+    await inTx(db, async (tx) => {
+      await owner(tx, "aal2", Math.floor(Date.now() / 1000) - 30);
+      expect(await tx.q("select public.is_staff_mfa() as ok, public.admin_whoami() as me")).toEqual([
+        { ok: true, me: { allowed: true, role: "owner", name: "Front Desk" } },
+      ]);
+      expect(await tx.q("select public.admin_me() as me")).toEqual([
+        { me: { allowed: true, role: "owner", name: "Front Desk", has_factor: true, policy: "required" } },
+      ]);
+      const [{ page }] = await tx.q<{ page: { total: number } }>("select public.admin_leads(p_size => 30) as page");
+      expect(page.total).toBe(12);
+      expect(await tx.code("select public.admin_audit_log(1)")).toBe("ok");
+      expect(await tx.code("select public.team_list()")).toBe("ok");
+      await owner(tx, "aal1");
+      expect(await tx.q("select public.is_staff_mfa() as ok")).toEqual([{ ok: false }]);
+    });
+  });
+
+  it("the counter starts empty, with no token: every call is refused until the owner stores the token's hash", async () => {
+    await inTx(db, async (tx) => {
+      await tx.as({ role: "postgres" });
+      for (const t of [
+        "public.visits_daily",
+        "public.visit_days",
+        "private.visit_token",
+        "private.visit_salt",
+        "private.visitors_today",
+      ]) {
+        expect(await tx.q(`select count(*)::int as n from ${t}`)).toEqual([{ n: 0 }]);
+      }
+      const token = "t".repeat(43);
+      await tx.as({ role: "anon" });
+      expect(await tx.code("select public.record_visit($1, '/', 'google', true, null)", [token])).toBe("42501");
+      await tx.as({ role: "postgres" });
+      await tx.q("insert into private.visit_token (token_hash) values (sha256(convert_to($1, 'UTF8')))", [token]);
+      await tx.as({ role: "anon" });
+      expect(await tx.code("select public.record_visit($1, '/', 'google', true, null)", [token])).toBe("ok");
+      await owner(tx, "aal2");
+      const [{ a }] = await tx.q<{ a: { days: { views: number }[]; leads: number } }>(
+        "select public.admin_visits((now() at time zone 'America/Chicago')::date, (now() at time zone 'America/Chicago')::date) as a",
+      );
+      expect(a.days).toEqual([expect.objectContaining({ views: 1, entries: 1, people: 0 })]);
+    });
+  });
+});

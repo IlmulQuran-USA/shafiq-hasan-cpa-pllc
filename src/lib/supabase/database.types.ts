@@ -339,6 +339,13 @@ export type Database = {
       };
       team_reset_mfa: { Args: { p_user: string }; Returns: number };
       settings_set_mfa_policy: { Args: { p_policy: string; p_acknowledged: boolean }; Returns: string };
+      // Stage 6 (supabase/migrations/20261211164739_admin_v2_visits.sql). record_visit is
+      // called by the /v route with fetch (src/lib/visits/record.ts), never through this client.
+      admin_visits: { Args: { p_from: string; p_to: string }; Returns: Json };
+      record_visit: {
+        Args: { p_token: string; p_path: string; p_source: string; p_entry: boolean; p_visitor?: string | null };
+        Returns: undefined;
+      };
     };
     Enums: {
       lead_status: "new" | "contacted" | "booked" | "closed" | "spam";

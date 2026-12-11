@@ -52,7 +52,7 @@ export function makeSite(patch: (s: Site) => void = () => {}): Site {
       labels: structuredClone(realSite.forms.labels),
       email: structuredClone(realSite.forms.email),
     },
-    analytics: { ga4_id: "" },
+    analytics: { ga4_id: "", visit_counter: "off" },
     nav: [{ label: "Home", page: "index" }],
     nav_button: { label: "Free Consultation", page: "free-consultation" },
     footer: { about: "A CPA firm.", quick_links: [{ label: "About", page: "about" }] },

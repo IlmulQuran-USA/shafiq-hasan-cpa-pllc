@@ -130,6 +130,54 @@ jobs:
           if-no-files-found: ignore
           retention-days: 14
 
+  visits:
+    # The visit counter switched on (Stage 6, docs/admin-v2-plan.md G and J2). The committed
+    # content keeps it "off", the firm's default, which the check job and both Lighthouse
+    # jobs test. This job switches it on in its own checkout only
+    # (scripts/visit-counter-on.mjs: never committed or deployed), builds, and proves in
+    # Chromium and WebKit at 375 and 1440: one GET per page view after the load event, no
+    # cookie and no storage, nothing from automated browsers or the admin's pages, a form
+    # still sent after 30 page views (tests/e2e/visits.spec.ts); the public CSP with no
+    # violation and no admin code on a public page with the beacon in place; and the
+    # Lighthouse budget with the beacon on, on Home, Contact and a service page.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: node scripts/visit-counter-on.mjs
+      - run: npm run build
+        env:
+          NEXT_PUBLIC_TURNSTILE_SITE_KEY: 1x00000000000000000000AA
+      - run: npx playwright install --with-deps chromium webkit
+      - run: npx playwright test tests/e2e/visits.spec.ts tests/e2e/public-csp.spec.ts tests/e2e/admin-scope.spec.ts
+      - name: Upload the traces of failed visit-counter tests
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: e2e-traces-visits
+          path: test-results/
+          if-no-files-found: ignore
+          retention-days: 14
+      - run: node scripts/lighthouse-shard.mjs 1 1 "$RUNNER_TEMP/lighthouserc.json" --paths=/,/contact,/services/tax
+      - name: Lighthouse CI with the counter on
+        run: npx lhci autorun --config="$RUNNER_TEMP/lighthouserc.json"
+      - name: Every Lighthouse run (LCP, Performance, FCP, TBT per route; the assertions use the median)
+        if: always()
+        run: node scripts/lighthouse-runs.mjs
+      - name: Upload Lighthouse reports
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: lighthouse-reports-visits
+          path: .lighthouseci/
+          include-hidden-files: true
+          if-no-files-found: ignore
+          retention-days: 14
+
   secrets:
     # Secret scan of the whole git history on every pull request and push to main
     # (docs/06-SECURITY.md → "Secrets"). It catches commits made outside Claude Code,

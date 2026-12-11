@@ -135,6 +135,7 @@ Routes: `02-SITE-STRUCTURE.md`. Database side: `05-DATABASE.md`. Security side: 
 | `NEXT_PUBLIC_TURNSTILE_ADMIN_SITE_KEY` | the admin sign-in's own Turnstile widget (its secret is set in Supabase, not here) | No |
 | `TURNSTILE_SECRET_KEY` | `lib/forms/turnstile.ts` | **Yes** |
 | `NEXT_PUBLIC_GA4_ID` | empty = analytics off | No |
+| `VISIT_TOKEN` | the visit counter's `/v` route only (`src/lib/visits/env.ts`); the database keeps only its SHA-256. Needed in Production once `analytics.visit_counter` is `"on"` (the production build refuses it missing then) | **Yes** |
 
 For local work and CI, Cloudflare's documented testing keys work on any host (`1x00000000000000000000AA` with `1x0000000000000000000000000000000AA` always passes; developers.cloudflare.com/turnstile/troubleshooting/testing/). The production build refuses them.
 

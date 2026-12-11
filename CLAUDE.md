@@ -12,6 +12,7 @@ The site must be superfast on phones and computers. Speed is the first priority 
 
 - **Every public page is static.** `src/app/(site)/layout.tsx` exports `ensureStatic = "navigation"`, so the build fails if a public page reads request data or uncached data. Never remove or weaken that line.
 - **No public page touches the database or runs server code on a visit.** Content comes from static JSON imports. Only form submissions (Server Actions) and `/admin` run on the server.
+- **One agreed exception, the visit counter (admin v2 Stage 6, `docs/admin-v2-plan.md` G).** When the firm's setting `analytics.visit_counter` is `"on"`, every public page carries `<VisitBeacon/>` (a client component that renders nothing) and sends one `GET /v` after the page has loaded and the browser is idle. `/v` (`src/app/v/route.ts`) is the only public route that runs server code on a visit and answers `no-store`; no page changes, and nothing waits for it. With the setting `"off"` (the default) no beacon is rendered and `/v` writes nothing. Nothing else may use this exception.
 - **Cache at every layer:** build output, Vercel CDN, browser (hashed assets, images 31 days), client navigation (prefetched route shells, always `<Link>`), server functions (`"use cache"`), and the built-in server cache on localhost. Never add `no-store` or `private` to a public route.
 - **Lead data is never cached** in any shared cache. Admin pages are `private, no-store`. No Redis or other cache server unless `docs/00-PERFORMANCE.md` §2 says the time has come, and then only after asking the owner.
 - **`src/proxy.ts` matches `/admin/:path*` only.** Public requests never pass through it.
@@ -75,7 +76,7 @@ Build order and "done" conditions: `docs/07-BUILD-PLAN.md`.
 - Never add a file upload, or a field for SSN, date of birth, bank or tax details. Tax documents go through the external client portal only (`links.client_portal`). The site does not store client documents.
 - Every form: Zod validation on the server, Turnstile token verified on the server, honeypot field `website`, minimum 3 seconds fill time, length limits.
 - A lead is emailed through Resend first, then inserted into `leads`. A database failure must not lose the lead or show the visitor an error.
-- `SUPABASE_SECRET_KEY`, `RESEND_API_KEY` and `TURNSTILE_SECRET_KEY` are used only in files that import `"server-only"`. Never log them, and never log lead contents.
+- `SUPABASE_SECRET_KEY`, `RESEND_API_KEY`, `TURNSTILE_SECRET_KEY` and `VISIT_TOKEN` are used only in files that import `"server-only"`. Never log them, and never log lead contents.
 - Every table has RLS. Never add a policy for `anon`. `/admin` requires a staff session at `aal2`; check it in the page or action as well as in `proxy.ts`.
 - Public pages get a static Content Security Policy header from `next.config.ts`; `/admin` gets a nonce-based one from `proxy.ts` (`docs/06-SECURITY.md`).
 - Database changes go in a new file under `supabase/migrations/`. Never edit an applied migration.

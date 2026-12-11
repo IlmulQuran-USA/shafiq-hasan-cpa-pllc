@@ -500,6 +500,7 @@ describe("rights", () => {
         "admin_set_follow_up",
         "admin_set_status",
         "admin_update_lead",
+        "admin_visits",
         "admin_whoami",
       ];
       // Stage 5: the team and the firm's settings (owner only, checked inside each).
@@ -517,6 +518,9 @@ describe("rights", () => {
         "team_withdraw_invite",
       ];
       expect(rows).toEqual([
+        // Stage 6: the visit counter's writer, called by the server's /v route with the
+        // publishable key; it refuses without the server's token (L7).
+        { role: "anon", fn: "public.record_visit" },
         ...admin.map((f) => ({ role: "authenticated", fn: `public.${f}` })),
         { role: "authenticated", fn: "public.is_staff_mfa" },
         ...team.map((f) => ({ role: "authenticated", fn: `public.${f}` })),
@@ -552,6 +556,7 @@ describe("rights", () => {
         "admin_set_follow_up",
         "admin_set_status",
         "admin_update_lead",
+        "admin_visits",
         "admin_whoami",
       ]);
       expect(new Set(owners.map((o) => `${o.owner}/${o.secdef}`))).toEqual(new Set(["lead_admin/true"]));
@@ -619,7 +624,17 @@ describe("rights", () => {
         "leads",
         "people",
         "staff",
+        // Stage 6: the Visitors page (admin_visits) reads the counts, and only reads them.
+        "visit_days",
+        "visits_daily",
       ]);
+      expect(
+        await tx.q(
+          `select t from unnest(array['public.visits_daily', 'public.visit_days']) t
+           where has_table_privilege('lead_admin', t, 'INSERT') or has_table_privilege('lead_admin', t, 'UPDATE')
+              or has_table_privilege('lead_admin', t, 'DELETE') or has_table_privilege('lead_admin', t, 'TRUNCATE')`,
+        ),
+      ).toEqual([]);
       // firm_admin writes the log but cannot read it, and changes only the role of a staff row.
       expect(
         await tx.q(

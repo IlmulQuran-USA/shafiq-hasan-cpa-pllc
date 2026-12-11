@@ -1,6 +1,14 @@
 import { cookies } from "next/headers";
 import { SignOutButton } from "@/components/admin/auth-forms";
-import { ActivityIcon, AuditIcon, LeadsIcon, SettingsIcon, SignOutIcon, TeamIcon } from "@/components/admin/icons";
+import {
+  ActivityIcon,
+  AuditIcon,
+  LeadsIcon,
+  SettingsIcon,
+  SignOutIcon,
+  TeamIcon,
+  VisitorsIcon,
+} from "@/components/admin/icons";
 import { IdleGuard } from "@/components/admin/idle-guard";
 import { AdminLogoLink } from "@/components/admin/logo";
 import { MenuDrawer } from "@/components/admin/menu-drawer";
@@ -23,12 +31,14 @@ const t = adminText.header;
  * layout and its page side by side, so a layout check alone protects nothing).
  * Stage 5: Team (owners) and Settings (everyone); the idle sign-out (L3); and, for staff
  * signed in without an authenticator under the Optional rule, the reminder (L11).
+ * Stage 6: Visitors (everyone, F).
  */
 export default async function ProtectedLayout({ children }: LayoutProps<"/admin">) {
   const { role, name, hasFactor } = await requireStaffPage();
   const owner = role === "owner";
   const items: NavItem[] = [
     { href: "/admin/leads", label: t.leads, icon: <LeadsIcon /> },
+    { href: "/admin/visitors", label: t.visitors, icon: <VisitorsIcon /> },
     { href: "/admin/activity", label: t.activity, icon: <ActivityIcon /> },
     ...(owner ? [{ href: "/admin/audit", label: t.audit, icon: <AuditIcon /> }] : []),
     ...(owner ? [{ href: "/admin/team", label: t.team, icon: <TeamIcon /> }] : []),

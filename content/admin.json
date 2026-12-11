@@ -366,7 +366,6 @@
   },
   "export": {
     "button": "Export CSV",
-    "sending": "Preparing",
     "hint": "Downloads every lead the current view, search and filters show, as a spreadsheet file. Owners only. The download and its reason are recorded in the Audit log.",
     "file": "leads",
     "headers": {

@@ -3,9 +3,14 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 vi.mock("server-only", () => ({}));
 
 const client = {
-  auth: { getClaims: vi.fn() },
+  auth: { getClaims: vi.fn(), mfa: { listFactors: vi.fn() } },
   rpc: vi.fn(),
 };
+/** Auth's list of the person's verified authenticators. */
+const factorsOf = (n: number) => ({
+  data: { totp: Array.from({ length: n }, () => ({ id: "f" })), all: [] },
+  error: null,
+});
 vi.mock("@/lib/supabase/admin-server", () => ({ adminSupabase: vi.fn(async () => client) }));
 const redirect = vi.fn((to: string) => {
   throw new Error(`NEXT_REDIRECT ${to}`);
@@ -51,6 +56,8 @@ const READ_STAFF = { ...STAFF_ACCESS, codeAt: expect.any(Number) };
 
 beforeEach(() => {
   client.auth.getClaims.mockReset();
+  client.auth.mfa.listFactors.mockReset();
+  client.auth.mfa.listFactors.mockResolvedValue(factorsOf(0));
   client.rpc.mockReset();
   redirect.mockClear();
 });
@@ -69,14 +76,21 @@ describe("readAccess: the same rule as public.is_staff_mfa() (asked through admi
     expect(client.rpc).not.toHaveBeenCalled();
   });
 
-  it("password only (aal1, or no aal claim): the code screen, or set-up when the database says there is no authenticator", async () => {
-    // Stage 5 (E2): the database is asked at aal1 too, for the firm's rule and the factor.
+  it("password only (aal1, or no aal claim) with an authenticator: the code screen, and no admin function is called", async () => {
+    for (const extra of [{ aal: "aal1" }, {}]) {
+      client.auth.getClaims.mockResolvedValueOnce(claims(extra));
+      client.auth.mfa.listFactors.mockResolvedValueOnce(factorsOf(1));
+      expect(await readAccess(client as never)).toEqual({ state: "needs-code", userId: USER });
+    }
+    expect(client.rpc).not.toHaveBeenCalled();
+    // Auth cannot say: unavailable, never access.
     client.auth.getClaims.mockResolvedValueOnce(claims({ aal: "aal1" }));
-    client.rpc.mockResolvedValueOnce({ data: { allowed: false, has_factor: true }, error: null });
-    expect(await readAccess(client as never)).toEqual({ state: "needs-code", userId: USER });
-    client.auth.getClaims.mockResolvedValueOnce(claims({}));
-    client.rpc.mockResolvedValueOnce({ data: { allowed: false, has_factor: true }, error: null });
-    expect(await readAccess(client as never)).toEqual({ state: "needs-code", userId: USER });
+    client.auth.mfa.listFactors.mockResolvedValueOnce({ data: null, error: { code: "unexpected_failure" } });
+    await expect(readAccess(client as never)).rejects.toBeInstanceOf(AdminUnavailable);
+    expect(client.rpc).not.toHaveBeenCalled();
+  });
+
+  it("password only without an authenticator: the database decides (E2), the set-up unless it is case 6", async () => {
     client.auth.getClaims.mockResolvedValueOnce(claims({ aal: "aal1" }));
     client.rpc.mockResolvedValueOnce({ data: { allowed: false, has_factor: false }, error: null });
     expect(await readAccess(client as never)).toEqual({ state: "needs-enrol", userId: USER });
@@ -85,10 +99,14 @@ describe("readAccess: the same rule as public.is_staff_mfa() (asked through admi
     client.rpc.mockResolvedValueOnce({ data: null, error: null });
     expect(await readAccess(client as never)).toEqual({ state: "needs-code", userId: USER });
     // A database that lets a staff member WITH an authenticator in on the password alone
-    // (the e2e "leaky" person) is still refused by the app: the code screen.
+    // (Auth and the database disagree) is still refused by the app: the code screen.
     client.auth.getClaims.mockResolvedValueOnce(claims({ aal: "aal1" }));
     client.rpc.mockResolvedValueOnce({ data: ME, error: null });
     expect(await readAccess(client as never)).toEqual({ state: "needs-code", userId: USER });
+    // Case 6: staff, no authenticator, the rule Optional: in on the password.
+    client.auth.getClaims.mockResolvedValueOnce(claims({ aal: "aal1" }));
+    client.rpc.mockResolvedValueOnce({ data: { ...ME, has_factor: false, policy: "optional" }, error: null });
+    expect(await readAccess(client as never)).toMatchObject({ state: "staff", aal: "aal1", hasFactor: false });
     expect(client.rpc).toHaveBeenCalledWith("admin_me");
   });
 

@@ -15,7 +15,14 @@ test("owner: the menu shows Leads, My activity and Audit log, the name and the r
   await signIn(page);
   const menu = await openMenu(page);
   const nav = menu.getByRole("navigation", { name: t.header.nav });
-  await expect(nav.getByRole("link")).toHaveText([t.header.leads, t.header.activity, t.header.audit]);
+  // Stage 5 adds Team (owners) and Settings (everyone).
+  await expect(nav.getByRole("link")).toHaveText([
+    t.header.leads,
+    t.header.activity,
+    t.header.audit,
+    t.header.team,
+    t.header.settings,
+  ]);
   await expect(nav.getByRole("link", { name: t.header.leads })).toHaveAttribute("aria-current", "page");
   await expect(menu.locator(".adm-who-name")).toHaveText("Staff One");
   await expect(menu.locator(".adm-who-role")).toHaveText(t.header.roles.owner);
@@ -29,9 +36,10 @@ test("staff: no Audit log in the menu, and its address is the not-found page wit
   await signIn(page, "helper@example.test");
   const menu = await openMenu(page);
   const nav = menu.getByRole("navigation", { name: t.header.nav });
-  await expect(nav.getByRole("link")).toHaveText([t.header.leads, t.header.activity]);
+  await expect(nav.getByRole("link")).toHaveText([t.header.leads, t.header.activity, t.header.settings]);
   await expect(menu.locator(".adm-who-role")).toHaveText(t.header.roles.staff);
   await expect(page.locator(".adm-menu-item[href='/admin/audit']")).toHaveCount(0);
+  await expect(page.locator(".adm-menu-item[href='/admin/team']")).toHaveCount(0);
 
   await page.goto("/admin/audit");
   await expect(page.getByRole("heading", { level: 1, name: t.not_found.title })).toBeVisible();

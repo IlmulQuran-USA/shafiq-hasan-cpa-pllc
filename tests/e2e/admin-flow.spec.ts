@@ -184,7 +184,8 @@ test("leads list: search, views, sorting, page size, and several leads changed a
   await page.getByRole("button", { name: t.leads.search, exact: true }).click();
   await expect(page).toHaveURL(new RegExp(`q=Lead${a}`));
   await expect(rows).toHaveCount(1);
-  await expect(page.getByText(t.leads.count_one)).toBeVisible();
+  // The list's own count (the owner's closed Export dialog says "1 lead" too).
+  await expect(page.locator(".adm-count:visible")).toHaveText(t.leads.count_one);
   await expect(page.getByLabel(t.leads.search_label)).toHaveValue(`Lead${a}`);
 
   // "Before": Lead1 wrote again from an address an older request used (Lead30).

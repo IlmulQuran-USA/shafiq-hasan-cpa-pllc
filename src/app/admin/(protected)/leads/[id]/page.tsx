@@ -11,6 +11,7 @@ import {
   PersonForm,
   StatusForm,
 } from "@/components/admin/lead-work";
+import { DeleteDialog } from "@/components/admin/owner-dialogs";
 import { AdminUnavailable, rpcCode } from "@/lib/admin/access";
 import { auditDetail, type AuditDetail } from "@/lib/admin/audit-detail";
 import { addDays, formatDay, nextBusinessDay } from "@/lib/admin/dates";
@@ -43,7 +44,7 @@ const telHref = (phone: string) => `tel:${phone.replace(/[^\d+]/g, "")}`;
  * contact log, notes) and one timeline. admin_lead reads it all and logs the view.
  */
 export default async function LeadPage({ params, searchParams }: PageProps<"/admin/leads/[id]">) {
-  const { supabase, userId, role } = await requireStaffPage();
+  const { supabase, userId, role, codeAt } = await requireStaffPage();
   const { id } = await params;
   if (!isUuid(id)) notFound();
   const query = await searchParams;
@@ -182,6 +183,18 @@ export default async function LeadPage({ params, searchParams }: PageProps<"/adm
                 ))}
               </ul>
             </section>
+          )}
+
+          {/* C6: only an owner deletes, for a duplicate, a test or spam (a dialog asks why). */}
+          {role === "owner" && (
+            <div className="adm-delete-one">
+              <DeleteDialog
+                leads={[{ id: lead.id, received: formatWhen(lead.created_at) }]}
+                codeAt={codeAt}
+                label={adminText.owner.delete.button_one}
+                hint={adminText.owner.delete.hint_one}
+              />
+            </div>
           )}
         </div>
 

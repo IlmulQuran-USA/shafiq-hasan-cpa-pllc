@@ -59,7 +59,7 @@ At least one owner always remains: a trigger (`private.keep_an_owner`) locks the
 
 `id` (identity), `at`, `user_id` (the staff member; null for a change made outside the admin, for example in the SQL editor), `action`, `lead_id`, `detail` (jsonb: the filter and row count of a list or export, the old and new status of a change; never a note's text or a lead's contents).
 
-`action` is one of `view_list`, `view_lead`, `export`, `view_audit`, `status_changed`, `note_changed`, `deleted`, and since admin v2 Stage 2 the C1 list in `docs/admin-v2-plan.md` (among them `view_activity`, `member_added`, `member_removed`, `role_changed`, `mfa_enrolled`, `mfa_removed`, `password_changed`).
+`action` is one of `view_list`, `view_lead`, `export`, `view_audit`, `status_changed`, `note_changed`, `deleted`, and since admin v2 Stage 2 the C1 list in `docs/admin-v2-plan.md` (among them `view_activity`, `member_added`, `member_removed`, `role_changed`, `mfa_enrolled`, `mfa_removed`, `password_changed`), and since Stage 4 `audit_downloaded` (the owner downloaded the Audit log as a file; an export of leads stays `export`).
 
 **Add-only (admin v2).** Triggers refuse every `update`, `delete` and `truncate` on `audit_log`, for every role, `postgres` included. A correction is a new row.
 
@@ -69,11 +69,11 @@ Indexes (migration `20261209084355_admin_access.sql`): `leads (status, created_a
 
 ## Access rules
 
-Migrations: `20261207123859_init_leads.sql` (applied, never edited), `20261209084355_admin_access.sql` (Phase 5), `20261210113453_admin_v2_roles_log.sql` (admin v2 Stage 2: roles, people, the add-only chained log) and `20261210193035_admin_v2_leads.sql` (Stage 3: person, follow-up, outcome, notes timeline, search). RLS is on for every table.
+Migrations: `20261207123859_init_leads.sql` (applied, never edited), `20261209084355_admin_access.sql` (Phase 5), `20261210113453_admin_v2_roles_log.sql` (admin v2 Stage 2: roles, people, the add-only chained log) `20261210193035_admin_v2_leads.sql` (Stage 3: person, follow-up, outcome, notes timeline, search) and `20261211100512_admin_v2_delete_export.sql` (Stage 4: the owner's delete, export and Audit log file, with a reason and a fresh code). RLS is on for every table.
 
 **The API roles hold almost nothing.** `anon`, `authenticated` and `service_role` have no right on `leads` or `audit_log`, except: `service_role` may **insert** a lead (the forms' `submitLead`, nothing else), and `authenticated` may read its own `staff` row. New tables and sequences in `public` get no rights for them by default either. New functions are different: Postgres gives every new function `EXECUTE` to everyone, and a per-schema default cannot take that away, so every migration revokes it for each new function, and `tests/db/access.test.ts` lists exactly which functions the API roles can run (a new one fails the test).
 
-**Staff read and change leads only through these functions**, each `security definer` with an empty `search_path`, owned by `lead_admin` (a role that cannot log in and does not bypass RLS; it holds `select` on `leads`, `update` on `status`, `assigned_to`, `follow_up_on` and `outcome` only (Stage 3 took `staff_note` away), `select, insert` on `lead_notes`, `select` on `staff` and `people`, `select, insert` on `audit_log`, and `execute` on `is_owner_mfa()` and `private.audit_chain_status()`):
+**Staff read and change leads only through these functions**, each `security definer` with an empty `search_path`, owned by `lead_admin` (a role that cannot log in and does not bypass RLS; it holds `select` on `leads`, `update` on `status`, `assigned_to`, `follow_up_on` and `outcome` only (Stage 3 took `staff_note` away), `select, insert` on `lead_notes`, `select` on `staff` and `people`, `select, insert` on `audit_log`, `delete` on `leads` (Stage 4; a policy lets the delete through only for an owner with MFA, so for anyone else it removes nothing), and `execute` on `is_owner_mfa()`, `private.audit_chain_status()` and Stage 4's `private.require_owner_fresh_code()`):
 
 | Function | Does | Logs |
 |---|---|---|
@@ -83,7 +83,10 @@ Migrations: `20261207123859_init_leads.sql` (applied, never edited), `2026120908
 | `admin_list_leads(status, page)` | Phase 5: 25 rows a page. Kept for the screens live before Stage 3; dropped in Stage 8 | `view_list` |
 | `admin_get_lead(id)` | Phase 5: the lead and its newest 100 history rows; since Stage 3 `staff_note` is the newest note. Kept until Stage 8 | `view_lead` |
 | `admin_update_lead(id, status, note)` | Phase 5: since Stage 3 a changed note is added to the timeline, and closing records `not_recorded`. Kept until Stage 8 | by the triggers |
-| `admin_export_leads(status)` | every row of the filter | `export` (with the count) |
+| `admin_delete_leads(ids, reason)` | Stage 4, owners with a fresh code: deletes 1 to 30 leads (all or none) and their notes; a reason of 10 to 300 characters | `deleted`, one row per lead, by the trigger: the form, the received date, the reason, the number of notes; never a name or contact detail |
+| `admin_export(reason, search, status, form, service, person, unassigned, from, to, view)` | Stage 4, owners with a fresh code: every lead the list shows for these filters (all pages), as one JSON value (so the Data API's 1,000-row cap cannot cut it short) | `export` (view, filters, `search: true` never the text, rows, reason) |
+| `admin_audit_export(person, action, lead, from, to)` | Stage 4, owners with a fresh code: the log's rows for the filters, newest first, up to 20,000, with the total and the people's names | `audit_downloaded` (the filters, rows), after the read |
+| `admin_export_leads(status)` | every row of the filter. Owners only since Stage 4 (the app uses `admin_export`); dropped in Stage 8 | `export` (with the count) |
 | `admin_audit(page)` | the log, 50 rows a page, with staff names. Owners only since admin v2; dropped in Stage 8 | `view_audit` |
 | `admin_audit_log(page, person, action, lead, from, to, check)` | owners only: the log with filters (dates in Central time), the people list, and the check of both chains (the log and, since Stage 3, the notes) when `check` is true | `view_audit` (with the filters) |
 | `admin_my_activity(page)` | the caller's own rows only, 50 a page | `view_activity` |
@@ -105,7 +108,9 @@ What follows from this:
 1. **The public can read and write nothing.** Lead rows are inserted only by the server action, with `SUPABASE_SECRET_KEY`. The browser key cannot touch `leads`.
 2. **No lead is read without MFA, and no read without a log row.** Without `aal2` every function refuses; there is no other way to read.
 3. **No change beyond status, person, follow-up date and outcome**, and notes that can only be added. Even a bug in a function cannot change an email, a message or a date: `lead_admin` has no right to.
-4. **Leads cannot be deleted from the admin.** Old leads are removed by a scheduled server job, after the retention period the firm chooses (open item).
+4. **Only an owner deletes, one to 30 leads at a time, with a reason and a fresh code** (Stage 4). Staff cannot delete, through any path. Every delete, from any path, leaves a `deleted` row that says which lead it was (form, received date), who, when and why (a delete outside the admin has no reason and no person). Old leads are still to be removed by a scheduled job after the retention period the firm chooses (open item).
+
+**A fresh code (Stage 4, L2).** `private.fresh_code()` is true when the signed token's `amr` list has a `totp` check from the last 5 minutes (and not more than a minute ahead of the database's clock). Supabase Auth writes that time at each code check, the sign-in's and the owner's new one in the export or delete dialog, and keeps it through a token refresh. `private.require_owner_fresh_code()` raises 42501 for anyone but an owner with MFA and **AD001** when the code is older; the app then asks for a new code.
 
 **Supabase Auth's own writes.** `tests/db/auth-role.test.ts` adds and removes an authenticator, changes a password and deletes an account as `supabase_auth_admin`, the role Supabase Auth writes with (it owns the auth tables and has nothing in `public` or `private`), and checks what the Auth triggers log.
 

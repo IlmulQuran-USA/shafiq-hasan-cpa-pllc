@@ -20,7 +20,7 @@ export type Access =
   | { state: "expired"; userId: string }
   | { state: "needs-mfa"; userId: string }
   | { state: "no-access"; userId: string }
-  | { state: "staff"; userId: string; role: Role; name: string };
+  | { state: "staff"; userId: string; role: Role; name: string; codeAt: number | null };
 
 export class AdminUnavailable extends Error {
   constructor(public readonly code: string) {
@@ -49,6 +49,20 @@ export function signedInAt(amr: unknown): number | null {
   return times.length ? Math.min(...times) : null;
 }
 
+/**
+ * When the session's authenticator code was last checked: the newest `totp` time in the
+ * token's `amr` list. Auth writes it at each check, the sign-in's and the owner's fresh
+ * code before an export or a delete (docs/admin-v2-plan.md L2). Null when there is none.
+ */
+export function codeCheckedAt(amr: unknown): number | null {
+  if (!Array.isArray(amr)) return null;
+  const times = amr
+    .filter((a) => a && typeof a === "object" && (a as { method?: unknown }).method === "totp")
+    .map((a) => (a as { timestamp?: unknown }).timestamp)
+    .filter((t): t is number => typeof t === "number" && Number.isFinite(t) && t > 0);
+  return times.length ? Math.max(...times) : null;
+}
+
 export async function readAccess(supabase: SupabaseClient<Database>): Promise<Access> {
   const { data, error } = await supabase.auth.getClaims();
   const claims = data?.claims;
@@ -60,7 +74,7 @@ export async function readAccess(supabase: SupabaseClient<Database>): Promise<Ac
   const { data: whoami, error: dbError } = await supabase.rpc("admin_whoami");
   if (dbError) throw new AdminUnavailable(rpcCode(dbError));
   const me = member(whoami);
-  return me ? { state: "staff", userId, ...me } : { state: "no-access", userId };
+  return me ? { state: "staff", userId, ...me, codeAt: codeCheckedAt(claims.amr) } : { state: "no-access", userId };
 }
 
 /** The database's answer, read strictly: anything unexpected is "no access". */

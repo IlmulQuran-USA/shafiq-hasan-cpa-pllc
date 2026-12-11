@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { DownloadDialog } from "@/components/admin/owner-dialogs";
 import { Pager } from "@/components/admin/pager";
 import { Button } from "@/components/ui/button";
 import { Field } from "@/components/ui/field";
@@ -7,7 +8,8 @@ import { Input } from "@/components/ui/input";
 import { NativeSelect } from "@/components/ui/native-select";
 import { AdminUnavailable, rpcCode } from "@/lib/admin/access";
 import { auditDetail, type AuditDetail } from "@/lib/admin/audit-detail";
-import { AUDIT_PAGE, fill, formatWhen, isUuid, pageParam } from "@/lib/admin/format";
+import { AUDIT_ACTIONS, auditHref as href, readAuditFilters } from "@/lib/admin/audit-query";
+import { AUDIT_PAGE, fill, formatWhen, pageParam } from "@/lib/admin/format";
 import { requireOwnerPage } from "@/lib/admin/guard";
 import { adminText } from "@/lib/admin/text";
 
@@ -15,8 +17,6 @@ export const metadata: Metadata = { title: adminText.audit.title };
 
 const t = adminText.audit;
 const actionText = adminText.actions as Record<string, string>;
-const ACTIONS = Object.keys(actionText);
-const DAY = /^\d{4}-\d{2}-\d{2}$/;
 
 type Row = { at: string; action: string; detail: AuditDetail; lead_id: string | null; staff_name: string | null };
 type Chain = { rows: number; first_broken: number | null; intact: boolean; seq: number; head: string };
@@ -28,29 +28,6 @@ type Answer = {
   /** Stage 3: the notes' own chain, checked together with the log's. */
   notes_chain?: Chain | null;
 };
-type Filters = {
-  person: string | null;
-  action: string | null;
-  lead: string | null;
-  from: string | null;
-  to: string | null;
-};
-
-/** A real calendar day as YYYY-MM-DD (the form's date fields), or nothing. */
-function day(v: unknown) {
-  if (typeof v !== "string" || !DAY.test(v)) return null;
-  const d = new Date(`${v}T12:00:00Z`);
-  return !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === v ? v : null;
-}
-
-function href(f: Filters, page = 1) {
-  const q = new URLSearchParams();
-  for (const [key, value] of Object.entries(f)) if (value) q.set(key, value);
-  if (page > 1) q.set("page", String(page));
-  const s = q.toString();
-  return s ? `/admin/audit?${s}` : "/admin/audit";
-}
-
 /**
  * /admin/audit, owners only (C5): every row of the log, newest first, 50 a page, with
  * filters (person, action, lead, dates in Central time). The check of the chain (L1)
@@ -59,16 +36,10 @@ function href(f: Filters, page = 1) {
  * looking at the log is logged too. A staff member gets the "not found" page.
  */
 export default async function AuditPage({ searchParams }: PageProps<"/admin/audit">) {
-  const { supabase } = await requireOwnerPage();
+  const { supabase, codeAt } = await requireOwnerPage();
   const params = await searchParams;
   const page = Math.min(pageParam(params.page), 100_000);
-  const f: Filters = {
-    person: isUuid(params.person) ? params.person : null,
-    action: typeof params.action === "string" && ACTIONS.includes(params.action) ? params.action : null,
-    lead: isUuid(params.lead) ? params.lead : null,
-    from: day(params.from),
-    to: day(params.to),
-  };
+  const f = readAuditFilters(params);
   // Refused before anything is read: nothing to show, nothing logged.
   const badDates = f.from !== null && f.to !== null && f.from > f.to;
   const check = params.check === "1";
@@ -102,6 +73,8 @@ export default async function AuditPage({ searchParams }: PageProps<"/admin/audi
           <h1 className="adm-title">{t.title}</h1>
           <p className="adm-intro">{t.intro}</p>
         </div>
+        {/* L10: the entries the filters show, as a file (a fresh code; the download is logged). */}
+        <DownloadDialog kind="audit" fields={f} codeAt={codeAt} disabled={badDates || total === 0} />
       </div>
 
       {chain ? (
@@ -168,7 +141,7 @@ export default async function AuditPage({ searchParams }: PageProps<"/admin/audi
           {(p) => (
             <NativeSelect {...p} name="action" defaultValue={f.action ?? ""}>
               <option value="">{t.any_action}</option>
-              {ACTIONS.map((a) => (
+              {AUDIT_ACTIONS.map((a) => (
                 <option key={a} value={a}>
                   {actionText[a]}
                 </option>

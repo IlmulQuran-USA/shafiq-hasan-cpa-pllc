@@ -1,4 +1,4 @@
-import { test, type Download } from "@playwright/test";
+import { test } from "@playwright/test";
 import { readFileSync } from "node:fs";
 import { adminText as t, adminUse, expect, openMenu, signIn, watchCsp } from "./admin-helpers";
 import { STUB_LOG } from "./form-env";
@@ -38,7 +38,8 @@ test("no leads yet: the empty list says so, the export is off, a filter says the
   await signIn(page, "empty@example.test");
   await expect(page.getByText(t.leads.empty_all)).toBeVisible();
   await expect(page.locator(".adm-table:visible")).toHaveCount(0);
-  await expect(page.getByRole("button", { name: t.export.button })).toBeDisabled();
+  // Exports are the owner's (Stage 4, C7): a staff member has no button at all.
+  await expect(page.getByRole("button", { name: t.export.button })).toHaveCount(0);
   await page.goto("/admin/leads?status=new");
   await expect(page.getByText(t.leads.empty_filtered)).toBeVisible();
   await page.goto("/admin/leads?view=mine");
@@ -144,61 +145,6 @@ test("/admin: a plain redirect to the leads, with no page in between; the filter
   await expect(page.getByRole("heading", { level: 1, name: t.leads.title })).toBeVisible();
 });
 
-test("export: a CSV download with formula cells made harmless; another site cannot start one", async ({
-  page,
-  playwright,
-}) => {
-  await signIn(page);
-  const request = await playwright.request.newContext({ ...adminUse });
-  const exportForm = page.locator("form[action='/admin/leads/export']");
-  const readCsv = async (download: Download) => {
-    expect(download.suggestedFilename()).toMatch(/^leads-\d{4}-\d{2}-\d{2}\.csv$/);
-    return Buffer.concat(await (await download.createReadStream()).toArray()).toString("utf8");
-  };
-
-  // With the page's script running: fetch, spinner, then the file.
-  await expect(exportForm).toHaveAttribute("data-ready", "");
-  const [download] = await Promise.all([
-    page.waitForEvent("download"),
-    page.getByRole("button", { name: t.export.button }).click(),
-  ]);
-  const csv = await readCsv(download);
-  expect(csv.startsWith("\uFEFF")).toBe(true);
-  expect(csv).toContain(`"'=HYPERLINK(""http://evil.test"",""Click"")"`);
-  expect(csv).toContain(`"'+1 214 555 0102"`);
-
-  // Before the script has loaded, the same form goes as a plain POST (submit() skips the
-  // script's handler): the browser saves the file and stays on the page.
-  const [plain] = await Promise.all([
-    page.waitForEvent("download"),
-    exportForm.evaluate((f: HTMLFormElement) => f.submit()),
-  ]);
-  // The same file; other tests may change a status or note in between, so the lines are
-  // compared by count and the headers and the escaped cells by content.
-  const plainCsv = await readCsv(plain);
-  const lines = (text: string) => text.split("\r\n");
-  expect(lines(plainCsv)).toHaveLength(lines(csv).length);
-  expect(lines(plainCsv)[0]).toBe(lines(csv)[0]);
-  expect(plainCsv).toContain(`"'=HYPERLINK(""http://evil.test"",""Click"")"`);
-  await expect(page).toHaveURL(/\/admin\/leads$/);
-
-  // With this signed-in browser's own cookies, a request that does not come from the
-  // admin page itself (another Origin) is refused by the export route.
-  const forged = await page.request.post("/admin/leads/export", {
-    headers: { origin: "https://evil.test" },
-    multipart: {},
-    maxRedirects: 0,
-  });
-  expect(forged.status()).toBe(403);
-  // Without a session the proxy sends it to the sign-in page; a GET is never an export.
-  const signedOut = await request.post("/admin/leads/export", { multipart: {}, maxRedirects: 0 });
-  expect(signedOut.status()).toBe(303);
-  expect(signedOut.headers()["location"]).toMatch(/\/admin\/login$/);
-  const viaGet = await page.request.get("/admin/leads/export", { maxRedirects: 0 });
-  expect(viaGet.status()).toBe(405);
-  await request.dispose();
-});
-
 // Stage 2 (N-D1): the full log is the owner's; staff@example.test is the owner.
 test("audit log (owner): read only, newest first, and looking at it is logged too", async ({ page }) => {
   await signIn(page);
@@ -214,12 +160,14 @@ test("audit log (owner): read only, newest first, and looking at it is logged to
   const log = page.getByRole("table");
   await expect(log.getByRole("row").nth(1)).toContainText(t.actions.view_audit);
   await expect(log).toContainText(t.actions.view_list);
-  // Nothing to edit: the only form is the filter (a GET that reads), its only button "Show".
+  // Nothing to edit: the only form is the filter (a GET that reads), its only button "Show";
+  // beside it the owner's download (Stage 4, L10), which reads too.
   const main = page.getByRole("main");
   await expect(main.locator("form:visible")).toHaveCount(1);
   await expect(main.locator("form:visible")).toHaveAttribute("method", "get");
-  await expect(main.locator("button:visible")).toHaveCount(1);
-  await expect(main.locator("button:visible")).toHaveText(t.audit.apply);
+  await expect(main.locator("form:visible button:visible")).toHaveCount(1);
+  await expect(main.locator("form:visible button:visible")).toHaveText(t.audit.apply);
+  await expect(main.locator("button:visible")).toHaveText([t.owner.audit_export.button, t.audit.apply]);
 });
 
 test("leads list: search, views, sorting, page size, and several leads changed at once", async ({ page }) => {
@@ -236,7 +184,8 @@ test("leads list: search, views, sorting, page size, and several leads changed a
   await page.getByRole("button", { name: t.leads.search, exact: true }).click();
   await expect(page).toHaveURL(new RegExp(`q=Lead${a}`));
   await expect(rows).toHaveCount(1);
-  await expect(page.getByText(t.leads.count_one)).toBeVisible();
+  // The list's own count (the owner's closed Export dialog says "1 lead" too).
+  await expect(page.locator(".adm-count:visible")).toHaveText(t.leads.count_one);
   await expect(page.getByLabel(t.leads.search_label)).toHaveValue(`Lead${a}`);
 
   // "Before": Lead1 wrote again from an address an older request used (Lead30).

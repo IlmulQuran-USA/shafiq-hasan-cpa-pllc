@@ -959,6 +959,10 @@
     justify-items: end;
     text-align: right;
   }
+  /* Kept at the right also when a long intro sends it to its own line. */
+  .adm-page-head > .adm-export {
+    margin-left: auto;
+  }
 }
 
 /* ── Log pages: the chain check, filters ────────────────────────────────────── */
@@ -1281,6 +1285,8 @@
     align-self: center;
   }
   .adm-bulk-actions {
+    /* Always the last, widest column (the outcome's column stays empty until Closed). */
+    grid-column: -2 / -1;
     justify-content: end;
   }
 }
@@ -1457,4 +1463,122 @@
   .adm-phone-tools {
     display: none;
   }
+}
+
+/* ── The owner's dialogs: delete, export, the Audit log as a file (C6, C7, L10) ─ */
+.adm-dialog {
+  width: min(100% - 32px, 34rem);
+  max-height: calc(100dvh - 48px);
+  margin: auto;
+  padding: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-card);
+  background-color: var(--bg-primary);
+  box-shadow: var(--shadow);
+  color: var(--text-body);
+}
+.adm-dialog::backdrop {
+  background-color: var(--bg-dark);
+  opacity: 0.4;
+}
+.adm-dialog-inner {
+  display: grid;
+  gap: 8px;
+  padding: 8px 24px 24px;
+}
+.adm-dialog-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  /* The close button's own space lines up with the content's edge. */
+  margin-right: -12px;
+}
+.adm-dialog-title {
+  padding-top: 8px;
+  color: var(--text-heading);
+  font-family: var(--font-family-heading);
+  font-size: var(--text-h3);
+  line-height: var(--heading-leading);
+}
+.adm-dialog-form {
+  margin-top: 0;
+}
+.adm-dialog-code {
+  display: grid;
+  gap: 12px;
+}
+.adm-dialog-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+/* Phones: the dialog is the whole screen; the buttons fill the width. */
+@media (max-width: 760px) {
+  .adm-dialog {
+    width: 100%;
+    max-width: none;
+    height: 100dvh;
+    max-height: none;
+    border: 0;
+    border-radius: 0;
+  }
+  .adm-dialog-inner {
+    padding: 8px 16px 24px;
+  }
+  .adm-dialog-actions {
+    display: grid;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .adm-dialog[open] {
+    animation: field-error-in var(--dur) var(--ease-out) both;
+  }
+}
+
+/* Which leads: their received dates, a short list that scrolls when long. */
+.adm-picked ul {
+  display: grid;
+  gap: 4px;
+  max-height: 10rem;
+  margin-top: 4px;
+  overflow-y: auto;
+  color: var(--text-heading);
+  font-variant-numeric: tabular-nums;
+}
+.adm-picked-label {
+  color: var(--text-heading);
+  font-weight: 700;
+}
+.adm-reason {
+  min-height: 0;
+}
+.adm-counter {
+  /* Clear of the field's focus ring. */
+  margin-top: 6px;
+  color: var(--text-muted);
+  font-size: var(--text-small);
+  text-align: right;
+}
+
+/* Delete: the confirming button is the error colour (white on --error is 6.6:1); the
+   button that opens the dialog is its outline, so it never reads as the page's main action. */
+.adm-danger {
+  border-color: var(--error);
+  background-color: var(--error);
+  color: var(--text-inverse);
+}
+.adm-danger-outline {
+  border-color: var(--error);
+  color: var(--error);
+}
+.adm-delete-one {
+  display: grid;
+  gap: 8px;
+  justify-items: start;
+}
+.adm-export-note:empty {
+  display: none;
 }

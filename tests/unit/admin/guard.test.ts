@@ -15,9 +15,11 @@ const notFound = vi.fn(() => {
 });
 vi.mock("next/navigation", () => ({ redirect: (to: string) => redirect(to), notFound: () => notFound() }));
 
-const { readAccess, AdminUnavailable, SESSION_MAX_SECONDS, signedInAt, member } = await import("@/lib/admin/access");
+const { readAccess, AdminUnavailable, SESSION_MAX_SECONDS, signedInAt, member, codeCheckedAt } =
+  await import("@/lib/admin/access");
 const { requireStaffPage, requireOwnerPage, staffOrNull } = await import("@/lib/admin/guard");
 const { decide, homeTarget } = await import("@/lib/admin/routing");
+const { codeNeeded } = await import("@/lib/admin/format");
 const { ADMIN_COOKIE, adminCookieOptions } = await import("@/lib/admin/cookies");
 
 const USER = crypto.randomUUID();
@@ -34,7 +36,9 @@ const claims = (extra: Record<string, unknown>) => ({
 /** admin_whoami's answer for a member with MFA. */
 const ME = { allowed: true, role: "staff", name: "Staff One" } as const;
 const OWNER_ME = { allowed: true, role: "owner", name: "Owner One" } as const;
-const STAFF_ACCESS = { state: "staff", userId: USER, role: "staff", name: "Staff One" } as const;
+const STAFF_ACCESS = { state: "staff", userId: USER, role: "staff", name: "Staff One", codeAt: null } as const;
+/** readAccess's answer for ME: with the time of the sign-in's code check (amr). */
+const READ_STAFF = { ...STAFF_ACCESS, codeAt: expect.any(Number) };
 
 beforeEach(() => {
   client.auth.getClaims.mockReset();
@@ -75,13 +79,14 @@ describe("readAccess: the same rule as public.is_staff_mfa() (asked through admi
     client.rpc.mockResolvedValueOnce({ data: true, error: null });
     expect(await readAccess(client as never)).toEqual({ state: "no-access", userId: USER });
     client.rpc.mockResolvedValueOnce({ data: ME, error: null });
-    expect(await readAccess(client as never)).toEqual(STAFF_ACCESS);
+    expect(await readAccess(client as never)).toEqual(READ_STAFF);
     client.rpc.mockResolvedValueOnce({ data: OWNER_ME, error: null });
     expect(await readAccess(client as never)).toEqual({
       state: "staff",
       userId: USER,
       role: "owner",
       name: "Owner One",
+      codeAt: nowSec() - 60 + 5,
     });
     expect(client.rpc).toHaveBeenCalledWith("admin_whoami");
   });
@@ -117,7 +122,25 @@ describe("readAccess: the same rule as public.is_staff_mfa() (asked through admi
     // Just inside the 8 hours: still asked.
     client.auth.getClaims.mockResolvedValueOnce(claims({ aal: "aal2", amr: amr(SESSION_MAX_SECONDS - 60) }));
     client.rpc.mockResolvedValueOnce({ data: ME, error: null });
-    expect(await readAccess(client as never)).toEqual(STAFF_ACCESS);
+    expect(await readAccess(client as never)).toEqual(READ_STAFF);
+  });
+
+  it("the code was last checked at the newest totp time in amr (L2); a dialog asks again a minute before 5 minutes", () => {
+    expect(
+      codeCheckedAt([
+        { method: "totp", timestamp: 200 },
+        { method: "password", timestamp: 100 },
+        { method: "totp", timestamp: 300 },
+      ]),
+    ).toBe(300);
+    expect(codeCheckedAt([{ method: "password", timestamp: 100 }])).toBeNull();
+    expect(codeCheckedAt([{ method: "totp", timestamp: "300" }])).toBeNull();
+    expect(codeCheckedAt(undefined)).toBeNull();
+    expect(codeNeeded(null, 1000)).toBe(true);
+    expect(codeNeeded(1000, 1000 + 239)).toBe(false);
+    expect(codeNeeded(1000, 1000 + 241)).toBe(true);
+    // A time ahead of the clock by more than a minute is not trusted.
+    expect(codeNeeded(1000 + 120, 1000)).toBe(true);
   });
 
   it("the sign-in time is the earliest valid amr time", () => {
@@ -157,6 +180,7 @@ describe("guard for pages, actions and route handlers", () => {
       userId: USER,
       role: "staff",
       name: "Staff One",
+      codeAt: expect.any(Number),
     });
   });
 
@@ -173,6 +197,7 @@ describe("guard for pages, actions and route handlers", () => {
       userId: USER,
       role: "owner",
       name: "Owner One",
+      codeAt: expect.any(Number),
     });
   });
 
@@ -184,7 +209,13 @@ describe("guard for pages, actions and route handlers", () => {
     expect(await staffOrNull()).toBeNull();
     client.auth.getClaims.mockResolvedValueOnce(claims({ aal: "aal2" }));
     client.rpc.mockResolvedValueOnce({ data: ME, error: null });
-    expect(await staffOrNull()).toEqual({ supabase: client, userId: USER, role: "staff", name: "Staff One" });
+    expect(await staffOrNull()).toEqual({
+      supabase: client,
+      userId: USER,
+      role: "staff",
+      name: "Staff One",
+      codeAt: expect.any(Number),
+    });
   });
 });
 

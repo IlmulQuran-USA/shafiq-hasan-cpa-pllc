@@ -2,7 +2,7 @@ import { ArrowDown, ArrowUp, ArrowUpDown } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { BulkForm } from "@/components/admin/bulk-form";
-import { ExportButton } from "@/components/admin/export-button";
+import { DownloadDialog } from "@/components/admin/owner-dialogs";
 import { Pager } from "@/components/admin/pager";
 import { Button } from "@/components/ui/button";
 import { Field } from "@/components/ui/field";
@@ -42,11 +42,13 @@ const bulkText = t.bulk;
  * admin_leads reads one page and logs the view (never the search text).
  */
 export default async function LeadsPage({ searchParams }: PageProps<"/admin/leads">) {
-  const { supabase } = await requireStaffPage();
+  const { supabase, role, codeAt } = await requireStaffPage();
+  const owner = role === "owner";
   const params = await searchParams;
   const q = readLeadsQuery(params);
   const wrongDates = badDates(q);
   const bulkDone = params.done === "bulk" ? Number(params.n) : null;
+  const deleted = params.done === "deleted" ? Number(params.n) : null;
 
   let list: LeadsList = { rows: [], total: 0, today: "", people: [], services: [] };
   if (!wrongDates) {
@@ -68,12 +70,35 @@ export default async function LeadsPage({ searchParams }: PageProps<"/admin/lead
           <h1 className="adm-title">{t.title}</h1>
           <p className="adm-intro">{t.intro}</p>
         </div>
-        <ExportButton status={q.status} disabled={total === 0} />
+        {/* C7: exports are the owner's (a reason and a fresh code); staff see no button. */}
+        {owner && (
+          <DownloadDialog
+            kind="leads"
+            fields={{
+              view: q.view,
+              q: q.q,
+              status: q.status,
+              form: q.form,
+              service: q.service,
+              person: q.person,
+              from: q.from,
+              to: q.to,
+            }}
+            codeAt={codeAt}
+            disabled={total === 0 || wrongDates}
+            count={total}
+          />
+        )}
       </div>
 
       {bulkDone !== null && Number.isInteger(bulkDone) && (
         <p className="adm-done" role="status">
           {bulkDone === 1 ? bulkText.done_one : fill(bulkText.done_many, { n: bulkDone })}
+        </p>
+      )}
+      {deleted !== null && Number.isInteger(deleted) && deleted > 0 && (
+        <p className="adm-done" role="status">
+          {deleted === 1 ? t.deleted_one : fill(t.deleted_many, { n: deleted })}
         </p>
       )}
 
@@ -226,7 +251,7 @@ export default async function LeadsPage({ searchParams }: PageProps<"/admin/lead
                 ))}
               </nav>
             </div>
-            <BulkForm people={people} back={here}>
+            <BulkForm people={people} back={here} owner={owner} codeAt={codeAt}>
               {/* Phones: the table's head is hidden (one card per lead), so sorting and
                   "select all" are here instead. */}
               <div className="adm-phone-tools">
@@ -267,6 +292,7 @@ export default async function LeadsPage({ searchParams }: PageProps<"/admin/lead
                               type="checkbox"
                               name="ids"
                               value={r.id}
+                              data-received={formatWhen(r.created_at)}
                               aria-label={fill(t.select_one, { name })}
                               className="adm-box"
                             />
@@ -371,12 +397,7 @@ function SortHead({ q, sort, label }: { q: LeadsQuery; sort: Sort; label: string
   const { active, href, Icon } = sortTarget(q, sort);
   return (
     <th scope="col" aria-sort={active ? (q.dir === "asc" ? "ascending" : "descending") : undefined}>
-      <Link
-        href={href}
-        prefetch={false}
-        className="adm-sort"
-        aria-label={fill(t.sort_label, { column: label })}
-      >
+      <Link href={href} prefetch={false} className="adm-sort" aria-label={fill(t.sort_label, { column: label })}>
         {label}
         <Icon aria-hidden="true" />
       </Link>

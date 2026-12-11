@@ -47,3 +47,15 @@ export const isContactKind = (v: unknown): v is ContactKind =>
 export const CONTACT_NOTE_MAX = 500;
 /** A change to several leads at once: one page at the largest size (N-D9). */
 export const BULK_MAX = 30;
+
+/** The database accepts a code from the last 5 minutes (private.fresh_code). */
+export const FRESH_CODE_SECONDS = 5 * 60;
+
+/**
+ * Whether the owner's dialogs should ask for a code now. A minute is kept in hand, so a
+ * dialog opened just before the 5 minutes end asks at once instead of being refused.
+ * The database decides in the end; a refusal there (AD001) makes the dialog ask too.
+ */
+export function codeNeeded(codeAt: number | null, now = Date.now() / 1000): boolean {
+  return codeAt === null || now - codeAt > FRESH_CODE_SECONDS - 60 || codeAt - now > 60;
+}

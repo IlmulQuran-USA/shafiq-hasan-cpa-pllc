@@ -106,7 +106,8 @@ export function leadsHref(q: LeadsQuery, change: Partial<LeadsQuery> = {}) {
 }
 
 /** The arguments of admin_leads for this query. */
-export function leadsArgs(q: LeadsQuery) {
+/** Which leads: the view, search and filters (the list's and the export's, C7). */
+export function matchArgs(q: LeadsQuery) {
   return {
     p_search: q.q ?? undefined,
     p_status: q.status ?? undefined,
@@ -117,6 +118,12 @@ export function leadsArgs(q: LeadsQuery) {
     p_from: q.from ?? undefined,
     p_to: q.to ?? undefined,
     p_view: q.view,
+  };
+}
+
+export function leadsArgs(q: LeadsQuery) {
+  return {
+    ...matchArgs(q),
     p_sort: q.sort,
     p_dir: q.dir,
     p_page: q.page,

@@ -20,7 +20,14 @@ export type Identity =
   | { role: "postgres" }
   | { role: "anon" }
   | { role: "service_role" }
-  | { role: "authenticated"; sub: string; session: string; aal: "aal1" | "aal2" };
+  | {
+      role: "authenticated";
+      sub: string;
+      session: string;
+      aal: "aal1" | "aal2";
+      /** When the authenticator code was last checked (seconds), as Auth writes it into `amr`. */
+      codeAt?: number;
+    };
 
 type Row = Record<string, unknown>;
 
@@ -163,7 +170,13 @@ export async function inTx(db: Backend, fn: (tx: Tx) => Promise<void>) {
       await db.exec("reset role");
       await db.query("select set_config('request.jwt.claims', $1, true)", [
         who.role === "authenticated"
-          ? JSON.stringify({ sub: who.sub, role: who.role, aal: who.aal, session_id: who.session })
+          ? JSON.stringify({
+              sub: who.sub,
+              role: who.role,
+              aal: who.aal,
+              session_id: who.session,
+              ...(who.codeAt === undefined ? {} : { amr: [{ method: "totp", timestamp: who.codeAt }] }),
+            })
           : who.role === "postgres"
             ? ""
             : JSON.stringify({ role: who.role }),

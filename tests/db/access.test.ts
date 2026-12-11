@@ -204,13 +204,20 @@ describe("staff with MFA: every read writes its own log row", () => {
     });
   });
 
-  it("export: every row of the filter; one export row with the count", async () => {
+  // Stage 4 (C7): the Phase 5 export is the owner's only; staff are refused, nothing logged.
+  it("export (the Phase 5 function): an owner gets every row of the filter and one export row; staff are refused", async () => {
     await inTx(db, async (tx) => {
       await seed(tx);
       await tx.as(staffMfa);
+      expect(await tx.code("select * from public.admin_export_leads('new')")).toBe("42501");
+      expect(await auditRows(tx)).toEqual([]);
+    });
+    await inTx(db, async (tx) => {
+      await seed(tx, { staffRole: "owner" });
+      await tx.as(staffMfa);
       expect(await tx.q("select * from public.admin_export_leads('new')")).toHaveLength(20);
-      expect((await auditRows(tx)).map((r) => [r.user_id, r.action, r.detail])).toEqual([
-        [STAFF, "export", { status: "new", rows: 20 }],
+      expect((await auditRows(tx)).filter((r) => r.action === "export").map((r) => [r.user_id, r.detail])).toEqual([
+        [STAFF, { status: "new", rows: 20 }],
       ]);
     });
   });
@@ -320,7 +327,11 @@ describe("changes: only the allowed columns, each logged by a trigger", () => {
       for (const col of ["email", "message", "first_name", "created_at", "form", "staff_note", "closed_at"]) {
         expect(await tx.code(`update public.leads set ${col} = ${col} where id = $1`, [LEAD]), col).toBe("42501");
       }
-      expect(await tx.code("delete from public.leads where id = $1", [LEAD])).toBe("42501");
+      // Stage 4 (C6): lead_admin may delete, but only an owner's request passes the delete
+      // policy. For a staff member the lead is not there to delete: nothing happens.
+      expect(await tx.q("delete from public.leads where id = $1 returning id", [LEAD])).toEqual([]);
+      await tx.as({ role: "postgres" });
+      expect(await tx.q("select 1 from public.leads where id = $1", [LEAD])).toHaveLength(1);
     });
   });
 
@@ -473,8 +484,11 @@ describe("rights", () => {
         "admin_add_note",
         "admin_assign",
         "admin_audit",
+        "admin_audit_export",
         "admin_audit_log",
         "admin_bulk",
+        "admin_delete_leads",
+        "admin_export",
         "admin_export_leads",
         "admin_get_lead",
         "admin_lead",
@@ -506,8 +520,11 @@ describe("rights", () => {
         "admin_add_note",
         "admin_assign",
         "admin_audit",
+        "admin_audit_export",
         "admin_audit_log",
         "admin_bulk",
+        "admin_delete_leads",
+        "admin_export",
         "admin_export_leads",
         "admin_get_lead",
         "admin_lead",

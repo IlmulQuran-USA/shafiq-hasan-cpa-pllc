@@ -1,4 +1,5 @@
 import type { Database } from "@/lib/supabase/database.types";
+import { auditDetail, type AuditDetail, type Names } from "./audit-detail";
 import type { LeadStatus } from "./format";
 import { adminText } from "./text";
 
@@ -86,4 +87,41 @@ export function leadsCsv(leads: readonly Lead[]): string {
 export function csvFileName(status: LeadStatus | null, now = new Date()) {
   const day = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Chicago" }).format(now);
   return `${adminText.export.file}${status ? `-${status}` : ""}-${day}.csv`;
+}
+
+/* ── The Audit log as a CSV file (docs/admin-v2-plan.md L10), with the same cell rules ── */
+
+export type AuditCsvRow = {
+  at: string;
+  action: string;
+  detail: AuditDetail;
+  lead_id: string | null;
+  staff_name: string | null;
+};
+
+/** When, Person, Action, Detail (in the page's words), Lead ID; newest first, as given. */
+export function auditCsv(rows: readonly AuditCsvRow[], names: Names = new Map()): string {
+  const h = adminText.owner.audit_export.headers;
+  const actions = adminText.actions as Record<string, string>;
+  const lines = [[h.at, h.person, h.action, h.detail, h.lead].map(csvCell).join(",")];
+  for (const r of rows) {
+    lines.push(
+      [
+        csvWhen(r.at),
+        r.staff_name ?? adminText.audit.unknown,
+        actions[r.action] ?? r.action,
+        auditDetail(r.action, r.detail, names),
+        r.lead_id,
+      ]
+        .map(csvCell)
+        .join(","),
+    );
+  }
+  return `﻿${lines.join("\r\n")}\r\n`;
+}
+
+/** audit-log-2026-12-11.csv, Central time. */
+export function auditFileName(now = new Date()) {
+  const day = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Chicago" }).format(now);
+  return `${adminText.owner.audit_export.file}-${day}.csv`;
 }

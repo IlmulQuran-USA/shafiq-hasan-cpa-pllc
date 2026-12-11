@@ -229,10 +229,13 @@
         "invalid": "Nothing was changed. Please choose again.",
         "unavailable": "Nothing was changed. Please try again.",
         "member": "Choose a current team member. Nothing was changed."
-      }
+      },
+      "delete": "Delete"
     },
     "sort_by": "Sort by",
-    "select_page": "Select all on this page"
+    "select_page": "Select all on this page",
+    "deleted_one": "1 lead deleted.",
+    "deleted_many": "{n} leads deleted."
   },
   "lead": {
     "back": "All leads",
@@ -336,6 +339,7 @@
     "view_list": "Viewed the leads list",
     "view_lead": "Viewed a lead",
     "export": "Exported leads (CSV)",
+    "audit_downloaded": "Downloaded the Audit log",
     "view_audit": "Viewed the audit log",
     "status_changed": "Changed the status",
     "note_changed": "Edited the single note (before v2)",
@@ -363,8 +367,7 @@
   },
   "export": {
     "button": "Export CSV",
-    "sending": "Preparing",
-    "hint": "Downloads the leads shown by the filter as a spreadsheet file. The download is recorded in the audit log.",
+    "hint": "Downloads every lead the current view, search and filters show, as a spreadsheet file. Owners only. The download and its reason are recorded in the Audit log.",
     "file": "leads",
     "headers": {
       "id": "Lead ID",
@@ -440,7 +443,12 @@
     "notes_ok": "The notes are complete: each of the {n} notes and contacts is linked to the one before it, and none has been changed. Notes of deleted leads keep their place.",
     "notes_broken": "Warning: the notes have been changed outside the admin. The first note that no longer matches is number {seq}. Tell the firm's owner and your IT contact today.",
     "notes_head_broken": "Warning: the newest notes were removed outside the admin. Tell the firm's owner and your IT contact today.",
-    "notes_head": "Fingerprint of note {seq}: {head}."
+    "notes_head": "Fingerprint of note {seq}: {head}.",
+    "delete_detail": "{form}, received {received}. Reason: {reason}",
+    "delete_detail_outside": "{form}, received {received}. No reason (outside the admin)",
+    "delete_notes_one": "1 note removed",
+    "delete_notes_many": "{n} notes removed",
+    "export_reason": "Reason: {reason}"
   },
   "activity": {
     "title": "My activity",
@@ -468,5 +476,67 @@
     "not_fit": "Not a fit",
     "no_reply": "No reply",
     "not_recorded": "Not recorded (closed before v2)"
+  },
+  "owner": {
+    "_about": "The owner's export, Audit log download and delete (docs/admin-v2-plan.md C6, C7, L2, L4, L10).",
+    "confirm_word": "DELETE",
+    "close": "Close",
+    "cancel": "Cancel",
+    "code_intro": "For your safety, enter the 6-digit code from your authenticator app. It is not asked again for 5 minutes.",
+    "reason_counter": "{n} of 300 characters",
+    "errors": {
+      "reason": "Write a reason of 10 to 300 characters.",
+      "confirm": "Type DELETE in the box to confirm.",
+      "code_format": "Enter the 6 digits of the code.",
+      "code_wrong": "That code is not right. Enter the newest code from your authenticator app.",
+      "code_needed": "Your last code is more than 5 minutes old. Enter a new code from your authenticator app.",
+      "rate_limited": "Too many tries. Wait a minute, then enter a new code.",
+      "invalid": "The request was not accepted. Nothing was changed. Close this window and try again.",
+      "missing": "One of these leads no longer exists. Nothing was deleted. Reload the page and choose again.",
+      "refused": "Only an owner can do this. Nothing was changed.",
+      "unavailable": "This is not available right now. Nothing was changed. Please try again in a minute."
+    },
+    "export": {
+      "title": "Export leads",
+      "intro": "The file has every lead the current view, search and filters show, on every page, with their contact details. It is recorded in the Audit log with your reason.",
+      "count_one": "1 lead",
+      "count_many": "{n} leads",
+      "reason_label": "Why are you exporting?",
+      "reason_hint": "For example: \"Monthly backup\" or \"March leads for our bookkeeper\". 10 to 300 characters. Do not include names or contact details.",
+      "submit": "Download the file",
+      "sending": "Preparing the file",
+      "done": "The file is downloading."
+    },
+    "audit_export": {
+      "button": "Download CSV",
+      "hint": "The entries the filters show, as a spreadsheet file. The download is recorded in the log.",
+      "title": "Download the Audit log",
+      "intro": "The file has the entries the current filters show, newest first, up to 20,000. The download is recorded in the log.",
+      "submit": "Download the file",
+      "sending": "Preparing the file",
+      "done": "The file is downloading.",
+      "capped": "The file has the newest {rows} of {total} entries. Choose a shorter date range for the rest.",
+      "file": "audit-log",
+      "headers": {
+        "at": "When",
+        "person": "Person",
+        "action": "Action",
+        "detail": "Detail",
+        "lead": "Lead ID"
+      }
+    },
+    "delete": {
+      "button_one": "Delete this lead",
+      "hint_one": "Owners only. For a duplicate, a test or spam. This cannot be undone.",
+      "title_one": "Delete this lead?",
+      "title_many": "Delete {n} leads?",
+      "intro": "This cannot be undone. The lead and its notes are removed for good. The Audit log keeps which lead it was (its form and received date), who deleted it, when, and your reason.",
+      "received_label": "Received",
+      "reason_label": "Reason",
+      "reason_hint": "For example: \"Duplicate of an earlier request\" or \"Test from our own team\". 10 to 300 characters. Do not include names or contact details.",
+      "confirm_label": "Type DELETE to confirm",
+      "submit": "Delete for good",
+      "sending": "Deleting"
+    }
   }
 }

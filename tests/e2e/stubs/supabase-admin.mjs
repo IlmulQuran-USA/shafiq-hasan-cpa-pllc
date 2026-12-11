@@ -21,10 +21,15 @@
  * - empty@example.test       staff; the database has no leads for this person (launch day)
  * - old-*@example.test       created on first sign-in: staff, authenticator set up; once
  *                            the code is right, the sign-in dates from over 8 hours ago
+ * - stale-*@example.test     created on first sign-in: owner, authenticator set up; the
+ *                            sign-in's code dates from 10 minutes ago, so an export or a
+ *                            delete asks for a fresh code (docs/admin-v2-plan.md L2)
  * - enrol-*@example.test     created on first sign-in: staff, no authenticator yet
  * - reset-*@example.test     created on first reset request: staff, authenticator set up
  * - ratelimited@example.test every sign-in answers 429
- * Codes: 123456 is right, 999999 answers 429, any other six digits are wrong.
+ * Codes: 123456 is right, 999999 answers 429, any other six digits are wrong. As in real
+ * Auth, the token's `amr` keeps the time of the session's last code check through a
+ * refresh; a new check (factor verify) moves it to now.
  * Links: a reset email is "sent" by writing its token to the stub log; an invitation
  * link is any token_hash "inv_<name>_<anything>" for <name>@example.test (used once).
  * Every call is written to the stub log (path, function, email, aal), never a password.
@@ -60,16 +65,20 @@ addUser("down@example.test", { staff: true, factor: true, name: "Down Test" });
 addUser("empty@example.test", { staff: true, factor: true, name: "Empty Test" });
 const byId = (id) => [...users.values()].find((u) => u.id === id);
 
-const sessions = new Map(); // session id -> { userId, aal }
+const sessions = new Map(); // session id -> { userId, aal, since, codeAt }
 const refreshTokens = new Map(); // refresh token -> session id
 const links = new Map(); // token_hash -> { email, type, used }
 
-function issue(user, sessionId, aal, url) {
+function issue(user, sessionId, aal, url, { codeChecked = false } = {}) {
   // The sign-in time stays with the session (a refresh or the second factor keeps it).
   // old-*: a full sign-in (password and code) that started more than 8 hours ago.
-  const since =
-    /^old-/.test(user.email) && aal === "aal2" ? now() - 8 * 3600 - 60 : (sessions.get(sessionId)?.since ?? now());
-  sessions.set(sessionId, { userId: user.id, aal, since });
+  const before = sessions.get(sessionId);
+  const since = /^old-/.test(user.email) && aal === "aal2" ? now() - 8 * 3600 - 60 : (before?.since ?? now());
+  // The last code check: now when this call checks one, else what the session had.
+  // stale-*: the sign-in's own check is dated 10 minutes back (a later check is now).
+  let codeAt = before?.codeAt ?? null;
+  if (codeChecked) codeAt = /^stale-/.test(user.email) && before?.aal !== "aal2" ? now() - 600 : now();
+  sessions.set(sessionId, { userId: user.id, aal, since, codeAt });
   // The database's copy: is_staff_mfa() checks that the session exists and its age.
   quietly(async (pg) => {
     await pg.query(
@@ -94,7 +103,7 @@ function issue(user, sessionId, aal, url) {
     amr:
       aal === "aal2"
         ? [
-            { method: "totp", timestamp: iat },
+            { method: "totp", timestamp: codeAt ?? iat },
             { method: "password", timestamp: since },
           ]
         : [{ method: "password", timestamp: since }],
@@ -185,9 +194,30 @@ const leads = Array.from({ length: 30 }, (_, i) => ({
   status: i < 18 ? "new" : STATUSES[i % 5],
   staff_note: null,
 }));
+/*
+ * Stage 4: twelve spare leads only the delete tests use (Spare1 to Spare12, three for each
+ * browser and width). Received between Lead20 and Lead21, so the first page (Lead1 to
+ * Lead20), the oldest (Lead30) and every other test's leads are the same with or without
+ * them, before and after they are deleted.
+ */
+for (let j = 1; j <= 12; j++) {
+  leads.push({
+    ...leads[0],
+    id: `00000000-0000-4000-8000-${String(100 + j).padStart(12, "0")}`,
+    created_at: new Date(Date.UTC(2026, 11, 9, 15, 0) - 19.5 * 3_600_000 - j * 60_000).toISOString(),
+    form: ["contact", "home", "callback"][j % 3],
+    first_name: `Spare${j}`,
+    last_name: null,
+    company: null,
+    email: `spare${j}@example.test`,
+    phone: `214-555-02${String(j).padStart(2, "0")}`,
+    message: `Spare lead ${j}.`,
+    status: "new",
+  });
+}
 const LEAD_COLUMNS = Object.keys(leads[0]);
 
-/** The 30 leads every e2e run starts with (inserted as the table owner, like a form would). */
+/** The 42 leads (30 and the spares) every e2e run starts with (inserted as the table owner, like a form would). */
 async function seed(pg) {
   for (const lead of leads) {
     await pg.query(
@@ -284,6 +314,8 @@ function authRoute(method, path, query, body, headers, url, record) {
       user = addUser(email, { staff: true, factor: false, name: "New Staff" });
     if (!user && /^old-[a-z0-9-]+@example\.test$/.test(email))
       user = addUser(email, { staff: true, factor: true, name: "Old Session" });
+    if (!user && /^stale-[a-z0-9-]+@example\.test$/.test(email))
+      user = addUser(email, { staff: true, factor: true, name: "Stale Owner", role: "owner" });
     if (!user || user.password !== body.password)
       return authError(400, "invalid_credentials", "Invalid login credentials");
     return [200, issue(user, randomUUID(), "aal1", url)];
@@ -397,7 +429,7 @@ function authRoute(method, path, query, body, headers, url, record) {
       if (body.code === "999999") return authError(429, "over_request_rate_limit");
       if (body.code !== GOOD_CODE) return authError(422, "mfa_verification_failed", "Invalid TOTP code entered");
       factor.status = "verified";
-      return [200, issue(who.user, who.claims.session_id, "aal2", url)];
+      return [200, issue(who.user, who.claims.session_id, "aal2", url, { codeChecked: true })];
     }
   }
   return authError(404, "not_found", `stub: ${method} ${path}`);

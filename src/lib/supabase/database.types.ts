@@ -311,6 +311,34 @@ export type Database = {
         Args: { p_person?: string; p_action?: string; p_lead?: string; p_from?: string; p_to?: string };
         Returns: Json;
       };
+      // Stage 5 (supabase/migrations/20261211120000_admin_v2_team_settings.sql).
+      admin_me: { Args: Record<PropertyKey, never>; Returns: Json };
+      team_list: { Args: Record<PropertyKey, never>; Returns: Json };
+      team_begin_invite: {
+        Args: { p_email: string; p_name: string; p_role: Database["public"]["Enums"]["staff_role"] };
+        Returns: Json;
+      };
+      team_add_member: {
+        Args: { p_user: string; p_email: string; p_name: string; p_role: Database["public"]["Enums"]["staff_role"] };
+        Returns: undefined;
+      };
+      team_set_role: {
+        Args: { p_user: string; p_role: Database["public"]["Enums"]["staff_role"] };
+        Returns: undefined;
+      };
+      team_remove: { Args: { p_user: string; p_reason: string }; Returns: Json };
+      team_withdraw_invite: { Args: { p_user: string }; Returns: Json };
+      team_resend_invite: { Args: { p_user: string }; Returns: string };
+      team_restore: {
+        Args: { p_user: string; p_role: Database["public"]["Enums"]["staff_role"] };
+        Returns: Json;
+      };
+      team_log_sign_in: {
+        Args: { p_user: string; p_blocked: boolean; p_ok: boolean; p_code?: string };
+        Returns: undefined;
+      };
+      team_reset_mfa: { Args: { p_user: string }; Returns: number };
+      settings_set_mfa_policy: { Args: { p_policy: string; p_acknowledged: boolean }; Returns: string };
     };
     Enums: {
       lead_status: "new" | "contacted" | "booked" | "closed" | "spam";

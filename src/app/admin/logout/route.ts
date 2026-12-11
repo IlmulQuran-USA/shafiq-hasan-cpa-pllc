@@ -14,6 +14,9 @@ import { NO_STORE } from "@/lib/admin/http";
  */
 export async function POST(request: Request) {
   if (!sameOrigin(request)) return new Response(null, { status: 403, headers: NO_STORE });
+  // Idle sign-out (L3) posts reason=idle: the sign-in page then says why.
+  const form = await request.formData().catch(() => null);
+  const notice = form?.get("reason") === "idle" ? "idle" : "signed-out";
   try {
     const supabase = await adminSupabase();
     const { error } = await supabase.auth.signOut({ scope: "local" });
@@ -26,6 +29,6 @@ export async function POST(request: Request) {
   // The cleared session cookie goes with this response (Next.js adds cookies() changes).
   return new Response(null, {
     status: 303,
-    headers: { location: "/admin/login?notice=signed-out", ...NO_STORE },
+    headers: { location: `/admin/login?notice=${notice}`, ...NO_STORE },
   });
 }

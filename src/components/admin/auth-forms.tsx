@@ -202,11 +202,14 @@ export function EnrolForm({
   qr,
   secret,
   next,
+  signOutLink = true,
 }: {
   factorId: string;
   qr: string;
   secret: string;
   next: string | null;
+  /** "Use a different account": on the sign-in page, not on the Settings set-up page. */
+  signOutLink?: boolean;
 }) {
   const { state, onSubmit, busy, action } = useStep("enrol");
   const ready = useReady();
@@ -264,9 +267,11 @@ export function EnrolForm({
         <CodeField error={state?.field ? pick(errors, state.error) : undefined} />
         <Submit label={t.enrol.button} sending={t.enrol.sending} busy={busy} ready={ready} />
       </form>
-      <SignOutForm className="adm-aside">
-        {(pending) => <LinkSubmit pending={pending}>{t.code.other_account}</LinkSubmit>}
-      </SignOutForm>
+      {signOutLink && (
+        <SignOutForm className="adm-aside">
+          {(pending) => <LinkSubmit pending={pending}>{t.code.other_account}</LinkSubmit>}
+        </SignOutForm>
+      )}
     </>
   );
 }

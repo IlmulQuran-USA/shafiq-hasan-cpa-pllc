@@ -3,9 +3,14 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 vi.mock("server-only", () => ({}));
 
 const client = {
-  auth: { getClaims: vi.fn() },
+  auth: { getClaims: vi.fn(), mfa: { listFactors: vi.fn() } },
   rpc: vi.fn(),
 };
+/** Auth's list of the person's verified authenticators. */
+const factorsOf = (n: number) => ({
+  data: { totp: Array.from({ length: n }, () => ({ id: "f" })), all: [] },
+  error: null,
+});
 vi.mock("@/lib/supabase/admin-server", () => ({ adminSupabase: vi.fn(async () => client) }));
 const redirect = vi.fn((to: string) => {
   throw new Error(`NEXT_REDIRECT ${to}`);
@@ -33,20 +38,31 @@ const claims = (extra: Record<string, unknown>) => ({
   data: { claims: { sub: USER, amr: amr(), ...extra } },
   error: null,
 });
-/** admin_whoami's answer for a member with MFA. */
-const ME = { allowed: true, role: "staff", name: "Staff One" } as const;
-const OWNER_ME = { allowed: true, role: "owner", name: "Owner One" } as const;
-const STAFF_ACCESS = { state: "staff", userId: USER, role: "staff", name: "Staff One", codeAt: null } as const;
+/** admin_me's answer for a member with MFA (Stage 5: with the authenticator and the policy). */
+const ME = { allowed: true, role: "staff", name: "Staff One", has_factor: true, policy: "required" } as const;
+const OWNER_ME = { allowed: true, role: "owner", name: "Owner One", has_factor: true, policy: "required" } as const;
+const STAFF_ACCESS = {
+  state: "staff",
+  userId: USER,
+  role: "staff",
+  name: "Staff One",
+  codeAt: null,
+  aal: "aal2",
+  hasFactor: true,
+  policy: "required",
+} as const;
 /** readAccess's answer for ME: with the time of the sign-in's code check (amr). */
 const READ_STAFF = { ...STAFF_ACCESS, codeAt: expect.any(Number) };
 
 beforeEach(() => {
   client.auth.getClaims.mockReset();
+  client.auth.mfa.listFactors.mockReset();
+  client.auth.mfa.listFactors.mockResolvedValue(factorsOf(0));
   client.rpc.mockReset();
   redirect.mockClear();
 });
 
-describe("readAccess: the same rule as public.is_staff_mfa() (asked through admin_whoami)", () => {
+describe("readAccess: the same rule as public.is_staff_mfa() (asked through admin_me)", () => {
   it("no session, an invalid token or a token without a user: signed out, and the database is not asked", async () => {
     for (const answer of [
       { data: null, error: null },
@@ -60,12 +76,38 @@ describe("readAccess: the same rule as public.is_staff_mfa() (asked through admi
     expect(client.rpc).not.toHaveBeenCalled();
   });
 
-  it("password only (aal1, or no aal claim): needs the second factor, and the database is not asked", async () => {
-    client.auth.getClaims.mockResolvedValueOnce(claims({ aal: "aal1" }));
-    expect(await readAccess(client as never)).toEqual({ state: "needs-mfa", userId: USER });
-    client.auth.getClaims.mockResolvedValueOnce(claims({}));
-    expect(await readAccess(client as never)).toEqual({ state: "needs-mfa", userId: USER });
+  it("password only (aal1, or no aal claim) with an authenticator: the code screen, and no admin function is called", async () => {
+    for (const extra of [{ aal: "aal1" }, {}]) {
+      client.auth.getClaims.mockResolvedValueOnce(claims(extra));
+      client.auth.mfa.listFactors.mockResolvedValueOnce(factorsOf(1));
+      expect(await readAccess(client as never)).toEqual({ state: "needs-code", userId: USER });
+    }
     expect(client.rpc).not.toHaveBeenCalled();
+    // Auth cannot say: unavailable, never access.
+    client.auth.getClaims.mockResolvedValueOnce(claims({ aal: "aal1" }));
+    client.auth.mfa.listFactors.mockResolvedValueOnce({ data: null, error: { code: "unexpected_failure" } });
+    await expect(readAccess(client as never)).rejects.toBeInstanceOf(AdminUnavailable);
+    expect(client.rpc).not.toHaveBeenCalled();
+  });
+
+  it("password only without an authenticator: the database decides (E2), the set-up unless it is case 6", async () => {
+    client.auth.getClaims.mockResolvedValueOnce(claims({ aal: "aal1" }));
+    client.rpc.mockResolvedValueOnce({ data: { allowed: false, has_factor: false }, error: null });
+    expect(await readAccess(client as never)).toEqual({ state: "needs-enrol", userId: USER });
+    // An answer that does not say: the code screen (never access).
+    client.auth.getClaims.mockResolvedValueOnce(claims({ aal: "aal1" }));
+    client.rpc.mockResolvedValueOnce({ data: null, error: null });
+    expect(await readAccess(client as never)).toEqual({ state: "needs-code", userId: USER });
+    // A database that lets a staff member WITH an authenticator in on the password alone
+    // (Auth and the database disagree) is still refused by the app: the code screen.
+    client.auth.getClaims.mockResolvedValueOnce(claims({ aal: "aal1" }));
+    client.rpc.mockResolvedValueOnce({ data: ME, error: null });
+    expect(await readAccess(client as never)).toEqual({ state: "needs-code", userId: USER });
+    // Case 6: staff, no authenticator, the rule Optional: in on the password.
+    client.auth.getClaims.mockResolvedValueOnce(claims({ aal: "aal1" }));
+    client.rpc.mockResolvedValueOnce({ data: { ...ME, has_factor: false, policy: "optional" }, error: null });
+    expect(await readAccess(client as never)).toMatchObject({ state: "staff", aal: "aal1", hasFactor: false });
+    expect(client.rpc).toHaveBeenCalledWith("admin_me");
   });
 
   it("aal2: staff only when the database says so", async () => {
@@ -87,12 +129,15 @@ describe("readAccess: the same rule as public.is_staff_mfa() (asked through admi
       role: "owner",
       name: "Owner One",
       codeAt: nowSec() - 60 + 5,
+      aal: "aal2",
+      hasFactor: true,
+      policy: "required",
     });
-    expect(client.rpc).toHaveBeenCalledWith("admin_whoami");
+    expect(client.rpc).toHaveBeenCalledWith("admin_me");
   });
 
   it("the database's answer is read strictly: an unknown role, a missing name or allowed not true is no access", () => {
-    expect(member(ME)).toEqual({ role: "staff", name: "Staff One" });
+    expect(member(ME)).toEqual({ role: "staff", name: "Staff One", hasFactor: true, policy: "required" });
     for (const bad of [
       { ...ME, allowed: "true" },
       { ...ME, role: "admin" },
@@ -101,6 +146,10 @@ describe("readAccess: the same rule as public.is_staff_mfa() (asked through admi
       { ...ME, name: "   " },
       { ...ME, name: "x".repeat(101) },
       { ...ME, name: 7 },
+      { ...ME, has_factor: "true" },
+      { ...ME, has_factor: undefined },
+      { ...ME, policy: "off" },
+      { ...ME, policy: undefined },
       [ME],
       "owner",
     ]) {
@@ -166,7 +215,7 @@ describe("guard for pages, actions and route handlers", () => {
   it("pages: anything but staff goes to the sign-in page", async () => {
     for (const [answer, ok] of [
       [{ data: null, error: null }, null],
-      [claims({ aal: "aal1" }), null],
+      [claims({ aal: "aal1" }), { allowed: false, has_factor: true }],
       [claims({ aal: "aal2" }), { allowed: false }],
     ] as const) {
       client.auth.getClaims.mockResolvedValueOnce(answer);
@@ -181,6 +230,9 @@ describe("guard for pages, actions and route handlers", () => {
       role: "staff",
       name: "Staff One",
       codeAt: expect.any(Number),
+      aal: "aal2",
+      hasFactor: true,
+      policy: "required",
     });
   });
 
@@ -189,6 +241,7 @@ describe("guard for pages, actions and route handlers", () => {
     client.rpc.mockResolvedValueOnce({ data: ME, error: null });
     await expect(requireOwnerPage()).rejects.toThrow("NEXT_NOT_FOUND");
     client.auth.getClaims.mockResolvedValueOnce(claims({ aal: "aal1" }));
+    client.rpc.mockResolvedValueOnce({ data: { allowed: false, has_factor: true }, error: null });
     await expect(requireOwnerPage()).rejects.toThrow("NEXT_REDIRECT /admin/login");
     client.auth.getClaims.mockResolvedValueOnce(claims({ aal: "aal2" }));
     client.rpc.mockResolvedValueOnce({ data: OWNER_ME, error: null });
@@ -198,11 +251,15 @@ describe("guard for pages, actions and route handlers", () => {
       role: "owner",
       name: "Owner One",
       codeAt: expect.any(Number),
+      aal: "aal2",
+      hasFactor: true,
+      policy: "required",
     });
   });
 
   it("actions and route handlers: null unless staff", async () => {
     client.auth.getClaims.mockResolvedValueOnce(claims({ aal: "aal1" }));
+    client.rpc.mockResolvedValueOnce({ data: { allowed: false, has_factor: true }, error: null });
     expect(await staffOrNull()).toBeNull();
     client.auth.getClaims.mockResolvedValueOnce(claims({ aal: "aal2" }));
     client.rpc.mockResolvedValueOnce({ data: { allowed: false }, error: null });
@@ -215,13 +272,17 @@ describe("guard for pages, actions and route handlers", () => {
       role: "staff",
       name: "Staff One",
       codeAt: expect.any(Number),
+      aal: "aal2",
+      hasFactor: true,
+      policy: "required",
     });
   });
 });
 
 describe("proxy decision", () => {
   const staff = STAFF_ACCESS;
-  const mfa = { state: "needs-mfa", userId: USER } as const;
+  const mfa = { state: "needs-code", userId: USER } as const;
+  const enrol = { state: "needs-enrol", userId: USER } as const;
   const out = { state: "signed-out" } as const;
   const none = { state: "no-access", userId: USER } as const;
 
@@ -230,13 +291,14 @@ describe("proxy decision", () => {
       expect(decide(path, staff)).toEqual({ kind: "next" });
       expect(decide(path, out)).toEqual({ kind: "redirect", to: "/admin/login" });
       expect(decide(path, mfa)).toEqual({ kind: "redirect", to: "/admin/login" });
+      expect(decide(path, enrol)).toEqual({ kind: "redirect", to: "/admin/login" });
       expect(decide(path, none)).toEqual({ kind: "redirect", to: "/admin/login?notice=no-access", signOut: true });
     }
   });
 
   it("sign-in pages are open; a staff member on /admin/login goes to the leads", () => {
     for (const path of ["/admin/login", "/admin/auth/confirm", "/admin/set-password"]) {
-      for (const who of [out, mfa, none]) expect(decide(path, who)).toEqual({ kind: "next" });
+      for (const who of [out, mfa, enrol, none]) expect(decide(path, who)).toEqual({ kind: "next" });
     }
     expect(decide("/admin/login", staff)).toEqual({ kind: "redirect", to: "/admin" });
     expect(decide("/admin/set-password", staff)).toEqual({ kind: "next" });

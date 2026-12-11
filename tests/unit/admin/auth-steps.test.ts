@@ -40,6 +40,9 @@ beforeEach(() => {
   auth.mfa.listFactors.mockResolvedValue({ data: { all: [], totp: [{ id: "f1" }] }, error: null });
 });
 
+// admin_me's answer for a member (Stage 5: with the authenticator and the firm's rule).
+const STAFF_ONE = { allowed: true, role: "staff", name: "Staff One", has_factor: true, policy: "required" };
+
 describe("sign-in with email and password", () => {
   it("empty fields are named; nothing is sent", async () => {
     expect(await A.signInStep(null, form({ email: "", password: "x" }))).toMatchObject({
@@ -124,12 +127,12 @@ describe("the second factor", () => {
   it("right code: staff go to the leads (or back to set-password); anyone else is signed out", async () => {
     auth.getClaims.mockResolvedValueOnce(claims("aal1")).mockResolvedValueOnce(claims("aal2"));
     auth.mfa.challengeAndVerify.mockResolvedValueOnce({ error: null });
-    client.rpc.mockResolvedValueOnce({ data: { allowed: true, role: "staff", name: "Staff One" }, error: null });
+    client.rpc.mockResolvedValueOnce({ data: STAFF_ONE, error: null });
     expect(await A.verifyCodeStep(null, form({ code: "123456" }))).toMatchObject({ go: "/admin" });
 
     auth.getClaims.mockResolvedValueOnce(claims("aal1")).mockResolvedValueOnce(claims("aal2"));
     auth.mfa.challengeAndVerify.mockResolvedValueOnce({ error: null });
-    client.rpc.mockResolvedValueOnce({ data: { allowed: true, role: "staff", name: "Staff One" }, error: null });
+    client.rpc.mockResolvedValueOnce({ data: STAFF_ONE, error: null });
     expect(await A.verifyCodeStep(null, form({ code: "123456", next: "set-password" }))).toMatchObject({
       go: "/admin/set-password",
     });
@@ -149,6 +152,21 @@ describe("the second factor", () => {
     expect(await A.enrolStep(null, form({ code: "654321", factor: "new-factor" }))).toMatchObject({ error: "wrong" });
     expect(auth.mfa.challengeAndVerify).toHaveBeenCalledWith({ factorId: "new-factor", code: "654321" });
     expect(auth.mfa.listFactors).not.toHaveBeenCalled();
+  });
+
+  it("set-up from Settings (Stage 5) goes back to Settings; any other next is ignored", async () => {
+    auth.getClaims.mockResolvedValueOnce(claims("aal1")).mockResolvedValueOnce(claims("aal2"));
+    auth.mfa.challengeAndVerify.mockResolvedValueOnce({ error: null });
+    client.rpc.mockResolvedValueOnce({ data: STAFF_ONE, error: null });
+    expect(await A.enrolStep(null, form({ code: "654321", factor: "f2", next: "settings" }))).toMatchObject({
+      go: "/admin/settings?done=mfa_on",
+    });
+    auth.getClaims.mockResolvedValueOnce(claims("aal1")).mockResolvedValueOnce(claims("aal2"));
+    auth.mfa.challengeAndVerify.mockResolvedValueOnce({ error: null });
+    client.rpc.mockResolvedValueOnce({ data: STAFF_ONE, error: null });
+    expect(await A.enrolStep(null, form({ code: "654321", factor: "f2", next: "https://evil.test" }))).toMatchObject({
+      go: "/admin",
+    });
   });
 });
 

@@ -495,15 +495,31 @@ describe("rights", () => {
         "admin_leads",
         "admin_list_leads",
         "admin_log_contact",
+        "admin_me",
         "admin_my_activity",
         "admin_set_follow_up",
         "admin_set_status",
         "admin_update_lead",
         "admin_whoami",
       ];
+      // Stage 5: the team and the firm's settings (owner only, checked inside each).
+      const team = [
+        "settings_set_mfa_policy",
+        "team_add_member",
+        "team_begin_invite",
+        "team_list",
+        "team_log_sign_in",
+        "team_remove",
+        "team_resend_invite",
+        "team_reset_mfa",
+        "team_restore",
+        "team_set_role",
+        "team_withdraw_invite",
+      ];
       expect(rows).toEqual([
         ...admin.map((f) => ({ role: "authenticated", fn: `public.${f}` })),
         { role: "authenticated", fn: "public.is_staff_mfa" },
+        ...team.map((f) => ({ role: "authenticated", fn: `public.${f}` })),
       ]);
     });
   });
@@ -531,6 +547,7 @@ describe("rights", () => {
         "admin_leads",
         "admin_list_leads",
         "admin_log_contact",
+        "admin_me",
         "admin_my_activity",
         "admin_set_follow_up",
         "admin_set_status",
@@ -547,6 +564,81 @@ describe("rights", () => {
           "select has_schema_privilege('lead_admin', 'public', 'create') as c, has_schema_privilege('lead_admin', 'private', 'create') as p",
         ),
       ).toEqual([{ c: false, p: false }]);
+    });
+  });
+
+  it("the team's functions are owned by firm_admin, which cannot log in or bypass RLS, and has no right on leads or notes", async () => {
+    await inTx(db, async (tx) => {
+      await tx.as({ role: "postgres" });
+      const owners = await tx.q<{ proname: string; owner: string; secdef: boolean }>(
+        `select p.proname, pg_get_userbyid(p.proowner) as owner, p.prosecdef as secdef
+         from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+         where n.nspname = 'public' and (p.proname like 'team\_%' or p.proname like 'settings\_%') order by 1`,
+      );
+      expect(owners.map((o) => o.proname)).toEqual([
+        "settings_set_mfa_policy",
+        "team_add_member",
+        "team_begin_invite",
+        "team_list",
+        "team_log_sign_in",
+        "team_remove",
+        "team_resend_invite",
+        "team_reset_mfa",
+        "team_restore",
+        "team_set_role",
+        "team_withdraw_invite",
+      ]);
+      expect(new Set(owners.map((o) => `${o.owner}/${o.secdef}`))).toEqual(new Set(["firm_admin/true"]));
+      expect(
+        await tx.q("select rolcanlogin, rolbypassrls, rolsuper from pg_roles where rolname = 'firm_admin'"),
+      ).toEqual([{ rolcanlogin: false, rolbypassrls: false, rolsuper: false }]);
+      expect(
+        await tx.q(
+          "select has_schema_privilege('firm_admin', 'public', 'create') as c, has_schema_privilege('firm_admin', 'private', 'create') as p",
+        ),
+      ).toEqual([{ c: false, p: false }]);
+      // A bug in a lead function cannot touch the team, and the reverse (C0).
+      const rights = await tx.q<{ who: string; t: string }>(
+        `select r.who, c.relname as t
+         from (values ('firm_admin'), ('lead_admin')) r(who)
+         cross join pg_class c join pg_namespace n on n.oid = c.relnamespace
+         where n.nspname = 'public' and c.relkind = 'r'
+           and (has_table_privilege(r.who, c.oid, 'SELECT') or has_table_privilege(r.who, c.oid, 'INSERT')
+                or has_table_privilege(r.who, c.oid, 'UPDATE') or has_table_privilege(r.who, c.oid, 'DELETE'))
+         order by 1, 2`,
+      );
+      expect(rights.filter((r) => r.who === "firm_admin").map((r) => r.t)).toEqual([
+        "audit_log",
+        "firm_settings",
+        "people",
+        "staff",
+      ]);
+      expect(rights.filter((r) => r.who === "lead_admin").map((r) => r.t)).toEqual([
+        "audit_log",
+        "lead_notes",
+        "leads",
+        "people",
+        "staff",
+      ]);
+      // firm_admin writes the log but cannot read it, and changes only the role of a staff row.
+      expect(
+        await tx.q(
+          `select has_table_privilege('firm_admin', 'public.audit_log', 'SELECT') as read_log,
+                  has_column_privilege('firm_admin', 'public.staff', 'role', 'UPDATE') as role,
+                  has_column_privilege('firm_admin', 'public.staff', 'user_id', 'UPDATE') as person,
+                  has_column_privilege('firm_admin', 'public.staff', 'full_name', 'UPDATE') as name`,
+        ),
+      ).toEqual([{ read_log: false, role: true, person: false, name: false }]);
+      // No role but Supabase's own has any right on the auth schema's tables through this
+      // migration: the helpers use postgres's own rights (point 3 of the review).
+      expect(
+        await tx.q(
+          `select r.who from (values ('firm_admin'), ('lead_admin'), ('authenticated'), ('anon')) r(who)
+           where has_table_privilege(r.who, 'auth.sessions', 'SELECT') or has_table_privilege(r.who, 'auth.sessions', 'DELETE')
+              or has_table_privilege(r.who, 'auth.mfa_factors', 'SELECT') or has_table_privilege(r.who, 'auth.mfa_factors', 'DELETE')
+              or has_table_privilege(r.who, 'auth.users', 'SELECT')`,
+        ),
+      ).toEqual([]);
     });
   });
 });

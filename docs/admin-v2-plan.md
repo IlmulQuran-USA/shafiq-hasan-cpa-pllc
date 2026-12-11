@@ -448,6 +448,8 @@ The policy and the factors are read on every call. Switching back to Required, o
 
 `readAccess()` keeps today's states and adds one database call, `admin_whoami()`. It returns `role`, `has_factor`, `policy` and `allowed`. The app then decides:
 
+*As built (Stage 5):* the call is a new function, `admin_me()`, so that `admin_whoami()` answers the live app exactly as before while the migration is pushed (expand only); `admin_whoami()` goes in Stage 8. The block or unblock in Supabase Auth is logged by its own function, `team_log_sign_in()` (`sign_in_blocked` / `sign_in_unblocked` with the outcome), and an invitation nobody accepted can be sent again or withdrawn (`team_resend_invite()`, `team_withdraw_invite()`).
+
 | Token | Database answer | App state | Screen |
 |---|---|---|---|
 | none / invalid | — | signed-out | sign-in |

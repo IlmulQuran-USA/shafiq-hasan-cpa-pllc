@@ -34,6 +34,7 @@ export function decide(pathname: string, access: Access | "unavailable"): Decisi
   }
   if (access === "unavailable" || access.state === "staff") return { kind: "next" };
   if (access.state === "no-access") return { kind: "redirect", to: "/admin/login?notice=no-access", signOut: true };
+  // signed-out, needs-code, needs-enrol: the sign-in page shows the right step.
   return { kind: "redirect", to: "/admin/login" };
 }
 

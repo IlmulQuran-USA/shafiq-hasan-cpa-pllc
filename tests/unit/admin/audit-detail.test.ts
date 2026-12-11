@@ -79,4 +79,33 @@ describe("auditDetail", () => {
   it("shows the page of My activity", () => {
     expect(auditDetail("view_activity", { page: 3 })).toBe("page 3");
   });
+
+  it("Stage 5: the team's and the firm's rule's rows, in words (never an id)", () => {
+    const id = crypto.randomUUID();
+    const names = new Map([[id, "Staff Two"]]);
+    expect(auditDetail("member_invited", { email: "new@example.test", role: "staff" })).toBe(
+      "new@example.test as Staff",
+    );
+    expect(auditDetail("member_invited", { person: id, email: "new@example.test", role: "owner", resend: true })).toBe(
+      "new@example.test as Owner, sent again",
+    );
+    expect(auditDetail("member_restored", { person: id, role: "staff" }, names)).toBe("Staff Two as Staff");
+    expect(auditDetail("member_removed", { person: id, role: "staff", reason: "Left the firm in March." }, names)).toBe(
+      "Staff Two. Reason: Left the firm in March.",
+    );
+    expect(auditDetail("member_removed", { person: id, role: "staff", withdrawn: true }, names)).toBe(
+      "Staff Two: invitation withdrawn",
+    );
+    expect(auditDetail("mfa_reset", { person: id, factors: 1 }, names)).toBe("Staff Two: 1 authenticator removed");
+    expect(auditDetail("mfa_reset", { person: id, factors: 0 }, names)).toBe("Staff Two: 0 authenticators removed");
+    expect(auditDetail("mfa_policy_changed", { from: "required", to: "optional" })).toBe(
+      "Required for everyone to Optional for staff",
+    );
+    expect(auditDetail("sign_in_blocked", { person: id, ok: true }, names)).toBe("Staff Two");
+    expect(auditDetail("sign_in_blocked", { person: id, ok: false, code: "auth:500" }, names)).toBe(
+      "Staff Two: did not work (auth:500). Try again from the Team page.",
+    );
+    // An unknown person: nothing rather than an id.
+    expect(auditDetail("mfa_reset", { person: id, factors: 1 })).toBe("");
+  });
 });

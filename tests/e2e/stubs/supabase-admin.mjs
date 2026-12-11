@@ -27,6 +27,28 @@
  * - enrol-*@example.test     created on first sign-in: staff, no authenticator yet
  * - reset-*@example.test     created on first reset request: staff, authenticator set up
  * - ratelimited@example.test every sign-in answers 429
+ * Stage 5 (the team and the firm's rule). The firm's rule is one row for everybody, so
+ * these people each see their own rule: it is set before each of their database calls and
+ * put back after, inside the same transaction (other browsers never see it):
+ * - opt-*@example.test       created on first sign-in: staff, no authenticator, rule
+ *                            Optional (E3 case 6: let in on the password alone)
+ * - optf-*@example.test      staff with an authenticator, rule Optional (case 4: the code
+ *                            is still asked; Settings can turn the authenticator off)
+ * - optown-*@example.test    owner without an authenticator, rule Optional (case 7: set-up)
+ * - policy-*@example.test    owner with an authenticator; the rule starts Required and is
+ *                            theirs to change (Settings), kept for them alone
+ * - team-*@example.test      owner with an authenticator, for the Team page
+ * - mate-*@example.test      staff with an authenticator, whom a team-* owner resets,
+ *                            removes and restores
+ * The Auth admin API (the secret key's calls, D): POST /auth/v1/invite and PUT
+ * /auth/v1/admin/users/<id> (ban_duration) answer only to the stand-in's secret key
+ * (SUPABASE_SECRET_KEY in tests/e2e/form-env.ts). An invitation is "sent" by writing its
+ * token to the stub log (kind auth-email, type invite). noinvite-*@example.test: the
+ * invitation fails (500). noban-*@example.test: a block or unblock fails (500). A
+ * blocked person's sign-in and refresh answer user_banned, as in Supabase.
+ * The database's copy of each person: auth.users (accepted, last sign-in, blocked),
+ * auth.mfa_factors (verified authenticators) and auth.sessions. After a team_* call, what
+ * the database removed (authenticators, sessions) is removed here too.
  * Codes: 123456 is right, 999999 answers 429, any other six digits are wrong. As in real
  * Auth, the token's `amr` keeps the time of the session's last code check through a
  * refresh; a new check (factor verify) moves it to now.
@@ -39,6 +61,8 @@ import { enqueue, rpc as dbRpc } from "./stub-db.mjs";
 
 /** Same made-up value as STUB_STAFF_PHRASE in tests/e2e/form-env.ts. */
 const STAFF_PHRASE = "Correct-Horse-9!";
+/** Same made-up value as SUPABASE_SECRET_KEY in tests/e2e/form-env.ts. */
+const SECRET_KEY = "stub-secret";
 const GOOD_CODE = "123456";
 const DUMMY_TOKEN = "XXXX.DUMMY.TOKEN.XXXX";
 const { privateKey, publicKey } = generateKeyPairSync("ec", { namedCurve: "P-256" });
@@ -50,9 +74,9 @@ const now = () => Math.floor(Date.now() / 1000);
 
 /* ── People, sessions, links ─────────────────────────────────────────────────── */
 const users = new Map(); // email -> user
-function addUser(email, { staff, factor, name, role = "staff" }) {
+function addUser(email, { staff, factor, name, role = "staff", policy = null, confirmed = true }) {
   const id = randomUUID();
-  const user = { id, email, password: STAFF_PHRASE, staff, name, role, factors: [] };
+  const user = { id, email, password: STAFF_PHRASE, staff, name, role, factors: [], policy, confirmed, banned: false };
   if (factor) user.factors.push({ id: randomUUID(), status: "verified", friendly_name: "phone" });
   users.set(email, user);
   return user;
@@ -78,7 +102,7 @@ function issue(user, sessionId, aal, url, { codeChecked = false } = {}) {
   // stale-*: the sign-in's own check is dated 10 minutes back (a later check is now).
   let codeAt = before?.codeAt ?? null;
   if (codeChecked) codeAt = /^stale-/.test(user.email) && before?.aal !== "aal2" ? now() - 600 : now();
-  sessions.set(sessionId, { userId: user.id, aal, since, codeAt });
+  sessions.set(sessionId, { userId: user.id, aal, since, codeAt, synced: before?.synced ?? false });
   // The database's copy: is_staff_mfa() checks that the session exists and its age.
   quietly(async (pg) => {
     await pg.query(
@@ -86,6 +110,8 @@ function issue(user, sessionId, aal, url, { codeChecked = false } = {}) {
        on conflict (id) do update set created_at = excluded.created_at`,
       [sessionId, user.id, since],
     );
+    const session = sessions.get(sessionId);
+    if (session) session.synced = true;
   });
   const iat = now();
   const payload = {
@@ -135,8 +161,9 @@ function publicUser(user) {
     aud: "authenticated",
     role: "authenticated",
     email: user.email,
-    email_confirmed_at: t,
-    confirmed_at: t,
+    email_confirmed_at: user.confirmed ? t : null,
+    confirmed_at: user.confirmed ? t : null,
+    invited_at: user.confirmed ? null : t,
     phone: "",
     app_metadata: { provider: "email", providers: ["email"] },
     user_metadata: {},
@@ -155,8 +182,12 @@ function publicUser(user) {
   };
 }
 
-/** The bearer token's claims, if it is one of ours and its session still exists. */
-function caller(headers) {
+/**
+ * The bearer token's claims, if it is one of ours and its session still exists (Auth).
+ * `tokenOnly`: as the Data API does, the token alone (signature and expiry); whether its
+ * session still exists is the database's question (is_staff_mfa()), as on Supabase.
+ */
+function caller(headers, { tokenOnly = false } = {}) {
   const auth = headers.get("authorization") ?? "";
   const token = auth.replace(/^Bearer\s+/i, "");
   const parts = token.split(".");
@@ -165,11 +196,17 @@ function caller(headers) {
     const claims = JSON.parse(Buffer.from(parts[1], "base64url").toString());
     const session = sessions.get(claims.session_id);
     const user = byId(claims.sub);
-    if (!session || !user || claims.exp < now()) return null;
+    if ((!session && !tokenOnly) || !user || claims.exp < now()) return null;
     return { claims, user, session };
   } catch {
     return null;
   }
+}
+
+/** The secret key's calls (the Auth admin API): the key in `apikey` or as the bearer. */
+function secretKeyCall(headers) {
+  const bearer = (headers.get("authorization") ?? "").replace(/^Bearer\s+/i, "");
+  return headers.get("apikey") === SECRET_KEY || bearer === SECRET_KEY;
 }
 
 /* ── The database: seed and calls ───────────────────────────────────────────── */
@@ -232,18 +269,59 @@ const synced = new Set();
 async function syncPeople(pg) {
   for (const user of users.values()) {
     if (synced.has(user.id)) continue;
-    await pg.query("insert into auth.users (id, email) values ($1, $2) on conflict (id) do nothing", [
-      user.id,
-      user.email,
-    ]);
+    await pg.query(
+      `insert into auth.users (id, email, email_confirmed_at)
+       values ($1, $2, case when $3 then now() end) on conflict (id) do nothing`,
+      [user.id, user.email, user.confirmed],
+    );
     if (user.staff) {
       await pg.query(
         "insert into public.staff (user_id, full_name, role) values ($1, $2, $3) on conflict (user_id) do nothing",
         [user.id, user.name, user.role],
       );
     }
+    // Authenticators a person starts with: copied without the Auth trigger's log row
+    // (they were set up before the test, not during it).
+    const verified = user.factors.filter((f) => f.status === "verified");
+    if (verified.length) {
+      await pg.exec("set session_replication_role = replica");
+      try {
+        for (const f of verified) await insertFactor(pg, user, f);
+      } finally {
+        await pg.exec("set session_replication_role = origin");
+      }
+    }
     synced.add(user.id);
   }
+}
+
+const insertFactor = (pg, user, f) =>
+  pg.query(
+    `insert into auth.mfa_factors (id, user_id, friendly_name, factor_type, status, created_at, updated_at)
+     values ($1, $2, $3, 'totp', 'verified', now(), now()) on conflict (id) do nothing`,
+    [f.id, user.id, f.friendly_name ?? null],
+  );
+
+/**
+ * After a team_* call: authenticators and sessions the database removed (team_remove,
+ * team_reset_mfa) are gone here too, so Auth answers as Supabase would afterwards.
+ */
+async function pullBack(pg) {
+  const factors = new Set((await pg.query("select id from auth.mfa_factors")).rows.map((r) => r.id));
+  for (const user of users.values()) {
+    user.factors = user.factors.filter((f) => f.status !== "verified" || factors.has(f.id));
+  }
+  const alive = new Set((await pg.query("select id from auth.sessions")).rows.map((r) => r.id));
+  for (const [id, session] of sessions) {
+    if (session.synced && !alive.has(id)) sessions.delete(id);
+  }
+}
+
+/** The firm's rule for this call only (no log row: the settings trigger is not run). */
+async function setPolicy(pg, policy) {
+  await pg.exec("set local session_replication_role = replica");
+  await pg.query("update public.firm_settings set mfa_policy = $1", [policy]);
+  await pg.exec("set local session_replication_role = origin");
 }
 
 /** A statement for the database, after the people are in it, in order with every other call. */
@@ -282,7 +360,81 @@ async function rpc(fn, args, who) {
     who.user.email === "empty@example.test"
       ? { rollback: true, before: (pg) => pg.exec("DELETE FROM public.leads") }
       : {};
-  return dbRpc(seed, fn, args, claims, options);
+  // Stage 5: this person's own firm rule, set for the call and put back after it; a
+  // change they made (settings_set_mfa_policy, logged by its trigger) is kept as theirs.
+  const user = who.user;
+  if (user.policy) {
+    options.before = (pg) => setPolicy(pg, user.policy);
+    options.after = async (pg) => {
+      user.policy = (await pg.query("select mfa_policy from public.firm_settings")).rows[0].mfa_policy;
+      await setPolicy(pg, "required");
+    };
+  }
+  const result = await dbRpc(seed, fn, args, claims, options);
+  if (fn.startsWith("team_")) await db(pullBack);
+  return result;
+}
+
+/* ── Stage 5: people created on first sign-in, the Auth admin API ──────────────── */
+function newStage5Person(email) {
+  const m = /^(opt|optf|optown|policy|team|mate)-[a-z0-9-]+@example\.test$/.exec(email);
+  if (!m) return null;
+  return {
+    opt: () => addUser(email, { staff: true, factor: false, name: "Optional Staff", policy: "optional" }),
+    optf: () => addUser(email, { staff: true, factor: true, name: "Optional Factor", policy: "optional" }),
+    optown: () =>
+      addUser(email, { staff: true, factor: false, name: "Optional Owner", role: "owner", policy: "optional" }),
+    policy: () =>
+      addUser(email, { staff: true, factor: true, name: "Policy Owner", role: "owner", policy: "required" }),
+    team: () => addUser(email, { staff: true, factor: true, name: "Team Owner", role: "owner" }),
+    mate: () => addUser(email, { staff: true, factor: true, name: "Team Mate" }),
+  }[m[1]]();
+}
+
+/** A sign-in that worked: the database's last sign-in (the Team page shows it, 6.5). */
+function signedInNow(user) {
+  quietly((pg) =>
+    pg.query(
+      "update auth.users set last_sign_in_at = now(), email_confirmed_at = coalesce(email_confirmed_at, now()) where id = $1",
+      [user.id],
+    ),
+  );
+}
+
+function adminRoute(method, path, body, record) {
+  if (method === "POST" && path === "/invite") {
+    const email = String(body.email ?? "").toLowerCase();
+    record({ email, aal: null, admin: "invite" });
+    if (/^noinvite-/.test(email)) return authError(500, "unexpected_failure", "stub: the email could not be sent");
+    let user = users.get(email);
+    // Supabase: an address that accepted already cannot be invited (422); one that did not
+    // gets the invitation again.
+    if (user?.confirmed)
+      return authError(422, "email_exists", "A user with this email address has already been registered");
+    user ??= addUser(email, { staff: false, factor: false, name: null, confirmed: false });
+    const tokenHash = `invt_${randomUUID().replaceAll("-", "")}`;
+    links.set(tokenHash, { email, type: "invite", used: false });
+    record({ kind: "auth-email", type: "invite", email, token_hash: tokenHash });
+    return [200, publicUser(user)];
+  }
+  const m = /^\/admin\/users\/([0-9a-f-]{36})$/.exec(path);
+  if (method === "PUT" && m) {
+    const user = byId(m[1]);
+    record({ email: user?.email ?? null, aal: null, admin: "update-user", ban: body.ban_duration ?? null });
+    if (!user) return authError(404, "user_not_found", "User not found");
+    if (/^noban-/.test(user.email)) return authError(500, "unexpected_failure", "stub: the change did not work");
+    if (typeof body.ban_duration === "string") {
+      user.banned = body.ban_duration !== "none";
+      quietly((pg) =>
+        pg.query(
+          "update auth.users set banned_until = case when $2 then now() + interval '100 years' end where id = $1",
+          [user.id, user.banned],
+        ),
+      );
+    }
+    return [200, publicUser(user)];
+  }
+  return authError(404, "not_found", `stub: admin ${method} ${path}`);
 }
 
 /* ── HTTP ────────────────────────────────────────────────────────────────────── */
@@ -316,8 +468,11 @@ function authRoute(method, path, query, body, headers, url, record) {
       user = addUser(email, { staff: true, factor: true, name: "Old Session" });
     if (!user && /^stale-[a-z0-9-]+@example\.test$/.test(email))
       user = addUser(email, { staff: true, factor: true, name: "Stale Owner", role: "owner" });
+    user ??= newStage5Person(email);
     if (!user || user.password !== body.password)
       return authError(400, "invalid_credentials", "Invalid login credentials");
+    if (user.banned) return authError(400, "user_banned", "User is banned");
+    signedInNow(user);
     return [200, issue(user, randomUUID(), "aal1", url)];
   }
 
@@ -326,6 +481,7 @@ function authRoute(method, path, query, body, headers, url, record) {
     refreshTokens.delete(body.refresh_token);
     const session = sid && sessions.get(sid);
     if (!session) return authError(400, "refresh_token_not_found", "Invalid Refresh Token");
+    if (byId(session.userId).banned) return authError(400, "user_banned", "User is banned");
     return [200, issue(byId(session.userId), sid, session.aal, url)];
   }
 
@@ -358,8 +514,18 @@ function authRoute(method, path, query, body, headers, url, record) {
     link.used = true;
     let user = users.get(link.email);
     if (!user) user = addUser(link.email, { staff: true, factor: false, name: "Invited Staff" });
+    if (user.banned) return authError(400, "user_banned", "User is banned");
     if (link.type === "invite") user.password = randomUUID(); // not usable until set
+    // Accepting the link confirms the address and signs the person in (Supabase does both).
+    user.confirmed = true;
+    signedInNow(user);
     return [200, issue(user, randomUUID(), "aal1", url)];
+  }
+
+  // The Auth admin API: only the secret key (D). Nothing else in the app has it.
+  if (path === "/invite" || path.startsWith("/admin/")) {
+    if (!secretKeyCall(headers)) return authError(401, "no_authorization", "This endpoint requires a valid key");
+    return adminRoute(method, path, body, record);
   }
 
   const who = caller(headers);
@@ -377,6 +543,12 @@ function authRoute(method, path, query, body, headers, url, record) {
         return authError(422, "weak_password", "Password is known to be weak and easy to guess");
       if (body.password === who.user.password) return authError(422, "same_password");
       who.user.password = body.password;
+      // The database's copy changes too, so the Auth trigger logs password_changed (C2).
+      // Never the password itself: a made-up hash.
+      const user = who.user;
+      quietly((pg) =>
+        pg.query("update auth.users set encrypted_password = $2 where id = $1", [user.id, `$stub$${randomUUID()}`]),
+      );
     }
     return [200, publicUser(who.user)];
   }
@@ -419,7 +591,14 @@ function authRoute(method, path, query, body, headers, url, record) {
     const factor = who.user.factors.find((f) => f.id === factorMatch[1]);
     if (!factor) return authError(404, "mfa_factor_not_found");
     if (method === "DELETE" && !factorMatch[2]) {
+      // As Supabase: removing a verified authenticator needs a session that passed it (aal2).
+      if (factor.status === "verified" && who.claims.aal !== "aal2") {
+        return authError(403, "insufficient_aal", "AAL2 required to unenroll verified factor");
+      }
       who.user.factors = who.user.factors.filter((f) => f !== factor);
+      // The database's copy; the Auth trigger logs mfa_removed for a verified one.
+      if (factor.status === "verified")
+        quietly((pg) => pg.query("delete from auth.mfa_factors where id = $1", [factor.id]));
       return [200, { id: factor.id }];
     }
     if (method === "POST" && factorMatch[2] === "/challenge") {
@@ -428,7 +607,12 @@ function authRoute(method, path, query, body, headers, url, record) {
     if (method === "POST" && factorMatch[2] === "/verify") {
       if (body.code === "999999") return authError(429, "over_request_rate_limit");
       if (body.code !== GOOD_CODE) return authError(422, "mfa_verification_failed", "Invalid TOTP code entered");
-      factor.status = "verified";
+      if (factor.status !== "verified") {
+        factor.status = "verified";
+        // A new authenticator: the database's copy, and the Auth trigger logs mfa_enrolled.
+        const user = who.user;
+        quietly((pg) => insertFactor(pg, user, factor));
+      }
       return [200, issue(who.user, who.claims.session_id, "aal2", url, { codeChecked: true })];
     }
   }
@@ -449,7 +633,7 @@ export async function handleSupabaseAdmin(url, method, bodyText, headers, record
     );
   } else if (method === "POST" && url.pathname.startsWith("/rest/v1/rpc/")) {
     const fn = url.pathname.slice("/rest/v1/rpc/".length);
-    const who = caller(headers);
+    const who = caller(headers, { tokenOnly: true });
     record({ kind: "supabase-rpc", fn, email: who?.user.email ?? null, aal: who?.claims.aal ?? null });
     result = await rpc(fn, body, who);
   }

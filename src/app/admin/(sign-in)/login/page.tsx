@@ -3,21 +3,13 @@ import { CodeForm, EnrolForm, ForgotForm, SignInForm } from "@/components/admin/
 import { SignInShell, Unavailable } from "@/components/admin/shell";
 import { authCode } from "@/lib/admin/auth-errors";
 import { adminEnv, AdminNotConfigured } from "@/lib/admin/env";
+import { qrSource } from "@/lib/admin/qr";
 import { adminText } from "@/lib/admin/text";
 import { adminSupabase } from "@/lib/supabase/admin-server";
 
 export const metadata: Metadata = { title: adminText.sign_in.title };
 
 const t = adminText;
-
-/**
- * supabase-js hands the QR code over as "data:image/svg+xml;utf-8," followed by raw SVG.
- * Raw SVG in a data URL breaks at characters such as "#", so it is encoded here.
- */
-function qrSource(qr: string) {
-  const svg = qr.replace(/^data:image\/svg\+xml;utf-8,/, "");
-  return svg.startsWith("<") ? `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}` : qr;
-}
 
 /**
  * /admin/login: one address, the step follows the session (docs/04-ARCHITECTURE.md):

@@ -82,14 +82,15 @@ const errorBody = (err) => ({
 
 /**
  * Calls public.<fn>(args) as `authenticated` with `claims` (or as `anon` when claims is
- * null). `rollback: true` undoes everything afterwards; `before` runs first, as postgres,
- * inside the same transaction. Returns [status, json].
+ * null). `rollback: true` undoes everything afterwards; `before` runs first and `after`
+ * last (when the call worked), both as postgres, inside the same transaction. Returns
+ * [status, json].
  */
 /** A Postgres array literal: every item quoted, so a comma or a brace stays inside it. */
 const pgArray = (list) =>
   `{${list.map((x) => (x === null ? "NULL" : `"${String(x).replace(/["\\]/g, "\\$&")}"`)).join(",")}}`;
 
-export function rpc(seed, fn, args, claims, { rollback = false, before = null } = {}) {
+export function rpc(seed, fn, args, claims, { rollback = false, before = null, after = null } = {}) {
   return enqueue(seed, async (pg) => {
     if (!NAME.test(fn)) return NO_FUNCTION;
     const exists = (
@@ -117,6 +118,10 @@ export function rpc(seed, fn, args, claims, { rollback = false, before = null } 
       ]);
       await pg.exec(`set local role ${claims ? "authenticated" : "anon"}`);
       const rows = (await pg.query(sql, values)).rows;
+      if (after) {
+        await pg.exec("reset role");
+        await after(pg);
+      }
       await pg.exec(rollback ? "rollback" : "commit");
       return [200, rows[0]?.j ?? null];
     } catch (err) {

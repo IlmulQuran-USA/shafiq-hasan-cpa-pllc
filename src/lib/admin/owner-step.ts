@@ -23,7 +23,22 @@ export type OwnerProblem =
   | "invalid"
   | "missing"
   | "refused"
-  | "unavailable";
+  | "unavailable"
+  // Stage 5, the team and the firm's settings (docs/admin-v2-plan.md C8, C9, C10):
+  | "last_owner"
+  | "try_again"
+  | "already_member"
+  | "self"
+  | "accepted"
+  | "acknowledge"
+  | "name"
+  | "email"
+  | "password_short"
+  | "password_long"
+  | "password_mismatch"
+  | "password_weak"
+  | "password_same"
+  | "invite_failed";
 
 /** The session ended while the dialog was open: the caller sends the person to sign in. */
 export const SESSION_ENDED = "expired" as const;
@@ -47,9 +62,11 @@ export function readReason(raw: unknown): string | null {
 export async function checkOwnerCode(
   supabase: SupabaseClient<Database>,
   raw: unknown,
+  { required = false }: { required?: boolean } = {},
 ): Promise<OwnerProblem | typeof SESSION_ENDED | null> {
   const code = typeof raw === "string" ? raw.replace(/\s+/g, "") : "";
-  if (code === "") return null;
+  // `required`: a change of one's own password or authenticator always asks for a code.
+  if (code === "") return required ? "code_format" : null;
   if (!/^\d{6}$/.test(code)) return "code_format";
   const { data, error } = await supabase.auth.mfa.listFactors();
   if (error) {
@@ -79,6 +96,21 @@ export function ownerRpcProblem(code: string): OwnerProblem {
       return "invalid";
     case "P0002":
       return "missing";
+    // The last owner (the Stage 2 trigger, or the authenticator rule of team_reset_mfa).
+    case "23514":
+      return "last_owner";
+    // Two owners changing each other at the same moment: one of them may try again.
+    case "40P01":
+    case "40001":
+      return "try_again";
+    case "AD010":
+      return "already_member";
+    case "AD011":
+      return "self";
+    case "AD012":
+      return "accepted";
+    case "AD013":
+      return "acknowledge";
     default:
       return "unavailable";
   }

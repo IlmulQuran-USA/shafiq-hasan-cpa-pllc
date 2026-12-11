@@ -31,7 +31,8 @@
       "no-access": "This account does not have access to the admin.",
       "timed-out": "Your sign-in timed out. Please sign in again.",
       "password-set": "Your password is saved.",
-      "link-expired": "That link has expired or was already used. Sign in, or request a new reset email."
+      "link-expired": "That link has expired or was already used. Sign in, or request a new reset email.",
+      "idle": "You were signed out after 60 minutes without activity. Please sign in again."
     }
   },
   "enrol": {
@@ -127,7 +128,9 @@
       "owner": "Owner",
       "staff": "Staff"
     },
-    "menu": "Menu"
+    "menu": "Menu",
+    "team": "Team",
+    "settings": "Settings"
   },
   "statuses": {
     "new": "New",
@@ -363,7 +366,9 @@
     "mfa_enrolled": "Set up an authenticator",
     "mfa_removed": "Removed an authenticator",
     "password_changed": "Changed the password",
-    "mfa_policy_changed": "Changed the sign-in rule"
+    "mfa_policy_changed": "Changed the sign-in rule",
+    "sign_in_blocked": "Blocked a person's sign-in",
+    "sign_in_unblocked": "Unblocked a person's sign-in"
   },
   "export": {
     "button": "Export CSV",
@@ -448,7 +453,17 @@
     "delete_detail_outside": "{form}, received {received}. No reason (outside the admin)",
     "delete_notes_one": "1 note removed",
     "delete_notes_many": "{n} notes removed",
-    "export_reason": "Reason: {reason}"
+    "export_reason": "Reason: {reason}",
+    "invite_detail": "{email} as {role}",
+    "invite_again_detail": "{email} as {role}, sent again",
+    "member_role_detail": "{person} as {role}",
+    "removed_detail": "{person}. Reason: {reason}",
+    "withdrawn_detail": "{person}: invitation withdrawn",
+    "reset_detail": "{person}: {n} authenticator removed",
+    "reset_detail_many": "{person}: {n} authenticators removed",
+    "sign_in_ok_detail": "{person}",
+    "sign_in_failed_detail": "{person}: did not work ({code}). Try again from the Team page.",
+    "policy_detail": "{from} to {to}"
   },
   "activity": {
     "title": "My activity",
@@ -538,5 +553,201 @@
       "submit": "Delete for good",
       "sending": "Deleting"
     }
+  },
+  "team": {
+    "_about": "The owner's Team page (docs/admin-v2-plan.md C8, C9, D, I; checklist 6.1 to 6.6, L11).",
+    "title": "Team",
+    "intro": "Everyone who can use the staff admin, and everyone who could before. Only owners see this page. Every change here is recorded in the Audit log.",
+    "only_you": "Only you so far. Invite a colleague.",
+    "invite_button": "Invite a person",
+    "list_label": "Team members",
+    "columns": {
+      "name": "Name",
+      "email": "Email",
+      "role": "Role",
+      "authenticator": "Authenticator",
+      "last_sign_in": "Last sign-in",
+      "status": "Status",
+      "actions": "Actions"
+    },
+    "you": "you",
+    "factor_yes": "Set up",
+    "factor_no": "None",
+    "never": "Never",
+    "status": {
+      "active": "Active",
+      "invited": "Invitation sent",
+      "removed": "Removed",
+      "blocked": "Sign-in blocked",
+      "not_blocked": "Sign-in not blocked yet"
+    },
+    "no_factor_one": "1 person on the team has no authenticator. Under the Optional rule, staff without one sign in with a password alone.",
+    "no_factor_many": "{n} people on the team have no authenticator. Under the Optional rule, staff without one sign in with a password alone.",
+    "actions_for": "Actions for {name}",
+    "change_role": "Change role",
+    "reset_button": "Reset authenticator",
+    "remove_button": "Remove",
+    "restore_button": "Restore",
+    "resend_button": "Send the invitation again",
+    "withdraw_button": "Withdraw the invitation",
+    "reset": {
+      "title": "Reset the authenticator of {name}?",
+      "intro": "Their authenticator is removed and every session of theirs ends. At their next sign-in they use their password, then set up a new authenticator. Use this when a phone is lost or replaced.",
+      "submit": "Reset the authenticator",
+      "sending": "Resetting"
+    },
+    "remove": {
+      "title": "Remove {name}?",
+      "intro": "Their access ends at once, on every device, and their sign-in is blocked. Their account and their history stay, so they can be restored later with the same account.",
+      "block_title": "Block the sign-in of {name}",
+      "block_intro": "They were removed and have no access, but their sign-in was not blocked yet. Give the reason again to try once more.",
+      "reason_label": "Reason",
+      "reason_hint": "For example: \"Left the firm\". 10 to 300 characters. Do not include personal details.",
+      "submit": "Remove",
+      "block_submit": "Block sign-in",
+      "sending": "Removing"
+    },
+    "restore": {
+      "title": "Restore {name}",
+      "intro": "They come back with the same account and their history, and their sign-in is unblocked. If they never accepted the first invitation, it is sent again.",
+      "unblock_title": "Unblock the sign-in of {name}",
+      "unblock_intro": "They are on the team, but their sign-in is still blocked. Try again to unblock it.",
+      "submit": "Restore",
+      "unblock_submit": "Unblock sign-in",
+      "sending": "Saving"
+    },
+    "resend": {
+      "title": "Send the invitation to {name} again?",
+      "intro": "Supabase sends a new invitation email to {email}. The earlier link stops working.",
+      "submit": "Send again",
+      "sending": "Sending"
+    },
+    "withdraw": {
+      "title": "Withdraw the invitation to {name}?",
+      "intro": "The invitation link stops working and they are taken off the team. You can invite the same address again later.",
+      "submit": "Withdraw",
+      "sending": "Withdrawing"
+    },
+    "block": "Block sign-in",
+    "unblock": "Unblock sign-in",
+    "invite": {
+      "title": "Invite a person",
+      "intro": "Supabase sends them its invitation email. They choose a password, then set up an authenticator app at their first sign-in. One account per person: an address that was on the team before brings back that same account.",
+      "name_label": "Full name",
+      "name_hint": "As it should appear in the history of each lead.",
+      "email_label": "Email",
+      "role_label": "Role",
+      "submit": "Send the invitation",
+      "sending": "Sending"
+    },
+    "role": {
+      "title": "Change the role of {name}",
+      "intro": "An owner can do everything, including the team, the Audit log and the firm's settings. Staff work the leads. The firm always keeps at least one owner.",
+      "submit": "Save the role",
+      "sending": "Saving"
+    },
+    "errors": {
+      "last_owner": "Refused: the firm must keep at least one owner with an authenticator. Nothing was changed.",
+      "try_again": "Refused: another owner changed the team at the same moment. Nothing was changed. Please try again.",
+      "already_member": "This address is already on the team. Nothing was changed.",
+      "self": "You cannot remove yourself. Another owner can. Nothing was changed.",
+      "accepted": "They already accepted the invitation. Remove them instead. Nothing was changed.",
+      "invite_failed": "The invitation email could not be sent. The attempt is in the Audit log; nothing else changed. Please try again in a minute.",
+      "email": "Enter a valid email address.",
+      "name": "Enter a name of 1 to 100 characters.",
+      "missing": "This person is no longer on the list. Nothing was changed. Reload the page."
+    },
+    "done": {
+      "invited": "Invitation sent. They show as \"Invitation sent\" until they accept it.",
+      "added": "Added. They already had an account and sign in with their own password.",
+      "restored": "Restored with the same account.",
+      "restored_invited": "Restored with the same account, and the invitation was sent again.",
+      "restored_not_sent": "Restored, but the invitation email could not be sent. Use \"Send the invitation again\".",
+      "restored_blocked": "Restored, but their sign-in is still blocked. Use \"Unblock sign-in\" to try again.",
+      "role": "Role saved.",
+      "removed": "Removed. Their sessions ended and their sign-in is blocked.",
+      "removed_not_blocked": "Removed: their access and sessions ended. Their sign-in could not be blocked yet. Use \"Block sign-in\" to try again.",
+      "withdrawn": "Invitation withdrawn.",
+      "withdrawn_not_blocked": "Invitation withdrawn and they are off the team. Their sign-in could not be blocked yet. Use \"Block sign-in\" to try again.",
+      "resent": "Invitation sent again.",
+      "reset": "Authenticator reset. They set up a new one at their next sign-in."
+    }
+  },
+  "settings": {
+    "_about": "The Settings page (docs/admin-v2-plan.md C10, E, I; checklist 7.1 to 7.5).",
+    "title": "Settings",
+    "intro": "Your own account, and for owners, the firm's sign-in rule.",
+    "account": "My account",
+    "password": {
+      "title": "Change your password",
+      "intro": "Enter a code from your authenticator app, then the new password twice. At least 12 characters.",
+      "new_label": "New password",
+      "repeat_label": "New password again",
+      "submit": "Change the password",
+      "sending": "Saving",
+      "no_factor": "Without an authenticator, change your password with the reset email: sign out, then choose \"Forgot your password?\" on the sign-in page. Or set up an authenticator first."
+    },
+    "authenticator": {
+      "title": "Authenticator app",
+      "on": "On: each sign-in needs a code from your app.",
+      "off": "Off: you sign in with your password alone.",
+      "owner_always": "Owners always use an authenticator.",
+      "required_note": "The firm requires an authenticator for everyone.",
+      "turn_off_intro": "The firm's rule lets staff sign in without one. To turn yours off, enter a current code from the app.",
+      "turn_off": "Turn off the authenticator",
+      "turning_off": "Turning off",
+      "turn_on": "Set up an authenticator",
+      "turn_on_hint": "Recommended: it protects the firm's client information if your password is ever guessed or stolen."
+    },
+    "enrol": {
+      "title": "Set up your authenticator",
+      "intro": "From now on, each sign-in needs your password and a 6-digit code from the app.",
+      "back": "Back to Settings"
+    },
+    "firm": {
+      "title": "The firm's sign-in rule",
+      "intro": "Who must use an authenticator app. Only owners can change this.",
+      "legend": "Authenticator app",
+      "current": "In effect now: {rule}.",
+      "rules": {
+        "required": "Required for everyone",
+        "optional": "Optional for staff"
+      },
+      "required_hint": "Every sign-in needs the password and a 6-digit code. Recommended.",
+      "optional_hint": "Staff without an authenticator may sign in with a password alone. Owners, and anyone who has set one up, still need the code.",
+      "warning_title": "Before you change this",
+      "warning": "The FTC Safeguards Rule asks firms that hold customer financial information to use multi-factor authentication for anyone who accesses that information. The leads hold clients' names and contact details. Letting staff sign in with a password alone may not meet that rule or the firm's written information security plan. Check with the person responsible for the firm's information security before you change it.",
+      "acknowledge": "I have read this warning.",
+      "submit": "Save the rule",
+      "sending": "Saving"
+    },
+    "errors": {
+      "password_short": "Use at least 12 characters.",
+      "password_long": "Use at most 72 characters.",
+      "password_mismatch": "The two passwords are not the same.",
+      "password_weak": "This password is too easy to guess. Choose a longer or less common one.",
+      "password_same": "That is your current password. Choose a new one.",
+      "acknowledge": "Tick the box to confirm you have read the warning.",
+      "refused": "This is not allowed for your account. Nothing was changed."
+    },
+    "done": {
+      "password": "Your password is changed.",
+      "mfa_off": "Your authenticator is off. You now sign in with your password alone.",
+      "mfa_on": "Your authenticator is set up.",
+      "policy": "The firm's sign-in rule is saved. It applies from the next page anyone opens."
+    }
+  },
+  "idle": {
+    "_about": "Signed out after 60 minutes without activity, with a warning at 58 (docs/admin-v2-plan.md L3).",
+    "title": "Are you still there?",
+    "body": "For the firm's security, you will be signed out in {time} because there has been no activity for a while.",
+    "stay": "Stay signed in",
+    "sign_out": "Sign out now"
+  },
+  "nudge": {
+    "_about": "The reminder for staff without an authenticator while the rule is Optional (docs/admin-v2-plan.md L11).",
+    "text": "Your account has no authenticator app. Setting one up protects the firm's client information.",
+    "action": "Set up an authenticator",
+    "later": "Remind me next week"
   }
 }

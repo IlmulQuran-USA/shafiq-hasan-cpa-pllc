@@ -113,7 +113,10 @@ describe("delete leads (owners only, C6)", () => {
       ["42501", "refused"],
       ["22023", "invalid"],
       ["P0002", "missing"],
-      ["40001", "unavailable"],
+      // Stage 5: a deadlock or a serialization failure (two owners at once) says "try again".
+      ["40001", "try_again"],
+      ["40P01", "try_again"],
+      ["XX000", "unavailable"],
     ] as const) {
       owner.supabase.rpc.mockResolvedValueOnce({ data: null, error: { code, message: `lead ${A}` } });
       expect(await run(good)).toEqual({ state: { error, n: 3 } });

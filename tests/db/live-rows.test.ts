@@ -563,3 +563,81 @@ describe(`Stage 4 (20261211100512_admin_v2_delete_export) on the live rows (${EN
     });
   });
 });
+
+describe(`Stage 5 (20261211120000_admin_v2_team_settings) on the live rows (${ENGINE})`, () => {
+  /** A signed-in session of the owner (Front Desk), at `aal`, with a code from now when asked. */
+  async function owner(tx: Parameters<Parameters<typeof inTx>[1]>[0], aal: "aal1" | "aal2", codeAt?: number) {
+    const session = crypto.randomUUID();
+    await tx.as({ role: "postgres" });
+    await tx.q("insert into auth.sessions (id, user_id, created_at) values ($1, $2, now())", [session, FRONT_DESK]);
+    await tx.as({ role: "authenticated", sub: FRONT_DESK, session, aal, codeAt });
+  }
+
+  it("the firm's rule starts as Required, and the migration itself wrote no log row", async () => {
+    await inTx(db, async (tx) => {
+      await tx.as({ role: "postgres" });
+      expect(await tx.q("select mfa_policy, updated_by from public.firm_settings")).toEqual([
+        { mfa_policy: "required", updated_by: null },
+      ]);
+      // The newest row is still the owner's last view before the push.
+      expect(
+        await tx.q("select user_id, action, detail from public.audit_log order by chain_seq desc limit 1"),
+      ).toEqual([{ user_id: FRONT_DESK, action: "view_list", detail: { page: 1, rows: 12, status: null } }]);
+      const [{ log }] = await tx.q<{ log: object }>("select private.audit_chain_status() as log");
+      expect(log).toMatchObject({ intact: true, first_broken: null });
+    });
+  });
+
+  it("the owner signs in as before: aal2 passes, the password alone does not; the live app's whoami is unchanged", async () => {
+    await inTx(db, async (tx) => {
+      await owner(tx, "aal2");
+      expect(await tx.q("select public.is_staff_mfa() as ok, public.admin_whoami() as me")).toEqual([
+        { ok: true, me: { allowed: true, role: "owner", name: "Front Desk" } },
+      ]);
+      expect(await tx.q("select public.admin_me() as me")).toEqual([
+        { me: { allowed: true, role: "owner", name: "Front Desk", has_factor: true, policy: "required" } },
+      ]);
+      await owner(tx, "aal1");
+      expect(await tx.q("select public.is_staff_mfa() as ok, public.admin_me() as me")).toEqual([
+        { ok: false, me: { allowed: false, has_factor: true } },
+      ]);
+    });
+  });
+
+  it("the Stage 4 app keeps working on the Stage 5 database: its table, lead page, log and export", async () => {
+    await inTx(db, async (tx) => {
+      await owner(tx, "aal2", Math.floor(Date.now() / 1000) - 30);
+      const [{ page }] = await tx.q<{ page: { total: number } }>("select public.admin_leads(p_size => 30) as page");
+      expect(page.total).toBe(12);
+      const [{ one }] = await tx.q<{ one: { lead: { id: string } } }>("select public.admin_lead($1) as one", [lead(1)]);
+      expect(one.lead.id).toBe(lead(1));
+      expect(await tx.code("select public.admin_audit_log(1)")).toBe("ok");
+      expect(await tx.code("select public.admin_my_activity(1)")).toBe("ok");
+      expect(await tx.code("select public.admin_export(p_reason => 'Quarterly check of the list.')")).toBe("ok");
+    });
+  });
+
+  it("the new Team page shows the one owner: authenticator, invitation accepted, last sign-in", async () => {
+    await inTx(db, async (tx) => {
+      await owner(tx, "aal2");
+      const [{ list }] = await tx.q<{ list: { rows: Record<string, unknown>[]; policy: string } }>(
+        "select public.team_list() as list",
+      );
+      expect(list.policy).toBe("required");
+      expect(list.rows).toEqual([
+        {
+          user_id: FRONT_DESK,
+          name: "Front Desk",
+          email: "front.desk@example.test",
+          role: "owner",
+          added_at: expect.any(String),
+          last_sign_in_at: expect.stringMatching(/^2026-12-11T13:00:00/),
+          has_factor: true,
+          removed: false,
+          accepted: true,
+          banned: false,
+        },
+      ]);
+    });
+  });
+});

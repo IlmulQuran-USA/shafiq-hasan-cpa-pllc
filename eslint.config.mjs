@@ -5,6 +5,9 @@ import nextTs from "eslint-config-next/typescript";
 const RAW_HTML =
   "Raw HTML is not allowed (docs/06-SECURITY.md): render text with JSX. Only src/components/layout/json-ld.tsx may use dangerouslySetInnerHTML.";
 
+const SECRET_KEY =
+  "Only src/actions/team.ts may import the Supabase Auth admin module (docs/admin-v2-plan.md D): it uses the secret key, which equals the owner's account.";
+
 const eslintConfig = defineConfig([
   ...nextVitals,
   ...nextTs,
@@ -27,6 +30,18 @@ const eslintConfig = defineConfig([
   {
     files: ["src/components/layout/json-ld.tsx"],
     rules: { "no-restricted-syntax": "off" },
+  },
+  // The secret key's module has one importer (docs/admin-v2-plan.md D); the guard test
+  // tests/unit/security/secret-key-readers.test.ts checks the same and runs this rule.
+  {
+    files: ["src/**/*.{js,jsx,ts,tsx,mjs}"],
+    ignores: ["src/actions/team.ts"],
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        { patterns: [{ group: ["@/lib/team/auth-admin", "**/team/auth-admin", "./auth-admin", "**/auth-admin"], message: SECRET_KEY }] },
+      ],
+    },
   },
   // Override default ignores of eslint-config-next.
   globalIgnores([

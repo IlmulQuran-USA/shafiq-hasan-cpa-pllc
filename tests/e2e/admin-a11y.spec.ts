@@ -122,3 +122,37 @@ test("signed-in screens: no axe violations, the skip link, no sideways scroll", 
   await expect(page.getByRole("heading", { level: 1, name: t.lead.not_found_title })).toBeVisible();
   await noAxeViolations(page, "lead not found");
 });
+
+test("Stage 5 screens: Team, its dialog, Settings, the set-up page, the reminder", async ({ page }) => {
+  const me = `team-a11y-${test.info().project.name}-${test.info().retry}@example.test`;
+  await signIn(page, me);
+  await page.goto("/admin/team");
+  await expect(page.getByRole("heading", { level: 1, name: t.team.title })).toBeVisible();
+  await noAxeViolations(page, "team");
+  await noSidewaysScroll(page, "team");
+
+  const invite = page.getByRole("button", { name: t.team.invite_button });
+  await expect(invite).toHaveAttribute("data-ready", "");
+  await invite.click();
+  const dialog = page.getByRole("dialog", { name: t.team.invite.title });
+  await expect(dialog).toBeVisible();
+  await dialog.getByRole("button", { name: t.team.invite.submit }).click();
+  await expect(dialog.getByText(t.team.errors.email)).toBeVisible();
+  await noAxeViolations(page, "team, invite dialog with an error");
+  await dialog.getByRole("button", { name: t.owner.cancel }).click();
+
+  await page.goto("/admin/settings");
+  await expect(page.getByRole("heading", { level: 1, name: t.settings.title })).toBeVisible();
+  await noAxeViolations(page, "settings, owner");
+  await noSidewaysScroll(page, "settings, owner");
+
+  // A staff member signed in on the password alone (the Optional rule): the reminder and the set-up page.
+  await page.context().clearCookies();
+  await passwordStep(page, `opt-a11y-${test.info().project.name}-${test.info().retry}@example.test`);
+  await expect(page).toHaveURL(/\/admin\/leads$/);
+  await noAxeViolations(page, "leads with the reminder");
+  await page.goto("/admin/settings/authenticator");
+  await expect(page.getByRole("heading", { level: 1, name: t.settings.enrol.title })).toBeVisible();
+  await noAxeViolations(page, "set-up from Settings");
+  await noSidewaysScroll(page, "set-up from Settings");
+});

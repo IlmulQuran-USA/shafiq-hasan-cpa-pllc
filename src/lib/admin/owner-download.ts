@@ -28,7 +28,8 @@ export class DownloadRpcError extends Error {
   }
 }
 
-const STATUS: Record<OwnerProblem | typeof SESSION_ENDED, number> = {
+/** The downloads' refusals; the team's and settings' own problems never reach a download (400). */
+const STATUS: Partial<Record<OwnerProblem | typeof SESSION_ENDED, number>> = {
   expired: 401,
   refused: 403,
   reason: 422,
@@ -43,7 +44,7 @@ const STATUS: Record<OwnerProblem | typeof SESSION_ENDED, number> = {
 };
 
 export const refuse = (error: OwnerProblem | typeof SESSION_ENDED) =>
-  Response.json({ error }, { status: STATUS[error], headers: NO_STORE });
+  Response.json({ error }, { status: STATUS[error] ?? 400, headers: NO_STORE });
 
 export async function ownerDownload(
   request: Request,

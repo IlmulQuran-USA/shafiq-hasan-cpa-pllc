@@ -55,6 +55,7 @@ async function afterSecondFactor(
     await supabase.auth.signOut({ scope: "local" });
     return go(prev, access.state === "expired" ? TIMED_OUT : "/admin/login?notice=no-access");
   }
+  if (next === "settings") return go(prev, "/admin/settings?done=mfa_on");
   return go(prev, next === "set-password" ? "/admin/set-password" : "/admin");
 }
 
@@ -82,7 +83,8 @@ const SIX_DIGITS = /^\d{6}$/;
 
 async function verify(prev: AuthFormState, form: FormData, factorFromForm: boolean): Promise<AuthFormState> {
   const code = field(form, "code", 12).replace(/\s+/g, "");
-  const next = field(form, "next", 20) === "set-password" ? "set-password" : null;
+  const nextField = field(form, "next", 20);
+  const next = nextField === "set-password" || nextField === "settings" ? nextField : null;
   if (!SIX_DIGITS.test(code)) return answer(prev, "format", "code");
 
   const supabase = await client();

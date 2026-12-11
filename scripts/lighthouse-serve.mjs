@@ -11,10 +11,13 @@
 // /about in CI on 2026-12-10). A visitor on the live site meets a warm CDN, not this.
 //
 // Each route is requested once, with the files its HTML names: scripts, styles, fonts,
-// and every image size in its srcset (the formats a browser accepts). Nothing about the
-// measurement changes: the same URLs, runs, settings and assertions (lighthouserc.json).
+// and every image size in its srcset (the formats a browser accepts). Then Chrome loads
+// the shard's first route once and closes (scripts/lighthouse-chrome.mjs): the first
+// measured run had met a cold browser too. Nothing about the measurement changes: the
+// same URLs, runs, settings and assertions (lighthouserc.json).
 import { spawn } from "node:child_process";
 import { readFileSync } from "node:fs";
+import { warmChrome } from "./lighthouse-chrome.mjs";
 
 const config = process.argv[2];
 if (!config) {
@@ -105,5 +108,7 @@ async function warmUp() {
     console.log(`[warm-up] ${new URL(url).pathname} ${page.status}, ${files} new files`);
   }
   console.log(`[warm-up] ${urls.length} routes in ${((Date.now() - started) / 1000).toFixed(1)} s`);
+  // The browser: one page load of the first route measured, in the Chrome Lighthouse uses.
+  await warmChrome(urls[0]);
   console.log("Ready");
 }

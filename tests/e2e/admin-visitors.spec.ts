@@ -34,8 +34,9 @@ test("staff: Visitors from the menu, the chosen period's counts, pages and sourc
   await expect(page).toHaveURL(/\/admin\/visitors\?range=7$/);
   await expect(ranges.getByRole("link", { name: v.ranges["7"] })).toHaveAttribute("aria-current", "page");
 
+  // The card whose label is exactly this text ("Visits" is also part of "Leads per 100 visits").
   const stat = (name: string) =>
-    page.locator(".adm-stat").filter({ has: page.getByRole("term").filter({ hasText: name }) });
+    page.locator(".adm-stat").filter({ has: page.locator("dt").getByText(name, { exact: true }) });
   await expect(stat(v.stats.visits).locator(".adm-stat-value")).toHaveText("161");
   await expect(stat(v.stats.people).locator(".adm-stat-value")).toHaveText("144");
   await expect(stat(v.stats.views).locator(".adm-stat-value")).toHaveText("366");

@@ -21,7 +21,11 @@ create table auth.users (
   id uuid primary key,
   email text,
   encrypted_password varchar(255),
-  updated_at timestamptz
+  updated_at timestamptz,
+  -- Read by the Team page (Stage 5): invitation accepted, last sign-in, sign-in blocked.
+  email_confirmed_at timestamptz,
+  last_sign_in_at timestamptz,
+  banned_until timestamptz
 );
 
 -- Supabase Auth's authenticators (the columns the migrations read).

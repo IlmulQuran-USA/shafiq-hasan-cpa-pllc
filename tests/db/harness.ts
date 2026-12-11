@@ -33,6 +33,8 @@ export interface Tx {
 
 interface Backend {
   name: "pglite" | "supabase";
+  /** Connected as a superuser on the Supabase image: "postgres" is then `set local role postgres`. */
+  postgresIsRole?: boolean;
   query(sql: string, params?: unknown[]): Promise<Row[]>;
   exec(sql: string): Promise<void>;
   close(): Promise<void>;
@@ -44,7 +46,10 @@ async function pglite(): Promise<Backend> {
   const { PGlite } = await import("@electric-sql/pglite");
   const db = new PGlite();
   await db.exec(fs.readFileSync(path.join(process.cwd(), "tests/db/supabase-shim.sql"), "utf8"));
-  for (const file of fs.readdirSync(MIGRATIONS).filter((f) => f.endsWith(".sql")).sort()) {
+  for (const file of fs
+    .readdirSync(MIGRATIONS)
+    .filter((f) => f.endsWith(".sql"))
+    .sort()) {
     await db.exec(fs.readFileSync(path.join(MIGRATIONS, file), "utf8"));
   }
   return {
@@ -70,6 +75,69 @@ async function supabase(url: string): Promise<Backend> {
 export async function openDb(): Promise<Backend> {
   const url = process.env.DB_TEST_URL;
   return url ? supabase(url) : pglite();
+}
+
+/**
+ * For a test that must act as a role `postgres` may not take on the Supabase image
+ * (Supabase Auth's own, `supabase_auth_admin`): there it connects as the local stack's
+ * superuser, `supabase_admin`, which may take any role, so the test still runs in one
+ * transaction that is rolled back. "postgres" then means `set local role postgres`, as
+ * the SQL editor. Only ever the local CI stack (127.0.0.1 or localhost). PGlite already
+ * runs as a superuser.
+ */
+export async function openDbAsSuperuser(): Promise<Backend> {
+  const url = process.env.DB_TEST_URL;
+  if (!url) return pglite();
+  const u = new URL(url);
+  if (u.hostname !== "127.0.0.1" && u.hostname !== "localhost") {
+    throw new Error("openDbAsSuperuser: DB_TEST_URL must be the local stack (127.0.0.1 or localhost)");
+  }
+  u.username = "supabase_admin";
+  return { ...(await supabase(u.toString())), postgresIsRole: true };
+}
+
+/**
+ * Rows like the live database has, put in between migrations (tests/db/live-rows/).
+ * `<migration file>.sql` there holds the rows the live database has just before that
+ * migration is pushed, written for the schema of the migrations before it.
+ */
+export const LIVE_ROWS = path.join(process.cwd(), "tests", "db", "live-rows");
+
+/**
+ * The migrations in steps, the way the live database gets them: every migration in
+ * order, and before each one that has a file in tests/db/live-rows/, that file's rows
+ * (as postgres). So each migration meets data, as it will when the owner pushes it.
+ *
+ * - PGlite (locally and in both CI jobs): a new database, built here.
+ * - The Supabase image: the "database" job builds it the same way with
+ *   `supabase db push` and psql (tests/db/live-rows/apply.mjs) and passes its URL as
+ *   DB_STEPS_URL. This is a test-only switch, like DB_TEST_URL.
+ */
+export async function openDbInSteps(): Promise<Backend & { engine: string }> {
+  const url = process.env.DB_STEPS_URL;
+  if (url) return { ...(await supabase(url)), engine: "Supabase image, db push in steps" };
+  const { PGlite } = await import("@electric-sql/pglite");
+  const db = new PGlite();
+  await db.exec(fs.readFileSync(path.join(process.cwd(), "tests/db/supabase-shim.sql"), "utf8"));
+  const rows = new Set(fs.readdirSync(LIVE_ROWS).filter((f) => f.endsWith(".sql")));
+  const migrations = fs
+    .readdirSync(MIGRATIONS)
+    .filter((f) => f.endsWith(".sql"))
+    .sort();
+  for (const file of rows) {
+    if (!migrations.includes(file)) throw new Error(`live-rows/${file}: no migration of that name`);
+  }
+  for (const file of migrations) {
+    if (rows.has(file)) await db.exec(fs.readFileSync(path.join(LIVE_ROWS, file), "utf8"));
+    await db.exec(fs.readFileSync(path.join(MIGRATIONS, file), "utf8"));
+  }
+  return {
+    name: "pglite",
+    engine: "PGlite, in steps",
+    query: async (sql, params) => (await db.query<Row>(sql, params)).rows,
+    exec: async (sql) => void (await db.exec(sql)),
+    close: () => db.close(),
+  };
 }
 
 let savepoint = 0;
@@ -101,6 +169,7 @@ export async function inTx(db: Backend, fn: (tx: Tx) => Promise<void>) {
             : JSON.stringify({ role: who.role }),
       ]);
       if (who.role !== "postgres") await db.exec(`set local role ${who.role}`);
+      else if (db.postgresIsRole) await db.exec("set local role postgres");
     },
   };
   try {

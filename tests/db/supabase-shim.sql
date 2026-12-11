@@ -59,3 +59,15 @@ create function auth.jwt() returns jsonb language sql stable as $$
 $$;
 
 grant execute on function auth.uid(), auth.jwt() to anon, authenticated, service_role;
+
+-- The role Supabase Auth writes with, set up as Supabase sets it up: it owns the auth
+-- tables and has usage on the auth schema, and nothing in public or private. Auth's
+-- own changes (an authenticator added or removed, a password changed, an account
+-- deleted) are made as this role (tests/db/auth-role.test.ts).
+create role supabase_auth_admin nologin noinherit;
+grant usage on schema auth to supabase_auth_admin;
+alter table auth.users owner to supabase_auth_admin;
+alter table auth.mfa_factors owner to supabase_auth_admin;
+alter table auth.sessions owner to supabase_auth_admin;
+alter type auth.factor_type owner to supabase_auth_admin;
+alter type auth.factor_status owner to supabase_auth_admin;

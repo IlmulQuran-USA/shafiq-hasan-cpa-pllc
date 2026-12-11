@@ -1,7 +1,9 @@
 // Writes the Lighthouse CI config of one CI shard: lighthouserc.json with only that
 // shard's share of the URLs (every n-th one), so the routes are measured in parallel
-// jobs. Nothing else changes: same runs, same settings, same assertions. Together the
-// shards measure every URL of lighthouserc.json exactly once.
+// jobs. Together the shards measure every URL of lighthouserc.json exactly once.
+// The server is started by scripts/lighthouse-serve.mjs, which requests each of the
+// shard's routes once before Lighthouse starts (the warm-up, CI only). Nothing else
+// changes: same runs, same settings, same assertions (tests/unit/lighthouse).
 //
 //   node scripts/lighthouse-shard.mjs <shard> <total> <output file> [--paths=/,/about]
 //
@@ -26,6 +28,9 @@ if (only && all.length !== only.length) {
 }
 const urls = all.filter((_, i) => i % total === shard - 1);
 rc.ci.collect.url = urls;
+rc.ci.collect.startServerCommand = `node scripts/lighthouse-serve.mjs ${JSON.stringify(out)}`;
+// The warm-up encodes every image size once, so the server says "Ready" later.
+rc.ci.collect.startServerReadyTimeout = 300000;
 rc.ci.upload.outputDir = `.lighthouseci/reports-${shard}`;
 writeFileSync(out, JSON.stringify(rc, null, 2));
 console.log(`Lighthouse shard ${shard}/${total}: ${urls.length} URLs`);

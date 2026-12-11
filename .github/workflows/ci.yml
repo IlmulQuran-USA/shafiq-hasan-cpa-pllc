@@ -185,5 +185,16 @@ jobs:
           test "$(psql "$SB_DB_URL" -tAc "select count(*) from supabase_migrations.schema_migrations where version = '29991231000000'")" = "0"
           rm supabase/migrations/29991231000000_probe_fail.sql
           echo "A failing migration rolls back completely."
+      # Each migration meets data, as it will when the owner pushes it: the local stack is
+      # reset and the migrations go in with supabase db push in steps, with rows like the
+      # live database put in before each one that has them (tests/db/live-rows/). Then the
+      # same checks as on PGlite: nothing lost, nothing written before changed, the app
+      # that is live during the push still answers. Local stack only.
+      - name: The migrations in steps on rows like the live database (supabase db push)
+        run: |
+          node tests/db/live-rows/apply.mjs
+          npx vitest run tests/db/live-rows.test.ts
+        env:
+          DB_STEPS_URL: ${{ env.SB_DB_URL }}
       - if: always()
         run: npx supabase stop

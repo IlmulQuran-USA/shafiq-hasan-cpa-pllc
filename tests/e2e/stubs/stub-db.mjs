@@ -85,6 +85,10 @@ const errorBody = (err) => ({
  * null). `rollback: true` undoes everything afterwards; `before` runs first, as postgres,
  * inside the same transaction. Returns [status, json].
  */
+/** A Postgres array literal: every item quoted, so a comma or a brace stays inside it. */
+const pgArray = (list) =>
+  `{${list.map((x) => (x === null ? "NULL" : `"${String(x).replace(/["\\]/g, "\\$&")}"`)).join(",")}}`;
+
 export function rpc(seed, fn, args, claims, { rollback = false, before = null } = {}) {
   return enqueue(seed, async (pg) => {
     if (!NAME.test(fn)) return NO_FUNCTION;
@@ -94,8 +98,11 @@ export function rpc(seed, fn, args, claims, { rollback = false, before = null } 
     if (!exists) return NO_FUNCTION;
     const names = Object.keys(args ?? {});
     if (!names.every((n) => NAME.test(n))) return [400, { code: "PGRST100", message: "stub: bad argument name" }];
+    // As PostgREST: a JSON list for an array argument (uuid[]) becomes a Postgres array;
+    // any other object goes as JSON text.
     const values = names.map((n) => {
       const v = args[n];
+      if (Array.isArray(v)) return pgArray(v);
       return v !== null && typeof v === "object" ? JSON.stringify(v) : v;
     });
     const call = `public.${fn}(${names.map((n, i) => `${n} => $${i + 1}`).join(", ")})`;

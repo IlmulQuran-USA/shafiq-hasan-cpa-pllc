@@ -55,7 +55,12 @@ describe(`Stage 2 (20261210113453_admin_v2_roles_log) on the live rows (${ENGINE
   it("every log row written before is untouched, and the change of role is the one new row", async () => {
     await inTx(db, async (tx) => {
       await tx.as({ role: "postgres" });
-      const rows = await tx.q<Log>("select id, at, user_id, action, lead_id, detail from public.audit_log order by id");
+      // The rows up to this migration's own (later steps add theirs after it).
+      const rows = await tx.q<Log>(
+        `select id, at, user_id, action, lead_id, detail from public.audit_log
+         where id <= (select min(id) from public.audit_log where action = 'role_changed')
+         order by id`,
+      );
       expect(
         rows.map((r) => ({ at: r.at, user_id: r.user_id, action: r.action, lead_id: r.lead_id, detail: r.detail })),
       ).toEqual([
@@ -151,7 +156,12 @@ describe(`Stage 2 (20261210113453_admin_v2_roles_log) on the live rows (${ENGINE
   it("the leads are untouched: every status, every note", async () => {
     await inTx(db, async (tx) => {
       await tx.as({ role: "postgres" });
-      expect(await tx.q("select id, status::text as status, staff_note from public.leads order by id")).toEqual([
+      const ids = [1, 2, 3, 4, 5, 6, 7].map(lead);
+      expect(
+        await tx.q("select id, status::text as status, staff_note from public.leads where id = any($1) order by id", [
+          ids,
+        ]),
+      ).toEqual([
         { id: lead(1), status: "new", staff_note: null },
         { id: lead(2), status: "new", staff_note: null },
         { id: lead(3), status: "contacted", staff_note: "Left a message on Tuesday." },
@@ -164,6 +174,213 @@ describe(`Stage 2 (20261210113453_admin_v2_roles_log) on the live rows (${ENGINE
   });
 });
 
+type Note = { lead_id: string; at: Date; author_id: string | null; kind: string; body: string | null };
+
+describe(`Stage 3 (20261210193035_admin_v2_leads) on the live rows (${ENGINE})`, () => {
+  /** The log rows of the Stage 3 rows file: the owner's work in the Stage 2 admin, then the SQL editor. */
+  const logAfterStage2 = (tx: Parameters<Parameters<typeof inTx>[1]>[0]) =>
+    tx.q<Log>(
+      `select id, at, user_id, action, lead_id, detail from public.audit_log
+       where id > (select min(id) from public.audit_log where action = 'role_changed')
+       order by id`,
+    );
+
+  it("each single note is the first entry of its timeline, with the author and time of its last save", async () => {
+    await inTx(db, async (tx) => {
+      await tx.as({ role: "postgres" });
+      const log = await logAfterStage2(tx);
+      const saved = (n: number) => log.filter((r) => r.action === "note_changed" && r.lead_id === lead(n)).at(-1)!;
+      const notes = await tx.q<Note>(
+        "select lead_id, at, author_id, kind::text as kind, body from public.lead_notes order by lead_id, id",
+      );
+      const migratedAt = log.find((r) => r.action === "note_added")!.at;
+      expect(notes).toEqual([
+        // Saved by the owner in Phase 5 (the Stage 2 rows file).
+        {
+          lead_id: lead(3),
+          at: new Date("2026-12-09T15:12:00Z"),
+          author_id: FRONT_DESK,
+          kind: "carried_over",
+          body: "Left a message on Tuesday.",
+        },
+        {
+          lead_id: lead(5),
+          at: new Date("2026-12-09T16:01:00Z"),
+          author_id: FRONT_DESK,
+          kind: "carried_over",
+          body: "Signed the engagement letter.",
+        },
+        // No log row speaks of this note: author unknown, carried over now.
+        {
+          lead_id: lead(8),
+          at: expect.any(Date),
+          author_id: null,
+          kind: "carried_over",
+          body: "Asked for a call after 5 pm.",
+        },
+        { lead_id: lead(9), at: saved(9).at, author_id: FRONT_DESK, kind: "carried_over", body: "Prefers email." },
+        {
+          lead_id: lead(10),
+          at: saved(10).at,
+          author_id: FRONT_DESK,
+          kind: "carried_over",
+          body: "Went with another firm.",
+        },
+        // Last saved in the SQL editor: the time is known, the author is not.
+        {
+          lead_id: lead(11),
+          at: saved(11).at,
+          author_id: null,
+          kind: "carried_over",
+          body: "Sends the papers on Monday.",
+        },
+      ]);
+      expect(notes.find((n) => n.lead_id === lead(8))!.at.getTime()).toBeGreaterThanOrEqual(saved(11).at.getTime());
+      expect(migratedAt.getTime()).toBeGreaterThanOrEqual(saved(11).at.getTime());
+    });
+  });
+
+  it("nothing is lost: every lead, its contact details and its single note stay as they were", async () => {
+    await inTx(db, async (tx) => {
+      await tx.as({ role: "postgres" });
+      expect(
+        await tx.q(
+          `select id, status::text as status, first_name, email, phone, staff_note from public.leads
+           where id = any($1) order by id`,
+          [[8, 9, 10, 11].map(lead)],
+        ),
+      ).toEqual([
+        {
+          id: lead(8),
+          status: "new",
+          first_name: "Harper",
+          email: null,
+          phone: "+1 (214) 555-0101",
+          staff_note: "Asked for a call after 5 pm.",
+        },
+        {
+          id: lead(9),
+          status: "contacted",
+          first_name: "Indigo",
+          email: "AVERY@example.test ",
+          phone: null,
+          staff_note: "Prefers email.",
+        },
+        {
+          id: lead(10),
+          status: "closed",
+          first_name: "Jules",
+          email: null,
+          phone: "214-555-0110",
+          staff_note: "Went with another firm.",
+        },
+        {
+          id: lead(11),
+          status: "contacted",
+          first_name: "Kai",
+          email: "kai@example.test",
+          phone: null,
+          staff_note: "Sends the papers on Monday.",
+        },
+      ]);
+      expect(await tx.q("select count(*)::int as n from public.leads")).toEqual([{ n: 11 }]);
+    });
+  });
+
+  it("leads closed before v2 get the outcome 'not recorded' and their closing time from the log; no other lead changes", async () => {
+    await inTx(db, async (tx) => {
+      await tx.as({ role: "postgres" });
+      const log = await logAfterStage2(tx);
+      const closed10 = log.find((r) => r.action === "status_changed" && r.lead_id === lead(10))!;
+      expect(
+        await tx.q(
+          `select id, outcome::text as outcome, closed_at, assigned_to, follow_up_on from public.leads
+           where outcome is not null or closed_at is not null or assigned_to is not null or follow_up_on is not null
+           order by id`,
+        ),
+      ).toEqual([
+        {
+          id: lead(5),
+          outcome: "not_recorded",
+          closed_at: new Date("2026-12-09T16:00:00Z"),
+          assigned_to: null,
+          follow_up_on: null,
+        },
+        {
+          id: lead(6),
+          outcome: "not_recorded",
+          closed_at: new Date("2026-12-09T16:30:00Z"),
+          assigned_to: null,
+          follow_up_on: null,
+        },
+        { id: lead(10), outcome: "not_recorded", closed_at: closed10.at, assigned_to: null, follow_up_on: null },
+      ]);
+      // From now on a closed lead always has an outcome (checked on every row: validated).
+      expect(await tx.q("select convalidated from pg_constraint where conname = 'leads_closed_outcome'")).toEqual([
+        { convalidated: true },
+      ]);
+      // Emptying it anywhere gives "not recorded" again (the trigger, before the constraint).
+      await tx.q("update public.leads set outcome = null where id = $1", [lead(6)]);
+      expect(await tx.q("select outcome::text as outcome from public.leads where id = $1", [lead(6)])).toEqual([
+        { outcome: "not_recorded" },
+      ]);
+    });
+  });
+
+  it("every log row written before is untouched; the migration adds one note_added row per note, with no person", async () => {
+    await inTx(db, async (tx) => {
+      await tx.as({ role: "postgres" });
+      const log = await logAfterStage2(tx);
+      expect(log.map((r) => [r.user_id, r.action, r.lead_id, r.detail])).toEqual([
+        [FRONT_DESK, "note_changed", lead(9), {}],
+        [FRONT_DESK, "status_changed", lead(10), { from: "new", to: "closed" }],
+        [FRONT_DESK, "note_changed", lead(10), {}],
+        [FRONT_DESK, "note_changed", lead(11), {}],
+        [null, "note_changed", lead(11), {}],
+        // The migration, in the order of the notes' times (outside the admin: no person).
+        ...[3, 5, 9, 10, 11, 8].map((n) => [
+          null,
+          "note_added",
+          lead(n),
+          { kind: "carried_over", note: expect.any(Number) },
+        ]),
+      ]);
+    });
+  });
+
+  it("both chains are intact: the log, and the notes from their first entry", async () => {
+    await inTx(db, async (tx) => {
+      await tx.as({ role: "postgres" });
+      const [{ log, notes }] = await tx.q<{
+        log: { intact: boolean };
+        notes: { intact: boolean; rows: number; gone: number };
+      }>("select private.audit_chain_status() as log, private.notes_chain_status() as notes");
+      expect(log).toMatchObject({ intact: true, first_broken: null });
+      expect(notes).toMatchObject({ intact: true, first_broken: null, rows: 6, gone: 0, seq: 6 });
+    });
+  });
+
+  it("the new screens find the earlier requests: the same phone with a country code, the same email in other letters", async () => {
+    await inTx(db, async (tx) => {
+      const session = crypto.randomUUID();
+      await tx.as({ role: "postgres" });
+      await tx.q("insert into auth.sessions (id, user_id, created_at) values ($1, $2, now())", [session, FRONT_DESK]);
+      await tx.as({ role: "authenticated", sub: FRONT_DESK, session, aal: "aal2" });
+      const [{ one }] = await tx.q<{ one: { others: { id: string }[]; notes: { kind: string }[] } }>(
+        "select public.admin_lead($1) as one",
+        [lead(1)],
+      );
+      expect(one.others.map((o) => o.id)).toEqual([lead(9), lead(8)]);
+      const [{ page }] = await tx.q<{ page: { rows: { id: string; before: boolean }[]; total: number } }>(
+        "select public.admin_leads(p_size => 30) as page",
+      );
+      expect(page.total).toBe(11);
+      const before = page.rows.filter((r) => r.before).map((r) => r.id);
+      expect(before.sort()).toEqual([lead(8), lead(9)]);
+    });
+  });
+});
+
 describe(`the app that is live while a migration is pushed keeps working (expand only, ${ENGINE})`, () => {
   it("the Phase 5 functions the live app calls answer the signed-in staff member as before", async () => {
     await inTx(db, async (tx) => {
@@ -171,15 +388,61 @@ describe(`the app that is live while a migration is pushed keeps working (expand
       await tx.as({ role: "postgres" });
       await tx.q("insert into auth.sessions (id, user_id, created_at) values ($1, $2, now())", [session, FRONT_DESK]);
       await tx.as({ role: "authenticated", sub: FRONT_DESK, session, aal: "aal2" });
-      const list = await tx.q<{ id: string }>("select * from public.admin_list_leads(null, 1)");
-      expect(list).toHaveLength(7);
+      const [{ n }] = await tx.q<{ n: number }>("select count(*)::int as n from public.admin_list_leads(null, 1)");
+      expect(n).toBeGreaterThanOrEqual(7);
       const [{ one }] = await tx.q<{ one: { lead: { id: string } } }>("select public.admin_get_lead($1) as one", [
         lead(1),
       ]);
       expect(one.lead.id).toBe(lead(1));
       await tx.q("select public.admin_update_lead($1, 'contacted', 'Called back.')", [lead(1)]);
-      expect(await tx.q("select * from public.admin_export_leads(null)")).toHaveLength(7);
+      expect((await tx.q("select * from public.admin_export_leads(null)")).length).toBe(n);
       expect((await tx.q("select * from public.admin_audit(1)")).length).toBeGreaterThan(0);
+    });
+  });
+});
+
+describe(`the Stage 2 app keeps working on the Stage 3 database until the Stage 3 pull request is merged (${ENGINE})`, () => {
+  it("its lead page shows the newest note; its save adds a changed note to the timeline and closes with 'not recorded'", async () => {
+    await inTx(db, async (tx) => {
+      const session = crypto.randomUUID();
+      await tx.as({ role: "postgres" });
+      await tx.q("insert into auth.sessions (id, user_id, created_at) values ($1, $2, now())", [session, FRONT_DESK]);
+      const me = { role: "authenticated" as const, sub: FRONT_DESK, session, aal: "aal2" as const };
+      await tx.as(me);
+      const get = async (n: number) =>
+        (
+          await tx.q<{ one: { lead: { status: string; staff_note: string | null } } }>(
+            "select public.admin_get_lead($1) as one",
+            [lead(n)],
+          )
+        )[0].one.lead;
+      expect((await get(3)).staff_note).toBe("Left a message on Tuesday.");
+      expect((await get(1)).staff_note).toBeNull();
+      // The old form sends the status and the whole note text every time.
+      await tx.q("select public.admin_update_lead($1, 'closed', 'Called back.')", [lead(1)]);
+      await tx.q("select public.admin_update_lead($1, 'closed', 'Called back.')", [lead(1)]); // saved again: nothing new
+      await tx.q("select public.admin_update_lead($1, 'contacted', 'Left a message on Tuesday.')", [lead(3)]); // unchanged
+      expect(await get(1)).toMatchObject({ status: "closed", staff_note: "Called back." });
+      await tx.as({ role: "postgres" });
+      expect(
+        await tx.q("select outcome::text as outcome, staff_note from public.leads where id = $1", [lead(1)]),
+      ).toEqual([{ outcome: "not_recorded", staff_note: null }]);
+      expect(
+        await tx.q<Note>(
+          "select author_id, kind::text as kind, body from public.lead_notes where lead_id = any($1) order by id",
+          [[lead(1), lead(3)]],
+        ),
+      ).toEqual([
+        { author_id: FRONT_DESK, kind: "carried_over", body: "Left a message on Tuesday." },
+        { author_id: FRONT_DESK, kind: "note", body: "Called back." },
+      ]);
+      // Its other pages answer as before.
+      await tx.as(me);
+      expect((await tx.q("select public.admin_whoami() as w"))[0]).toEqual({
+        w: { allowed: true, role: "owner", name: "Front Desk" },
+      });
+      expect(await tx.q("select (public.admin_audit_log(1) ->> 'total')::int > 0 as ok")).toEqual([{ ok: true }]);
+      expect(await tx.q("select (public.admin_my_activity(1) ->> 'total')::int > 0 as ok")).toEqual([{ ok: true }]);
     });
   });
 });

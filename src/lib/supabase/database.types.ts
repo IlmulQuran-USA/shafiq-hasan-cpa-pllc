@@ -80,6 +80,13 @@ export type Database = {
           staff_note: string | null;
           status: Database["public"]["Enums"]["lead_status"];
           wants_updates: boolean;
+          // Stage 3 (supabase/migrations/20261210193035_admin_v2_leads.sql).
+          assigned_to: string | null;
+          follow_up_on: string | null;
+          outcome: Database["public"]["Enums"]["lead_outcome"] | null;
+          closed_at: string | null;
+          email_norm: string | null;
+          phone_digits: string | null;
         };
         ComputedFields: never;
         Insert: {
@@ -100,6 +107,12 @@ export type Database = {
           staff_note?: string | null;
           status?: Database["public"]["Enums"]["lead_status"];
           wants_updates?: boolean;
+          assigned_to?: string | null;
+          follow_up_on?: string | null;
+          outcome?: Database["public"]["Enums"]["lead_outcome"] | null;
+          closed_at?: string | null;
+          email_norm?: never;
+          phone_digits?: never;
         };
         Update: {
           best_time?: string | null;
@@ -119,6 +132,12 @@ export type Database = {
           staff_note?: string | null;
           status?: Database["public"]["Enums"]["lead_status"];
           wants_updates?: boolean;
+          assigned_to?: string | null;
+          follow_up_on?: string | null;
+          outcome?: Database["public"]["Enums"]["lead_outcome"] | null;
+          closed_at?: string | null;
+          email_norm?: never;
+          phone_digits?: never;
         };
         Relationships: [];
       };
@@ -212,10 +231,69 @@ export type Database = {
         Args: { p_page?: number };
         Returns: Json;
       };
+      // Admin v2, Stage 3 (supabase/migrations/20261210193035_admin_v2_leads.sql).
+      admin_leads: {
+        Args: {
+          p_search?: string;
+          p_status?: Database["public"]["Enums"]["lead_status"];
+          p_form?: string;
+          p_service?: string;
+          p_person?: string;
+          p_unassigned?: boolean;
+          p_from?: string;
+          p_to?: string;
+          p_view?: string;
+          p_sort?: string;
+          p_dir?: string;
+          p_page?: number;
+          p_size?: number;
+        };
+        Returns: Json;
+      };
+      admin_lead: {
+        Args: { p_id: string };
+        Returns: Json;
+      };
+      admin_assign: {
+        Args: { p_ids: string[]; p_person: string | null };
+        Returns: number;
+      };
+      admin_log_contact: {
+        Args: { p_id: string; p_kind: string; p_note?: string };
+        Returns: boolean;
+      };
+      admin_add_note: {
+        Args: { p_id: string; p_body: string };
+        Returns: boolean;
+      };
+      admin_set_follow_up: {
+        Args: { p_id: string; p_on: string | null };
+        Returns: boolean;
+      };
+      admin_set_status: {
+        Args: {
+          p_ids: string[];
+          p_status: Database["public"]["Enums"]["lead_status"];
+          p_outcome?: Database["public"]["Enums"]["lead_outcome"];
+        };
+        Returns: number;
+      };
+      admin_bulk: {
+        Args: {
+          p_ids: string[];
+          p_status?: Database["public"]["Enums"]["lead_status"];
+          p_outcome?: Database["public"]["Enums"]["lead_outcome"];
+          p_person?: string;
+          p_unassign?: boolean;
+        };
+        Returns: number;
+      };
     };
     Enums: {
       lead_status: "new" | "contacted" | "booked" | "closed" | "spam";
       staff_role: "owner" | "staff";
+      lead_outcome: "client" | "not_fit" | "no_reply" | "not_recorded";
+      note_kind: "note" | "no_answer" | "voicemail" | "emailed" | "spoke" | "carried_over";
     };
     CompositeTypes: {
       [_ in never]: never;

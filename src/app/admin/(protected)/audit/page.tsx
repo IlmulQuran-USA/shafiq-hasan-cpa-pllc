@@ -20,7 +20,14 @@ const DAY = /^\d{4}-\d{2}-\d{2}$/;
 
 type Row = { at: string; action: string; detail: AuditDetail; lead_id: string | null; staff_name: string | null };
 type Chain = { rows: number; first_broken: number | null; intact: boolean; seq: number; head: string };
-type Answer = { rows: Row[]; total: number; people: { user_id: string; name: string }[]; chain: Chain | null };
+type Answer = {
+  rows: Row[];
+  total: number;
+  people: { user_id: string; name: string }[];
+  chain: Chain | null;
+  /** Stage 3: the notes' own chain, checked together with the log's. */
+  notes_chain?: Chain | null;
+};
 type Filters = {
   person: string | null;
   action: string | null;
@@ -86,6 +93,7 @@ export default async function AuditPage({ searchParams }: PageProps<"/admin/audi
   const pages = Math.max(1, Math.ceil(total / AUDIT_PAGE));
   const names = new Map((answer?.people ?? []).map((p) => [p.user_id, p.name]));
   const chain = answer?.chain;
+  const notes = answer?.notes_chain;
 
   return (
     <>
@@ -111,19 +119,36 @@ export default async function AuditPage({ searchParams }: PageProps<"/admin/audi
             {chain.first_broken !== null ? fill(t.chain_broken, { seq: chain.first_broken }) : t.chain_head_broken}
           </p>
         )
-      ) : (
-        !badDates && (
-          <p className="adm-chain adm-check">
-            <Link
-              href={`${href(f, page)}${Object.values(f).some(Boolean) || page > 1 ? "&" : "?"}check=1`}
-              prefetch={false}
-            >
-              {t.check}
-            </Link>{" "}
-            <span>{t.check_hint}</span>
+      ) : null}
+      {chain &&
+        notes &&
+        (notes.intact ? (
+          <div className="adm-chain">
+            <p>{fill(t.notes_ok, { n: notes.rows.toLocaleString("en-US") })}</p>
+            {notes.seq > 0 && (
+              <p className="adm-hash">
+                {fill(t.notes_head, { seq: notes.seq.toLocaleString("en-US"), head: notes.head })}
+              </p>
+            )}
+          </div>
+        ) : (
+          <p className="adm-chain adm-chain-broken" role="alert">
+            {notes.first_broken !== null ? fill(t.notes_broken, { seq: notes.first_broken }) : t.notes_head_broken}
           </p>
-        )
-      )}
+        ))}
+      {chain
+        ? null
+        : !badDates && (
+            <p className="adm-chain adm-check">
+              <Link
+                href={`${href(f, page)}${Object.values(f).some(Boolean) || page > 1 ? "&" : "?"}check=1`}
+                prefetch={false}
+              >
+                {t.check}
+              </Link>{" "}
+              <span>{t.check_hint}</span>
+            </p>
+          )}
 
       <form method="get" action="/admin/audit" className="adm-panel adm-filters" aria-label={t.filters}>
         {f.lead && <input type="hidden" name="lead" value={f.lead} />}

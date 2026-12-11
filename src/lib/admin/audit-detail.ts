@@ -1,13 +1,16 @@
+import { formatDay } from "@/lib/admin/dates";
 import { fill, type LeadStatus } from "@/lib/admin/format";
 import { adminText } from "@/lib/admin/text";
 
 const t = adminText.audit;
 const statusText = adminText.statuses as Record<LeadStatus, string>;
 const roleText = adminText.header.roles as Record<string, string>;
+const outcomeText = adminText.outcomes as Record<string, string>;
+const kindText = adminText.lead.kinds as Record<string, string>;
 
 export type AuditDetail = {
-  from?: string;
-  to?: string;
+  from?: string | null;
+  to?: string | null;
   rows?: number;
   page?: number;
   status?: string | null;
@@ -15,6 +18,10 @@ export type AuditDetail = {
   role?: string;
   type?: string;
   by?: string | null;
+  cause?: string;
+  outcome?: string;
+  kind?: string;
+  count?: number;
 } | null;
 
 /** Names of the firm's people by user id (the owner's Audit log has them; elsewhere none). */
@@ -28,10 +35,30 @@ export type Names = ReadonlyMap<string, string>;
 export function auditDetail(action: string, detail: AuditDetail, names: Names = new Map()) {
   if (!detail) return "";
   if (action === "status_changed" && detail.from && detail.to) {
-    return fill(t.status_detail, {
+    const change = fill(t.status_detail, {
       from: statusText[detail.from as LeadStatus] ?? detail.from,
       to: statusText[detail.to as LeadStatus] ?? detail.to,
     });
+    return detail.cause === "first_contact" ? fill(t.first_contact, { change }) : change;
+  }
+  // Stage 3: the work on a lead. Only current members' names are passed in; anyone else
+  // was a member once (a lead is given only to a current member).
+  if (action === "assigned" && "to" in detail) {
+    const who = (id: string | null | undefined) => (id ? (names.get(id) ?? t.former_member) : t.no_one);
+    return fill(t.assign_detail, { from: who(detail.from), to: who(detail.to) });
+  }
+  if (action === "follow_up_set" && "to" in detail) {
+    const day = (d: string | null | undefined) => (d ? formatDay(d) : t.no_date);
+    // A first date reads as the date alone ("Dec 14, 2026"), not "no date to Dec 14, 2026".
+    if (!detail.from && detail.to) return day(detail.to);
+    return fill(t.status_detail, { from: day(detail.from), to: day(detail.to) });
+  }
+  if (action === "closed" && detail.outcome) return outcomeText[detail.outcome] ?? detail.outcome;
+  if ((action === "contact_logged" || action === "note_added") && detail.kind) {
+    return kindText[detail.kind] ?? detail.kind;
+  }
+  if (action === "bulk_changed" && typeof detail.count === "number") {
+    return detail.count === 1 ? t.bulk_detail_one : fill(t.bulk_detail, { n: detail.count });
   }
   const filter = detail.status ? `${statusText[detail.status as LeadStatus] ?? detail.status}, ` : "";
   if (action === "export" && typeof detail.rows === "number") {

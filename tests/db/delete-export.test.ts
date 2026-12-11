@@ -271,9 +271,9 @@ describe(`the Audit log as a CSV file (L10, ${ENGINE})`, () => {
       ]);
       expect((await newRows(tx)).at(-1)).toEqual({
         user_id: OWNER,
-        action: "export",
+        action: "audit_downloaded",
         lead_id: null,
-        detail: { what: "audit_log", action: "view_lead", rows: 2 },
+        detail: { action: "view_lead", rows: 2 },
       });
     });
   });

@@ -23,12 +23,11 @@ export type AuditDetail = {
   outcome?: string;
   kind?: string;
   count?: number;
-  /** Stage 4: a delete's form, received date, reason and notes; an export's reason or file. */
+  /** Stage 4: a delete's form, received date, reason and notes; an export's reason. */
   form?: string;
   received_at?: string;
   reason?: string | null;
   notes?: number;
-  what?: string;
   /** An export's view (all, mine, ...); the filters sit beside it, as on the list. */
   view?: string;
   search?: boolean;
@@ -83,11 +82,12 @@ export function auditDetail(action: string, detail: AuditDetail, names: Names = 
     return `${said}. ${notes === 1 ? t.delete_notes_one : fill(t.delete_notes_many, { n: notes })}`;
   }
   const filter = detail.status ? `${statusText[detail.status as LeadStatus] ?? detail.status}, ` : "";
+  const rows = (n: number) => (n === 1 ? t.export_detail_one : fill(t.export_detail, { rows: n }));
   if (action === "export" && typeof detail.rows === "number") {
-    const what = detail.what === "audit_log" ? t.audit_export_detail : filter;
-    const rows = detail.rows === 1 ? t.export_detail_one : fill(t.export_detail, { rows: detail.rows });
-    return what + rows + (detail.reason ? `. ${fill(t.export_reason, { reason: detail.reason })}` : "");
+    return filter + rows(detail.rows) + (detail.reason ? `. ${fill(t.export_reason, { reason: detail.reason })}` : "");
   }
+  // Stage 4 (L10): the Audit log's own file; the action says what it was.
+  if (action === "audit_downloaded" && typeof detail.rows === "number") return rows(detail.rows);
   if (
     (action === "view_list" || action === "view_audit" || action === "view_activity") &&
     typeof detail.page === "number"

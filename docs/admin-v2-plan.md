@@ -218,6 +218,7 @@ The person is always `auth.uid()` from the signed JWT, never a value the app sen
 | Pages | `view_dashboard`, `view_activity`, `view_team`, `view_visitors` |
 | Team | `member_invited`, `member_added`, `role_changed`, `member_removed`, `member_restored`, `mfa_reset`, `mfa_enrolled`, `mfa_removed`, `password_changed` |
 | Settings | `mfa_policy_changed` |
+| Stage 4 | `audit_downloaded` ("Downloaded the Audit log", L10; agreed on 2026-12-11: its own action, not `export` with a detail) |
 
 `detail` never holds a lead's contents or a note's text. It holds, for example: `{from, to}` for a status or person change, `{kind}` for a contact, `{count, status, assignee}` for a bulk change, `{form, received_at, reason, notes}` for a delete.
 
@@ -510,6 +511,7 @@ Each case is tested in `tests/db` (PGlite and the Supabase image), in `tests/uni
 | **Export CSV** | ✅ | ❌ | `export` |
 | **Delete leads** | ✅ | ❌ | `deleted` |
 | **Full audit log** | ✅ | ❌ | `view_audit` |
+| **Audit log as CSV** (L10) | ✅ | ❌ | `audit_downloaded` |
 | **Team: see, invite, role, remove, restore, reset authenticator** | ✅ | ❌ | `view_team`, `member_*`, `role_changed`, `mfa_reset` |
 | **Firm settings (MFA policy)** | ✅ | ❌ | `mfa_policy_changed` |
 | Edit or delete a log row or a note | ❌ | ❌ | (impossible) |

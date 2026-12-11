@@ -173,8 +173,15 @@ test("the Audit log as a file (owner): the page's filters, with the page's words
   expect(lines.length).toBeGreaterThan(1);
   for (const line of lines.slice(1)) expect(line).toContain(`"${t.actions.view_list}"`);
 
-  // The download is in the log.
-  await expect((await entries(page, "export", "the Audit log")).first()).toBeVisible();
+  // The download is in the log, under its own action (an export of leads stays "export"),
+  // and the Action filter offers it.
+  await page.goto("/admin/audit?action=audit_downloaded");
+  const filter = page.getByLabel(t.audit.action, { exact: true });
+  await expect(filter).toHaveValue("audit_downloaded");
+  await expect(filter.locator("option:checked")).toHaveText(t.actions.audit_downloaded);
+  await expect(
+    page.locator(".adm-table:visible tbody tr").filter({ hasText: t.actions.audit_downloaded }).first(),
+  ).toBeVisible();
 });
 
 test("staff: no delete or export anywhere; a hand-made request is refused", async ({ page }) => {

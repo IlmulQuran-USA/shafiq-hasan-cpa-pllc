@@ -339,6 +339,7 @@
     "view_list": "Viewed the leads list",
     "view_lead": "Viewed a lead",
     "export": "Exported leads (CSV)",
+    "audit_downloaded": "Downloaded the Audit log",
     "view_audit": "Viewed the audit log",
     "status_changed": "Changed the status",
     "note_changed": "Edited the single note (before v2)",
@@ -447,8 +448,7 @@
     "delete_detail_outside": "{form}, received {received}. No reason (outside the admin)",
     "delete_notes_one": "1 note removed",
     "delete_notes_many": "{n} notes removed",
-    "export_reason": "Reason: {reason}",
-    "audit_export_detail": "the Audit log, "
+    "export_reason": "Reason: {reason}"
   },
   "activity": {
     "title": "My activity",

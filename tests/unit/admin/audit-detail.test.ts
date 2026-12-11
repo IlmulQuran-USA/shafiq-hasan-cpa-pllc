@@ -48,13 +48,16 @@ describe("auditDetail", () => {
     expect(auditDetail("password_changed", { by: null })).toBe("by someone outside the admin");
   });
 
-  it("an export (Stage 4): the filter, the rows and the owner's reason; the Audit log's own file says so", () => {
+  it("an export (Stage 4): the filter, the rows and the owner's reason", () => {
     expect(auditDetail("export", { view: "all", status: "new", rows: 3, reason: "Monthly backup" })).toBe(
       `${s.new}, 3 rows. Reason: Monthly backup`,
     );
-    expect(auditDetail("export", { what: "audit_log", person: crypto.randomUUID(), rows: 1 })).toBe(
-      "the Audit log, 1 row",
-    );
+  });
+
+  it("the Audit log's own file (Stage 4): its own action; the detail is the row count", () => {
+    expect(adminText.actions.audit_downloaded).toBe("Downloaded the Audit log");
+    expect(auditDetail("audit_downloaded", { person: crypto.randomUUID(), rows: 1 })).toBe("1 row");
+    expect(auditDetail("audit_downloaded", { from: "2026-12-01", to: "2026-12-10", rows: 20000 })).toBe("20000 rows");
   });
 
   it("a delete (Stage 4): which lead it was, why, and how many notes went with it; never more", () => {

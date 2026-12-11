@@ -14,7 +14,8 @@
 --    with a reason (L4) and a fresh code (L2). The export is logged with the filters, the
 --    row count and the reason, in the same transaction as the read.
 -- 4. The owner can download the Audit log as a CSV file (L10), by the page's filters,
---    with a fresh code; logged as an export of the log.
+--    with a fresh code; logged with its own action, audit_downloaded ("Downloaded the
+--    Audit log"). An export of leads stays 'export'.
 -- 5. "A fresh code" is read from the signed token itself: Supabase Auth writes the time
 --    of each authenticator check into the token's `amr` list, and a new check (the code
 --    typed into the dialog) issues a token with the new time. Nothing in the request can
@@ -423,6 +424,27 @@ end;
 $$;
 
 -- ── 5. The Audit log as a CSV file (L10) ───────────────────────────────────────────
+-- Its own action in the log: the list of Stage 2, plus audit_downloaded. A wider list
+-- only (expand): every row the live app writes still passes. Checked on every row at once.
+alter table public.audit_log drop constraint if exists audit_log_action_check;
+alter table public.audit_log add constraint audit_log_action_check check (
+  action in (
+    -- Phase 5
+    'view_list', 'view_lead', 'export', 'view_audit', 'status_changed', 'note_changed', 'deleted',
+    -- Leads (Stage 3)
+    'assigned', 'follow_up_set', 'closed', 'note_added', 'contact_logged', 'bulk_changed',
+    -- Pages
+    'view_dashboard', 'view_activity', 'view_team', 'view_visitors',
+    -- Team and Auth
+    'member_invited', 'member_added', 'role_changed', 'member_removed', 'member_restored',
+    'mfa_reset', 'mfa_enrolled', 'mfa_removed', 'password_changed',
+    -- Settings
+    'mfa_policy_changed',
+    -- Stage 4
+    'audit_downloaded'
+  )
+);
+
 -- The rows the Audit log page shows for these filters, newest first: the newest 20,000
 -- (a file the browser can download in one answer; narrower dates give the rest). The
 -- answer says how many matched, with the people's names for the details. Logged after the
@@ -476,8 +498,8 @@ begin
     limit 20000
   ) r;
   insert into public.audit_log (user_id, action, detail)
-  values (private.staff_uid(), 'export', jsonb_strip_nulls(jsonb_build_object(
-    'what', 'audit_log', 'person', p_person, 'action', p_action, 'lead', p_lead, 'from', p_from, 'to', p_to,
+  values (private.staff_uid(), 'audit_downloaded', jsonb_strip_nulls(jsonb_build_object(
+    'person', p_person, 'action', p_action, 'lead', p_lead, 'from', p_from, 'to', p_to,
     'rows', jsonb_array_length(v_rows))));
   return jsonb_build_object(
     'rows', v_rows,

@@ -59,7 +59,7 @@ At least one owner always remains: a trigger (`private.keep_an_owner`) locks the
 
 `id` (identity), `at`, `user_id` (the staff member; null for a change made outside the admin, for example in the SQL editor), `action`, `lead_id`, `detail` (jsonb: the filter and row count of a list or export, the old and new status of a change; never a note's text or a lead's contents).
 
-`action` is one of `view_list`, `view_lead`, `export`, `view_audit`, `status_changed`, `note_changed`, `deleted`, and since admin v2 Stage 2 the C1 list in `docs/admin-v2-plan.md` (among them `view_activity`, `member_added`, `member_removed`, `role_changed`, `mfa_enrolled`, `mfa_removed`, `password_changed`).
+`action` is one of `view_list`, `view_lead`, `export`, `view_audit`, `status_changed`, `note_changed`, `deleted`, and since admin v2 Stage 2 the C1 list in `docs/admin-v2-plan.md` (among them `view_activity`, `member_added`, `member_removed`, `role_changed`, `mfa_enrolled`, `mfa_removed`, `password_changed`), and since Stage 4 `audit_downloaded` (the owner downloaded the Audit log as a file; an export of leads stays `export`).
 
 **Add-only (admin v2).** Triggers refuse every `update`, `delete` and `truncate` on `audit_log`, for every role, `postgres` included. A correction is a new row.
 
@@ -85,7 +85,7 @@ Migrations: `20261207123859_init_leads.sql` (applied, never edited), `2026120908
 | `admin_update_lead(id, status, note)` | Phase 5: since Stage 3 a changed note is added to the timeline, and closing records `not_recorded`. Kept until Stage 8 | by the triggers |
 | `admin_delete_leads(ids, reason)` | Stage 4, owners with a fresh code: deletes 1 to 30 leads (all or none) and their notes; a reason of 10 to 300 characters | `deleted`, one row per lead, by the trigger: the form, the received date, the reason, the number of notes; never a name or contact detail |
 | `admin_export(reason, search, status, form, service, person, unassigned, from, to, view)` | Stage 4, owners with a fresh code: every lead the list shows for these filters (all pages), as one JSON value (so the Data API's 1,000-row cap cannot cut it short) | `export` (view, filters, `search: true` never the text, rows, reason) |
-| `admin_audit_export(person, action, lead, from, to)` | Stage 4, owners with a fresh code: the log's rows for the filters, newest first, up to 20,000, with the total and the people's names | `export` (`what: audit_log`, the filters, rows), after the read |
+| `admin_audit_export(person, action, lead, from, to)` | Stage 4, owners with a fresh code: the log's rows for the filters, newest first, up to 20,000, with the total and the people's names | `audit_downloaded` (the filters, rows), after the read |
 | `admin_export_leads(status)` | every row of the filter. Owners only since Stage 4 (the app uses `admin_export`); dropped in Stage 8 | `export` (with the count) |
 | `admin_audit(page)` | the log, 50 rows a page, with staff names. Owners only since admin v2; dropped in Stage 8 | `view_audit` |
 | `admin_audit_log(page, person, action, lead, from, to, check)` | owners only: the log with filters (dates in Central time), the people list, and the check of both chains (the log and, since Stage 3, the notes) when `check` is true | `view_audit` (with the filters) |

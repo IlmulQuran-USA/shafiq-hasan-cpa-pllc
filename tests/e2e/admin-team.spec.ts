@@ -317,7 +317,7 @@ test("staff under Optional: turn the authenticator off (a current code), sign in
 
   // Signed out and in again: the password alone is enough now.
   await (await openMenu(page)).getByRole("button", { name: t.header.sign_out }).click();
-  await expect(page).toHaveURL(/\/admin\/login/);
+  await expect(page).toHaveURL(/\/admin\/login\?notice=signed-out$/);
   await passwordStep(page, me);
   await expect(page).toHaveURL(/\/admin\/leads$/);
 
@@ -365,7 +365,9 @@ test("change the password: a current code and the new one twice; the change is i
   ).not.toHaveCount(0);
 
   // The new password works.
+  // Signed out first (the session ends on the server), then the new password.
   await (await openMenu(page)).getByRole("button", { name: t.header.sign_out }).click();
+  await expect(page).toHaveURL(/\/admin\/login\?notice=signed-out$/);
   await passwordStep(page, me, phrase);
   await expect(page.getByRole("heading", { level: 1, name: t.code.title })).toBeVisible();
 });

@@ -288,6 +288,29 @@ export type Database = {
         };
         Returns: number;
       };
+      admin_delete_leads: {
+        Args: { p_ids: string[]; p_reason: string };
+        Returns: number;
+      };
+      admin_export: {
+        Args: {
+          p_reason: string;
+          p_search?: string;
+          p_status?: Database["public"]["Enums"]["lead_status"];
+          p_form?: string;
+          p_service?: string;
+          p_person?: string;
+          p_unassigned?: boolean;
+          p_from?: string;
+          p_to?: string;
+          p_view?: string;
+        };
+        Returns: Json;
+      };
+      admin_audit_export: {
+        Args: { p_person?: string; p_action?: string; p_lead?: string; p_from?: string; p_to?: string };
+        Returns: Json;
+      };
     };
     Enums: {
       lead_status: "new" | "contacted" | "booked" | "closed" | "spam";

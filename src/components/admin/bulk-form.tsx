@@ -10,6 +10,7 @@ import {
   type ReactNode,
 } from "react";
 import { bulkAction } from "@/actions/admin-leads";
+import { DeleteDialog } from "@/components/admin/owner-dialogs";
 import { Button } from "@/components/ui/button";
 import { Field } from "@/components/ui/field";
 import { NativeSelect } from "@/components/ui/native-select";
@@ -30,7 +31,20 @@ const statusText = adminText.statuses as Record<LeadStatus, string>;
 const outcomeText = adminText.outcomes as Record<string, string>;
 const errorText = t.errors as Record<string, string>;
 
-export function BulkForm({ people, back, children }: { people: Member[]; back: string; children: ReactNode }) {
+export function BulkForm({
+  people,
+  back,
+  owner = false,
+  codeAt = null,
+  children,
+}: {
+  people: Member[];
+  back: string;
+  /** Owners also get "Delete" for the ticked leads (C6). */
+  owner?: boolean;
+  codeAt?: number | null;
+  children: ReactNode;
+}) {
   const [state, run, pending] = useActionState(bulkAction, null);
   // "" once this form's script is running (the same marker as the sign-in forms).
   const ready = useSyncExternalStore(
@@ -57,6 +71,12 @@ export function BulkForm({ people, back, children }: { people: Member[]; back: s
   useEffect(() => {
     if (state?.error) alert.current?.focus();
   }, [state]);
+
+  // The ticked leads with their received dates, for the delete dialog (read when it opens).
+  const picked = () =>
+    boxes()
+      .filter((b) => b.checked)
+      .map((b) => ({ id: b.value, received: b.dataset.received ?? "" }));
 
   return (
     <form
@@ -142,6 +162,10 @@ export function BulkForm({ people, back, children }: { people: Member[]; back: s
           >
             {t.clear}
           </Button>
+          {/* C6: owners delete the ticked leads (30 at most); the dialog is drawn outside this form. */}
+          {owner && count <= BULK_MAX && (
+            <DeleteDialog pick={picked} codeAt={codeAt} label={t.delete} onDone={() => requestAnimationFrame(sync)} />
+          )}
         </div>
       </div>
     </form>

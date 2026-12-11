@@ -1,5 +1,5 @@
 import { formatDay } from "@/lib/admin/dates";
-import { fill, type LeadStatus } from "@/lib/admin/format";
+import { fill, formatWhen, type LeadStatus } from "@/lib/admin/format";
 import { adminText } from "@/lib/admin/text";
 
 const t = adminText.audit;
@@ -7,6 +7,7 @@ const statusText = adminText.statuses as Record<LeadStatus, string>;
 const roleText = adminText.header.roles as Record<string, string>;
 const outcomeText = adminText.outcomes as Record<string, string>;
 const kindText = adminText.lead.kinds as Record<string, string>;
+const formText = adminText.forms as Record<string, string>;
 
 export type AuditDetail = {
   from?: string | null;
@@ -22,6 +23,15 @@ export type AuditDetail = {
   outcome?: string;
   kind?: string;
   count?: number;
+  /** Stage 4: a delete's form, received date, reason and notes; an export's reason or file. */
+  form?: string;
+  received_at?: string;
+  reason?: string | null;
+  notes?: number;
+  what?: string;
+  /** An export's view (all, mine, ...); the filters sit beside it, as on the list. */
+  view?: string;
+  search?: boolean;
 } | null;
 
 /** Names of the firm's people by user id (the owner's Audit log has them; elsewhere none). */
@@ -60,9 +70,23 @@ export function auditDetail(action: string, detail: AuditDetail, names: Names = 
   if (action === "bulk_changed" && typeof detail.count === "number") {
     return detail.count === 1 ? t.bulk_detail_one : fill(t.bulk_detail, { n: detail.count });
   }
+  // Stage 4 (C6): which lead it was, and why; never a name or contact detail (there is none).
+  if (action === "deleted" && detail.form && detail.received_at) {
+    const lead = {
+      form: formText[detail.form] ?? detail.form,
+      received: formatWhen(detail.received_at),
+      reason: detail.reason ?? "",
+    };
+    const said = detail.reason ? fill(t.delete_detail, lead) : fill(t.delete_detail_outside, lead);
+    const notes = typeof detail.notes === "number" && detail.notes > 0 ? detail.notes : 0;
+    if (!notes) return said;
+    return `${said}. ${notes === 1 ? t.delete_notes_one : fill(t.delete_notes_many, { n: notes })}`;
+  }
   const filter = detail.status ? `${statusText[detail.status as LeadStatus] ?? detail.status}, ` : "";
   if (action === "export" && typeof detail.rows === "number") {
-    return filter + (detail.rows === 1 ? t.export_detail_one : fill(t.export_detail, { rows: detail.rows }));
+    const what = detail.what === "audit_log" ? t.audit_export_detail : filter;
+    const rows = detail.rows === 1 ? t.export_detail_one : fill(t.export_detail, { rows: detail.rows });
+    return what + rows + (detail.reason ? `. ${fill(t.export_reason, { reason: detail.reason })}` : "");
   }
   if (
     (action === "view_list" || action === "view_audit" || action === "view_activity") &&

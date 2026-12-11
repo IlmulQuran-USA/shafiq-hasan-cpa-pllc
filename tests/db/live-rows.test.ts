@@ -177,13 +177,21 @@ describe(`Stage 2 (20261210113453_admin_v2_roles_log) on the live rows (${ENGINE
 type Note = { lead_id: string; at: Date; author_id: string | null; kind: string; body: string | null };
 
 describe(`Stage 3 (20261210193035_admin_v2_leads) on the live rows (${ENGINE})`, () => {
-  /** The log rows of the Stage 3 rows file: the owner's work in the Stage 2 admin, then the SQL editor. */
+  /**
+   * The log rows of the Stage 3 rows file (the owner's work in the Stage 2 admin, then the
+   * SQL editor) and of the migration itself, which ends with the carried-over notes. Later
+   * steps add their rows after these.
+   */
   const logAfterStage2 = (tx: Parameters<Parameters<typeof inTx>[1]>[0]) =>
     tx.q<Log>(
       `select id, at, user_id, action, lead_id, detail from public.audit_log
        where id > (select min(id) from public.audit_log where action = 'role_changed')
+         and id <= (select max(id) from public.audit_log
+                     where action = 'note_added' and detail ->> 'kind' = 'carried_over')
        order by id`,
     );
+  /** The leads the Stage 3 step knew (later steps add their own). */
+  const STAGE3_LEADS = Array.from({ length: 11 }, (_, i) => lead(i + 1));
 
   it("each single note is the first entry of its timeline, with the author and time of its last save", async () => {
     await inTx(db, async (tx) => {
@@ -191,7 +199,8 @@ describe(`Stage 3 (20261210193035_admin_v2_leads) on the live rows (${ENGINE})`,
       const log = await logAfterStage2(tx);
       const saved = (n: number) => log.filter((r) => r.action === "note_changed" && r.lead_id === lead(n)).at(-1)!;
       const notes = await tx.q<Note>(
-        "select lead_id, at, author_id, kind::text as kind, body from public.lead_notes order by lead_id, id",
+        "select lead_id, at, author_id, kind::text as kind, body from public.lead_notes where lead_id = any($1) order by lead_id, id",
+        [STAGE3_LEADS],
       );
       const migratedAt = log.find((r) => r.action === "note_added")!.at;
       expect(notes).toEqual([
@@ -283,7 +292,9 @@ describe(`Stage 3 (20261210193035_admin_v2_leads) on the live rows (${ENGINE})`,
           staff_note: "Sends the papers on Monday.",
         },
       ]);
-      expect(await tx.q("select count(*)::int as n from public.leads")).toEqual([{ n: 11 }]);
+      expect(await tx.q("select count(*)::int as n from public.leads where id = any($1)", [STAGE3_LEADS])).toEqual([
+        { n: 11 },
+      ]);
     });
   });
 
@@ -295,8 +306,10 @@ describe(`Stage 3 (20261210193035_admin_v2_leads) on the live rows (${ENGINE})`,
       expect(
         await tx.q(
           `select id, outcome::text as outcome, closed_at, assigned_to, follow_up_on from public.leads
-           where outcome is not null or closed_at is not null or assigned_to is not null or follow_up_on is not null
+           where (outcome is not null or closed_at is not null or assigned_to is not null or follow_up_on is not null)
+             and id = any($1)
            order by id`,
+          [STAGE3_LEADS],
         ),
       ).toEqual([
         {
@@ -356,7 +369,13 @@ describe(`Stage 3 (20261210193035_admin_v2_leads) on the live rows (${ENGINE})`,
         notes: { intact: boolean; rows: number; gone: number };
       }>("select private.audit_chain_status() as log, private.notes_chain_status() as notes");
       expect(log).toMatchObject({ intact: true, first_broken: null });
-      expect(notes).toMatchObject({ intact: true, first_broken: null, rows: 6, gone: 0, seq: 6 });
+      expect(notes).toMatchObject({ intact: true, first_broken: null });
+      // The carried-over notes are the chain's first six places (later steps add theirs after).
+      expect(
+        await tx.q(
+          "select chain_seq::int as seq from public.lead_notes where kind = 'carried_over' order by chain_seq",
+        ),
+      ).toEqual([1, 2, 3, 4, 5, 6].map((seq) => ({ seq })));
     });
   });
 
@@ -374,8 +393,8 @@ describe(`Stage 3 (20261210193035_admin_v2_leads) on the live rows (${ENGINE})`,
       const [{ page }] = await tx.q<{ page: { rows: { id: string; before: boolean }[]; total: number } }>(
         "select public.admin_leads(p_size => 30) as page",
       );
-      expect(page.total).toBe(11);
-      const before = page.rows.filter((r) => r.before).map((r) => r.id);
+      expect(page.rows.map((r) => r.id)).toEqual(expect.arrayContaining(STAGE3_LEADS));
+      const before = page.rows.filter((r) => r.before && STAGE3_LEADS.includes(r.id)).map((r) => r.id);
       expect(before.sort()).toEqual([lead(8), lead(9)]);
     });
   });
@@ -443,6 +462,104 @@ describe(`the Stage 2 app keeps working on the Stage 3 database until the Stage 
       });
       expect(await tx.q("select (public.admin_audit_log(1) ->> 'total')::int > 0 as ok")).toEqual([{ ok: true }]);
       expect(await tx.q("select (public.admin_my_activity(1) ->> 'total')::int > 0 as ok")).toEqual([{ ok: true }]);
+    });
+  });
+});
+
+describe(`Stage 4 (20261211100512_admin_v2_delete_export) on the live rows (${ENGINE})`, () => {
+  /** A signed-in session of the owner (Front Desk); `codeAt` as Auth writes it into the token. */
+  async function owner(tx: Parameters<Parameters<typeof inTx>[1]>[0], codeAt?: number) {
+    const session = crypto.randomUUID();
+    await tx.as({ role: "postgres" });
+    await tx.q("insert into auth.sessions (id, user_id, created_at) values ($1, $2, now())", [session, FRONT_DESK]);
+    const me = { role: "authenticated" as const, sub: FRONT_DESK, session, aal: "aal2" as const, codeAt };
+    await tx.as(me);
+    return me;
+  }
+
+  it("nothing is lost: the Stage 3 work stays, and the delete made before keeps its row as written", async () => {
+    await inTx(db, async (tx) => {
+      await tx.as({ role: "postgres" });
+      expect(
+        await tx.q(
+          `select status::text as status, outcome::text as outcome, assigned_to, follow_up_on::text as follow_up_on
+           from public.leads where id = $1`,
+          [lead(12)],
+        ),
+      ).toEqual([{ status: "closed", outcome: "client", assigned_to: FRONT_DESK, follow_up_on: "2026-12-14" }]);
+      expect(
+        await tx.q<Note>(
+          "select author_id, kind::text as kind, body from public.lead_notes where lead_id = $1 order by id",
+          [lead(12)],
+        ),
+      ).toEqual([
+        { author_id: FRONT_DESK, kind: "no_answer", body: null },
+        { author_id: FRONT_DESK, kind: "note", body: "Wants a quote for 12 employees." },
+      ]);
+      // The delete made in the SQL editor before Stage 4: no person, no detail, as written.
+      expect(
+        await tx.q("select user_id, detail from public.audit_log where action = 'deleted' and lead_id = $1", [
+          lead(13),
+        ]),
+      ).toEqual([{ user_id: null, detail: {} }]);
+      expect(await tx.q("select count(*)::int as n from public.leads")).toEqual([{ n: 12 }]);
+    });
+  });
+
+  it("both chains are intact, with the place the deleted lead's note left", async () => {
+    await inTx(db, async (tx) => {
+      await tx.as({ role: "postgres" });
+      const [{ log, notes }] = await tx.q<{ log: object; notes: object }>(
+        "select private.audit_chain_status() as log, private.notes_chain_status() as notes",
+      );
+      expect(log).toMatchObject({ intact: true, first_broken: null });
+      expect(notes).toMatchObject({ intact: true, first_broken: null, rows: 8, gone: 1, seq: 9 });
+    });
+  });
+
+  it("the Stage 3 app keeps working on the Stage 4 database: the same table, lead page and changes", async () => {
+    await inTx(db, async (tx) => {
+      await owner(tx);
+      const [{ page }] = await tx.q<{ page: { rows: { id: string }[]; total: number } }>(
+        "select public.admin_leads(p_search => '555-0101', p_size => 30) as page",
+      );
+      expect(page.rows.map((r) => r.id).sort()).toEqual([lead(1), lead(8)].sort());
+      const [{ mine }] = await tx.q<{ mine: { rows: { id: string }[] } }>(
+        "select public.admin_leads(p_view => 'mine') as mine",
+      );
+      expect(mine.rows.map((r) => r.id)).toEqual([lead(12)]);
+      const [{ one }] = await tx.q<{ one: { notes: unknown[] } }>("select public.admin_lead($1) as one", [lead(12)]);
+      expect(one.notes).toHaveLength(2);
+      await tx.q("select public.admin_set_follow_up($1, null)", [lead(12)]);
+      // Its Export button (the Phase 5 function) still serves the owner.
+      expect((await tx.q("select * from public.admin_export_leads(null)")).length).toBe(12);
+    });
+  });
+
+  it("a delete from now on carries its reason and the number of notes; the notes' chain stays intact", async () => {
+    await inTx(db, async (tx) => {
+      await owner(tx, Math.floor(Date.now() / 1000) - 30);
+      expect(
+        await tx.q("select public.admin_delete_leads($1, 'Duplicate request, sent twice.') as n", [[lead(12)]]),
+      ).toEqual([{ n: 1 }]);
+      await tx.as({ role: "postgres" });
+      expect(
+        await tx.q("select user_id, detail from public.audit_log where action = 'deleted' and lead_id = $1", [
+          lead(12),
+        ]),
+      ).toEqual([
+        {
+          user_id: FRONT_DESK,
+          detail: {
+            form: "home",
+            received_at: expect.stringMatching(/^2026-12-11T14:00:00/),
+            reason: "Duplicate request, sent twice.",
+            notes: 2,
+          },
+        },
+      ]);
+      const [{ notes }] = await tx.q<{ notes: object }>("select private.notes_chain_status() as notes");
+      expect(notes).toMatchObject({ intact: true, rows: 6, gone: 3, seq: 9 });
     });
   });
 });

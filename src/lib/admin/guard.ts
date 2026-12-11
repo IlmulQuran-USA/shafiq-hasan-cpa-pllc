@@ -20,7 +20,7 @@ export const requireStaffPage = cache(async () => {
   const supabase = await adminSupabase();
   const access = await readAccess(supabase);
   if (access.state !== "staff") redirect("/admin/login");
-  return { supabase, userId: access.userId, role: access.role, name: access.name };
+  return { supabase, userId: access.userId, role: access.role, name: access.name, codeAt: access.codeAt };
 });
 
 /**
@@ -37,5 +37,7 @@ export const requireOwnerPage = cache(async () => {
 export async function staffOrNull() {
   const supabase = await adminSupabase();
   const access = await readAccess(supabase);
-  return access.state === "staff" ? { supabase, userId: access.userId, role: access.role, name: access.name } : null;
+  return access.state === "staff"
+    ? { supabase, userId: access.userId, role: access.role, name: access.name, codeAt: access.codeAt }
+    : null;
 }

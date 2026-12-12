@@ -31,6 +31,7 @@ const n = (v: number) => v.toLocaleString("en-US");
  * rectangle sized by attributes only (no style attribute: the admin's CSP has no
  * 'unsafe-inline'). Each bar has its own color of the palette (DESIGN.md section 14), on
  * an 8px rounded track; its name and value are always shown, so color is never the only key.
+ * Only the name looks like a link; the value is a plain figure.
  */
 export function BarChart({ bars, summary }: { bars: Bar[]; summary: string }) {
   const max = Math.max(1, ...bars.map((b) => b.value));
@@ -44,7 +45,11 @@ export function BarChart({ bars, summary }: { bars: Bar[]; summary: string }) {
             <svg className="adm-bar-svg" width="100%" height="8" aria-hidden="true" focusable="false">
               <rect className="adm-bar-track" width="100%" height="8" rx="4" />
               {b.value > 0 && (
-                <rect className="adm-bar-fill" width={`${((b.value / max) * 100).toFixed(2)}%`} height="8" rx="4" />
+                // At least 12px long, never a dot: a 12px bar under the one to scale.
+                <>
+                  <rect className="adm-bar-fill" width="12" height="8" rx="4" />
+                  <rect className="adm-bar-fill" width={`${((b.value / max) * 100).toFixed(2)}%`} height="8" rx="4" />
+                </>
               )}
             </svg>
           </a>

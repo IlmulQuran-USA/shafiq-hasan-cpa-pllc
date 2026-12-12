@@ -238,19 +238,19 @@ Every status color passes 4.5:1 as text, so a chip may use it for its words. Che
 
 ### Category palette (forms, services, how they heard)
 
-Six colors in a fixed order, from the brand colors and the state tokens. Each option takes the color of its place in the firm's own list of options (`content/site.json`), so a category keeps its color when another one is filtered out or has no leads. "Not given", and an answer that is not in the list (an option since removed), take the neutral.
+Six colors in a fixed order, from the brand colors and one violet. The error red (`--error`) is not a category color: it stays for Spam and for errors. Each option takes the color of its place in the firm's own list of options (`content/site.json`), so a category keeps its color when another one is filtered out or has no leads. "Not given", and an answer that is not in the list (an option since removed), take the neutral.
 
 | Order | Token | Value | From | On white |
 |---|---|---|---|---|
 | 1 | `--adm-cat-1` | `#005CA1` | `--color-primary` | 6.9:1 |
 | 2 | `--adm-cat-2` | `#B45309` | `--color-accent`, darkened | 5.0:1 |
 | 3 | `--adm-cat-3` | `#019DD6` | `--color-tertiary` | 3.1:1 |
-| 4 | `--adm-cat-4` | `#B42318` | `--error` | 6.6:1 |
+| 4 | `--adm-cat-4` | `#6D28D9` | a violet, new to the admin | 7.1:1 |
 | 5 | `--adm-cat-5` | `#0076BE` | `--color-secondary` | 4.8:1 |
 | 6 | `--adm-cat-6` | `#102A43` | `--text-heading` | 14.6:1 |
 | neutral | `--adm-cat-none` | `#64748B` | `--text-muted` | 4.8:1 |
 
-Each passes 3:1 against white (WCAG 1.4.11, graphics). Validator, light mode, in this order: color-vision separation passes (worst neighbours 1 and 2, ΔE 21.6 for protan vision), normal-vision floor passes (worst ΔE 28.4), contrast passes. It flags navy (6) for lightness and chroma: navy is the deliberately dark slot and is never next to blue (1). `--color-tertiary` (3) is never used for text (section 3). A series is never told apart by color alone: every bar carries its name and value, every donut has a legend with name, count and percent, and the two series of a line or area chart differ by marker shape and a legend.
+Each passes 3:1 against white (WCAG 1.4.11, graphics). Bars are sorted by count, so any two colors may sit side by side: the validator (light mode) is run on every pair, not only neighbours in this order. Color-vision separation passes for every pair (worst 4 and 5, ΔE 8.1 for deutan vision; the violet's worst against any other color); contrast passes. The normal-vision floor fails for one pair, 1 and 5 (two blues, ΔE 8.2), which can be neighbours only among services; their names and values are always beside the bars. It flags navy (6) for lightness and chroma: navy is the deliberately dark slot and is never next to blue (1). `--color-tertiary` (3) is never used for text (section 3). A series is never told apart by color alone: every bar carries its name and value, every donut has a legend with name, count and percent, and the two series of a line or area chart differ by marker shape and a legend.
 
 ### Tints
 
@@ -266,11 +266,19 @@ Icon tiles and area fills use the same colors at low strength, not new colors: a
 ### Charts
 
 - Our own SVG, drawn on the server: attributes and classes only, no `style` attribute, no script needed to read them. Grid lines 1px `--border-color`, dashed; the axis line `--text-muted`.
-- **Columns** in the first category color (they count leads of every status), with 4px rounded tops and at least a 2px gap; whole-number y ticks; the value appears on hover and on keyboard focus; each column links to its list.
-- **Bars:** an 8px rounded track, the name on the left and the value on the right above it.
+- **Columns** in the first category color (they count leads of every status), with 4px rounded tops and at least a 2px gap; whole-number y ticks; the value appears on hover and on keyboard focus; each column links to its list. The plot fills the height of its card (at least 220px), so Leads over time is as tall as the stack beside it with no empty area under the chart.
+- **X-axis labels** never overlap: about seven on a chart, about four on a chart narrower than 480px, the last one always, and a label too close to the last left out.
+- **Bars:** an 8px rounded track, the name on the left and the value on the right above it; sorted by count, largest first, with the firm's catch-all option ("Other") and "Not given" always last. A bar above zero is at least 12px long, never a dot.
+- **Rows that are links** (a status row, a legend entry, a bar): the whole row is one link, but only the name looks like a link (`--link-color`, underlined); the count and percent are plain figures.
 - **Donut:** 26px ring, a 2px white gap between segments, the total in its centre, a legend under it (marker, name, count, percent).
-- **Area:** the line 2px, the gradient under it, markers 8px; two series differ by marker shape (circle, square) and the legend.
+- **Area:** the line 2px, the gradient under it, markers 8px; two series differ by marker shape (circle, square) and the legend; whole-number y ticks from 0, as the columns have.
 - Every chart keeps a "Show as a table" disclosure with the same numbers.
+
+### Layout
+
+- At 1440: the metric cards in one row; Leads over time (wide) beside Status overview and Needs attention (stacked); By form, By service and How they heard; Visitors and Visitors to leads, or a slim notice across the row while the visit counter is off; Per person (wide, owner only) beside Time to first contact and Your numbers (stacked), or those two side by side for staff; Recent leads.
+- No card is more than a third empty: cards of a row share a height only when their content is close; otherwise each keeps its own.
+- Phones (375): one column, metric cards two a row. Recent leads in two lines a lead (name and status; then date and form); Per person as the name, then its three numbers on one line with short labels.
 
 ### Motion
 

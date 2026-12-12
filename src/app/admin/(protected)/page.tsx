@@ -10,7 +10,7 @@ import { DonutChart } from "@/components/admin/charts/donut-chart";
 import { RemoveMark } from "@/components/admin/charts/remove-mark";
 import site from "../../../../content/site.json";
 import { AdminUnavailable, rpcCode } from "@/lib/admin/access";
-import { labelEvery, percent } from "@/lib/admin/chart-scale";
+import { percent } from "@/lib/admin/chart-scale";
 import {
   NOT_GIVEN,
   RANGES,
@@ -158,16 +158,30 @@ export default async function Dashboard({ searchParams }: PageProps<"/admin">) {
           {counterOn() ? (
             <Visitors a={a} q={q} />
           ) : (
-            <Card id="adm-d-visitors" title={c.visitors.title} className="adm-dash-off">
+            // A slim notice across the row, in place of both visitor charts.
+            <section className="adm-dash-card adm-dash-notice" aria-labelledby="adm-d-visitors">
+              <h2 id="adm-d-visitors" className="adm-card-title">
+                {c.visitors.title}
+              </h2>
               <p className="adm-card-text">{c.visitors.off}</p>
-            </Card>
+            </section>
           )}
-          {/* Per person is the owner's only: staff see the other two side by side. */}
-          <div className={`adm-dash-grid ${role === "owner" && a.people ? "adm-dash-three" : "adm-dash-two"}`}>
-            <FirstContact a={a} />
-            <Mine a={a} />
-            {role === "owner" && a.people && <People people={a.people} />}
-          </div>
+          {/* Per person is the owner's only, in the wide slot, the other two stacked beside it
+              (each card its own height); staff see the other two side by side. */}
+          {role === "owner" && a.people ? (
+            <div className="adm-dash-grid adm-dash-main adm-dash-own">
+              <People people={a.people} />
+              <div className="adm-dash-stack adm-dash-pair">
+                <FirstContact a={a} />
+                <Mine a={a} />
+              </div>
+            </div>
+          ) : (
+            <div className="adm-dash-grid adm-dash-two">
+              <FirstContact a={a} />
+              <Mine a={a} />
+            </div>
+          )}
           <Recent a={a} q={q} from={d.from} />
         </>
       )}
@@ -282,14 +296,13 @@ function Metrics({ a, week }: { a: DashAnswer; week: { from: string; to: string 
 function LeadsOverTime({ a, q }: { a: DashAnswer; q: DashQuery }) {
   const ps = periods(a.days, q.range);
   const total = ps.reduce((s, p) => s + p.leads, 0);
-  const shown = labelEvery(ps.length);
   return (
     <ChartPanel
       id="adm-c-leads"
       title={c.leads.title}
       badge={fill(c.badge_leads, { n: n(total) })}
       showTable={c.show_table}
-      className="adm-dash-wide"
+      className="adm-dash-wide adm-dash-fill"
       table={{
         caption: c.leads.title,
         head: [c.periods[ps[0]?.unit ?? "day"], c.leads.series],
@@ -300,10 +313,9 @@ function LeadsOverTime({ a, q }: { a: DashAnswer; q: DashQuery }) {
         <p className="adm-chart-empty">{c.leads.empty}</p>
       ) : (
         <ColumnChart
-          columns={ps.map((p, i) => ({
+          columns={ps.map((p) => ({
             key: p.key,
             short: periodShort(p),
-            showShort: shown(i),
             value: p.leads,
             href: leadsBetween(p.from, p.to),
             label: `${periodName(p)}: ${unit("lead", p.leads)}`,
@@ -441,12 +453,13 @@ function Categories({ a, q }: { a: DashAnswer; q: DashQuery }) {
     tone: `adm-tone-cat-${i + 1}`,
   }));
 
-  // In the order of the firm's own options (a color stays with its option), "Not given" last.
-  const ordered = (list: Keyed[], options: readonly string[]) =>
-    [...list].sort((x, y) => {
-      const place = (k: Keyed) => (k.key === null ? 1e6 : options.includes(k.key) ? options.indexOf(k.key) : 1e5);
-      return place(x) - place(y);
-    });
+  // Largest first; the firm's catch-all option (the last of its list, "Other") and "Not
+  // given" always last. A color stays with its option whatever its rank (categoryTone).
+  const ordered = (list: Keyed[], options: readonly string[]) => {
+    const group = (k: Keyed) => (k.key === null ? 2 : k.key === options.at(-1) ? 1 : 0);
+    const place = (k: Keyed) => (k.key !== null && options.includes(k.key) ? options.indexOf(k.key) : options.length);
+    return [...list].sort((x, y) => group(x) - group(y) || y.count - x.count || place(x) - place(y));
+  };
   const bars = (list: Keyed[], options: readonly string[], prefix: string, href: (k: Keyed) => string): Bar[] =>
     ordered(list, options).map((k) => ({
       key: `${prefix}-${k.key ?? NOT_GIVEN}`,
@@ -480,8 +493,14 @@ function Categories({ a, q }: { a: DashAnswer; q: DashQuery }) {
     </ChartPanel>
   );
 
+  // Cards of a row share a height unless their content differs much (one would be over a
+  // third empty): then each keeps its own. Measured in bar rows; the donut and its legend
+  // are about seven, an empty chart about three.
+  const size = [7, ...[services, heard].map((list) => Math.max(list.length, 3))];
+  const own = Math.min(...size) < (Math.max(...size) * 2) / 3;
+
   return (
-    <div className="adm-dash-grid adm-dash-three">
+    <div className={`adm-dash-grid adm-dash-three${own ? " adm-dash-own" : ""}`}>
       <ChartPanel
         id="adm-c-form"
         title={c.form.title}
@@ -515,11 +534,9 @@ function Categories({ a, q }: { a: DashAnswer; q: DashQuery }) {
 function Visitors({ a, q }: { a: DashAnswer; q: DashQuery }) {
   const ps = periods(a.days, q.range);
   const periodHead = c.periods[ps[0]?.unit ?? "day"];
-  const shown = labelEvery(ps.length);
-  const point = (p: Period, i: number, value: number, label: string, linked = true): Point => ({
+  const point = (p: Period, value: number, label: string, linked = true): Point => ({
     key: p.key,
     short: periodShort(p),
-    showShort: shown(i),
     value,
     href: linked ? leadsBetween(p.from, p.to) : undefined,
     label: `${periodName(p)}: ${label}`,
@@ -556,19 +573,14 @@ function Visitors({ a, q }: { a: DashAnswer; q: DashQuery }) {
             {
               key: "visits",
               name: c.visitors.visits,
-              points: ps.map((p, i) =>
-                point(
-                  p,
-                  i,
-                  p.visits,
-                  `${unit("visit", p.visits)}, ${unit("person", p.people)}, ${unit("lead", p.leads)}`,
-                ),
+              points: ps.map((p) =>
+                point(p, p.visits, `${unit("visit", p.visits)}, ${unit("person", p.people)}, ${unit("lead", p.leads)}`),
               ),
             },
             {
               key: "people",
               name: c.visitors.people,
-              points: ps.map((p, i) => point(p, i, p.people, unit("person", p.people), false)),
+              points: ps.map((p) => point(p, p.people, unit("person", p.people), false)),
             },
           ]}
           summary={summary(
@@ -601,7 +613,7 @@ function Visitors({ a, q }: { a: DashAnswer; q: DashQuery }) {
             {
               key: "visits",
               name: c.conversion.visits,
-              points: ps.map((p, i) => point(p, i, p.visits, unit("visit", p.visits))),
+              points: ps.map((p) => point(p, p.visits, unit("visit", p.visits))),
             },
           ]}
           summary={summary(
@@ -616,7 +628,7 @@ function Visitors({ a, q }: { a: DashAnswer; q: DashQuery }) {
             {
               key: "leads",
               name: c.conversion.leads,
-              points: ps.map((p, i) => point(p, i, p.leads, unit("lead", p.leads))),
+              points: ps.map((p) => point(p, p.leads, unit("lead", p.leads))),
             },
           ]}
           summary={summary(
@@ -682,7 +694,7 @@ function People({ people }: { people: NonNullable<DashAnswer["people"]> }) {
     <Card id="adm-d-people" title={p.title} badge={p.badge}>
       <p className="adm-note">{p.intro}</p>
       <div className="adm-table-wrap adm-card-table" tabIndex={0} role="group" aria-label={p.title}>
-        <table className="adm-table">
+        <table className="adm-table adm-table-people">
           <thead>
             <tr>
               <th scope="col">{p.name}</th>
@@ -705,13 +717,14 @@ function People({ people }: { people: NonNullable<DashAnswer["people"]> }) {
                     {m.name}
                   </Link>
                 </th>
-                <td data-label={p.open} className="adm-num">
+                {/* On a phone: the name, then the three numbers on one line, with short labels. */}
+                <td data-label={p.short.open} className="adm-num">
                   {n(m.open)}
                 </td>
-                <td data-label={p.overdue} className="adm-num">
+                <td data-label={p.short.overdue} className="adm-num">
                   {n(m.overdue)}
                 </td>
-                <td data-label={p.due_today} className="adm-num">
+                <td data-label={p.short.due_today} className="adm-num">
                   {n(m.due_today)}
                 </td>
               </tr>
@@ -778,7 +791,8 @@ function Recent({ a, q, from }: { a: DashAnswer; q: DashQuery; from: string }) {
           </p>
         ) : (
           <div className="adm-table-wrap adm-card-table" tabIndex={0} role="group" aria-label={caption}>
-            <table className="adm-table">
+            {/* On a phone, two lines a lead: name and status; then date and form. */}
+            <table className="adm-table adm-table-recent">
               <caption className="adm-sr">{caption}</caption>
               <thead>
                 <tr>
@@ -797,14 +811,18 @@ function Recent({ a, q, from }: { a: DashAnswer; q: DashQuery; from: string }) {
                         {l.name}
                       </Link>
                     </th>
-                    <td data-label={r.received} className="adm-nowrap">
+                    <td data-label={r.received} className="adm-nowrap adm-recent-when">
                       <time dateTime={l.at}>{formatWhen(l.at)}</time>
                     </td>
-                    <td data-label={r.form}>{adminText.forms[l.form]}</td>
-                    <td data-label={r.status}>
+                    <td data-label={r.form} className="adm-recent-form">
+                      {adminText.forms[l.form]}
+                    </td>
+                    <td data-label={r.status} className="adm-recent-status">
                       <span className={`adm-status adm-status-${l.status}`}>{adminText.statuses[l.status]}</span>
                     </td>
-                    <td data-label={r.person}>{l.person ?? r.nobody}</td>
+                    <td data-label={r.person} className="adm-recent-person">
+                      {l.person ?? r.nobody}
+                    </td>
                   </tr>
                 ))}
               </tbody>

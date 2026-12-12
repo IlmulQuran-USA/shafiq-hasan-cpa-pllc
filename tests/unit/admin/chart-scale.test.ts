@@ -46,6 +46,19 @@ describe("labelEvery: at most about seven axis labels, the last always", () => {
     expect(shown[0]).toBe(0);
     expect(shown.at(-1)).toBe(30);
   });
+  it("leaves out a label too close to the last one", () => {
+    // 30 days on a phone: every 8th (0, 8, 16, 24) and the last (29); 24 is 5 before it.
+    const shown = Array.from({ length: 30 }, (_, i) => i).filter(labelEvery(30, 4));
+    expect(shown).toEqual([0, 8, 16, 29]);
+  });
+  it("keeps a label far enough from the last one", () => {
+    const shown = Array.from({ length: 30 }, (_, i) => i).filter(labelEvery(30, 7));
+    expect(shown).toEqual([0, 5, 10, 15, 20, 25, 29]);
+    expect(Array.from({ length: 13 }, (_, i) => i).filter(labelEvery(13, 4))).toEqual([0, 4, 8, 12]);
+  });
+  it("shows the axis's every label when there are few, on a phone too", () => {
+    expect(Array.from({ length: 4 }, (_, i) => i).filter(labelEvery(4, 4))).toEqual([0, 1, 2, 3]);
+  });
 });
 
 describe("changes against last week", () => {

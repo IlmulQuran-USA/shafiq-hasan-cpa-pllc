@@ -18,9 +18,9 @@ test.describe.configure({ timeout: 180_000 });
 
 const d = t.dashboard;
 const c = d.charts;
+const site = JSON.parse(readFileSync(path.join(process.cwd(), "content/site.json"), "utf8"));
 /** The chart cards, in order; the visitor charts only while the counter is on. */
-const counterOn =
-  JSON.parse(readFileSync(path.join(process.cwd(), "content/site.json"), "utf8")).analytics.visit_counter === "on";
+const counterOn = site.analytics.visit_counter === "on";
 const CHARTS = [
   c.leads.title,
   c.form.title,
@@ -211,6 +211,100 @@ test("H: the range control, a legend entry that filters the recent leads with a 
   const table = over.locator(".adm-chart-table table");
   await expect(table).toBeVisible();
   expect([12, 13]).toContain(await table.locator("tbody tr").count());
+  expect(violations).toEqual([]);
+});
+
+test("layout: the leads chart fills its card, bars largest first, axis labels apart, plain figures beside names", async ({
+  page,
+}) => {
+  const violations = await watchCsp(page);
+  await signIn(page);
+  await page.goto("/admin");
+  const main = page.locator("main .adm-dash:visible");
+  const width = page.viewportSize()!.width;
+
+  // Leads over time: beside the stack (a wide screen), the card is as tall as the stack and
+  // the plot fills it; under the plot only the axis row and "Show as a table" remain.
+  const leads = page.getByRole("region", { name: c.leads.title });
+  if (width >= 1081) {
+    const stack = (await main.locator(".adm-dash-main > .adm-dash-stack").first().boundingBox())!;
+    const card = (await leads.boundingBox())!;
+    expect(Math.abs(card.height - stack.height)).toBeLessThan(2);
+    const plot = (await leads.locator(".adm-cols-svg").boundingBox())!;
+    expect(plot.height).toBeGreaterThan(260);
+    expect(card.y + card.height - (plot.y + plot.height)).toBeLessThan(120);
+  }
+
+  // While the counter is off, its notice spans the row (as wide as the metric cards).
+  if (!counterOn) {
+    const notice = (await page.getByRole("region", { name: c.visitors.title, exact: true }).boundingBox())!;
+    const row = (await main.locator(".adm-metrics").boundingBox())!;
+    expect(Math.abs(notice.width - row.width)).toBeLessThan(2);
+    expect(notice.height).toBeLessThan(width > 760 ? 80 : 140);
+  }
+
+  // A row is one link; only its name looks like one, the figures beside it are plain.
+  const decoration = (l: ReturnType<typeof page.locator>) => l.evaluate((e) => getComputedStyle(e).textDecorationLine);
+  for (const [row, name] of [
+    [".adm-srow", ".adm-srow-name"],
+    [".adm-legend-link", ".adm-legend-name"],
+    [".adm-bar", ".adm-bar-name"],
+  ]) {
+    expect(await decoration(main.locator(`a${row}`).first())).toBe("none");
+    expect(await decoration(main.locator(`a${row}`).first().locator(name))).toBe("underline");
+  }
+
+  // Bars: largest first; the catch-all option ("Other") and "Not given" always last. A bar
+  // above zero is at least 12px long.
+  for (const [title, options] of [
+    [c.service.title, site.forms.labels.service_options],
+    [c.heard.title, site.forms.labels.heard_about_options],
+  ] as const) {
+    const card = page.getByRole("region", { name: title });
+    const names = await card.locator(".adm-bar-name").allTextContents();
+    const values = (await card.locator(".adm-bar-value").allTextContents()).map((v) => Number(v.replace(/,/g, "")));
+    const group = (name: string) => (name === c.not_given ? 2 : name === options.at(-1) ? 1 : 0);
+    const groups = names.map(group);
+    expect(groups).toEqual([...groups].sort((x, y) => x - y));
+    const counted = values.filter((_, i) => groups[i] === 0);
+    expect(counted).toEqual([...counted].sort((x, y) => y - x));
+    for (const [i, bar] of (await card.locator(".adm-bar-svg").all()).entries()) {
+      if (values[i] === 0) continue;
+      const fills = await bar
+        .locator(".adm-bar-fill")
+        .evaluateAll((els) => els.map((e) => e.getBoundingClientRect().width));
+      expect(Math.max(...fills)).toBeGreaterThanOrEqual(12);
+    }
+  }
+
+  // The x-axis labels never overlap, at any width and range.
+  for (const range of ["30", "90", "365"]) {
+    await page.goto(`/admin?range=${range}`);
+    const labels = page.locator("main .adm-dash:visible .adm-cols-x text:visible");
+    const boxes = await labels.evaluateAll((els) => els.map((e) => e.getBoundingClientRect()));
+    expect(boxes.length).toBeGreaterThan(1);
+    for (let i = 1; i < boxes.length; i++) expect(boxes[i].left).toBeGreaterThanOrEqual(boxes[i - 1].right);
+  }
+
+  // Phones: two lines a recent lead; per person, the three numbers on one line.
+  if (width <= 760) {
+    const first = page.getByRole("region", { name: d.recent.title }).locator("tbody tr").first();
+    const box = async (sel: string) => (await first.locator(sel).boundingBox())!;
+    const [name, chip, when, form] = [
+      await box("th"),
+      await box(".adm-recent-status"),
+      await box(".adm-recent-when"),
+      await box(".adm-recent-form"),
+    ];
+    const middle = (b: { y: number; height: number }) => b.y + b.height / 2;
+    expect(Math.abs(middle(name) - middle(chip))).toBeLessThan(6);
+    expect(Math.abs(middle(when) - middle(form))).toBeLessThan(6);
+    expect(when.y).toBeGreaterThanOrEqual(name.y + name.height - 1);
+    await expect(first.locator(".adm-recent-person")).toBeHidden();
+    const person = page.getByRole("region", { name: d.people.title }).locator("tbody tr").first();
+    const tops = await person.locator("td").evaluateAll((els) => els.map((e) => e.getBoundingClientRect().top));
+    expect(new Set(tops).size).toBe(1);
+  }
   expect(violations).toEqual([]);
 });
 

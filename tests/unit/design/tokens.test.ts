@@ -78,6 +78,14 @@ describe("DESIGN.md section 14: the admin's chart colors", () => {
     expect(norm(cssValue(name, adminCss)!)).toBe(norm(value));
   });
 
+  it("the error red is not a category color: it stays for Spam and errors", () => {
+    const error = cssValue("--error");
+    expect(error).toBeDefined();
+    const categories = tokens.filter(([name]) => name.startsWith("--adm-cat-"));
+    expect(categories.length).toBe(7);
+    for (const [name, value] of categories) expect(norm(value), name).not.toBe(norm(error!));
+  });
+
   it("no public stylesheet declares them", () => {
     expect(css).not.toMatch(/--adm-/);
   });

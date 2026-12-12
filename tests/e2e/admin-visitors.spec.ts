@@ -45,11 +45,24 @@ test("staff: Visitors from the menu, the chosen period's counts, pages and sourc
   // CSS locators for rows: on phones the tables become cards (display: block), which
   // WebKit's accessibility tree no longer reports as table rows.
   await expect(days.locator("tbody tr")).toHaveCount(7);
+  // The chart's y-axis: 0 and the whole-number ticks between, up to the top.
+  const ticks = await days.locator(".adm-area-y span").allTextContents();
+  expect(ticks.length).toBe(5);
+  expect(ticks.at(-1)).toBe("0");
+  expect(ticks.map((v) => Number(v.replace(/,/g, "")))).toEqual(
+    [...ticks].map((v) => Number(v.replace(/,/g, ""))).sort((x, y) => y - x),
+  );
   const pages = page.getByRole("region", { name: v.pages.title });
   await expect(pages.locator("tbody th").first()).toContainText("Home");
   await expect(pages.locator("tbody th").filter({ hasText: v.pages.other })).toHaveCount(1);
   const sources = page.getByRole("region", { name: v.sources.title });
   await expect(sources.locator("tbody th").first()).toHaveText(v.sources.names.google);
+  // The chart's x-axis labels never overlap (fewer on a narrow chart).
+  await page.goto("/admin/visitors?range=30");
+  const labels = page.locator("main .adm-visits-days .adm-chart-svg text.adm-chart-tick:visible");
+  const boxes = await labels.evaluateAll((els) => els.map((e) => e.getBoundingClientRect()));
+  expect(boxes.length).toBeGreaterThan(1);
+  for (let i = 1; i < boxes.length; i++) expect(boxes[i].left).toBeGreaterThanOrEqual(boxes[i - 1].right);
 
   // Logged by the database, with the period, in the person's own activity.
   await page.goto("/admin/activity");

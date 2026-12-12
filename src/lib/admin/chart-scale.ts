@@ -24,8 +24,29 @@ export function percent(value: number, total: number) {
   return p < 1 ? "<1%" : `${Math.round(p)}%`;
 }
 
-/** Which of n labels on an x-axis to show so that at most about seven do: every k-th, and the last. */
+/**
+ * Which of n labels on an x-axis to show so that at most about `most` do: every k-th and
+ * the last. A label too close to the last one (less than three quarters of a step before
+ * it) is left out, so the two never overlap. The charts use most = 7 when wide and 4 on a
+ * narrow chart (a phone).
+ */
 export function labelEvery(n: number, most = 7) {
   const k = Math.max(1, Math.ceil(n / most));
-  return (i: number) => i % k === 0 || i === n - 1;
+  const room = Math.ceil(k * 0.75);
+  return (i: number) => i === n - 1 || (i % k === 0 && n - 1 - i >= room);
+}
+
+/**
+ * Which x-axis labels a chart of `count` points shows: about seven on a wide chart, about
+ * four on a narrow one (under 480px, a container query in admin.css), so they never overlap.
+ */
+export function ticksShown(count: number) {
+  const wide = labelEvery(count, 7);
+  const narrow = labelEvery(count, 4);
+  return (i: number) => ({ wide: wide(i), narrow: narrow(i), any: wide(i) || narrow(i) });
+}
+
+/** The class of a shown x-axis label: on both widths, the wide chart only, or the narrow one only. */
+export function tickClass(wide: boolean, narrow: boolean) {
+  return `adm-chart-tick${wide && narrow ? "" : wide ? " adm-tick-wide" : " adm-tick-narrow"}`;
 }

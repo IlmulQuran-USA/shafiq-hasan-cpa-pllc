@@ -7,7 +7,6 @@ import site from "../../../../../content/site.json";
 import { AdminUnavailable, rpcCode } from "@/lib/admin/access";
 import { addDays, formatDay, formatDayShort } from "@/lib/admin/dates";
 import { fill } from "@/lib/admin/format";
-import { labelEvery } from "@/lib/admin/chart-scale";
 import { requireStaffPage } from "@/lib/admin/guard";
 import { adminText } from "@/lib/admin/text";
 import { counterOn } from "@/lib/visits/hosts";
@@ -93,11 +92,9 @@ export default async function VisitorsPage({ searchParams }: PageProps<"/admin/v
   // The chart reads oldest first; the table below stays newest first.
   const chartRows = rows(a.days, range).reverse();
   const noWeekday = (s: string) => s.replace(/^\w+, /, "");
-  const shown = labelEvery(chartRows.length);
-  const point = (d: (typeof chartRows)[number], value: number, unit: string, i: number) => ({
+  const point = (d: (typeof chartRows)[number], value: number, unit: string) => ({
     key: d.key,
     short: monthly ? d.label.split(" ")[0].slice(0, 3) : noWeekday(formatDayShort(d.day)),
-    showShort: shown(i),
     value,
     label: `${d.label}: ${n(value)} ${unit}`,
   });
@@ -179,12 +176,12 @@ export default async function VisitorsPage({ searchParams }: PageProps<"/admin/v
                   {
                     key: "visits",
                     name: t.days.visits,
-                    points: chartRows.map((d, i) => point(d, d.entries, t.days.visits, i)),
+                    points: chartRows.map((d) => point(d, d.entries, t.days.visits)),
                   },
                   {
                     key: "people",
                     name: t.days.people,
-                    points: chartRows.map((d, i) => point(d, d.people, t.days.people, i)),
+                    points: chartRows.map((d) => point(d, d.people, t.days.people)),
                   },
                 ]}
                 summary={fill(t.days.chart, {

@@ -606,6 +606,11 @@
       "open": "Open leads",
       "overdue": "Overdue follow-ups",
       "due_today": "Due today",
+      "short": {
+        "open": "Open",
+        "overdue": "Overdue",
+        "due_today": "Due today"
+      },
       "badge": "Owner only"
     },
     "recent": {

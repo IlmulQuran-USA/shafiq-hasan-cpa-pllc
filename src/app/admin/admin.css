@@ -1778,7 +1778,7 @@
   --adm-cat-1: #005ca1;
   --adm-cat-2: #b45309;
   --adm-cat-3: #019dd6;
-  --adm-cat-4: #b42318;
+  --adm-cat-4: #6d28d9;
   --adm-cat-5: #0076be;
   --adm-cat-6: #102a43;
   --adm-cat-none: #64748b;
@@ -1896,9 +1896,29 @@
 .adm-card-text {
   color: var(--text-body);
 }
-/* The counter-off note is one sentence: a small card, not a full row. */
-.adm-dash-off {
-  max-width: 40rem;
+/* The counter-off note: a slim notice across the row, its title and sentence on one line. */
+.adm-dash-notice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 16px;
+  padding-block: 14px;
+}
+.adm-dash-notice .adm-card-title {
+  margin-right: 0;
+}
+/* A card whose chart fills the height the row gives it (Leads over time). */
+.adm-dash-fill {
+  display: flex;
+  flex-direction: column;
+}
+.adm-dash-fill > .adm-chart-body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+}
+.adm-dash-fill .adm-cols {
+  flex: 1;
 }
 .adm-card-foot {
   margin-top: 12px;
@@ -1910,7 +1930,7 @@
 /* The rows of cards. */
 .adm-metrics,
 .adm-dash-grid,
-.adm-dash-off,
+.adm-dash-notice,
 .adm-dash-section {
   margin-bottom: 20px;
 }
@@ -1923,13 +1943,18 @@
   gap: 20px;
   align-content: start;
 }
+/* Cards of a row that differ much in content keep their own height. */
+.adm-dash-own {
+  align-items: start;
+}
 @media (min-width: 761px) {
   .adm-dash-two {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 @media (min-width: 761px) and (max-width: 1080px) {
-  .adm-dash-three {
+  .adm-dash-three,
+  .adm-dash-pair {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
@@ -2064,6 +2089,20 @@
 .adm-srows {
   display: grid;
   gap: 2px;
+}
+/* A row is one link, but only its name looks like one: the count and percent are plain
+   figures (the base .adm a underline is taken off the row and put on the name). */
+.adm a:is(.adm-srow, .adm-legend-link, .adm-bar) {
+  color: var(--text-heading);
+  text-decoration: none;
+}
+.adm :is(.adm-srow-name, .adm-legend-name, .adm-bar-name) {
+  color: var(--link-color);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.adm a:is(.adm-srow, .adm-legend-link, .adm-bar):hover :is(.adm-srow-name, .adm-legend-name, .adm-bar-name) {
+  color: var(--hover-color);
 }
 .adm .adm-srow {
   display: grid;
@@ -2302,25 +2341,49 @@
   font-weight: 700;
 }
 
-/* Columns: rounded tops, whole-number ticks beside them (HTML, so they keep their size). */
+/* Columns: rounded tops, whole-number ticks beside them (HTML, so they keep their size).
+   The plot takes the height its card gives it, at least 220px; 16px above it for the value
+   shown on hover; the x-axis labels in a 28px row under it. */
 .adm-cols {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
-  gap: 8px;
+  grid-template-rows: minmax(220px, 1fr) auto;
+  gap: 0 8px;
+  padding-top: 16px;
+  container-type: inline-size;
 }
-.adm-cols-y {
+.adm-axis-y {
   display: flex;
-  height: 236px;
   flex-direction: column;
   justify-content: space-between;
-  margin-top: 8px;
   color: var(--text-muted);
   font-size: 12px;
   line-height: 16px;
   text-align: right;
 }
+/* Each tick centred on its grid line: 8px past the plot's top and bottom. */
+.adm-cols .adm-axis-y {
+  margin: -8px 0;
+}
+.adm-cols-x {
+  display: block;
+  grid-column: 2;
+  overflow: visible;
+}
+/* Fewer x-axis labels on a narrow chart, so they never overlap. */
+@container (max-width: 479px) {
+  .adm-tick-wide {
+    display: none;
+  }
+}
+@container (min-width: 480px) {
+  .adm-tick-narrow {
+    display: none;
+  }
+}
 .adm-cols-svg {
   display: block;
+  height: 100%;
   overflow: visible;
 }
 .adm-col-hit {
@@ -2476,6 +2539,25 @@
   align-items: center;
   gap: 8px;
 }
+.adm-areachart {
+  container-type: inline-size;
+}
+.adm-area-plot {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: start;
+  gap: 8px;
+}
+/* The y ticks beside the plot (area-chart.tsx: TOP 26, plot 168; small: TOP 18, plot 72),
+   each centred on its grid line. */
+.adm-area-y {
+  height: 184px;
+  margin-top: 18px;
+}
+.adm-area-small .adm-area-y {
+  height: 88px;
+  margin-top: 10px;
+}
 .adm-chart-svg {
   display: block;
   overflow: visible;
@@ -2584,6 +2666,72 @@
   stroke: currentColor;
   stroke-width: 2;
   stroke-linecap: round;
+}
+
+/* Phones: Recent leads in two lines a lead (name and status; then date and form); Per
+   person as the name, then its three numbers on one line with short labels. */
+@media (max-width: 760px) {
+  .adm-table-recent tbody tr {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    grid-template-areas:
+      "name name status"
+      "when form form";
+    align-items: center;
+    gap: 4px 8px;
+  }
+  .adm-table-recent td,
+  .adm-table-recent tbody th {
+    display: block;
+    padding: 0;
+  }
+  .adm-table-recent td::before,
+  .adm-table-recent tbody th::before {
+    content: none;
+  }
+  .adm-table-recent tbody th {
+    grid-area: name;
+  }
+  .adm-table-recent .adm-recent-status {
+    grid-area: status;
+  }
+  .adm-table-recent .adm-recent-when {
+    grid-area: when;
+  }
+  .adm-table-recent .adm-recent-form {
+    grid-area: form;
+  }
+  .adm-table-recent .adm-recent-form::before {
+    margin-right: 8px;
+    content: "·";
+  }
+  .adm-table-recent .adm-recent-person {
+    display: none;
+  }
+  .adm-table-people tbody tr {
+    flex-flow: row wrap;
+    gap: 4px 20px;
+  }
+  .adm-table-people td,
+  .adm-table-people tbody th {
+    display: block;
+    padding: 0;
+  }
+  .adm-table-people tbody th {
+    flex-basis: 100%;
+  }
+  .adm-table-people tbody th::before {
+    content: none;
+  }
+  .adm-table-people td {
+    color: var(--text-heading);
+    font-weight: 700;
+  }
+  .adm-table-people td::before {
+    margin-right: 6px;
+    color: var(--text-muted);
+    font-weight: 600;
+  }
 }
 
 /* Columns and bars grow once on load; nothing moves for those who ask for less motion. */

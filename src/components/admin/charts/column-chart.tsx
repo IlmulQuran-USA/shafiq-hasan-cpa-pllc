@@ -10,14 +10,12 @@
  * Admin pages only; nothing here reaches a public page.
  */
 
-import { useId } from "react";
-import { niceScale } from "@/lib/admin/chart-scale";
+import { niceScale, tickClass, ticksShown } from "@/lib/admin/chart-scale";
 
 export type Column = {
   key: string;
-  /** The x-axis text, shown when `showShort`. */
+  /** The x-axis text, shown for some columns only (fewer on a narrow chart). */
   short: string;
-  showShort: boolean;
   value: number;
   /** Where a click goes: the Leads list for this column's dates. */
   href: string;
@@ -25,82 +23,81 @@ export type Column = {
   label: string;
 };
 
-// Kept in step with .adm-cols-y in admin.css (its height and top margin).
-const TOP = 16;
-const PLOT = 220;
-const AXIS = 28;
-const HEIGHT = TOP + PLOT + AXIS;
+const AXIS = 28; // the x-axis row, in step with .adm-cols-x in admin.css
 const n = (v: number) => v.toLocaleString("en-US");
+const pct = (v: number) => `${v.toFixed(3)}%`;
 
 /**
  * Leads over time as columns (DESIGN.md section 14): rounded tops, light grid lines, whole-
  * number y ticks (HTML beside the SVG, so their text keeps its size), the value on hover
  * and on keyboard focus. Every column is a link to its dates in the Leads list.
- * Horizontal positions are percentages; heights are pixels. Attributes and classes only.
+ * The plot fills the height it is given (at least 220px, see .adm-cols), so positions are
+ * percentages both ways. Attributes and classes only.
  */
 export function ColumnChart({ columns, summary }: { columns: Column[]; summary: string }) {
-  const id = `c${useId().replace(/[^A-Za-z0-9]/g, "")}`;
   const { top, ticks } = niceScale(Math.max(0, ...columns.map((c) => c.value)));
   const count = Math.max(1, columns.length);
   const slot = 100 / count;
   const width = slot * (count > 20 ? 0.7 : 0.56);
-  const y = (v: number) => TOP + PLOT - (v / top) * PLOT;
-  const pct = (v: number) => `${v.toFixed(3)}%`;
+  const y = (v: number) => (1 - v / top) * 100;
   const anchor = (i: number) => (count === 1 ? "middle" : i === 0 ? "start" : i === count - 1 ? "end" : "middle");
   const at = (i: number) =>
     anchor(i) === "start" ? slot * i : anchor(i) === "end" ? slot * (i + 1) : slot * i + slot / 2;
+  const shown = ticksShown(columns.length);
 
   return (
     <div className="adm-cols">
-      <div className="adm-cols-y" aria-hidden="true">
+      <div className="adm-axis-y" aria-hidden="true">
         {[...ticks].reverse().map((t) => (
           <span key={t}>{n(t)}</span>
         ))}
       </div>
-      <svg className="adm-cols-svg" width="100%" height={HEIGHT} role="group" aria-label={summary}>
-        <defs>
-          <clipPath id={id}>
-            <rect x="0" y="0" width="100%" height={TOP + PLOT} />
-          </clipPath>
-        </defs>
+      <svg className="adm-cols-svg" width="100%" height="100%" role="group" aria-label={summary}>
         {ticks.map((t) => (
           <line
             key={t}
             className={t === 0 ? "adm-chart-axis" : "adm-chart-grid"}
             x1="0"
             x2="100%"
-            y1={y(t)}
-            y2={y(t)}
+            y1={pct(y(t))}
+            y2={pct(y(t))}
           />
         ))}
-        <g clipPath={`url(#${id})`}>
-          {columns.map((c, i) => (
+        {columns.map((c, i) => {
+          const h = (c.value / top) * 100;
+          const x = pct(slot * i + (slot - width) / 2);
+          return (
             <a key={c.key} href={c.href} aria-label={c.label} className="adm-col">
-              <rect className="adm-col-hit" x={pct(slot * i)} y={TOP} width={pct(slot)} height={PLOT} />
+              <rect className="adm-col-hit" x={pct(slot * i)} y="0" width={pct(slot)} height="100%" />
               {c.value > 0 && (
-                // 4px taller than the value, its lower corners under the clip: rounded tops only.
-                <rect
-                  className="adm-col-bar"
-                  x={pct(slot * i + (slot - width) / 2)}
-                  y={y(c.value)}
-                  width={pct(width)}
-                  height={(c.value / top) * PLOT + 4}
-                  rx="4"
-                />
+                // A rounded column with square lower corners: its lower half drawn again, square.
+                <g className="adm-col-bar">
+                  <rect x={x} y={pct(y(c.value))} width={pct(width)} height={pct(h)} rx="4" />
+                  <rect x={x} y={pct(y(c.value) + h / 2)} width={pct(width)} height={pct(h / 2)} />
+                </g>
               )}
-              <text className="adm-chart-tip" x={pct(at(i))} y={Math.max(y(c.value) - 8, 14)} textAnchor={anchor(i)}>
+              <text className="adm-chart-tip" x={pct(at(i))} y={pct(y(c.value))} dy="-8" textAnchor={anchor(i)}>
                 {n(c.value)}
               </text>
             </a>
-          ))}
-        </g>
-        {columns.map((c, i) =>
-          c.showShort ? (
-            <text key={c.key} className="adm-chart-tick" x={pct(at(i))} y={HEIGHT - 8} textAnchor={anchor(i)}>
+          );
+        })}
+      </svg>
+      <svg className="adm-cols-x" width="100%" height={AXIS} aria-hidden="true" focusable="false">
+        {columns.map((c, i) => {
+          const s = shown(i);
+          return s.any ? (
+            <text
+              key={c.key}
+              className={tickClass(s.wide, s.narrow)}
+              x={pct(at(i))}
+              y={AXIS - 8}
+              textAnchor={anchor(i)}
+            >
               {c.short}
             </text>
-          ) : null,
-        )}
+          ) : null;
+        })}
       </svg>
     </div>
   );

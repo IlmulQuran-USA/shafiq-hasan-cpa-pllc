@@ -681,7 +681,7 @@ function People({ people }: { people: NonNullable<DashAnswer["people"]> }) {
   return (
     <Card id="adm-d-people" title={p.title} badge={p.badge}>
       <p className="adm-note">{p.intro}</p>
-      <div className="adm-table-wrap adm-card-table">
+      <div className="adm-table-wrap adm-card-table" tabIndex={0} role="group" aria-label={p.title}>
         <table className="adm-table">
           <thead>
             <tr>
@@ -777,7 +777,7 @@ function Recent({ a, q, from }: { a: DashAnswer; q: DashQuery; from: string }) {
             {r.none}
           </p>
         ) : (
-          <div className="adm-table-wrap adm-card-table">
+          <div className="adm-table-wrap adm-card-table" tabIndex={0} role="group" aria-label={caption}>
             <table className="adm-table">
               <caption className="adm-sr">{caption}</caption>
               <thead>

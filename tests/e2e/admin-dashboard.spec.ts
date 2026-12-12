@@ -82,7 +82,9 @@ test("owner: metric cards, status overview, needs attention, the charts, per per
   await expect(page.getByRole("heading", { level: 2, name: d.mine.title })).toBeVisible();
 
   // 4.4, 4.5: the charts, each in its card with its table; server-drawn, no style attribute.
-  const main = page.locator("main");
+  // The visible Dashboard only: React hides the page shown before a client-side
+  // navigation with an inline style (display: none) and keeps it in the document.
+  const main = page.locator("main .adm-dash:visible");
   await expect(main.locator(".adm-chart .adm-card-title")).toHaveText(CHARTS);
   await expect(main.locator("details.adm-chart-table")).toHaveCount(CHARTS.length);
   await expect(main.locator("[style]")).toHaveCount(0);
@@ -149,7 +151,7 @@ test("staff: the same firm-wide Dashboard and their own numbers, without the per
   await signIn(page, "helper@example.test");
   await page.goto("/admin");
   await expect(page.getByRole("heading", { level: 1, name: d.title })).toBeVisible();
-  await expect(page.locator("main .adm-chart .adm-card-title")).toHaveText(CHARTS);
+  await expect(page.locator("main .adm-dash:visible .adm-chart .adm-card-title")).toHaveText(CHARTS);
   await expect(page.locator(".adm-metrics-6 .adm-metric dt")).toHaveText(CARDS);
   await expect(page.getByRole("heading", { level: 2, name: d.mine.title })).toBeVisible();
   await expect(page.getByRole("heading", { name: d.people.title })).toHaveCount(0);

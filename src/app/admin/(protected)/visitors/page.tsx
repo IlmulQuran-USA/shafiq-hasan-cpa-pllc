@@ -193,7 +193,12 @@ export default async function VisitorsPage({ searchParams }: PageProps<"/admin/v
                 })}
               />
             </div>
-            <div className="adm-table-wrap adm-card-table">
+            <div
+              className="adm-table-wrap adm-card-table"
+              tabIndex={0}
+              role="group"
+              aria-label={monthly ? t.days.title_months : t.days.title}
+            >
               <table className="adm-table">
                 <thead>
                   <tr>
@@ -232,7 +237,7 @@ export default async function VisitorsPage({ searchParams }: PageProps<"/admin/v
           </Card>
 
           <Card id="adm-v-pages" title={t.pages.title} badge={n(a.pages.length)}>
-            <div className="adm-table-wrap adm-card-table">
+            <div className="adm-table-wrap adm-card-table" tabIndex={0} role="group" aria-label={t.pages.title}>
               <table className="adm-table">
                 <thead>
                   <tr>
@@ -266,7 +271,7 @@ export default async function VisitorsPage({ searchParams }: PageProps<"/admin/v
           </Card>
 
           <Card id="adm-v-sources" title={t.sources.title} badge={n(a.sources.length)}>
-            <div className="adm-table-wrap adm-card-table">
+            <div className="adm-table-wrap adm-card-table" tabIndex={0} role="group" aria-label={t.sources.title}>
               <table className="adm-table">
                 <thead>
                   <tr>

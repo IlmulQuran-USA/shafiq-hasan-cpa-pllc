@@ -238,7 +238,7 @@ Every status color passes 4.5:1 as text, so a chip may use it for its words. Che
 
 ### Category palette (forms, services, how they heard)
 
-Six colors in a fixed order, from the brand colors and the state tokens. The first category of a chart takes the first color, and so on; a category keeps its color when another one is filtered out. "Not given" always takes the neutral.
+Six colors in a fixed order, from the brand colors and the state tokens. Each option takes the color of its place in the firm's own list of options (`content/site.json`), so a category keeps its color when another one is filtered out or has no leads. "Not given", and an answer that is not in the list (an option since removed), take the neutral.
 
 | Order | Token | Value | From | On white |
 |---|---|---|---|---|
@@ -254,19 +254,19 @@ Each passes 3:1 against white (WCAG 1.4.11, graphics). Validator, light mode, in
 
 ### Tints
 
-Icon tiles and area fills use the same colors at low strength, not new colors: a tile is `color-mix(in srgb, <color> 12%, var(--bg-primary))`; an area under a line is an SVG gradient of the series color from 24% to 2% opacity. Bar tracks are `--bg-secondary`.
+Icon tiles and area fills use the same colors at low strength, not new colors: a tile is the color at 12% opacity over `--bg-primary` (a layer under the icon, so no new color value is written); an area under a line is an SVG gradient of the series color from 24% to 2% opacity. Bar tracks are `--bg-secondary`.
 
 ### Cards
 
 - **Card:** `--bg-primary`, 1px `--border-color`, `--radius-card`, `--shadow`, 20px padding (16px on phones).
 - **Card head:** the title (Lato 700, 16px, `--text-heading`) on the left, a small badge on the right (`--bg-secondary`, `--text-body`, 13px, 600, `--radius`), a 1px `--border-color` rule under it, 16px below.
-- **Metric card:** a 3px accent line across the top in its color; a 40px icon tile (`--radius`, the tint, the icon in the color) beside the number (Lato 700, 32px, tabular figures); the label above in small UPPERCASE (13px, 700, letter spacing 0.6px, `--text-body`); one helper line (14px, `--text-muted`); the change against last week as an arrow icon and words ("3 more than last week"); "View list" as a link.
+- **Metric card:** a 3px accent line across the top in its color (a status card in its status color; All leads in `--adm-cat-3`, Time to first contact in `--adm-cat-5`); a 40px icon tile (`--radius`, the tint, the icon in the color) beside the number (Lato 700, 32px, tabular figures); the label above in small UPPERCASE (13px, 700, letter spacing 0.6px, `--text-body`); one helper line (14px, `--text-muted`); the change against last week as an arrow icon and words ("3 more than last week"); "View list" as a link.
 - **Numbers** everywhere in tabular figures (`font-variant-numeric: tabular-nums`). **No text under 12px**, axis labels included (12px, `--text-muted`).
 
 ### Charts
 
 - Our own SVG, drawn on the server: attributes and classes only, no `style` attribute, no script needed to read them. Grid lines 1px `--border-color`, dashed; the axis line `--text-muted`.
-- **Columns** with 4px rounded tops and a 2px gap; whole-number y ticks; the value appears on hover and on keyboard focus; each column links to its list.
+- **Columns** in the first category color (they count leads of every status), with 4px rounded tops and at least a 2px gap; whole-number y ticks; the value appears on hover and on keyboard focus; each column links to its list.
 - **Bars:** an 8px rounded track, the name on the left and the value on the right above it.
 - **Donut:** 26px ring, a 2px white gap between segments, the total in its centre, a legend under it (marker, name, count, percent).
 - **Area:** the line 2px, the gradient under it, markers 8px; two series differ by marker shape (circle, square) and the legend.

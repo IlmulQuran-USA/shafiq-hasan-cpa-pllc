@@ -173,3 +173,31 @@ export function firstContact(rows: DashAnswer["first_contact"], cal: OfficeCalen
 /** Office hours as text: one decimal under 10 hours, whole hours from there. */
 export const formatHours = (h: number) =>
   h.toLocaleString("en-US", { maximumFractionDigits: h < 10 ? 1 : 0, minimumFractionDigits: 0 });
+
+/** Which way a number moved against last week. */
+export type Direction = "up" | "down" | "same";
+
+/** The change of a count against last week: its direction and its size. */
+export function countChange(now: number, last: number): { dir: Direction; n: number } {
+  return { dir: now > last ? "up" : now < last ? "down" : "same", n: Math.abs(now - last) };
+}
+
+/**
+ * The change of the median time to first contact against last week, or null when either
+ * week has no contact to compare. Fewer hours is faster ("down").
+ */
+export function hoursChange(now: number | null, last: number | null): { dir: Direction; n: number } | null {
+  if (now === null || last === null) return null;
+  const diff = Number(formatHours(Math.abs(now - last)).replace(/,/g, ""));
+  return { dir: diff === 0 ? "same" : now < last ? "down" : "up", n: Math.abs(now - last) };
+}
+
+/**
+ * A category's color, by its place in the firm's own list of options (DESIGN.md section
+ * 14: the color follows the option, never its rank). "Not given", and an answer outside
+ * the list (an option since removed), take the neutral: the six colors are the list's.
+ */
+export function categoryTone(key: string | null, options: readonly string[]) {
+  const place = key === null ? -1 : options.indexOf(key);
+  return place < 0 || place > 5 ? "adm-tone-cat-none" : `adm-tone-cat-${place + 1}`;
+}

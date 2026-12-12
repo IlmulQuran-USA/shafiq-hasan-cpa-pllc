@@ -254,32 +254,118 @@ for (let j = 1; j <= 12; j++) {
 }
 const LEAD_COLUMNS = Object.keys(leads[0]);
 
-/** The 42 leads (30 and the spares) every e2e run starts with (inserted as the table owner, like a form would). */
+/*
+ * The Dashboard's history (its redesign): 200 older leads, received from Dec 7 2026 (this
+ * week, before Lead30) back to January 2026, in every status, form, service and "how they
+ * heard" answer (some not given), so every chart has data at 30 days, 90 days and 12
+ * months. Some are given to a person, some have a follow-up date that has passed, and the
+ * leads of this week and last week have a first contact logged. All of them are older than
+ * Lead30, so the first page of the list (Lead1 to Lead20) is the same as before; the oldest
+ * is HISTORY_OLDEST. Their names, addresses and phones match no other test's search
+ * (no "Lead", "Spare" or "lead1@"). empty@example.test still sees none of them.
+ */
+const FIRST = ["Amina", "Omar", "Grace", "Daniel", "Priya", "Carlos", "Fatima", "James", "Mei", "Yusuf"];
+const LAST = ["Rahman", "Nguyen", "Patel", "Garcia", "Khan", "Johnson", "Ali", "Lopez", "Chen", "Ortiz", "Hassan"];
+const SERVICES = [
+  "Accounting & Bookkeeping",
+  "Tax Services",
+  "Payroll Services",
+  "IRS Problem",
+  "Business Formation & Consulting",
+  "Other",
+];
+const HEARD = ["Google", "Friend / Referral", "Facebook", "Community", "Other"];
+const HISTORY_STATUS = ["closed", "contacted", "booked", "closed", "spam", "closed", "booked", "contacted", "closed"];
+const OUTCOMES = ["client", "not_fit", "client", "no_reply"];
+const HOUR = 3_600_000;
+const historyStart = Date.UTC(2026, 11, 7, 14, 0); // Mon Dec 7 2026, 8:00 Central
+const history = Array.from({ length: 200 }, (_, k) => {
+  const at = historyStart - (k < 3 ? k * 3 : 9 + (k - 3) * 40 + (k % 5) * 3) * HOUR;
+  const status = k % 23 === 5 ? "new" : HISTORY_STATUS[k % HISTORY_STATUS.length];
+  const open = !["closed", "spam"].includes(status);
+  const first = FIRST[k % FIRST.length];
+  const last = LAST[(k * 7) % LAST.length];
+  return {
+    id: `00000000-0000-4000-9000-${String(k + 1).padStart(12, "0")}`,
+    created_at: new Date(at).toISOString(),
+    form: ["contact", "home", "contact", "callback", "home"][k % 5],
+    first_name: first,
+    last_name: last,
+    email: `${first.toLowerCase()}.${last.toLowerCase()}.${k + 1}@example.test`,
+    phone: `972-555-${String(1000 + k)}`,
+    preferred_contact: k % 2 === 0 ? "Email" : "Phone",
+    service: k % 13 === 7 ? null : SERVICES[[0, 1, 1, 2, 3, 1, 4, 0, 5, 1][k % 10]],
+    heard_from: k % 7 === 3 ? null : HEARD[[0, 1, 0, 2, 3, 0, 1, 4][k % 8]],
+    wants_updates: k % 3 === 0,
+    message: `A question about ${k % 2 === 0 ? "our books" : "this year's return"}.`,
+    status,
+    outcome: status === "closed" ? OUTCOMES[k % OUTCOMES.length] : null,
+    closed_at: status === "closed" ? new Date(at + (48 + (k % 5) * 24) * HOUR).toISOString() : null,
+    // staff@ (the owner) and helper@ take turns; every fifth open lead is given to nobody.
+    assigned: open && k % 5 !== 4 ? (k % 2 === 0 ? "staff@example.test" : "helper@example.test") : null,
+    follow_up_on: open && k % 3 === 0 ? new Date(at + 7 * 24 * HOUR).toISOString().slice(0, 10) : null,
+  };
+});
+export const HISTORY_OLDEST = `${history.at(-1).first_name} ${history.at(-1).last_name}`;
+const HISTORY_COLUMNS = Object.keys(history[0]).filter((c) => c !== "assigned");
+/** First contact: the leads of this week and last week (from Nov 30), some hours after they came in. */
+const CONTACT_KINDS = ["spoke", "emailed", "voicemail", "no_answer"];
+const historyNotes = history
+  .filter((l, k) => Date.parse(l.created_at) >= Date.UTC(2026, 10, 30, 6) && k % 4 !== 3)
+  .map((l, j) => ({
+    lead_id: l.id,
+    at: new Date(Date.parse(l.created_at) + (2 + (j % 6) * 5) * HOUR).toISOString(),
+    kind: CONTACT_KINDS[j % CONTACT_KINDS.length],
+    author: j % 2 === 0 ? "staff@example.test" : "helper@example.test",
+  }));
+
+/**
+ * The 42 leads (30 and the spares) and the 200 older ones every e2e run starts with
+ * (inserted as the table owner, like a form would), with their first contacts.
+ */
 async function seed(pg) {
+  // The people first: the history's leads and notes are given to staff@ and helper@.
+  await syncPeople(pg);
   for (const lead of leads) {
     await pg.query(
       `insert into public.leads (${LEAD_COLUMNS.join(", ")}) values (${LEAD_COLUMNS.map((_, i) => `$${i + 1}`).join(", ")})`,
       LEAD_COLUMNS.map((c) => lead[c]),
     );
   }
+  const idOf = (email) => (email ? users.get(email).id : null);
+  for (const lead of history) {
+    await pg.query(
+      `insert into public.leads (${HISTORY_COLUMNS.join(", ")}, assigned_to)
+       values (${HISTORY_COLUMNS.map((_, i) => `$${i + 1}`).join(", ")}, $${HISTORY_COLUMNS.length + 1})`,
+      [...HISTORY_COLUMNS.map((c) => lead[c]), idOf(lead.assigned)],
+    );
+  }
+  for (const note of historyNotes) {
+    await pg.query("insert into public.lead_notes (lead_id, at, kind, author_id) values ($1, $2, $3, $4)", [
+      note.lead_id,
+      note.at,
+      note.kind,
+      idOf(note.author),
+    ]);
+  }
   await pg.exec(VISIT_COUNTS);
 }
 
 /**
- * Stand-in visit counts for the Visitors page (Stage 6): the last 35 days in Central
- * time, six pages and sources, numbers from a fixed pattern. Counts only, as the real
+ * Stand-in visit counts for the Visitors page (Stage 6): the last 330 days in Central
+ * time (35 before the Dashboard's redesign), six pages and sources, numbers from a fixed pattern. Counts only, as the real
  * table holds. The last 7 days: 161 visits, 144 people, 366 page views (tests/e2e/admin-visitors.spec.ts).
  */
 const VISIT_COUNTS = `
   insert into public.visits_daily (day, path, source, views, entries)
   select (now() at time zone 'America/Chicago')::date - g, p.path, p.source,
          p.base + (g * 7 + p.k) % 9, least(p.base + (g * 7 + p.k) % 9, p.entries + (g * 3 + p.k) % 4)
-  from generate_series(0, 34) g
+  from generate_series(0, 329) g
   cross join (values ('/', 'google', 12, 6, 1), ('/services/tax', 'google', 8, 4, 2), ('/contact', 'direct', 4, 1, 3),
                      ('/about', 'facebook', 3, 2, 4), ('/services/payroll', 'bing', 2, 1, 5), ('other', 'other-site', 1, 1, 6))
        as p(path, source, base, entries, k);
   insert into public.visit_days (day, people)
-  select (now() at time zone 'America/Chicago')::date - g, 15 + (g * 5) % 11 from generate_series(0, 34) g;
+  select (now() at time zone 'America/Chicago')::date - g, 15 + (g * 5) % 11 from generate_series(0, 329) g;
 `;
 
 /** Copies every person not yet in the database (auth.users, and public.staff for staff). */

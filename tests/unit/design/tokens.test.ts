@@ -9,15 +9,31 @@ const root = process.cwd();
 const design = readFileSync(join(root, "DESIGN.md"), "utf8");
 const css = readFileSync(join(root, "src/app/globals.css"), "utf8");
 
-/** Every `| \`--token\` | value |` row of DESIGN.md's tables. */
+/*
+ * DESIGN.md section 14 holds the admin's chart colors. They live in the admin's own
+ * stylesheet, never in globals.css (no public page carries them), so they are checked
+ * there, as strictly; every other section's tokens are checked in globals.css.
+ */
+const ADMIN_SECTION = design.indexOf("\n## 14. Admin");
+const sitewide = ADMIN_SECTION < 0 ? design : design.slice(0, ADMIN_SECTION);
+const adminSection = ADMIN_SECTION < 0 ? "" : design.slice(ADMIN_SECTION);
+const adminCss = readFileSync(join(root, "src/app/admin/admin.css"), "utf8");
+
+/** Every `| \`--token\` | value |` row of DESIGN.md's tables, section 14 left out. */
 function designTokens(): [string, string][] {
-  const rows = [...design.matchAll(/^\|\s*`(--[\w-]+)`\s*\|\s*([^|]+?)\s*\|/gm)];
+  const rows = [...sitewide.matchAll(/^\|\s*`(--[\w-]+)`\s*\|\s*([^|]+?)\s*\|/gm)];
   return rows.map((m) => [m[1], m[2].replace(/`/g, "").trim()]);
 }
 
+/** Every `--adm-*` token of section 14's tables with its color (`| \`--adm-x\` | \`#123456\` |`). */
+function adminTokens(): [string, string][] {
+  const rows = [...adminSection.matchAll(/\|\s*`(--adm-[\w-]+)`\s*\|\s*`?(#[0-9a-f]{6})`?\s*\|/gi)];
+  return rows.map((m) => [m[1], m[2]]);
+}
+
 /** The first declaration of `name` in globals.css (later ones are reduced-motion overrides). */
-function cssValue(name: string): string | undefined {
-  const m = css.match(new RegExp(`(?<![\\w-])${name}\\s*:\\s*([^;]+);`));
+function cssValue(name: string, source = css): string | undefined {
+  const m = source.match(new RegExp(`(?<![\\w-])${name}\\s*:\\s*([^;]+);`));
   return m?.[1].trim();
 }
 
@@ -48,6 +64,25 @@ describe("DESIGN.md tokens", () => {
   });
 });
 
+describe("DESIGN.md section 14: the admin's chart colors", () => {
+  const tokens = adminTokens();
+
+  it("finds the status colors and the category palette", () => {
+    const names = tokens.map(([n]) => n);
+    for (const s of ["new", "contacted", "booked", "closed", "spam"]) expect(names).toContain(`--adm-st-${s}`);
+    for (const c of ["1", "2", "3", "4", "5", "6", "none"]) expect(names).toContain(`--adm-cat-${c}`);
+  });
+
+  it.each(tokens)("admin.css declares %s as %s", (name, value) => {
+    expect(cssValue(name, adminCss), `${name} is missing from admin.css`).toBeDefined();
+    expect(norm(cssValue(name, adminCss)!)).toBe(norm(value));
+  });
+
+  it("no public stylesheet declares them", () => {
+    expect(css).not.toMatch(/--adm-/);
+  });
+});
+
 describe("no loose colors", () => {
   // The create-next-app home page is replaced in Phase 3; until then it keeps its colors.
   const EXEMPT = new Set(["src/app/globals.css", "src/app/(site)/page.tsx"]);
@@ -58,10 +93,14 @@ describe("no loose colors", () => {
     .map((f) => relative(root, f).split(sep).join("/"))
     .filter((f) => !EXEMPT.has(f));
 
+  // In admin.css, only the declarations of section 14's tokens, each with DESIGN.md's exact value.
+  const declared = new Set(adminTokens().map(([name, value]) => norm(`${name}: ${value};`)));
+  const allowed = (file: string, line: string) => file === "src/app/admin/admin.css" && declared.has(norm(line.trim()));
+
   it.each(sources)("%s uses tokens only", (file) => {
     const hits = readFileSync(join(root, file), "utf8")
       .split("\n")
-      .map((line, i) => [i + 1, line.match(COLOR)?.[0]] as const)
+      .map((line, i) => [i + 1, allowed(file, line) ? undefined : line.match(COLOR)?.[0]] as const)
       .filter(([, hit]) => hit);
     expect(hits, `raw color values in ${file}`).toEqual([]);
   });

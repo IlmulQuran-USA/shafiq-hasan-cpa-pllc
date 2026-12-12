@@ -224,7 +224,8 @@ test("leads list: search, views, sorting, page size, and several leads changed a
       "ascending",
     );
   }
-  await expect(rows.first()).toContainText("Lead30");
+  // The oldest lead: the first of the stand-in's older leads (HISTORY_OLDEST in stubs/supabase-admin.mjs).
+  await expect(rows.first()).toContainText("Yusuf Lopez");
 
   // Two leads ticked: the bar counts them; Booked and "Me" in one request.
   await page.goto("/admin/leads");

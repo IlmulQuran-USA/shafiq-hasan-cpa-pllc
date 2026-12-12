@@ -9,7 +9,7 @@ test.describe.configure({ timeout: 180_000 });
 /*
  * Admin v2, Stage 6: the Visitors page (docs/admin-v2-plan.md C11, F, I). Owner and staff
  * see it; viewing it is logged (view_visitors). The stand-in holds counts for the last
- * 35 days (tests/e2e/stubs/supabase-admin.mjs): the last 7 days are 161 visits, 144
+ * 330 days (tests/e2e/stubs/supabase-admin.mjs): the last 7 days are 161 visits, 144
  * people and 366 page views. staff@example.test is the owner; helper@example.test is staff.
  */
 

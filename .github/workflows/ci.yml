@@ -29,6 +29,17 @@ jobs:
       # Every e2e spec (pages, SEO, redirects, accessibility, forms, admin) in Chromium and WebKit (Safari), at 375 and 1440.
       - run: npx playwright install --with-deps chromium webkit
       - run: npm run e2e
+      # The trace of every failed attempt, including a test that passed on its retry
+      # (playwright.config.ts keeps traces on failure). Open one with
+      # `npx playwright show-trace <trace.zip>`. Stand-in data only: the e2e server reaches no real service.
+      - name: Upload the traces of failed e2e tests
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: e2e-traces
+          path: test-results/
+          if-no-files-found: ignore
+          retention-days: 14
       # Every package: no high or critical finding. Production packages: no moderate or worse
       # (the four moderate dev-only findings are accepted in docs/06-SECURITY.md → "Dependencies").
       - run: npm audit --audit-level=high
@@ -95,6 +106,14 @@ jobs:
       - run: npx playwright test tests/e2e/photos.spec.ts
         env:
           STAND_IN_PHOTOS: "1"
+      - name: Upload the traces of failed photo tests
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: e2e-traces-photos
+          path: test-results/
+          if-no-files-found: ignore
+          retention-days: 14
       - run: node scripts/lighthouse-shard.mjs 1 1 "$RUNNER_TEMP/lighthouserc.json" --paths=/,/about,/services/tax
       - name: Lighthouse CI with the stand-in photos
         run: npx lhci autorun --config="$RUNNER_TEMP/lighthouserc.json"

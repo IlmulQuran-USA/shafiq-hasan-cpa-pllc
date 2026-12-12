@@ -85,7 +85,7 @@ Each one was chosen to pass WCAG AA with the colors above. They are not brand co
 | `#64748B` on `#F3F8FC` | 4.45:1 | Just under AA: on `--bg-secondary` use `--text-body` for small text, not `--text-muted` |
 | `#DCE7EF` on `#FFFFFF` | 1.3:1 | Decorative borders only; never the only boundary of a form field |
 
-No gradients on text. No other colors, except the two preview markers in section 7.
+No gradients on text. No other colors, except the two preview markers in section 7 and the admin's chart colors in section 14 (staff only; never on a public page).
 
 ## 4. Typography
 
@@ -217,3 +217,61 @@ Skip-to-content link, visible keyboard focus (`--focus` / `--focus-inverse`), a 
 ## 13. Wireframes
 
 `docs/handoff/design/wireframes/` holds layout drawings of every page (numbers match the sections in `docs/handoff/01-Site-Structure.md`). They show layout, not final styling, and they predate the new brand.
+
+## 14. Admin: dashboard cards and charts
+
+For the staff admin only (`/admin`). These tokens live in `src/app/admin/admin.css` on the admin's root, never in `globals.css`, so no public page carries a byte of them.
+
+### Status colors
+
+One color per lead status, used everywhere that status appears: the card's accent line and icon tile, the dot in a status row, a bar, the status chip. Started from the chips the admin already had (New blue, Contacted navy, Closed grey, Spam red); Booked moves from a filled blue chip to its own color, the CTA orange darkened until it is readable as text.
+
+| Token | Value | From | On white | On `--bg-secondary` |
+|---|---|---|---|---|
+| `--adm-st-new` | `#005CA1` | `--color-primary` | 6.9:1 | 6.5:1 |
+| `--adm-st-contacted` | `#102A43` | `--text-heading` | 14.6:1 | 13.7:1 |
+| `--adm-st-booked` | `#B45309` | `--color-accent`, darkened | 5.0:1 | 4.7:1 |
+| `--adm-st-closed` | `#64748B` | `--text-muted` | 4.8:1 | 4.5:1 |
+| `--adm-st-spam` | `#B42318` | `--error` | 6.6:1 | 6.2:1 |
+
+Every status color passes 4.5:1 as text, so a chip may use it for its words. Checked with the dataviz palette validator (`validate_palette.js`, light mode) in the order the Status overview lists them: color-vision separation passes (worst neighbours Spam and Closed, ΔE 14.8 for deutan vision), normal-vision floor passes (worst ΔE 18.2), contrast passes. Booked and Spam are not neighbours anywhere and stay close to each other (ΔE 8.6), so a status is **never shown by color alone**: its name is always beside the dot, bar or tile.
+
+### Category palette (forms, services, how they heard)
+
+Six colors in a fixed order, from the brand colors and the state tokens. The first category of a chart takes the first color, and so on; a category keeps its color when another one is filtered out. "Not given" always takes the neutral.
+
+| Order | Token | Value | From | On white |
+|---|---|---|---|---|
+| 1 | `--adm-cat-1` | `#005CA1` | `--color-primary` | 6.9:1 |
+| 2 | `--adm-cat-2` | `#B45309` | `--color-accent`, darkened | 5.0:1 |
+| 3 | `--adm-cat-3` | `#019DD6` | `--color-tertiary` | 3.1:1 |
+| 4 | `--adm-cat-4` | `#B42318` | `--error` | 6.6:1 |
+| 5 | `--adm-cat-5` | `#0076BE` | `--color-secondary` | 4.8:1 |
+| 6 | `--adm-cat-6` | `#102A43` | `--text-heading` | 14.6:1 |
+| neutral | `--adm-cat-none` | `#64748B` | `--text-muted` | 4.8:1 |
+
+Each passes 3:1 against white (WCAG 1.4.11, graphics). Validator, light mode, in this order: color-vision separation passes (worst neighbours 1 and 2, ΔE 21.6 for protan vision), normal-vision floor passes (worst ΔE 28.4), contrast passes. It flags navy (6) for lightness and chroma: navy is the deliberately dark slot and is never next to blue (1). `--color-tertiary` (3) is never used for text (section 3). A series is never told apart by color alone: every bar carries its name and value, every donut has a legend with name, count and percent, and the two series of a line or area chart differ by marker shape and a legend.
+
+### Tints
+
+Icon tiles and area fills use the same colors at low strength, not new colors: a tile is `color-mix(in srgb, <color> 12%, var(--bg-primary))`; an area under a line is an SVG gradient of the series color from 24% to 2% opacity. Bar tracks are `--bg-secondary`.
+
+### Cards
+
+- **Card:** `--bg-primary`, 1px `--border-color`, `--radius-card`, `--shadow`, 20px padding (16px on phones).
+- **Card head:** the title (Lato 700, 16px, `--text-heading`) on the left, a small badge on the right (`--bg-secondary`, `--text-body`, 13px, 600, `--radius`), a 1px `--border-color` rule under it, 16px below.
+- **Metric card:** a 3px accent line across the top in its color; a 40px icon tile (`--radius`, the tint, the icon in the color) beside the number (Lato 700, 32px, tabular figures); the label above in small UPPERCASE (13px, 700, letter spacing 0.6px, `--text-body`); one helper line (14px, `--text-muted`); the change against last week as an arrow icon and words ("3 more than last week"); "View list" as a link.
+- **Numbers** everywhere in tabular figures (`font-variant-numeric: tabular-nums`). **No text under 12px**, axis labels included (12px, `--text-muted`).
+
+### Charts
+
+- Our own SVG, drawn on the server: attributes and classes only, no `style` attribute, no script needed to read them. Grid lines 1px `--border-color`, dashed; the axis line `--text-muted`.
+- **Columns** with 4px rounded tops and a 2px gap; whole-number y ticks; the value appears on hover and on keyboard focus; each column links to its list.
+- **Bars:** an 8px rounded track, the name on the left and the value on the right above it.
+- **Donut:** 26px ring, a 2px white gap between segments, the total in its centre, a legend under it (marker, name, count, percent).
+- **Area:** the line 2px, the gradient under it, markers 8px; two series differ by marker shape (circle, square) and the legend.
+- Every chart keeps a "Show as a table" disclosure with the same numbers.
+
+### Motion
+
+Columns and bars may grow once when the page loads (`transform` only, `--dur-slow`, `--ease-out`, the 60ms `--stagger` at most six steps). Hover and focus fade within `--dur-fast`. Under `prefers-reduced-motion: reduce` nothing grows or moves (section 9, rule 6).

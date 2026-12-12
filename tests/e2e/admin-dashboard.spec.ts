@@ -217,6 +217,8 @@ test("H: the range control, a legend entry that filters the recent leads with a 
 test("layout: the leads chart fills its card, bars largest first, axis labels apart, plain figures beside names", async ({
   page,
 }) => {
+  // No grow animation, so the bars are measured at their full length.
+  await page.emulateMedia({ reducedMotion: "reduce" });
   const violations = await watchCsp(page);
   await signIn(page);
   await page.goto("/admin");
@@ -281,6 +283,7 @@ test("layout: the leads chart fills its card, bars largest first, axis labels ap
   for (const range of ["30", "90", "365"]) {
     await page.goto(`/admin?range=${range}`);
     const labels = page.locator("main .adm-dash:visible .adm-cols-x text:visible");
+    await expect(labels.first()).toBeVisible();
     const boxes = await labels.evaluateAll((els) => els.map((e) => e.getBoundingClientRect()));
     expect(boxes.length).toBeGreaterThan(1);
     for (let i = 1; i < boxes.length; i++) expect(boxes[i].left).toBeGreaterThanOrEqual(boxes[i - 1].right);

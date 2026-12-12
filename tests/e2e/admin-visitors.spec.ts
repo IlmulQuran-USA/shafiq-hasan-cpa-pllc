@@ -60,6 +60,7 @@ test("staff: Visitors from the menu, the chosen period's counts, pages and sourc
   // The chart's x-axis labels never overlap (fewer on a narrow chart).
   await page.goto("/admin/visitors?range=30");
   const labels = page.locator("main .adm-visits-days .adm-chart-svg text.adm-chart-tick:visible");
+  await expect(labels.first()).toBeVisible();
   const boxes = await labels.evaluateAll((els) => els.map((e) => e.getBoundingClientRect()));
   expect(boxes.length).toBeGreaterThan(1);
   for (let i = 1; i < boxes.length; i++) expect(boxes[i].left).toBeGreaterThanOrEqual(boxes[i - 1].right);

@@ -1814,3 +1814,318 @@
     margin-top: 0;
   }
 }
+
+/* ── Dashboard (Stage 7): cards, needs attention, charts, per person, recent ───── */
+@media (min-width: 761px) {
+  .adm-stats-6 {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+@media (min-width: 1081px) {
+  .adm-stats-6 {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+}
+.adm-dash-row {
+  display: grid;
+  gap: 16px;
+  margin-bottom: 32px;
+}
+@media (min-width: 1081px) {
+  .adm-dash-row {
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+    align-items: start;
+  }
+}
+.adm-dash-side {
+  display: grid;
+  gap: 16px;
+}
+.adm-attn + .adm-attn {
+  margin-top: 20px;
+  padding-top: 20px;
+  border-top: 1px solid var(--border-color);
+}
+.adm-attn-title {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  color: var(--text-heading);
+  font-family: var(--font-family-heading);
+  font-size: var(--body-size);
+  font-weight: 700;
+}
+.adm-attn-count {
+  min-width: 2.2em;
+  padding: 0 8px;
+  border-radius: var(--radius);
+  background-color: var(--bg-secondary);
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+.adm-attn .adm-none,
+.adm-attn > .adm-note {
+  margin-top: 4px;
+}
+.adm-attn-list {
+  margin-top: 8px;
+}
+.adm-attn-list li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 12px;
+}
+.adm .adm-attn-list a,
+.adm .adm-attn-all {
+  display: inline-flex;
+  min-height: var(--tap-min);
+  align-items: center;
+  font-weight: 700;
+}
+.adm-pairs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  margin-bottom: 12px;
+}
+.adm-pairs dt {
+  color: var(--text-body);
+  font-size: var(--text-small);
+  font-weight: 700;
+}
+.adm-pair-value {
+  color: var(--text-heading);
+  font-family: var(--font-family-heading);
+  font-size: var(--text-h3);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.adm-dash-charts,
+.adm-dash-section {
+  margin-bottom: 32px;
+}
+.adm-chart-cols {
+  display: grid;
+  gap: 16px;
+}
+@media (min-width: 1081px) {
+  .adm-chart-cols {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+  }
+}
+.adm-chart {
+  min-width: 0;
+}
+.adm-chart-title {
+  margin-bottom: 12px;
+  color: var(--text-heading);
+  font-family: var(--font-family-heading);
+  font-size: var(--text-h3);
+  line-height: var(--heading-leading);
+}
+.adm-chart-note,
+.adm-chart-series {
+  margin-bottom: 8px;
+  color: var(--text-body);
+  font-size: var(--text-small);
+}
+.adm-chart-series {
+  margin-top: 8px;
+  color: var(--text-heading);
+  font-weight: 700;
+}
+.adm-chart-table {
+  margin-top: 12px;
+}
+.adm-chart-table summary {
+  display: inline-flex;
+  min-height: var(--tap-min);
+  align-items: center;
+  color: var(--link-color);
+  font-weight: 700;
+  cursor: pointer;
+}
+.adm-chart-table summary:hover {
+  color: var(--hover-color);
+}
+.adm-chart-table .adm-table-wrap {
+  margin-top: 8px;
+  max-height: 360px;
+  overflow-y: auto;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius);
+}
+
+/* Bars: one series, one colour; the name and value are text, the bar is SVG. */
+.adm-bars {
+  display: grid;
+  gap: 4px;
+}
+.adm .adm-bar {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 4px 12px;
+  padding: 6px 8px;
+  border-radius: var(--radius);
+  color: var(--text-heading);
+  text-decoration: none;
+}
+.adm .adm-bar:hover {
+  background-color: var(--bg-secondary);
+}
+.adm-bar-name {
+  font-size: var(--text-small);
+}
+.adm-bar-value {
+  font-size: var(--text-small);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.adm-bar-svg {
+  display: block;
+  grid-column: 1 / -1;
+}
+.adm-bar-track {
+  fill: var(--bg-secondary);
+}
+.adm-bar-fill {
+  fill: var(--color-primary);
+}
+.adm .adm-bar:hover .adm-bar-fill {
+  fill: var(--hover-color);
+}
+
+/* Lines: one y-axis; series 1 blue with circles, series 2 light blue with squares. */
+.adm-chart-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 20px;
+  margin-bottom: 8px;
+  color: var(--text-heading);
+  font-size: var(--text-small);
+}
+.adm-chart-legend li {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.adm-chart-svg {
+  display: block;
+  overflow: visible;
+}
+.adm-chart-grid {
+  stroke: var(--border-color);
+  stroke-dasharray: 4 4;
+}
+.adm-chart-axis {
+  stroke: var(--field-border);
+}
+.adm-chart-tick {
+  fill: var(--text-body);
+  font-size: var(--text-small);
+}
+.adm-chart-line {
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+.adm-chart-s1 {
+  fill: var(--color-primary);
+  stroke: var(--color-primary);
+}
+.adm-chart-s2 {
+  fill: var(--color-tertiary);
+  stroke: var(--color-tertiary);
+}
+.adm-chart-mark {
+  stroke: var(--bg-primary);
+  stroke-width: 2;
+}
+.adm-chart-hit {
+  fill: transparent;
+  stroke: none;
+}
+.adm-chart-tip {
+  visibility: hidden;
+  fill: var(--text-heading);
+  stroke: var(--bg-primary);
+  stroke-width: 4px;
+  paint-order: stroke;
+  font-size: var(--text-small);
+  font-weight: 700;
+}
+.adm-chart-pt a {
+  outline: none;
+}
+.adm-chart-pt :is(a, g):hover .adm-chart-tip,
+.adm-chart-pt a:focus-visible .adm-chart-tip {
+  visibility: visible;
+}
+.adm-chart-pt a:focus-visible .adm-chart-hit {
+  stroke: var(--focus);
+  stroke-width: 2;
+}
+.adm-chart-pt a:hover .adm-chart-mark {
+  stroke: var(--text-heading);
+}
+
+/* The filter of the recent leads, as removable chips. */
+.adm-chips {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  margin-bottom: 8px;
+}
+.adm .adm-chip {
+  display: inline-flex;
+  min-height: var(--tap-min);
+  align-items: center;
+  gap: 6px;
+  padding: 0 12px;
+  border: 1px solid var(--color-primary);
+  border-radius: var(--radius);
+  background-color: var(--bg-primary);
+  color: var(--color-primary);
+  font-weight: 700;
+  text-decoration: none;
+}
+.adm .adm-chip:hover {
+  background-color: var(--color-primary);
+  color: var(--text-inverse);
+}
+.adm-chip svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+.adm .adm-chips-all {
+  display: inline-flex;
+  min-height: var(--tap-min);
+  align-items: center;
+  font-weight: 700;
+}
+
+/* Windows high contrast: marks and lines take the system's colours. */
+@media (forced-colors: active) {
+  .adm-bar-fill,
+  .adm-chart-s1,
+  .adm-chart-s2 {
+    fill: CanvasText;
+    stroke: CanvasText;
+  }
+  .adm-bar-track {
+    fill: Canvas;
+    stroke: CanvasText;
+  }
+  .adm-chart-tip {
+    fill: CanvasText;
+    stroke: Canvas;
+  }
+}
+.adm-visits-chart {
+  margin-bottom: 16px;
+}

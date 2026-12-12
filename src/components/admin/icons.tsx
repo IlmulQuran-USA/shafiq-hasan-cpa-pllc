@@ -20,6 +20,16 @@ function Icon({ children }: { children: ReactNode }) {
   );
 }
 
+/** Four tiles of a board: the Dashboard. */
+export const DashboardIcon = () => (
+  <Icon>
+    <rect x="4" y="4" width="7" height="9" rx="1.5" />
+    <rect x="13" y="4" width="7" height="5" rx="1.5" />
+    <rect x="13" y="11" width="7" height="9" rx="1.5" />
+    <rect x="4" y="15" width="7" height="5" rx="1.5" />
+  </Icon>
+);
+
 /** An inbox tray: the leads that came in. */
 export const LeadsIcon = () => (
   <Icon>

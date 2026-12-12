@@ -14,15 +14,11 @@ export function addDays(day: string, n: number) {
 }
 
 /**
- * The next business day after `day`: Monday to Friday (the firm's office hours in
- * content/site.json). Friday, Saturday and Sunday lead to Monday. Firm holidays (L9)
- * come with the dashboard in Stage 7; until then the list is empty.
+ * The next business day after `day`: a day with office hours (content/site.json
+ * `business.hours_schema`) that is not one of the firm's holidays (L9). Friday, Saturday
+ * and Sunday lead to Monday.
  */
-export function nextBusinessDay(day: string) {
-  let next = addDays(day, 1);
-  while ([0, 6].includes(parse(next).getUTCDay())) next = addDays(next, 1);
-  return next;
-}
+export { nextBusinessDay } from "@/lib/admin/business-time";
 
 const SHORT = new Intl.DateTimeFormat("en-US", { timeZone: "UTC", weekday: "short", month: "short", day: "numeric" });
 const MEDIUM = new Intl.DateTimeFormat("en-US", { timeZone: "UTC", dateStyle: "medium" });

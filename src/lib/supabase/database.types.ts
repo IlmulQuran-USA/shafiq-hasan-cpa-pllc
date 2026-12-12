@@ -288,6 +288,18 @@ export type Database = {
         };
         Returns: number;
       };
+      admin_dashboard: {
+        Args: {
+          p_week_start: string;
+          p_week_end: string;
+          p_new_before: string;
+          p_from: string;
+          p_form?: string | null;
+          p_service?: string | null;
+          p_heard?: string | null;
+        };
+        Returns: Json;
+      };
       admin_delete_leads: {
         Args: { p_ids: string[]; p_reason: string };
         Returns: number;

@@ -644,6 +644,18 @@ Search engines that render JavaScript (Googlebot) are caught by layer 2.
 
 Charts would earn a library only if you later want zoom, brushing or animated transitions. Chart.js is roughly 70 KB gzip and Recharts roughly 100 KB; either would be admin-only.
 
+*As built (Stage 7):*
+- **The function** is `admin_dashboard(week_start, week_end, new_before, from, form, service, heard)`: `from` starts the charts' range, and the last three filter the recent leads (an empty `service` or `heard` means "not given"). Read only; it writes nothing but its `view_dashboard` row.
+- **Office time stays in the app** (`src/lib/admin/business-time.ts`): the hours from `business.hours_schema`, the closed days from `business.holidays` (L9, empty by default), America/Chicago. "New for more than one business day" is a lead still New that arrived before the instant 8 office hours back from now (N-D3: a lead at Friday 4 pm is late from Monday 4 pm). Time to first contact (L5) is the median office hours from received to the first contact entry; leads not contacted yet are counted beside it, not in it.
+- **"Overdue" is the Leads list's own rule** (a follow-up date before today, Central time), so the Dashboard counts the same leads as the list's Overdue view (checked on the live rows). The holidays reach "Due today" through the follow-up buttons: the next business day skips them, so no follow-up is set for a day the office is closed.
+- **Clicks:** form, service and "how did you hear" bars filter the Dashboard's recent leads (`/admin?form=contact#recent`), shown as a removable chip with "See them all in Leads" where the list has that filter; the status bars and every point in time open the Leads list filtered by status or date (`/admin/leads?from=2026-12-03&to=2026-12-03`).
+- **Ranges:** 30 days per day, 90 days per week (from Monday), 12 months per month.
+- **Bars** show their value all the time (names and values are HTML text, so long service names wrap on a phone; the bar is SVG). **Lines** show a point's value on hover and on keyboard focus. Horizontal positions are percentages, so text and markers keep their real size at 375 and 1440.
+- **The SVG's role is `group`, not `img`,** with the summary as its label: `img` would hide the links inside it from screen readers.
+- **Visitors to leads** is two aligned charts (visits, then leads), each with its own scale: two measures of different size on one chart need two y-axes, which misleads. Two series on one chart (visits and people) use `--color-primary` with circles and `--color-tertiary` with squares and a legend (the pair passes the colour-vision checks).
+- **Sign-in lands on the Dashboard.** An old link to the list (`/admin?status=new&page=2`) still goes to the Leads page with its filters (the Dashboard's own filters have other names).
+- **The Visitors page** gets its chart (visits and people) above its table.
+
 ---
 
 ## I. Screens at 375 and 1440

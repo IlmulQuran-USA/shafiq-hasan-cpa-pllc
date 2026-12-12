@@ -707,3 +707,57 @@ describe(`Stage 6 (20261211164739_admin_v2_visits) on the live rows (${ENGINE})`
     });
   });
 });
+
+describe(`Stage 7 (20261211205529_admin_v2_dashboard) on the live rows (${ENGINE})`, () => {
+  async function owner(tx: Parameters<Parameters<typeof inTx>[1]>[0], aal: "aal1" | "aal2") {
+    const session = crypto.randomUUID();
+    await tx.as({ role: "postgres" });
+    await tx.q("insert into auth.sessions (id, user_id, created_at) values ($1, $2, now())", [session, FRONT_DESK]);
+    await tx.as({ role: "authenticated", sub: FRONT_DESK, session, aal });
+  }
+  const TODAY = "(now() at time zone 'America/Chicago')::date";
+  const ARGS = `date_trunc('week', ${TODAY})::date, date_trunc('week', ${TODAY})::date + 6, now() - interval '1 day', ${TODAY} - 29`;
+
+  // Read functions only: it meets the same rows as Stage 6.
+  it("the migration wrote no log row and changed no earlier one; the chain is intact", async () => {
+    await inTx(db, async (tx) => {
+      await tx.as({ role: "postgres" });
+      expect(
+        await tx.q("select user_id, action, detail from public.audit_log order by chain_seq desc limit 1"),
+      ).toEqual([{ user_id: FRONT_DESK, action: "view_list", detail: { page: 1, rows: 12, status: null } }]);
+      const [{ log }] = await tx.q<{ log: object }>("select private.audit_chain_status() as log");
+      expect(log).toMatchObject({ intact: true, first_broken: null });
+    });
+  });
+
+  it("the Stage 6 app keeps working on the Stage 7 database: its leads, visitors, log and team", async () => {
+    await inTx(db, async (tx) => {
+      await owner(tx, "aal2");
+      const [{ page }] = await tx.q<{ page: { total: number } }>("select public.admin_leads(p_size => 30) as page");
+      expect(page.total).toBe(12);
+      expect(await tx.code(`select public.admin_visits(${TODAY} - 6, ${TODAY})`)).toBe("ok");
+      expect(await tx.code("select public.admin_audit_log(1)")).toBe("ok");
+      expect(await tx.code("select public.team_list()")).toBe("ok");
+    });
+  });
+
+  it("the Dashboard counts the same leads as the Leads list's Overdue and Unassigned views", async () => {
+    await inTx(db, async (tx) => {
+      await owner(tx, "aal2");
+      const [{ a }] = await tx.q<{
+        a: { any_leads: boolean; attention: Record<"overdue" | "unassigned", { count: number }>; people: unknown[] };
+      }>(`select public.admin_dashboard(${ARGS}) as a`);
+      expect(a.any_leads).toBe(true);
+      for (const view of ["overdue", "unassigned"] as const) {
+        const [{ page }] = await tx.q<{ page: { total: number } }>(
+          "select public.admin_leads(p_view => $1, p_size => 30) as page",
+          [view],
+        );
+        expect(a.attention[view].count, view).toBe(page.total);
+      }
+      expect(a.people).toEqual(expect.arrayContaining([expect.objectContaining({ id: FRONT_DESK })]));
+      await owner(tx, "aal1");
+      expect(await tx.code(`select public.admin_dashboard(${ARGS})`)).toBe("42501");
+    });
+  });
+});

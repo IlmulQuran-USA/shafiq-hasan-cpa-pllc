@@ -3,6 +3,7 @@ import { SignOutButton } from "@/components/admin/auth-forms";
 import {
   ActivityIcon,
   AuditIcon,
+  DashboardIcon,
   LeadsIcon,
   SettingsIcon,
   SignOutIcon,
@@ -31,12 +32,13 @@ const t = adminText.header;
  * layout and its page side by side, so a layout check alone protects nothing).
  * Stage 5: Team (owners) and Settings (everyone); the idle sign-out (L3); and, for staff
  * signed in without an authenticator under the Optional rule, the reminder (L11).
- * Stage 6: Visitors (everyone, F).
+ * Stage 6: Visitors (everyone, F). Stage 7: the Dashboard (everyone, F), first.
  */
 export default async function ProtectedLayout({ children }: LayoutProps<"/admin">) {
   const { role, name, hasFactor } = await requireStaffPage();
   const owner = role === "owner";
   const items: NavItem[] = [
+    { href: "/admin", label: t.dashboard, icon: <DashboardIcon /> },
     { href: "/admin/leads", label: t.leads, icon: <LeadsIcon /> },
     { href: "/admin/visitors", label: t.visitors, icon: <VisitorsIcon /> },
     { href: "/admin/activity", label: t.activity, icon: <ActivityIcon /> },

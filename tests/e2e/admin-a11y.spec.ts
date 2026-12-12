@@ -149,8 +149,8 @@ test("Stage 5 screens: Team, its dialog, Settings, the set-up page, the reminder
   // A staff member signed in on the password alone (the Optional rule): the reminder and the set-up page.
   await page.context().clearCookies();
   await passwordStep(page, `opt-a11y-${test.info().project.name}-${test.info().retry}@example.test`);
-  await expect(page).toHaveURL(/\/admin\/leads$/);
-  await noAxeViolations(page, "leads with the reminder");
+  await expect(page).toHaveURL(/\/admin$/);
+  await noAxeViolations(page, "Dashboard with the reminder");
   await page.goto("/admin/settings/authenticator");
   await expect(page.getByRole("heading", { level: 1, name: t.settings.enrol.title })).toBeVisible();
   await noAxeViolations(page, "set-up from Settings");
@@ -165,4 +165,28 @@ test("Stage 6 screen: Visitors, staff, at every period", async ({ page }) => {
     await noAxeViolations(page, `visitors ${range || "30 days"}`);
     await noSidewaysScroll(page, `visitors ${range || "30 days"}`);
   }
+});
+
+test("Stage 7 screen: the Dashboard, owner and staff, at every period, filtered, with a table open, and empty", async ({
+  page,
+}) => {
+  for (const email of ["staff@example.test", "helper@example.test"]) {
+    await page.context().clearCookies();
+    await signIn(page, email);
+    for (const query of ["", "?range=90", "?range=365&form=home#recent", "?service=-#recent"]) {
+      await page.goto(`/admin${query}`);
+      await expect(page.getByRole("heading", { level: 1, name: t.dashboard.title })).toBeVisible();
+      await noAxeViolations(page, `dashboard ${email} ${query || "30 days"}`);
+      await noSidewaysScroll(page, `dashboard ${email} ${query || "30 days"}`);
+    }
+    await page.locator(".adm-chart-table summary").first().click();
+    await expect(page.locator(".adm-chart-table table").first()).toBeVisible();
+    await noAxeViolations(page, `dashboard ${email}, a chart's table open`);
+    await noSidewaysScroll(page, `dashboard ${email}, a chart's table open`);
+  }
+  await page.context().clearCookies();
+  await signIn(page, "empty@example.test");
+  await page.goto("/admin");
+  await expect(page.getByText(t.dashboard.empty)).toBeVisible();
+  await noAxeViolations(page, "dashboard, no leads yet");
 });

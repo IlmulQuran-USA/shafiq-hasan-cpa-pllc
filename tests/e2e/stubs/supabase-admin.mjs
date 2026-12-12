@@ -365,8 +365,9 @@ async function rpc(fn, args, who) {
   // No valid token: the call runs as anon, as PostgREST runs it (every admin function
   // has execute revoked from anon, so the database itself refuses: 401).
   if (!who) return dbRpc(seed, fn, args, null);
-  // The leads list's function (Stage 3: admin_leads; admin_list_leads before it).
-  if (["admin_leads", "admin_list_leads"].includes(fn) && who.user.email === "down@example.test") {
+  // The leads list's function (Stage 3: admin_leads; admin_list_leads before it), and the
+  // Dashboard's (Stage 7), where sign-in now lands.
+  if (["admin_leads", "admin_list_leads", "admin_dashboard"].includes(fn) && who.user.email === "down@example.test") {
     return [503, { code: "PGRST002", message: "stub: database unavailable" }];
   }
   await db(async () => {});

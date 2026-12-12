@@ -122,13 +122,18 @@ test("sign in, work on a lead: person, contact, next business day, note, status 
   expect(violations).toEqual([]);
 });
 
-test("/admin: a plain redirect to the leads, with no page in between; the filters of an old link are kept", async ({
+test("/admin is the Dashboard; an old link to the list is a plain redirect to the leads, with no page in between and its filters kept", async ({
   page,
 }) => {
   await signIn(page);
+  // Stage 7: /admin itself is the Dashboard, served as the page itself (private, never stored).
+  const home = await page.request.get("/admin", { maxRedirects: 0 });
+  expect(home.status()).toBe(200);
+  expect(home.headers()["content-type"] ?? "").toContain("text/html");
+  expect(home.headers()["cache-control"]).toBe("private, no-store");
   for (const [from, to] of [
-    ["/admin", "/admin/leads"],
     ["/admin?status=new&page=2", "/admin/leads?status=new&page=2"],
+    ["/admin?page=3", "/admin/leads?page=3"],
   ]) {
     const res = await page.request.get(from, { maxRedirects: 0 });
     expect(res.status(), from).toBe(303);
@@ -139,10 +144,13 @@ test("/admin: a plain redirect to the leads, with no page in between; the filter
     expect(await res.text(), from).not.toMatch(/<(html|meta|body)/i);
     expect(res.headers()["cache-control"], from).toBe("private, no-store");
   }
-  // Opened in the browser it lands on the leads.
-  await page.goto("/admin");
-  await expect(page).toHaveURL(/\/admin\/leads$/);
+  // Opened in the browser, an old link lands on the leads; /admin on the Dashboard.
+  await page.goto("/admin?status=new&page=2");
+  await expect(page).toHaveURL(/\/admin\/leads\?status=new&page=2$/);
   await expect(page.getByRole("heading", { level: 1, name: t.leads.title })).toBeVisible();
+  await page.goto("/admin");
+  await expect(page).toHaveURL(/\/admin$/);
+  await expect(page.getByRole("heading", { level: 1, name: t.dashboard.title })).toBeVisible();
 });
 
 // Stage 2 (N-D1): the full log is the owner's; staff@example.test is the owner.

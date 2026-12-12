@@ -338,11 +338,13 @@ describe("proxy decision", () => {
   });
 });
 
-describe("/admin goes to the leads with a plain redirect (homeTarget)", () => {
+describe("/admin is the Dashboard; an old link to the list goes to the leads with a plain redirect (homeTarget)", () => {
   const q = (s: string) => new URLSearchParams(s);
   it("only /admin itself, with the status and page of an old link kept", () => {
-    expect(homeTarget("/admin", q(""))).toBe("/admin/leads");
-    expect(homeTarget("/admin/", q(""))).toBe("/admin/leads");
+    // Stage 7: /admin itself is the Dashboard (docs/admin-v2-plan.md, "Agreed", correction 3).
+    expect(homeTarget("/admin", q(""))).toBeNull();
+    expect(homeTarget("/admin/", q(""))).toBeNull();
+    expect(homeTarget("/admin", q("range=90&form=contact"))).toBeNull();
     expect(homeTarget("/admin", q("status=new&page=2"))).toBe("/admin/leads?status=new&page=2");
     expect(homeTarget("/admin", q("page=3&x=<script>&next=https://evil.example"))).toBe("/admin/leads?page=3");
     for (const path of ["/admin/leads", "/admin/login", "/admin/activity", "/admin/admin", "/administrator"]) {

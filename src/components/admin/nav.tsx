@@ -17,7 +17,8 @@ export function AdminNav({ label, items }: { label: string; items: NavItem[] }) 
     <nav aria-label={label} className="adm-menu">
       <ul>
         {items.map((item) => {
-          const current = path === item.href || path.startsWith(`${item.href}/`);
+          // The Dashboard (/admin) is current only on itself, not on every admin address.
+          const current = path === item.href || (item.href !== "/admin" && path.startsWith(`${item.href}/`));
           return (
             <li key={item.href}>
               <Link

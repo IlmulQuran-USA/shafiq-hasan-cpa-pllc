@@ -2060,7 +2060,9 @@
   font-size: var(--text-small);
   font-weight: 700;
 }
-.adm-chart-pt a {
+/* The ring on the point below replaces the outline (which would box the point and the axis text). */
+.adm-chart-pt a,
+.adm-chart-pt a:focus-visible {
   outline: none;
 }
 .adm-chart-pt :is(a, g):hover .adm-chart-tip,
@@ -2128,6 +2130,9 @@
   .adm-chart-tip {
     fill: CanvasText;
     stroke: Canvas;
+  }
+  .adm-chart-pt a:focus-visible .adm-chart-hit {
+    stroke: Highlight;
   }
 }
 .adm-visits-chart {

@@ -18,6 +18,8 @@ export type Bar = {
   href: string;
   /** The accessible name, for example "Contact form: 14 leads". */
   label: string;
+  /** The color class: adm-tone-cat-1 to -6, adm-tone-cat-none, or a status's adm-tone-st-*. */
+  tone: string;
 };
 
 const n = (v: number) => v.toLocaleString("en-US");
@@ -27,7 +29,9 @@ const n = (v: number) => v.toLocaleString("en-US");
  * table, so it works with the keyboard and without JavaScript. The name and value are
  * HTML text beside the bar, so long names wrap on a phone; the bar itself is an SVG
  * rectangle sized by attributes only (no style attribute: the admin's CSP has no
- * 'unsafe-inline'). One series, one colour; the value is always shown.
+ * 'unsafe-inline'). Each bar has its own color of the palette (DESIGN.md section 14), on
+ * an 8px rounded track; its name and value are always shown, so color is never the only key.
+ * Only the name looks like a link; the value is a plain figure.
  */
 export function BarChart({ bars, summary }: { bars: Bar[]; summary: string }) {
   const max = Math.max(1, ...bars.map((b) => b.value));
@@ -35,14 +39,17 @@ export function BarChart({ bars, summary }: { bars: Bar[]; summary: string }) {
     <ol className="adm-bars" aria-label={summary}>
       {bars.map((b) => (
         <li key={b.key}>
-          <a href={b.href} className="adm-bar" aria-label={b.label}>
+          <a href={b.href} className={`adm-bar ${b.tone}`} aria-label={b.label}>
             {/* The space keeps the visible text ("Contact form 14") inside the link's name. */}
-            <span className="adm-bar-name">{b.name}</span>{" "}
-            <span className="adm-bar-value">{n(b.value)}</span>
-            <svg className="adm-bar-svg" width="100%" height="10" aria-hidden="true" focusable="false">
-              <rect className="adm-bar-track" width="100%" height="10" rx="4" />
+            <span className="adm-bar-name">{b.name}</span> <span className="adm-bar-value">{n(b.value)}</span>
+            <svg className="adm-bar-svg" width="100%" height="8" aria-hidden="true" focusable="false">
+              <rect className="adm-bar-track" width="100%" height="8" rx="4" />
               {b.value > 0 && (
-                <rect className="adm-bar-fill" width={`${((b.value / max) * 100).toFixed(2)}%`} height="10" rx="4" />
+                // At least 12px long, never a dot: a 12px bar under the one to scale.
+                <>
+                  <rect className="adm-bar-fill" width="12" height="8" rx="4" />
+                  <rect className="adm-bar-fill" width={`${((b.value / max) * 100).toFixed(2)}%`} height="8" rx="4" />
+                </>
               )}
             </svg>
           </a>

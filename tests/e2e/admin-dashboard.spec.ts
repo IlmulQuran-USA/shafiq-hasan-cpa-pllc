@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import path from "node:path";
 import { test } from "@playwright/test";
 import { adminText as t, adminUse, expect, openMenu, signIn, watchCsp } from "./admin-helpers";
 
@@ -5,26 +7,36 @@ test.use(adminUse);
 test.describe.configure({ timeout: 180_000 });
 
 /*
- * Admin v2, Stage 7: the Dashboard at /admin (docs/admin-v2-plan.md C11, F, H, I, L5;
- * checklist A rows 4.1 to 4.8). The stand-in's leads were received around Dec 9 2026 and
- * other tests change them while this runs, so this checks the parts, the links, the
+ * Admin v2, Stage 7 and its redesign: the Dashboard at /admin (docs/admin-v2-plan.md C11,
+ * F, H, I, L5; checklist A rows 4.1 to 4.8; its look in DESIGN.md section 14). The
+ * stand-in's leads: Lead1 to Lead30 around Dec 9 2026, and 200 older ones back to January
+ * 2026 in every status, form, service and answer (tests/e2e/stubs/supabase-admin.mjs).
+ * Other tests change them while this runs, so this checks the parts, the links, the
  * filters and the roles; the numbers themselves are checked in tests/db/dashboard.test.ts.
  * staff@example.test is the owner; helper@example.test is staff.
  */
 
 const d = t.dashboard;
 const c = d.charts;
+const site = JSON.parse(readFileSync(path.join(process.cwd(), "content/site.json"), "utf8"));
+/** The chart cards, in order; the visitor charts only while the counter is on. */
+const counterOn = site.analytics.visit_counter === "on";
 const CHARTS = [
   c.leads.title,
   c.form.title,
-  c.status.title,
   c.service.title,
   c.heard.title,
-  c.visitors.title,
-  c.conversion.title,
+  ...(counterOn ? [c.visitors.title, c.conversion.title] : []),
 ];
+const CARDS = [d.cards.new, d.cards.contacted, d.cards.booked, d.cards.closed, d.cards.total, d.cards.first];
+const CHANGE = new RegExp(
+  [d.cards.more, d.cards.fewer, d.cards.same, d.cards.faster, d.cards.slower, d.cards.no_compare]
+    .map((s) => `^${s.replace("{n}", "[\\d.,]+")}$`)
+    .join("|"),
+);
+const DATES = "from=\\d{4}-\\d{2}-\\d{2}&to=\\d{4}-\\d{2}-\\d{2}";
 
-test("owner: cards, needs attention, the seven charts, per person, recent leads; the view is logged", async ({
+test("owner: metric cards, status overview, needs attention, the charts, per person, recent leads; the view is logged", async ({
   page,
 }) => {
   const violations = await watchCsp(page);
@@ -36,45 +48,72 @@ test("owner: cards, needs attention, the seven charts, per person, recent leads;
   await expect(nav.getByRole("link", { name: t.header.dashboard })).toHaveAttribute("aria-current", "page");
   await page.keyboard.press("Escape");
 
-  // 4.1: six cards, each a number with last week's beside it.
-  const cards = page.locator(".adm-stats-6 .adm-stat");
-  await expect(cards.locator("dt")).toHaveText([
-    d.cards.new,
-    d.cards.contacted,
-    d.cards.booked,
-    d.cards.closed,
-    d.cards.spam,
-    d.cards.total,
-  ]);
-  for (const value of await cards.locator(".adm-stat-value").allTextContents()) expect(value).toMatch(/^\d[\d,]*$/);
-
-  // 4.2, 4.3: needs attention, three lists.
-  const attention = page.getByRole("region", { name: d.attention.title });
-  for (const name of [d.attention.new_late, d.attention.overdue, d.attention.unassigned]) {
-    await expect(attention.getByRole("heading", { level: 3, name: new RegExp(`^${name}`) })).toBeVisible();
+  // 4.1: six metric cards (spam is not one of them), each with its number, its change
+  // against last week in words, and "View list" to its leads of this week.
+  const cards = page.locator(".adm-metrics-6 .adm-metric");
+  await expect(cards.locator("dt")).toHaveText(CARDS);
+  const values = await cards.locator(".adm-metric-value").allTextContents();
+  for (const value of values.slice(0, 5)) expect(value).toMatch(/^\d[\d,]*$/);
+  for (const change of await cards.locator(".adm-metric-change").allTextContents()) expect(change).toMatch(CHANGE);
+  for (const [i, status] of ["new", "contacted", "booked", "closed"].entries()) {
+    await expect(cards.nth(i).getByRole("link", { name: new RegExp(`^${d.cards.view_list}`) })).toHaveAttribute(
+      "href",
+      new RegExp(`^/admin/leads\\?status=${status}&${DATES}$`),
+    );
   }
+  await expect(cards.nth(4).getByRole("link")).toHaveAttribute("href", new RegExp(`^/admin/leads\\?${DATES}$`));
+
+  // Status overview: every status, spam included, with its count and percent; each opens its leads.
+  const status = page.getByRole("region", { name: d.status.title });
+  await expect(status.getByRole("link")).toHaveCount(5);
+  for (const s of ["new", "contacted", "booked", "closed", "spam"] as const) {
+    const row = status.getByRole("link", { name: new RegExp(`^${t.statuses[s]}: [\\d,]+, <?\\d+% `) });
+    await expect(row).toHaveAttribute("href", new RegExp(`^/admin/leads\\?status=${s}&${DATES}$`));
+  }
+
+  // 4.2, 4.3: needs attention, three rows with a count each, closed until opened.
+  const attention = page.getByRole("region", { name: d.attention.title });
+  const names = [d.attention.new_late, d.attention.overdue, d.attention.unassigned];
+  await expect(attention.locator(".adm-attn-name")).toHaveText(names);
+  await expect(attention.locator("details[open]")).toHaveCount(0);
+
   // L5 and 4.8.
   await expect(page.getByRole("heading", { level: 2, name: d.first_contact.title })).toBeVisible();
   await expect(page.getByRole("heading", { level: 2, name: d.mine.title })).toBeVisible();
 
-  // 4.4, 4.5: the seven charts, each with its table; server-drawn, no style attribute.
-  const charts = page.getByRole("region", { name: c.title });
-  await expect(charts.locator(".adm-chart-title")).toHaveText(CHARTS);
-  await expect(charts.locator("details.adm-chart-table")).toHaveCount(7);
-  await expect(charts.locator("[style]")).toHaveCount(0);
-  await expect(charts.locator("script")).toHaveCount(0);
+  // 4.4, 4.5: the charts, each in its card with its table; server-drawn, no style attribute.
+  // The visible Dashboard only: React hides the page shown before a client-side
+  // navigation with an inline style (display: none) and keeps it in the document.
+  const main = page.locator("main .adm-dash:visible");
+  await expect(main.locator(".adm-chart .adm-card-title")).toHaveText(CHARTS);
+  await expect(main.locator("details.adm-chart-table")).toHaveCount(CHARTS.length);
+  await expect(main.locator("[style]")).toHaveCount(0);
+  await expect(main.locator("script")).toHaveCount(0);
+  const leads = page.getByRole("region", { name: c.leads.title });
+  await expect(leads.locator(".adm-badge")).toHaveText(/^[\d,]+ leads?$/);
+  // While the counter is off, one small card says so in place of both visitor charts.
+  const visitors = page.getByRole("region", { name: c.visitors.title, exact: true });
+  if (counterOn) {
+    await expect(visitors.locator(".adm-chart-svg")).toHaveCount(1);
+    await expect(page.getByRole("region", { name: c.conversion.title }).locator(".adm-rate-value")).toBeVisible();
+  } else {
+    await expect(visitors).toHaveText(new RegExp(`${c.visitors.off}$`));
+    await expect(page.getByRole("region", { name: c.conversion.title })).toHaveCount(0);
+  }
 
   // 4.6: per person, the owner only; each name opens that person's leads.
   const people = page.getByRole("region", { name: d.people.title });
+  await expect(people.locator(".adm-badge")).toHaveText(d.people.badge);
   await expect(people.locator("tbody th").filter({ hasText: "Helper Two" })).toHaveCount(1);
   await expect(people.getByRole("link", { name: "Helper Two" })).toHaveAttribute("href", /^\/admin\/leads\?person=/);
 
-  // 4.7: the recent leads, newest first, each a link to the lead.
+  // 4.7: the recent leads, newest first, each a link to the lead; "View all leads" in the head.
   const recent = page.getByRole("region", { name: d.recent.title });
-  const rows = recent.locator("tbody tr");
-  expect(await rows.count()).toBeGreaterThan(0);
-  expect(await rows.count()).toBeLessThanOrEqual(10);
-  await expect(rows.first().locator("th a")).toHaveAttribute("href", /^\/admin\/leads\/[0-9a-f-]{36}$/);
+  const recentRows = recent.locator("tbody tr");
+  expect(await recentRows.count()).toBeGreaterThan(0);
+  expect(await recentRows.count()).toBeLessThanOrEqual(10);
+  await expect(recentRows.first().locator("th a")).toHaveAttribute("href", /^\/admin\/leads\/[0-9a-f-]{36}$/);
+  await expect(recent.getByRole("link", { name: d.recent.view_all })).toHaveAttribute("href", "/admin/leads");
 
   // Logged by the database, in the person's own activity.
   await page.goto("/admin/activity");
@@ -82,18 +121,44 @@ test("owner: cards, needs attention, the seven charts, per person, recent leads;
   expect(violations).toEqual([]);
 });
 
-test("staff: the same firm-wide Dashboard and their own numbers, without the per-person table", async ({ page }) => {
+test("needs attention: a row opens to at most five names and a link to all of them", async ({ page }) => {
+  const violations = await watchCsp(page);
+  await signIn(page);
+  await page.goto("/admin");
+  const attention = page.getByRole("region", { name: d.attention.title });
+  // The stand-in's older leads include follow-ups that have passed.
+  const overdue = attention.locator("details").filter({ hasText: d.attention.overdue });
+  const count = Number((await overdue.locator(".adm-attn-count").textContent())?.replace(/,/g, ""));
+  expect(count).toBeGreaterThan(0);
+  await overdue.locator("summary").click();
+  await expect(overdue).toHaveAttribute("open", "");
+  const names = overdue.locator(".adm-attn-list > li");
+  expect(await names.count()).toBeGreaterThan(0);
+  expect(await names.count()).toBeLessThanOrEqual(5);
+  await expect(names.first().getByRole("link")).toHaveAttribute("href", /^\/admin\/leads\/[0-9a-f-]{36}$/);
+  await expect(
+    overdue.getByRole("link", { name: d.attention.see_all.replace("{n}", count.toLocaleString("en-US")) }),
+  ).toHaveAttribute("href", "/admin/leads?view=overdue");
+  // A row with nothing in it is a plain row, not a disclosure.
+  for (const row of await attention.locator(".adm-attn-zero").all()) {
+    await expect(row.locator(".adm-attn-count")).toHaveText("0");
+  }
+  expect(violations).toEqual([]);
+});
+
+test("staff: the same firm-wide Dashboard and their own numbers, without the per-person card", async ({ page }) => {
   const violations = await watchCsp(page);
   await signIn(page, "helper@example.test");
   await page.goto("/admin");
   await expect(page.getByRole("heading", { level: 1, name: d.title })).toBeVisible();
-  await expect(page.getByRole("region", { name: c.title }).locator(".adm-chart-title")).toHaveText(CHARTS);
+  await expect(page.locator("main .adm-dash:visible .adm-chart .adm-card-title")).toHaveText(CHARTS);
+  await expect(page.locator(".adm-metrics-6 .adm-metric dt")).toHaveText(CARDS);
   await expect(page.getByRole("heading", { level: 2, name: d.mine.title })).toBeVisible();
   await expect(page.getByRole("heading", { name: d.people.title })).toHaveCount(0);
   expect(violations).toEqual([]);
 });
 
-test("H: the range links, a bar that filters the recent leads with a removable chip, links into the Leads list", async ({
+test("H: the range control, a legend entry that filters the recent leads with a removable chip, links into the Leads list", async ({
   page,
 }) => {
   const violations = await watchCsp(page);
@@ -105,9 +170,10 @@ test("H: the range links, a bar that filters the recent leads with a removable c
   await expect(page).toHaveURL(/\/admin\?range=365$/);
   await expect(ranges.getByRole("link", { name: c.ranges["365"] })).toHaveAttribute("aria-current", "page");
 
-  // A bar is a link with its value in its name; it filters the recent leads.
+  // The donut's legend: one link a form, with its count and percent; it filters the recent leads.
   const forms = page.getByRole("region", { name: c.form.title });
-  const callback = forms.getByRole("link", { name: new RegExp(`^${t.forms.callback}: \\d+ leads?$`) });
+  await expect(forms.locator(".adm-donut-total")).toHaveText(/^[\d,]+$/);
+  const callback = forms.getByRole("link", { name: new RegExp(`^${t.forms.callback} [\\d,]+ <?\\d+%$`) });
   await callback.click();
   await expect(page).toHaveURL(/\/admin\?range=365&form=callback#recent$/);
   const recent = page.getByRole("region", { name: d.recent.title });
@@ -118,22 +184,27 @@ test("H: the range links, a bar that filters the recent leads with a removable c
   }
   await expect(recent.getByRole("link", { name: d.recent.see_all })).toHaveAttribute(
     "href",
-    /^\/admin\/leads\?form=callback&from=\d{4}-\d{2}-\d{2}&to=\d{4}-\d{2}-\d{2}$/,
+    new RegExp(`^/admin/leads\\?form=callback&${DATES}$`),
   );
   await chip.click();
   await expect(page).toHaveURL(/\/admin\?range=365$/);
   await expect(page.locator(".adm-chip")).toHaveCount(0);
 
-  // A status bar and a point in time open the Leads list, filtered.
-  const status = page.getByRole("region", { name: c.status.title });
-  await expect(status.getByRole("link", { name: new RegExp(`^${t.statuses.booked}: `) })).toHaveAttribute(
-    "href",
-    /^\/admin\/leads\?status=booked&from=\d{4}-\d{2}-\d{2}&to=\d{4}-\d{2}-\d{2}$/,
-  );
+  // A bar is a link with its value in its name, each in its own color.
+  const services = page.getByRole("region", { name: c.service.title });
+  const bars = services.locator("a.adm-bar");
+  expect(await bars.count()).toBeGreaterThan(1);
+  await expect(bars.first()).toHaveAttribute("aria-label", /^.+: [\d,]+ leads?$/);
+  await expect(bars.first()).toHaveClass(/adm-tone-cat-/);
+
+  // A column opens the Leads list for its dates; its value shows on hover.
   const over = page.getByRole("region", { name: c.leads.title });
-  const point = over.locator(".adm-chart-pt a").last();
-  await expect(point).toHaveAttribute("href", /^\/admin\/leads\?from=\d{4}-\d{2}-01&to=\d{4}-\d{2}-\d{2}$/);
-  await expect(point).toHaveAttribute("aria-label", /^\w{3} \d{4}: \d+ leads?$/);
+  const column = over.locator("a.adm-col").last();
+  await expect(column).toHaveAttribute("href", /^\/admin\/leads\?from=\d{4}-\d{2}-01&to=\d{4}-\d{2}-\d{2}$/);
+  await expect(column).toHaveAttribute("aria-label", /^\w{3} \d{4}: \d+ leads?$/);
+  await expect(column.locator(".adm-chart-tip")).toBeHidden();
+  await column.hover();
+  await expect(column.locator(".adm-chart-tip")).toBeVisible();
 
   // The data under a chart, as a table.
   await over.getByText(c.show_table).click();
@@ -143,11 +214,109 @@ test("H: the range links, a bar that filters the recent leads with a removable c
   expect(violations).toEqual([]);
 });
 
+test("layout: the leads chart fills its card, bars largest first, axis labels apart, plain figures beside names", async ({
+  page,
+}) => {
+  // No grow animation, so the bars are measured at their full length.
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  const violations = await watchCsp(page);
+  await signIn(page);
+  await page.goto("/admin");
+  const main = page.locator("main .adm-dash:visible");
+  const width = page.viewportSize()!.width;
+
+  // Leads over time: beside the stack (a wide screen), the card is as tall as the stack and
+  // the plot fills it; under the plot only the axis row and "Show as a table" remain.
+  const leads = page.getByRole("region", { name: c.leads.title });
+  if (width >= 1081) {
+    const stack = (await main.locator(".adm-dash-main > .adm-dash-stack").first().boundingBox())!;
+    const card = (await leads.boundingBox())!;
+    expect(Math.abs(card.height - stack.height)).toBeLessThan(2);
+    const plot = (await leads.locator(".adm-cols-svg").boundingBox())!;
+    expect(plot.height).toBeGreaterThan(260);
+    expect(card.y + card.height - (plot.y + plot.height)).toBeLessThan(120);
+  }
+
+  // While the counter is off, its notice spans the row (as wide as the metric cards).
+  if (!counterOn) {
+    const notice = (await page.getByRole("region", { name: c.visitors.title, exact: true }).boundingBox())!;
+    const row = (await main.locator(".adm-metrics").boundingBox())!;
+    expect(Math.abs(notice.width - row.width)).toBeLessThan(2);
+    expect(notice.height).toBeLessThan(width > 760 ? 80 : 140);
+  }
+
+  // A row is one link; only its name looks like one, the figures beside it are plain.
+  const decoration = (l: ReturnType<typeof page.locator>) => l.evaluate((e) => getComputedStyle(e).textDecorationLine);
+  for (const [row, name] of [
+    [".adm-srow", ".adm-srow-name"],
+    [".adm-legend-link", ".adm-legend-name"],
+    [".adm-bar", ".adm-bar-name"],
+  ]) {
+    expect(await decoration(main.locator(`a${row}`).first())).toBe("none");
+    expect(await decoration(main.locator(`a${row}`).first().locator(name))).toBe("underline");
+  }
+
+  // Bars: largest first; the catch-all option ("Other") and "Not given" always last. A bar
+  // above zero is at least 12px long.
+  for (const [title, options] of [
+    [c.service.title, site.forms.labels.service_options],
+    [c.heard.title, site.forms.labels.heard_about_options],
+  ] as const) {
+    const card = page.getByRole("region", { name: title });
+    const names = await card.locator(".adm-bar-name").allTextContents();
+    const values = (await card.locator(".adm-bar-value").allTextContents()).map((v) => Number(v.replace(/,/g, "")));
+    const group = (name: string) => (name === c.not_given ? 2 : name === options.at(-1) ? 1 : 0);
+    const groups = names.map(group);
+    expect(groups).toEqual([...groups].sort((x, y) => x - y));
+    const counted = values.filter((_, i) => groups[i] === 0);
+    expect(counted).toEqual([...counted].sort((x, y) => y - x));
+    for (const [i, bar] of (await card.locator(".adm-bar-svg").all()).entries()) {
+      if (values[i] === 0) continue;
+      const fills = await bar
+        .locator(".adm-bar-fill")
+        .evaluateAll((els) => els.map((e) => e.getBoundingClientRect().width));
+      expect(Math.max(...fills)).toBeGreaterThanOrEqual(12);
+    }
+  }
+
+  // The x-axis labels never overlap, at any width and range.
+  for (const range of ["30", "90", "365"]) {
+    await page.goto(`/admin?range=${range}`);
+    const labels = page.locator("main .adm-dash:visible .adm-cols-x text:visible");
+    await expect(labels.first()).toBeVisible();
+    const boxes = await labels.evaluateAll((els) => els.map((e) => e.getBoundingClientRect()));
+    expect(boxes.length).toBeGreaterThan(1);
+    for (let i = 1; i < boxes.length; i++) expect(boxes[i].left).toBeGreaterThanOrEqual(boxes[i - 1].right);
+  }
+
+  // Phones: two lines a recent lead; per person, the three numbers on one line.
+  if (width <= 760) {
+    const first = page.getByRole("region", { name: d.recent.title }).locator("tbody tr").first();
+    const box = async (sel: string) => (await first.locator(sel).boundingBox())!;
+    const [name, chip, when, form] = [
+      await box("th"),
+      await box(".adm-recent-status"),
+      await box(".adm-recent-when"),
+      await box(".adm-recent-form"),
+    ];
+    const middle = (b: { y: number; height: number }) => b.y + b.height / 2;
+    expect(Math.abs(middle(name) - middle(chip))).toBeLessThan(6);
+    expect(Math.abs(middle(when) - middle(form))).toBeLessThan(6);
+    expect(when.y).toBeGreaterThanOrEqual(name.y + name.height - 1);
+    await expect(first.locator(".adm-recent-person")).toBeHidden();
+    const person = page.getByRole("region", { name: d.people.title }).locator("tbody tr").first();
+    const tops = await person.locator("td").evaluateAll((els) => els.map((e) => e.getBoundingClientRect().top));
+    expect(new Set(tops).size).toBe(1);
+  }
+  expect(violations).toEqual([]);
+});
+
 test("no leads yet: the Dashboard says so", async ({ page }) => {
   await signIn(page, "empty@example.test");
   await page.goto("/admin");
   await expect(page.getByText(d.empty)).toBeVisible();
   await expect(page.locator(".adm-chart")).toHaveCount(0);
+  await expect(page.locator(".adm-metric")).toHaveCount(0);
 });
 
 test("signed out: the Dashboard sends to the sign-in page", async ({ page }) => {

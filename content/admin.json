@@ -492,11 +492,22 @@
       "contacted": "Contacted",
       "booked": "Booked",
       "closed": "Closed",
-      "spam": "Spam",
       "total": "All leads",
-      "last_week": "Last week: {n}",
-      "clients": "{n} became clients. Last week: {last}",
-      "total_hint": "Spam not counted. Last week: {n}"
+      "clients": "{n} became clients",
+      "total_hint": "Spam not counted",
+      "first": "First contact",
+      "received": "Received this week",
+      "first_hint": "Median office hours, {contacted} of {total} leads contacted",
+      "first_value": "{n} h",
+      "first_none": "No contact logged yet",
+      "more": "{n} more than last week",
+      "fewer": "{n} fewer than last week",
+      "same": "Same as last week",
+      "faster": "{n} office hours faster than last week",
+      "slower": "{n} office hours slower than last week",
+      "no_compare": "Nothing to compare with last week",
+      "view_list": "View list",
+      "view_list_of": "{name} this week"
     },
     "attention": {
       "title": "Needs attention",
@@ -508,7 +519,8 @@
       "received": "Received {when}",
       "due": "Follow-up was {day}",
       "nobody": "nobody yet",
-      "see_all": "See all {n} in Leads"
+      "see_all": "See all {n} in Leads",
+      "badge_none": "All clear"
     },
     "first_contact": {
       "title": "Time to first contact",
@@ -528,14 +540,13 @@
       "contacts_hint": "Last week: {n}"
     },
     "charts": {
-      "title": "Charts",
       "ranges_label": "Period",
       "ranges": {
-        "30": "Last 30 days",
-        "90": "Last 90 days",
-        "365": "Last 12 months"
+        "30": "30 days",
+        "90": "90 days",
+        "365": "12 months"
       },
-      "range_note": "{from} to {to}, Central time. Spam is not counted, except in “Leads by status”. Select a bar or point to see its leads.",
+      "range_note": "{from} to {to}, Central time. Spam is not counted, except in the status overview. Select a column, bar or row to see its leads.",
       "show_table": "Show as a table",
       "summary": "{title}. In all: {total}. Highest: {top}, {n}.",
       "summary_empty": "{title}. Nothing in this period.",
@@ -548,35 +559,34 @@
       },
       "leads": {
         "title": "Leads over time",
-        "series": "Leads"
+        "series": "Leads",
+        "empty": "No leads in this period."
       },
       "form": {
-        "title": "Leads by form",
+        "title": "By form",
         "column": "Form"
       },
-      "status": {
-        "title": "Leads by status",
-        "column": "Status"
-      },
       "service": {
-        "title": "Leads by service",
+        "title": "By service",
         "column": "Service"
       },
       "heard": {
-        "title": "How they heard about the firm",
+        "title": "How they heard",
         "column": "Answer"
       },
       "visitors": {
         "title": "Visitors",
         "visits": "Visits",
-        "people": "People"
+        "people": "People",
+        "off": "The visit counter is off, so the Dashboard shows no visitor numbers yet."
       },
       "conversion": {
         "title": "Visitors to leads",
         "visits": "Visits",
         "leads": "Leads",
-        "per100": "{n} leads per 100 visits in this period.",
-        "per100_none": "No visits counted in this period."
+        "per100_none": "No visits counted in this period.",
+        "per100_label": "leads per 100 visits",
+        "no_rate": "–"
       },
       "units": {
         "lead_one": "{n} lead",
@@ -585,7 +595,9 @@
         "visit_other": "{n} visits",
         "person_one": "{n} person",
         "person_other": "{n} people"
-      }
+      },
+      "badge_leads": "{n} leads",
+      "donut_total": "leads"
     },
     "people": {
       "title": "Per person",
@@ -593,7 +605,13 @@
       "name": "Person",
       "open": "Open leads",
       "overdue": "Overdue follow-ups",
-      "due_today": "Due today"
+      "due_today": "Due today",
+      "short": {
+        "open": "Open",
+        "overdue": "Overdue",
+        "due_today": "Due today"
+      },
+      "badge": "Owner only"
     },
     "recent": {
       "title": "Recent leads",
@@ -608,7 +626,17 @@
       "filter_label": "Filter",
       "remove": "Remove the filter: {filter}",
       "see_all": "See them all in Leads",
-      "none": "No leads match this filter in this period."
+      "none": "No leads match this filter in this period.",
+      "view_all": "View all leads"
+    },
+    "range_badge": {
+      "30": "30 days",
+      "90": "90 days",
+      "365": "12 months"
+    },
+    "status": {
+      "title": "Status overview",
+      "row": "{name}: {count}, {pct} of the leads in this period"
     }
   },
   "visitors": {

@@ -847,21 +847,19 @@
   white-space: nowrap;
 }
 .adm-status-new {
-  color: var(--color-primary);
+  color: var(--adm-st-new);
 }
 .adm-status-contacted {
-  color: var(--text-heading);
+  color: var(--adm-st-contacted);
 }
 .adm-status-booked {
-  background-color: var(--color-primary);
-  border-color: var(--color-primary);
-  color: var(--text-inverse);
+  color: var(--adm-st-booked);
 }
 .adm-status-closed {
-  color: var(--text-muted);
+  color: var(--adm-st-closed);
 }
 .adm-status-spam {
-  color: var(--error);
+  color: var(--adm-st-spam);
 }
 
 /* ── One lead ───────────────────────────────────────────────────────────────── */
@@ -1755,52 +1753,6 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* ── Visitors (Stage 6): four counts, then the tables ───────────────────────── */
-.adm-stats {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 12px;
-  margin-bottom: 24px;
-}
-@media (min-width: 1081px) {
-  .adm-stats {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 16px;
-  }
-}
-.adm-stat {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-.adm-stat dt {
-  color: var(--text-heading);
-  font-weight: 700;
-}
-.adm-stat-value {
-  color: var(--text-heading);
-  font-family: var(--font-family-heading);
-  font-size: var(--text-h2);
-  line-height: var(--heading-leading);
-  font-variant-numeric: tabular-nums;
-}
-.adm-stat-hint {
-  color: var(--text-muted);
-  font-size: var(--text-small);
-}
-.adm-visits {
-  display: grid;
-  gap: 24px;
-}
-@media (min-width: 1081px) {
-  .adm-visits {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    align-items: start;
-  }
-  .adm-visits-days {
-    grid-row: span 2;
-  }
-}
 .adm-table .adm-num {
   text-align: right;
   font-variant-numeric: tabular-nums;
@@ -1815,61 +1767,445 @@
   }
 }
 
-/* ── Dashboard (Stage 7): cards, needs attention, charts, per person, recent ───── */
+/* ── Dashboard and Visitors (DESIGN.md section 14): cards, metric cards, charts ── */
+/* The colors of section 14, on the admin's root only: no public page carries them. */
+.adm {
+  --adm-st-new: #005ca1;
+  --adm-st-contacted: #102a43;
+  --adm-st-booked: #b45309;
+  --adm-st-closed: #64748b;
+  --adm-st-spam: #b42318;
+  --adm-cat-1: #005ca1;
+  --adm-cat-2: #b45309;
+  --adm-cat-3: #019dd6;
+  --adm-cat-4: #6d28d9;
+  --adm-cat-5: #0076be;
+  --adm-cat-6: #102a43;
+  --adm-cat-none: #64748b;
+}
+.adm-tone-st-new {
+  --tone: var(--adm-st-new);
+}
+.adm-tone-st-contacted {
+  --tone: var(--adm-st-contacted);
+}
+.adm-tone-st-booked {
+  --tone: var(--adm-st-booked);
+}
+.adm-tone-st-closed {
+  --tone: var(--adm-st-closed);
+}
+.adm-tone-st-spam {
+  --tone: var(--adm-st-spam);
+}
+.adm-tone-cat-1 {
+  --tone: var(--adm-cat-1);
+}
+.adm-tone-cat-2 {
+  --tone: var(--adm-cat-2);
+}
+.adm-tone-cat-3,
+.adm-tone-total {
+  --tone: var(--adm-cat-3);
+}
+.adm-tone-cat-4 {
+  --tone: var(--adm-cat-4);
+}
+.adm-tone-cat-5,
+.adm-tone-first {
+  --tone: var(--adm-cat-5);
+}
+.adm-tone-cat-6 {
+  --tone: var(--adm-cat-6);
+}
+.adm-tone-cat-none {
+  --tone: var(--adm-cat-none);
+}
+
+/* The Dashboard and Visitors use the main area's full width, up to 1440px. */
+.adm-main:has(> .adm-dash) {
+  max-width: calc(1440px + 2 * var(--gutter));
+}
+.adm-dash {
+  font-variant-numeric: tabular-nums;
+}
+.adm-dash-head {
+  align-items: flex-end;
+}
+.adm .adm-segmented {
+  margin-bottom: 0;
+}
+.adm-segmented ul {
+  gap: 4px;
+  padding: 4px;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius);
+  background-color: var(--bg-primary);
+}
+.adm .adm-segmented a {
+  border-color: transparent;
+}
+
+/* Cards: a head (title, badge, rule), then the body. */
+.adm-dash-card {
+  min-width: 0;
+  padding: 20px;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-card);
+  background-color: var(--bg-primary);
+  box-shadow: var(--shadow);
+}
+@media (max-width: 760px) {
+  .adm-dash-card {
+    padding: 16px;
+  }
+}
+.adm-card-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  margin-bottom: 16px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--border-color);
+}
+.adm-main .adm-card-title {
+  margin-right: auto;
+  color: var(--text-heading);
+  font-family: var(--font-family-heading);
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.3;
+}
+.adm-badge {
+  padding: 2px 10px;
+  border-radius: var(--radius);
+  background-color: var(--bg-secondary);
+  color: var(--text-body);
+  font-size: 13px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.adm .adm-card-action {
+  display: inline-flex;
+  min-height: var(--tap-min);
+  align-items: center;
+  font-weight: 700;
+}
+.adm-card-text {
+  color: var(--text-body);
+}
+/* The counter-off note: a slim notice across the row, its title and sentence on one line. */
+.adm-dash-notice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 16px;
+  padding-block: 14px;
+}
+.adm-dash-notice .adm-card-title {
+  margin-right: 0;
+}
+/* A card whose chart fills the height the row gives it (Leads over time). */
+.adm-dash-fill {
+  display: flex;
+  flex-direction: column;
+}
+.adm-dash-fill > .adm-chart-body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+}
+.adm-dash-fill .adm-cols {
+  flex: 1;
+}
+.adm-card-foot {
+  margin-top: 12px;
+}
+.adm-card-table {
+  margin-top: 4px;
+}
+
+/* The rows of cards. */
+.adm-metrics,
+.adm-dash-grid,
+.adm-dash-notice,
+.adm-dash-section {
+  margin-bottom: 20px;
+}
+.adm-dash-grid {
+  display: grid;
+  gap: 20px;
+}
+.adm-dash-stack {
+  display: grid;
+  gap: 20px;
+  align-content: start;
+}
+/* Cards of a row that differ much in content keep their own height. */
+.adm-dash-own {
+  align-items: start;
+}
 @media (min-width: 761px) {
-  .adm-stats-6 {
+  .adm-dash-two {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (min-width: 761px) and (max-width: 1080px) {
+  .adm-dash-three,
+  .adm-dash-pair {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (min-width: 1081px) {
+  .adm-dash-main {
+    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  }
+  .adm-dash-three {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+/* A chart's filter jumps to the recent leads (#recent): clear of the phone's sticky top bar. */
+.adm-dash-section[id] {
+  scroll-margin-top: calc(var(--adm-topbar-h) + 16px);
+}
+
+/* Metric cards: the accent line, the tinted icon tile, the number, one helper line. */
+.adm-metrics {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+@media (min-width: 761px) {
+  .adm-metrics {
+    gap: 16px;
+  }
+  .adm-metrics-6 {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
 @media (min-width: 1081px) {
-  .adm-stats-6 {
+  .adm-metrics-4 {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .adm-metrics-6 {
     grid-template-columns: repeat(6, minmax(0, 1fr));
   }
 }
-.adm-dash-row {
-  display: grid;
-  gap: 16px;
-  margin-bottom: 32px;
-}
-@media (min-width: 1081px) {
-  .adm-dash-row {
-    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
-    align-items: start;
-  }
-}
-.adm-dash-side {
-  display: grid;
-  gap: 16px;
-}
-.adm-attn + .adm-attn {
-  margin-top: 20px;
-  padding-top: 20px;
-  border-top: 1px solid var(--border-color);
-}
-.adm-attn-title {
+.adm-metric {
+  position: relative;
   display: flex;
-  align-items: baseline;
-  justify-content: space-between;
+  min-width: 0;
+  flex-direction: column;
+  gap: 8px;
+  padding: 19px 16px 12px;
+  overflow: hidden;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-card);
+  background-color: var(--bg-primary);
+  box-shadow: var(--shadow);
+}
+.adm-metric::before {
+  position: absolute;
+  inset: 0 0 auto;
+  height: 3px;
+  background-color: var(--tone);
+  content: "";
+}
+.adm-metric-label {
+  color: var(--text-body);
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.6px;
+  text-transform: uppercase;
+}
+.adm-metric-row {
+  display: flex;
+  align-items: center;
   gap: 12px;
+}
+.adm-metric-tile {
+  position: relative;
+  display: grid;
+  flex: none;
+  width: 40px;
+  height: 40px;
+  place-items: center;
+  border-radius: var(--radius);
+  color: var(--tone);
+}
+/* The tint: the same color at 12% over the card (DESIGN.md section 14). */
+.adm-metric-tile::before {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background-color: currentColor;
+  content: "";
+  opacity: 0.12;
+}
+.adm-metric-tile svg {
+  position: relative;
+}
+.adm-metric-value {
+  min-width: 0;
   color: var(--text-heading);
   font-family: var(--font-family-heading);
-  font-size: var(--body-size);
+  font-size: 32px;
   font-weight: 700;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+.adm-metric-value-text {
+  font-size: 16px;
+  line-height: 1.3;
+}
+.adm-metric-help {
+  color: var(--text-muted);
+  font-size: var(--text-small);
+}
+.adm-metric-change {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  color: var(--text-body);
+  font-size: var(--text-small);
+}
+.adm-metric-change svg {
+  flex: none;
+  margin-top: 1px;
+}
+.adm-metric-link {
+  margin-top: auto;
+}
+.adm .adm-metric-link a {
+  display: inline-flex;
+  min-height: var(--tap-min);
+  align-items: center;
+  font-weight: 700;
+}
+
+/* Status overview: dot, name, count, percent; each row opens its leads. */
+.adm-srows {
+  display: grid;
+  gap: 2px;
+}
+/* A row is one link, but only its name looks like one: the count and percent are plain
+   figures (the base .adm a underline is taken off the row and put on the name). */
+.adm a:is(.adm-srow, .adm-legend-link, .adm-bar) {
+  color: var(--text-heading);
+  text-decoration: none;
+}
+.adm :is(.adm-srow-name, .adm-legend-name, .adm-bar-name) {
+  color: var(--link-color);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.adm a:is(.adm-srow, .adm-legend-link, .adm-bar):hover :is(.adm-srow-name, .adm-legend-name, .adm-bar-name) {
+  color: var(--hover-color);
+}
+.adm .adm-srow {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto 3.5em;
+  align-items: center;
+  gap: 12px;
+  min-height: var(--tap-min);
+  padding: 0 8px;
+  border-radius: var(--radius);
+  color: var(--text-heading);
+  text-decoration: none;
+}
+.adm .adm-srow:hover {
+  background-color: var(--bg-secondary);
+  color: var(--text-heading);
+}
+.adm-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background-color: var(--tone);
+}
+.adm-srow-name {
+  font-weight: 600;
+}
+.adm-srow-count {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.adm-srow-pct {
+  color: var(--text-body);
+  font-size: var(--text-small);
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Needs attention: three rows, each opens to at most five names. */
+.adm-attn {
+  display: grid;
+  gap: 4px;
+}
+.adm-attn-row > summary,
+.adm-attn-zero {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: var(--tap-min);
+  padding: 0 8px;
+  border-radius: var(--radius);
+}
+.adm-attn-row > summary {
+  list-style: none;
+  cursor: pointer;
+}
+.adm-attn-row > summary::-webkit-details-marker {
+  display: none;
+}
+.adm-attn-row > summary::after {
+  width: 8px;
+  height: 8px;
+  flex: none;
+  margin: 0 4px 4px;
+  border-right: 2px solid var(--text-body);
+  border-bottom: 2px solid var(--text-body);
+  content: "";
+  transform: rotate(45deg);
+}
+.adm-attn-row[open] > summary::after {
+  margin-bottom: -4px;
+  transform: rotate(-135deg);
+}
+.adm-attn-row > summary:hover,
+.adm-attn-row[open] > summary {
+  background-color: var(--bg-secondary);
+}
+.adm-attn-row > :not(summary) {
+  margin-inline: 8px;
+}
+.adm-attn-name {
+  margin-right: auto;
+  color: var(--text-heading);
+  font-weight: 600;
 }
 .adm-attn-count {
   min-width: 2.2em;
-  padding: 0 8px;
+  padding: 1px 8px;
   border-radius: var(--radius);
   background-color: var(--bg-secondary);
+  color: var(--text-body);
+  font-size: var(--text-small);
+  font-weight: 700;
   text-align: center;
   font-variant-numeric: tabular-nums;
 }
-.adm-attn .adm-none,
-.adm-attn > .adm-note {
-  margin-top: 4px;
+.adm-attn-count-on {
+  background-color: var(--adm-st-booked);
+  color: var(--text-inverse);
+}
+.adm-attn-row > .adm-note {
+  margin-top: 8px;
 }
 .adm-attn-list {
-  margin-top: 8px;
+  margin-top: 4px;
 }
 .adm-attn-list li {
   display: flex;
@@ -1884,51 +2220,57 @@
   align-items: center;
   font-weight: 700;
 }
-.adm-pairs {
+.adm .adm-attn-all {
+  margin-bottom: 4px;
+}
+
+/* Large numbers with a line under each: first contact, your numbers. */
+.adm-figures {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 16px;
-  margin-bottom: 12px;
 }
-.adm-pairs dt {
+.adm-figures dt {
   color: var(--text-body);
-  font-size: var(--text-small);
+  font-size: 13px;
   font-weight: 700;
+  letter-spacing: 0.6px;
+  text-transform: uppercase;
 }
-.adm-pair-value {
+.adm-figure {
+  margin-top: 4px;
   color: var(--text-heading);
   font-family: var(--font-family-heading);
-  font-size: var(--text-h3);
+  font-size: 32px;
   font-weight: 700;
+  line-height: 1.2;
   font-variant-numeric: tabular-nums;
 }
-.adm-dash-charts,
-.adm-dash-section {
-  margin-bottom: 32px;
+.adm-figure-text {
+  font-size: 16px;
 }
-/* A chart's filter jumps to the recent leads (#recent): clear of the phone's sticky top bar. */
-.adm-dash-section[id] {
-  scroll-margin-top: calc(var(--adm-topbar-h) + 16px);
+.adm-rate {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 8px;
+  margin-bottom: 8px;
 }
-.adm-chart-cols {
-  display: grid;
-  gap: 16px;
-}
-@media (min-width: 1081px) {
-  .adm-chart-cols {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    align-items: start;
-  }
-}
-.adm-chart {
-  min-width: 0;
-}
-.adm-chart-title {
-  margin-bottom: 12px;
+.adm-rate-value {
   color: var(--text-heading);
   font-family: var(--font-family-heading);
-  font-size: var(--text-h3);
-  line-height: var(--heading-leading);
+  font-size: 32px;
+  font-weight: 700;
+  line-height: 1.1;
+}
+.adm-rate-label {
+  color: var(--text-body);
+  font-size: var(--text-small);
+}
+
+/* Charts in their cards. */
+.adm-chart-body {
+  min-width: 0;
 }
 .adm-chart-note,
 .adm-chart-series {
@@ -1937,9 +2279,19 @@
   font-size: var(--text-small);
 }
 .adm-chart-series {
-  margin-top: 8px;
+  margin-top: 12px;
   color: var(--text-heading);
   font-weight: 700;
+}
+.adm-chart-empty {
+  display: grid;
+  min-height: 160px;
+  place-items: center;
+  padding: 16px;
+  border: 1px dashed var(--border-color);
+  border-radius: var(--radius);
+  color: var(--text-body);
+  text-align: center;
 }
 .adm-chart-table {
   margin-top: 12px;
@@ -1955,6 +2307,12 @@
 .adm-chart-table summary:hover {
   color: var(--hover-color);
 }
+/* A period in a chart's table links to its leads: a full-size target. */
+.adm .adm-chart-table th a {
+  display: inline-flex;
+  min-height: var(--tap-min);
+  align-items: center;
+}
 .adm-chart-table .adm-table-wrap {
   margin-top: 8px;
   max-height: 360px;
@@ -1962,8 +2320,96 @@
   border: 1px solid var(--border-color);
   border-radius: var(--radius);
 }
+.adm-chart-grid {
+  stroke: var(--border-color);
+  stroke-dasharray: 4 4;
+}
+.adm-chart-axis {
+  stroke: var(--text-muted);
+}
+.adm-chart-tick {
+  fill: var(--text-muted);
+  font-size: 12px;
+}
+.adm-chart-tip {
+  visibility: hidden;
+  fill: var(--text-heading);
+  stroke: var(--bg-primary);
+  stroke-width: 4px;
+  paint-order: stroke;
+  font-size: var(--text-small);
+  font-weight: 700;
+}
 
-/* Bars: one series, one colour; the name and value are text, the bar is SVG. */
+/* Columns: rounded tops, whole-number ticks beside them (HTML, so they keep their size).
+   The plot takes the height its card gives it, at least 220px; 16px above it for the value
+   shown on hover; the x-axis labels in a 28px row under it. */
+.adm-cols {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-rows: minmax(220px, 1fr) auto;
+  gap: 0 8px;
+  padding-top: 16px;
+  container-type: inline-size;
+}
+.adm-axis-y {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  color: var(--text-muted);
+  font-size: 12px;
+  line-height: 16px;
+  text-align: right;
+}
+/* Each tick centred on its grid line: 8px past the plot's top and bottom. */
+.adm-cols .adm-axis-y {
+  margin: -8px 0;
+}
+.adm-cols-x {
+  display: block;
+  grid-column: 2;
+  overflow: visible;
+}
+/* Fewer x-axis labels on a narrow chart, so they never overlap. */
+@container (max-width: 479px) {
+  .adm-tick-wide {
+    display: none;
+  }
+}
+@container (min-width: 480px) {
+  .adm-tick-narrow {
+    display: none;
+  }
+}
+.adm-cols-svg {
+  display: block;
+  height: 100%;
+  overflow: visible;
+}
+.adm-col-hit {
+  fill: transparent;
+}
+/* All leads, of every status: the first category color, not a status's. */
+.adm-col-bar {
+  fill: var(--adm-cat-1);
+}
+.adm-col:hover .adm-col-bar {
+  fill: var(--hover-color);
+}
+.adm-cols a.adm-col,
+.adm-cols a.adm-col:focus-visible {
+  outline: none;
+}
+.adm-col:focus-visible .adm-col-hit {
+  stroke: var(--focus);
+  stroke-width: 2;
+}
+.adm-col:hover .adm-chart-tip,
+.adm-col:focus-visible .adm-chart-tip {
+  visibility: visible;
+}
+
+/* Bars: each its own color, name and value as text, an 8px rounded track. */
 .adm-bars {
   display: grid;
   gap: 4px;
@@ -1971,7 +2417,7 @@
 .adm .adm-bar {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
-  gap: 4px 12px;
+  gap: 6px 12px;
   padding: 6px 8px;
   border-radius: var(--radius);
   color: var(--text-heading);
@@ -1979,6 +2425,7 @@
 }
 .adm .adm-bar:hover {
   background-color: var(--bg-secondary);
+  color: var(--text-heading);
 }
 .adm-bar-name {
   font-size: var(--text-small);
@@ -1995,14 +2442,90 @@
 .adm-bar-track {
   fill: var(--bg-secondary);
 }
-.adm-bar-fill {
-  fill: var(--color-primary);
+.adm .adm-bar:hover .adm-bar-track {
+  fill: var(--border-color);
 }
-.adm .adm-bar:hover .adm-bar-fill {
-  fill: var(--hover-color);
+.adm-bar-fill {
+  fill: var(--tone, var(--color-primary));
 }
 
-/* Lines: one y-axis; series 1 blue with circles, series 2 light blue with squares. */
+/* Donut: the ring, the total in its centre, the legend (the readable, clickable part). */
+.adm-donut {
+  position: relative;
+  width: 180px;
+  height: 180px;
+  margin: 0 auto 16px;
+}
+.adm-donut svg {
+  display: block;
+}
+.adm-donut-track,
+.adm-donut-slice circle {
+  fill: none;
+  stroke-width: 17.4; /* 26px at the drawn size */
+}
+.adm-donut-track {
+  stroke: var(--bg-secondary);
+}
+.adm-donut-slice circle {
+  stroke: var(--tone);
+}
+.adm-donut-slice:hover circle {
+  opacity: 0.85;
+}
+.adm-donut-centre {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  text-align: center;
+}
+.adm-donut-total {
+  color: var(--text-heading);
+  font-family: var(--font-family-heading);
+  font-size: 32px;
+  font-weight: 700;
+  line-height: 1.1;
+}
+.adm-donut-label {
+  color: var(--text-body);
+  font-size: 13px;
+}
+.adm-legend {
+  display: grid;
+  gap: 2px;
+}
+.adm .adm-legend-link {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto 3.5em;
+  align-items: center;
+  gap: 10px;
+  min-height: var(--tap-min);
+  padding: 0 8px;
+  border-radius: var(--radius);
+  color: var(--text-heading);
+  text-decoration: none;
+}
+.adm .adm-legend-link:hover {
+  background-color: var(--bg-secondary);
+  color: var(--text-heading);
+}
+.adm-legend-mark {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background-color: var(--tone);
+}
+.adm-legend-value {
+  font-weight: 700;
+}
+.adm-legend-pct {
+  color: var(--text-body);
+  font-size: var(--text-small);
+  text-align: right;
+}
+
+/* Areas: one y-axis; series 1 blue with circles, series 2 light blue with squares. */
 .adm-chart-legend {
   display: flex;
   flex-wrap: wrap;
@@ -2016,32 +2539,56 @@
   align-items: center;
   gap: 8px;
 }
+.adm-areachart {
+  container-type: inline-size;
+}
+.adm-area-plot {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: start;
+  gap: 8px;
+}
+/* The y ticks beside the plot (area-chart.tsx: TOP 26, plot 168; small: TOP 18, plot 72),
+   each centred on its grid line. */
+.adm-area-y {
+  height: 184px;
+  margin-top: 18px;
+}
+.adm-area-small .adm-area-y {
+  height: 88px;
+  margin-top: 10px;
+}
 .adm-chart-svg {
   display: block;
   overflow: visible;
 }
-.adm-chart-grid {
-  stroke: var(--border-color);
-  stroke-dasharray: 4 4;
-}
-.adm-chart-axis {
-  stroke: var(--field-border);
-}
-.adm-chart-tick {
-  fill: var(--text-body);
-  font-size: var(--text-small);
-}
-.adm-chart-line {
-  stroke-width: 2;
-  stroke-linecap: round;
-}
 .adm-chart-s1 {
-  fill: var(--color-primary);
-  stroke: var(--color-primary);
+  --tone: var(--adm-cat-1);
 }
 .adm-chart-s2 {
-  fill: var(--color-tertiary);
-  stroke: var(--color-tertiary);
+  --tone: var(--adm-cat-3);
+}
+.adm-chart-s1,
+.adm-chart-s2 {
+  fill: var(--tone);
+  stroke: var(--tone);
+}
+.adm-area-top {
+  stop-color: var(--tone);
+  stop-opacity: 0.24;
+}
+.adm-area-bottom {
+  stop-color: var(--tone);
+  stop-opacity: 0.02;
+}
+.adm-area-fill {
+  stroke: none;
+}
+.adm-area-line {
+  fill: none;
+  stroke-width: 2;
+  stroke-linejoin: round;
+  stroke-linecap: round;
 }
 .adm-chart-mark {
   stroke: var(--bg-primary);
@@ -2050,15 +2597,6 @@
 .adm-chart-hit {
   fill: transparent;
   stroke: none;
-}
-.adm-chart-tip {
-  visibility: hidden;
-  fill: var(--text-heading);
-  stroke: var(--bg-primary);
-  stroke-width: 4px;
-  paint-order: stroke;
-  font-size: var(--text-small);
-  font-weight: 700;
 }
 /* The ring on the point below replaces the outline (which would box the point and the axis text). */
 .adm-chart-pt a,
@@ -2075,6 +2613,27 @@
 }
 .adm-chart-pt a:hover .adm-chart-mark {
   stroke: var(--text-heading);
+}
+
+/* Visitors: the chart and its table, then pages and sources. */
+.adm-visits {
+  display: grid;
+  gap: 20px;
+}
+@media (min-width: 1081px) {
+  /* The chart card spans both rows; the second row takes the extra height, so the
+     sources card sits right under the pages card. */
+  .adm-visits {
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+    grid-template-rows: auto 1fr;
+    align-items: start;
+  }
+  .adm-visits-days {
+    grid-row: span 2;
+  }
+}
+.adm-visits-chart {
+  margin-bottom: 16px;
 }
 
 /* The filter of the recent leads, as removable chips. */
@@ -2108,33 +2667,145 @@
   stroke-width: 2;
   stroke-linecap: round;
 }
-.adm .adm-chips-all {
-  display: inline-flex;
-  min-height: var(--tap-min);
-  align-items: center;
-  font-weight: 700;
+
+/* Phones: Recent leads in two lines a lead (name and status; then date and form); Per
+   person as the name, then its three numbers on one line with short labels. */
+@media (max-width: 760px) {
+  .adm-table-recent tbody tr {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    grid-template-areas:
+      "name name status"
+      "when form form";
+    align-items: center;
+    gap: 4px 8px;
+  }
+  .adm-table-recent td,
+  .adm-table-recent tbody th {
+    display: block;
+    padding: 0;
+  }
+  .adm-table-recent td::before,
+  .adm-table-recent tbody th::before {
+    content: none;
+  }
+  .adm-table-recent tbody th {
+    grid-area: name;
+  }
+  .adm-table-recent .adm-recent-status {
+    grid-area: status;
+  }
+  .adm-table-recent .adm-recent-when {
+    grid-area: when;
+  }
+  .adm-table-recent .adm-recent-form {
+    grid-area: form;
+  }
+  .adm-table-recent .adm-recent-form::before {
+    margin-right: 8px;
+    content: "·";
+  }
+  .adm-table-recent .adm-recent-person {
+    display: none;
+  }
+  .adm-table-people tbody tr {
+    flex-flow: row wrap;
+    gap: 4px 20px;
+  }
+  .adm-table-people td,
+  .adm-table-people tbody th {
+    display: block;
+    padding: 0;
+  }
+  .adm-table-people tbody th {
+    flex-basis: 100%;
+  }
+  .adm-table-people tbody th::before {
+    content: none;
+  }
+  .adm-table-people td {
+    color: var(--text-heading);
+    font-weight: 700;
+  }
+  .adm-table-people td::before {
+    margin-right: 6px;
+    color: var(--text-muted);
+    font-weight: 600;
+  }
+}
+
+/* Columns and bars grow once on load; nothing moves for those who ask for less motion. */
+@media (prefers-reduced-motion: no-preference) {
+  .adm-col-bar {
+    transform-box: fill-box;
+    transform-origin: 50% 100%;
+    animation: adm-grow-y var(--dur-slow) var(--ease-out) both;
+  }
+  .adm-bar-fill {
+    transform-box: fill-box;
+    transform-origin: 0 50%;
+    animation: adm-grow-x var(--dur-slow) var(--ease-out) both;
+  }
+  .adm-bars li:nth-child(2) .adm-bar-fill {
+    animation-delay: var(--stagger);
+  }
+  .adm-bars li:nth-child(3) .adm-bar-fill {
+    animation-delay: calc(2 * var(--stagger));
+  }
+  .adm-bars li:nth-child(4) .adm-bar-fill {
+    animation-delay: calc(3 * var(--stagger));
+  }
+  .adm-bars li:nth-child(5) .adm-bar-fill {
+    animation-delay: calc(4 * var(--stagger));
+  }
+  .adm-bars li:nth-child(n + 6) .adm-bar-fill {
+    animation-delay: calc(5 * var(--stagger));
+  }
+  :is(.adm-srow, .adm-legend-link, .adm-bar, .adm-attn-row > summary) {
+    transition: background-color var(--dur-fast) var(--ease-out);
+  }
+}
+@keyframes adm-grow-y {
+  from {
+    transform: scaleY(0);
+  }
+}
+@keyframes adm-grow-x {
+  from {
+    transform: scaleX(0);
+  }
 }
 
 /* Windows high contrast: marks and lines take the system's colours. */
 @media (forced-colors: active) {
   .adm-bar-fill,
+  .adm-col-bar,
   .adm-chart-s1,
-  .adm-chart-s2 {
+  .adm-chart-s2,
+  .adm-donut-slice circle {
     fill: CanvasText;
     stroke: CanvasText;
   }
-  .adm-bar-track {
+  .adm-donut-slice circle {
+    fill: none;
+  }
+  .adm-bar-track,
+  .adm-donut-track {
     fill: Canvas;
     stroke: CanvasText;
+  }
+  .adm-dot,
+  .adm-legend-mark,
+  .adm-metric::before {
+    forced-color-adjust: none;
+    background-color: CanvasText;
   }
   .adm-chart-tip {
     fill: CanvasText;
     stroke: Canvas;
   }
-  .adm-chart-pt a:focus-visible .adm-chart-hit {
+  .adm-chart-pt a:focus-visible .adm-chart-hit,
+  .adm-col:focus-visible .adm-col-hit {
     stroke: Highlight;
   }
-}
-.adm-visits-chart {
-  margin-bottom: 16px;
 }

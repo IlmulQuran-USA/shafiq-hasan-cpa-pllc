@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { LineChart } from "@/components/admin/charts/line-chart";
+import { AreaChart } from "@/components/admin/charts/area-chart";
+import { Card } from "@/components/admin/charts/chart-panel";
+import { DashIcon, type DashIconName } from "@/components/admin/charts/dash-icons";
 import site from "../../../../../content/site.json";
 import { AdminUnavailable, rpcCode } from "@/lib/admin/access";
 import { addDays, formatDay, formatDayShort } from "@/lib/admin/dates";
@@ -98,7 +100,7 @@ export default async function VisitorsPage({ searchParams }: PageProps<"/admin/v
   });
 
   return (
-    <>
+    <div className="adm-dash">
       <div className="adm-page-head">
         <div>
           <h1 className="adm-title">{t.title}</h1>
@@ -125,31 +127,34 @@ export default async function VisitorsPage({ searchParams }: PageProps<"/admin/v
       </nav>
       <p className="adm-count">{fill(t.range_note, { from: formatDay(from), to: formatDay(today) })}</p>
 
-      <dl className="adm-stats">
-        <div className="adm-panel adm-stat">
-          <dt>{t.stats.visits}</dt>
-          <dd className="adm-stat-value">{n(total.entries)}</dd>
-          <dd className="adm-stat-hint">{t.stats.visits_hint}</dd>
-        </div>
-        <div className="adm-panel adm-stat">
-          <dt>{t.stats.people}</dt>
-          <dd className="adm-stat-value">{n(total.people)}</dd>
-          <dd className="adm-stat-hint">{t.stats.people_hint}</dd>
-        </div>
-        <div className="adm-panel adm-stat">
-          <dt>{t.stats.views}</dt>
-          <dd className="adm-stat-value">{n(total.views)}</dd>
-          <dd className="adm-stat-hint">{t.stats.views_hint}</dd>
-        </div>
-        <div className="adm-panel adm-stat">
-          <dt>{t.stats.leads}</dt>
-          <dd className="adm-stat-value">{per100}</dd>
-          <dd className="adm-stat-hint">
-            {total.entries > 0
-              ? fill(t.stats.leads_hint, { leads: n(a.leads), visits: n(total.entries) })
-              : t.stats.leads_none}
-          </dd>
-        </div>
+      <dl className="adm-metrics adm-metrics-4">
+        {(
+          [
+            ["visits", t.stats.visits, n(total.entries), t.stats.visits_hint, "adm-tone-cat-1"],
+            ["people", t.stats.people, n(total.people), t.stats.people_hint, "adm-tone-cat-3"],
+            ["views", t.stats.views, n(total.views), t.stats.views_hint, "adm-tone-cat-5"],
+            [
+              "rate",
+              t.stats.leads,
+              per100,
+              total.entries > 0
+                ? fill(t.stats.leads_hint, { leads: n(a.leads), visits: n(total.entries) })
+                : t.stats.leads_none,
+              "adm-tone-cat-2",
+            ],
+          ] as [DashIconName, string, string, string, string][]
+        ).map(([icon, label, value, hint, tone]) => (
+          <div key={icon} className={`adm-metric adm-stat ${tone}`}>
+            <dt className="adm-metric-label">{label}</dt>
+            <dd className="adm-metric-row">
+              <span className="adm-metric-tile">
+                <DashIcon name={icon} />
+              </span>
+              <span className="adm-metric-value adm-stat-value">{value}</span>
+            </dd>
+            <dd className="adm-metric-help adm-stat-hint">{hint}</dd>
+          </div>
+        ))}
       </dl>
 
       {total.views === 0 ? (
@@ -158,12 +163,14 @@ export default async function VisitorsPage({ searchParams }: PageProps<"/admin/v
         </div>
       ) : (
         <div className="adm-visits">
-          <section aria-labelledby="adm-v-days" className="adm-visits-days">
-            <h2 id="adm-v-days" className="adm-h2">
-              {monthly ? t.days.title_months : t.days.title}
-            </h2>
-            <div className="adm-panel adm-chart adm-visits-chart">
-              <LineChart
+          <Card
+            id="adm-v-days"
+            title={monthly ? t.days.title_months : t.days.title}
+            badge={t.ranges[String(range) as keyof typeof t.ranges]}
+            className="adm-chart adm-visits-days"
+          >
+            <div className="adm-chart-body adm-visits-chart">
+              <AreaChart
                 legend
                 series={[
                   {
@@ -183,7 +190,12 @@ export default async function VisitorsPage({ searchParams }: PageProps<"/admin/v
                 })}
               />
             </div>
-            <div className="adm-panel adm-table-wrap">
+            <div
+              className="adm-table-wrap adm-card-table"
+              tabIndex={0}
+              role="group"
+              aria-label={monthly ? t.days.title_months : t.days.title}
+            >
               <table className="adm-table">
                 <thead>
                   <tr>
@@ -219,13 +231,10 @@ export default async function VisitorsPage({ searchParams }: PageProps<"/admin/v
                 </tbody>
               </table>
             </div>
-          </section>
+          </Card>
 
-          <section aria-labelledby="adm-v-pages">
-            <h2 id="adm-v-pages" className="adm-h2">
-              {t.pages.title}
-            </h2>
-            <div className="adm-panel adm-table-wrap">
+          <Card id="adm-v-pages" title={t.pages.title} badge={n(a.pages.length)}>
+            <div className="adm-table-wrap adm-card-table" tabIndex={0} role="group" aria-label={t.pages.title}>
               <table className="adm-table">
                 <thead>
                   <tr>
@@ -256,13 +265,10 @@ export default async function VisitorsPage({ searchParams }: PageProps<"/admin/v
                 </tbody>
               </table>
             </div>
-          </section>
+          </Card>
 
-          <section aria-labelledby="adm-v-sources">
-            <h2 id="adm-v-sources" className="adm-h2">
-              {t.sources.title}
-            </h2>
-            <div className="adm-panel adm-table-wrap">
+          <Card id="adm-v-sources" title={t.sources.title} badge={n(a.sources.length)}>
+            <div className="adm-table-wrap adm-card-table" tabIndex={0} role="group" aria-label={t.sources.title}>
               <table className="adm-table">
                 <thead>
                   <tr>
@@ -292,9 +298,9 @@ export default async function VisitorsPage({ searchParams }: PageProps<"/admin/v
                 </tbody>
               </table>
             </div>
-          </section>
+          </Card>
         </div>
       )}
-    </>
+    </div>
   );
 }

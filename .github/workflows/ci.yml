@@ -153,7 +153,8 @@ jobs:
         env:
           NEXT_PUBLIC_TURNSTILE_SITE_KEY: 1x00000000000000000000AA
       - run: npx playwright install --with-deps chromium webkit
-      - run: npx playwright test tests/e2e/visits.spec.ts tests/e2e/public-csp.spec.ts tests/e2e/admin-scope.spec.ts
+      # The Dashboard's and the Visitors page's charts with the counter on (the check job has it off).
+      - run: npx playwright test tests/e2e/visits.spec.ts tests/e2e/public-csp.spec.ts tests/e2e/admin-scope.spec.ts tests/e2e/admin-dashboard.spec.ts tests/e2e/admin-visitors.spec.ts
       - name: Upload the traces of failed visit-counter tests
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4

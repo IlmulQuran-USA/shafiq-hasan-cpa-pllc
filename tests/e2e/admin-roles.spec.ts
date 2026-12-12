@@ -17,6 +17,7 @@ test("owner: the menu shows Leads, My activity and Audit log, the name and the r
   const nav = menu.getByRole("navigation", { name: t.header.nav });
   // Stage 5 adds Team (owners) and Settings (everyone); Stage 6 Visitors (everyone).
   await expect(nav.getByRole("link")).toHaveText([
+    t.header.dashboard,
     t.header.leads,
     t.header.visitors,
     t.header.activity,
@@ -25,9 +26,11 @@ test("owner: the menu shows Leads, My activity and Audit log, the name and the r
     t.header.settings,
   ]);
   await expect(nav.getByRole("link", { name: t.header.leads })).toHaveAttribute("aria-current", "page");
+  // The Dashboard (/admin) is not marked on the other admin pages.
+  await expect(nav.getByRole("link", { name: t.header.dashboard })).not.toHaveAttribute("aria-current", "page");
   await expect(menu.locator(".adm-who-name")).toHaveText("Staff One");
   await expect(menu.locator(".adm-who-role")).toHaveText(t.header.roles.owner);
-  // The firm's logo leads home (/admin, the Leads page until the Dashboard exists).
+  // The firm's logo leads home (/admin, the Dashboard).
   await expect(menu.getByRole("link", { name: /staff admin home/i })).toHaveAttribute("href", "/admin");
   expect(violations).toEqual([]);
 });
@@ -38,6 +41,7 @@ test("staff: no Audit log in the menu, and its address is the not-found page wit
   const menu = await openMenu(page);
   const nav = menu.getByRole("navigation", { name: t.header.nav });
   await expect(nav.getByRole("link")).toHaveText([
+    t.header.dashboard,
     t.header.leads,
     t.header.visitors,
     t.header.activity,

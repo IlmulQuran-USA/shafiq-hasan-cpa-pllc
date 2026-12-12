@@ -202,7 +202,7 @@ test("reset and remove end the open session at once; a removed person cannot sig
   await expect(their.getByRole("heading", { level: 1, name: t.enrol.title })).toBeVisible();
   await their.getByRole("textbox", { name: t.code.label }).fill(GOOD_CODE);
   await their.getByRole("button", { name: t.enrol.button }).click();
-  await expect(their).toHaveURL(/\/admin\/leads$/);
+  await expect(their).toHaveURL(/\/admin$/);
 
   // Remove: a reason is required; then access ends at once and the sign-in is blocked.
   await page.reload();
@@ -265,14 +265,12 @@ test("E3 case 6: Optional, staff without an authenticator: let in on the passwor
 }) => {
   const violations = await watchCsp(page);
   await passwordStep(page, who("opt"));
-  await expect(page).toHaveURL(/\/admin\/leads$/);
-  await expect(page.getByRole("heading", { level: 1, name: t.leads.title })).toBeVisible();
+  await expect(page).toHaveURL(/\/admin$/);
+  await expect(page.getByRole("heading", { level: 1, name: t.dashboard.title })).toBeVisible();
   const nudge = page.getByRole("note").filter({ hasText: t.nudge.text });
   await expect(nudge).toBeVisible();
   // Hidden at once; the server's answer (the form's Server Action) brings the week-long cookie.
-  const saved = page.waitForResponse(
-    (r) => r.request().method() === "POST" && new URL(r.url()).pathname === "/admin/leads",
-  );
+  const saved = page.waitForResponse((r) => r.request().method() === "POST" && new URL(r.url()).pathname === "/admin");
   await nudge.getByRole("button", { name: t.nudge.later }).click();
   await expect(nudge).toHaveCount(0);
   const answer = await saved;
@@ -283,7 +281,7 @@ test("E3 case 6: Optional, staff without an authenticator: let in on the passwor
   // that page's <style> (the trace of PR #22's CI run).
   expect(await answer.finished()).toBeNull();
   await page.reload();
-  await expect(page.getByRole("heading", { level: 1, name: t.leads.title })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: t.dashboard.title })).toBeVisible();
   await expect(page.getByRole("note").filter({ hasText: t.nudge.text })).toHaveCount(0);
 
   // Settings: no authenticator, the password through the reset email, no firm rule.
@@ -325,7 +323,7 @@ test("staff under Optional: turn the authenticator off (a current code), sign in
   await (await openMenu(page)).getByRole("button", { name: t.header.sign_out }).click();
   await expect(page).toHaveURL(/\/admin\/login\?notice=signed-out$/);
   await passwordStep(page, me);
-  await expect(page).toHaveURL(/\/admin\/leads$/);
+  await expect(page).toHaveURL(/\/admin$/);
 
   // The reminder's link: the set-up page, then back to Settings.
   await page.getByRole("note").getByRole("link", { name: t.nudge.action }).click();

@@ -62,7 +62,7 @@ test("too many attempts are named as such", async ({ page }) => {
   await expect(page.getByRole("alert").filter({ hasText: t.sign_in.errors.rate_limited })).toBeVisible();
 });
 
-test("a wrong code is refused, focus goes to the code field; the right one opens the leads", async ({ page }) => {
+test("a wrong code is refused, focus goes to the code field; the right one opens the Dashboard", async ({ page }) => {
   await passwordStep(page, "staff@example.test");
   await codeStep(page, "000000");
   const field = page.getByRole("textbox", { name: t.code.label });
@@ -72,7 +72,7 @@ test("a wrong code is refused, focus goes to the code field; the right one opens
   await codeStep(page, "12345");
   await expect(page.getByText(t.code.errors.format)).toBeVisible();
   await codeStep(page, GOOD_CODE);
-  await expect(page).toHaveURL(/\/admin\/leads$/);
+  await expect(page).toHaveURL(/\/admin$/);
 });
 
 test("password only: the stand-in would hand out leads, the app still shows none", async ({ page }) => {
@@ -127,7 +127,7 @@ test("the database is down: an error state, no lead data", async ({ page }) => {
   await expect(page.locator(".adm-table")).toHaveCount(0);
 });
 
-test("first-time set-up: QR code and key, then the code, then the leads", async ({ page }) => {
+test("first-time set-up: QR code and key, then the code, then the Dashboard", async ({ page }) => {
   const violations = await watchCsp(page);
   await passwordStep(page, `${who("enrol")}@example.test`);
   await expect(page.getByRole("heading", { level: 1, name: t.enrol.title })).toBeVisible();
@@ -138,12 +138,12 @@ test("first-time set-up: QR code and key, then the code, then the leads", async 
   await expect(page.getByTestId("totp-secret")).toHaveText(/^[A-Z2-7]{4}( [A-Z2-7]{1,4})+$/);
   await page.getByRole("textbox", { name: t.code.label }).fill(GOOD_CODE);
   await page.getByRole("button", { name: t.enrol.button }).click();
-  await expect(page).toHaveURL(/\/admin\/leads$/);
-  await expect(page.getByRole("heading", { level: 1, name: t.leads.title })).toBeVisible();
+  await expect(page).toHaveURL(/\/admin$/);
+  await expect(page.getByRole("heading", { level: 1, name: t.dashboard.title })).toBeVisible();
   expect(violations).toEqual([]);
 });
 
-test("invitation from the mail client (another site): a scanner's GETs use nothing; then password, authenticator, leads", async ({
+test("invitation from the mail client (another site): a scanner's GETs use nothing; then password, authenticator, Dashboard", async ({
   page,
   request,
 }) => {
@@ -170,8 +170,8 @@ test("invitation from the mail client (another site): a scanner's GETs use nothi
   await expect(page.getByRole("heading", { level: 1, name: t.enrol.title })).toBeVisible();
   await page.getByRole("textbox", { name: t.code.label }).fill(GOOD_CODE);
   await page.getByRole("button", { name: t.enrol.button }).click();
-  await expect(page).toHaveURL(/\/admin\/leads$/);
-  await expect(page.getByRole("heading", { level: 1, name: t.leads.title })).toBeVisible();
+  await expect(page).toHaveURL(/\/admin$/);
+  await expect(page.getByRole("heading", { level: 1, name: t.dashboard.title })).toBeVisible();
 
   // The link worked once.
   await page.context().clearCookies();
@@ -180,7 +180,7 @@ test("invitation from the mail client (another site): a scanner's GETs use nothi
   await expect(page.getByRole("alert").filter({ hasText: t.confirm.errors.expired_invite })).toBeVisible();
 });
 
-test("password reset from the mail client: link, code first (an authenticator is set up), new password, leads", async ({
+test("password reset from the mail client: link, code first (an authenticator is set up), new password, Dashboard", async ({
   page,
 }) => {
   const email = `${who("reset")}@example.test`;
@@ -212,7 +212,7 @@ test("password reset from the mail client: link, code first (an authenticator is
   await page.locator("input[name=password]").fill("New-Reset-Phrase-9!");
   await page.locator("input[name=repeat]").fill("New-Reset-Phrase-9!");
   await page.getByRole("button", { name: t.set_password.button }).click();
-  await expect(page).toHaveURL(/\/admin\/leads$/);
+  await expect(page).toHaveURL(/\/admin$/);
 });
 
 test("an unknown address asking for a reset gets the same answer", async ({ page }) => {

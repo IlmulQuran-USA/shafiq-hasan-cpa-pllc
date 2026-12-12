@@ -39,12 +39,12 @@ export function decide(pathname: string, access: Access | "unavailable"): Decisi
 }
 
 /**
- * /admin is the Leads page until the Dashboard arrives (Stage 7). For a staff member the
- * proxy answers it with a plain redirect, before anything is rendered: rendered as a
- * page, /admin was served as a whole document (status 200) that then redirected from
- * inside, a moment later, which put an extra page between sign-in and the leads (and a
- * WebKit CSP report on that page in CI). The filters of an old link or bookmark
- * (/admin?status=new&page=2) are kept. Returns null for any other address.
+ * /admin is the Dashboard (Stage 7). An old link or bookmark to the list that lived at
+ * /admin until Stage 2 (/admin?status=new&page=2) still goes to the leads with its
+ * filters: the proxy answers it with a plain redirect, before anything is rendered (a
+ * page that redirects from inside is a whole document first, an extra page between and
+ * a WebKit CSP report in CI). The Dashboard's own filters have other names. Returns null
+ * for /admin itself and for any other address.
  */
 export function homeTarget(pathname: string, search: URLSearchParams): string | null {
   const path = pathname.length > 1 ? pathname.replace(/\/+$/, "") : pathname;
@@ -55,5 +55,5 @@ export function homeTarget(pathname: string, search: URLSearchParams): string | 
     if (value !== null) q.set(key, value);
   }
   const s = q.toString();
-  return s ? `/admin/leads?${s}` : "/admin/leads";
+  return s ? `/admin/leads?${s}` : null;
 }

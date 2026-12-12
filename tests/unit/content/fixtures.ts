@@ -27,6 +27,7 @@ export function makeSite(patch: (s: Site) => void = () => {}): Site {
       country: "US",
       hours: "Mon–Fri 9–5",
       hours_schema: "Mo-Fr 09:00-17:00",
+      holidays: [],
       states_served: ["Texas", "Florida"],
       map_link: "https://maps.example.com",
       license_line: "Licensed Texas CPA",

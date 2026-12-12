@@ -43,7 +43,10 @@ export async function signIn(page: Page, email = "staff@example.test") {
   await expect(page.getByRole("heading", { level: 1, name: text.code.title })).toBeVisible();
   await page.getByRole("textbox", { name: text.code.label }).fill(GOOD_CODE);
   await page.getByRole("button", { name: text.code.button }).click();
-  await expect(page).toHaveURL(/\/admin\/leads$/);
+  // Stage 7: sign-in opens the Dashboard (/admin); the callers go on from the Leads page, as before.
+  await expect(page).toHaveURL(/\/admin$/);
+  await expect(page.getByRole("heading", { level: 1, name: text.dashboard.title })).toBeVisible();
+  await page.goto("/admin/leads");
   await expect(page.getByRole("heading", { level: 1, name: text.leads.title })).toBeVisible();
 }
 

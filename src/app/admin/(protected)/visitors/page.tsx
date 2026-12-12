@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { LineChart } from "@/components/admin/charts/line-chart";
 import site from "../../../../../content/site.json";
 import { AdminUnavailable, rpcCode } from "@/lib/admin/access";
-import { addDays, formatDay } from "@/lib/admin/dates";
+import { addDays, formatDay, formatDayShort } from "@/lib/admin/dates";
 import { fill } from "@/lib/admin/format";
 import { requireStaffPage } from "@/lib/admin/guard";
 import { adminText } from "@/lib/admin/text";
@@ -86,6 +87,15 @@ export default async function VisitorsPage({ searchParams }: PageProps<"/admin/v
   const per100 =
     total.entries > 0 ? ((a.leads / total.entries) * 100).toLocaleString("en-US", { maximumFractionDigits: 1 }) : "–";
   const monthly = range > 90;
+  // The chart reads oldest first; the table below stays newest first.
+  const chartRows = rows(a.days, range).reverse();
+  const noWeekday = (s: string) => s.replace(/^\w+, /, "");
+  const point = (d: (typeof chartRows)[number], value: number, unit: string) => ({
+    key: d.key,
+    short: monthly ? d.label.split(" ")[0].slice(0, 3) : noWeekday(formatDayShort(d.day)),
+    value,
+    label: `${d.label}: ${n(value)} ${unit}`,
+  });
 
   return (
     <>
@@ -152,6 +162,27 @@ export default async function VisitorsPage({ searchParams }: PageProps<"/admin/v
             <h2 id="adm-v-days" className="adm-h2">
               {monthly ? t.days.title_months : t.days.title}
             </h2>
+            <div className="adm-panel adm-chart adm-visits-chart">
+              <LineChart
+                legend
+                series={[
+                  {
+                    key: "visits",
+                    name: t.days.visits,
+                    points: chartRows.map((d) => point(d, d.entries, t.days.visits)),
+                  },
+                  {
+                    key: "people",
+                    name: t.days.people,
+                    points: chartRows.map((d) => point(d, d.people, t.days.people)),
+                  },
+                ]}
+                summary={fill(t.days.chart, {
+                  title: monthly ? t.days.title_months : t.days.title,
+                  total: n(total.entries),
+                })}
+              />
+            </div>
             <div className="adm-panel adm-table-wrap">
               <table className="adm-table">
                 <thead>

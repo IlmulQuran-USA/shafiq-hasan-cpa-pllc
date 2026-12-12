@@ -131,7 +131,8 @@
     "menu": "Menu",
     "team": "Team",
     "settings": "Settings",
-    "visitors": "Visitors"
+    "visitors": "Visitors",
+    "dashboard": "Dashboard"
   },
   "statuses": {
     "new": "New",
@@ -480,6 +481,136 @@
     "count_one": "1 entry",
     "count_many": "{n} entries"
   },
+  "dashboard": {
+    "_about": "The Dashboard at /admin (docs/admin-v2-plan.md C11, H, I, L5, L9). Every member sees the firm-wide numbers and their own; the per-person table is the owner's.",
+    "title": "Dashboard",
+    "week_note": "This week: {from} to {to}, Central time.",
+    "empty": "No leads yet. New ones appear here as soon as a form is sent.",
+    "cards": {
+      "label": "Leads received this week, by where they are now",
+      "new": "New",
+      "contacted": "Contacted",
+      "booked": "Booked",
+      "closed": "Closed",
+      "spam": "Spam",
+      "total": "All leads",
+      "last_week": "Last week: {n}",
+      "clients": "{n} became clients. Last week: {last}",
+      "total_hint": "Spam not counted. Last week: {n}"
+    },
+    "attention": {
+      "title": "Needs attention",
+      "new_late": "New for more than one business day",
+      "new_late_hint": "No contact yet after 8 office hours. Weekends and the firm's closed days do not count.",
+      "overdue": "Follow-ups overdue",
+      "unassigned": "Not given to anyone",
+      "none": "Nothing here.",
+      "received": "Received {when}",
+      "due": "Follow-up was {day}",
+      "nobody": "nobody yet",
+      "see_all": "See all {n} in Leads"
+    },
+    "first_contact": {
+      "title": "Time to first contact",
+      "hint": "Middle value (median) of the office hours from a lead arriving to the first call, voicemail or email logged. Spam is not counted.",
+      "this": "This week",
+      "last": "Last week",
+      "hours": "{n} office hours",
+      "none": "No contact logged yet",
+      "count": "{contacted} of {total} leads contacted"
+    },
+    "mine": {
+      "title": "Your numbers",
+      "open": "Your open leads",
+      "overdue": "Your overdue follow-ups",
+      "due_today": "Your follow-ups due today",
+      "contacts": "Contacts you logged this week",
+      "contacts_hint": "Last week: {n}"
+    },
+    "charts": {
+      "title": "Charts",
+      "ranges_label": "Period",
+      "ranges": {
+        "30": "Last 30 days",
+        "90": "Last 90 days",
+        "365": "Last 12 months"
+      },
+      "range_note": "{from} to {to}, Central time. Spam is not counted, except in “Leads by status”. Select a bar or point to see its leads.",
+      "show_table": "Show as a table",
+      "summary": "{title}. In all: {total}. Highest: {top}, {n}.",
+      "summary_empty": "{title}. Nothing in this period.",
+      "empty": "Nothing in this period.",
+      "not_given": "Not given",
+      "periods": {
+        "day": "Day",
+        "week": "Week of",
+        "month": "Month"
+      },
+      "leads": {
+        "title": "Leads over time",
+        "series": "Leads"
+      },
+      "form": {
+        "title": "Leads by form",
+        "column": "Form"
+      },
+      "status": {
+        "title": "Leads by status",
+        "column": "Status"
+      },
+      "service": {
+        "title": "Leads by service",
+        "column": "Service"
+      },
+      "heard": {
+        "title": "How they heard about the firm",
+        "column": "Answer"
+      },
+      "visitors": {
+        "title": "Visitors",
+        "visits": "Visits",
+        "people": "People"
+      },
+      "conversion": {
+        "title": "Visitors to leads",
+        "visits": "Visits",
+        "leads": "Leads",
+        "per100": "{n} leads per 100 visits in this period.",
+        "per100_none": "No visits counted in this period."
+      },
+      "units": {
+        "lead_one": "{n} lead",
+        "lead_other": "{n} leads",
+        "visit_one": "{n} visit",
+        "visit_other": "{n} visits",
+        "person_one": "{n} person",
+        "person_other": "{n} people"
+      }
+    },
+    "people": {
+      "title": "Per person",
+      "intro": "Open leads and follow-ups of each member of the team.",
+      "name": "Person",
+      "open": "Open leads",
+      "overdue": "Overdue follow-ups",
+      "due_today": "Due today"
+    },
+    "recent": {
+      "title": "Recent leads",
+      "caption": "The 10 newest leads (spam not counted)",
+      "caption_filtered": "{shown} of {total} leads in this period: {filter}",
+      "name": "Name",
+      "received": "Received",
+      "form": "Form",
+      "status": "Status",
+      "person": "Person",
+      "nobody": "Nobody",
+      "filter_label": "Filter",
+      "remove": "Remove the filter: {filter}",
+      "see_all": "See them all in Leads",
+      "none": "No leads match this filter in this period."
+    }
+  },
   "visitors": {
     "title": "Visitors",
     "intro": "Visits to the website, counted by the site itself, without cookies. Only counts are kept: no address and no browser details. To count each person once a day, a one-way code is kept for that day only.",
@@ -507,6 +638,7 @@
     "days": {
       "title": "Visits per day",
       "title_months": "Visits per month",
+      "chart": "{title}, as a chart: {total} visits in all. Every number is in the table below.",
       "date": "Day",
       "month": "Month",
       "visits": "Visits",

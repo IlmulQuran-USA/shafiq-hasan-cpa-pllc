@@ -19,6 +19,7 @@
     "country": "US",
     "hours": "Mon–Fri 9:00 AM–5:00 PM",
     "hours_schema": "Mo-Fr 09:00-17:00",
+    "holidays": [],
     "states_served": ["Texas", "Florida", "Arkansas", "New York", "Kansas", "Alabama", "California", "Mississippi", "Delaware"],
     "map_link": "https://www.google.com/maps/search/?api=1&query=100+North+Central+Expressway+Richardson+TX+75080",
     "license_line": "{{TODO: CPA license line (e.g. Licensed Texas CPA, License #____)}}",

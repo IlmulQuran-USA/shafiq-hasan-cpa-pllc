@@ -487,6 +487,8 @@ describe("rights", () => {
         "admin_audit_export",
         "admin_audit_log",
         "admin_bulk",
+        // Stage 7: the Dashboard reads, logs view_dashboard, and changes nothing.
+        "admin_dashboard",
         "admin_delete_leads",
         "admin_export",
         "admin_export_leads",
@@ -543,6 +545,8 @@ describe("rights", () => {
         "admin_audit_export",
         "admin_audit_log",
         "admin_bulk",
+        // Stage 7: the Dashboard reads, logs view_dashboard, and changes nothing.
+        "admin_dashboard",
         "admin_delete_leads",
         "admin_export",
         "admin_export_leads",

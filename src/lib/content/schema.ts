@@ -300,6 +300,11 @@ export const SiteSchema = z.strictObject({
     country: Text,
     hours: Text,
     hours_schema: z.string(),
+    /**
+     * Days the office is closed (L9), as YYYY-MM-DD; empty by default. The admin's
+     * "New for more than one business day", "Due today" and follow-up days skip them.
+     */
+    holidays: z.array(z.iso.date()),
     states_served: z.array(Text).min(1),
     map_link: z.string(),
     license_line: Text,

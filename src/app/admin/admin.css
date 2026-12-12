@@ -20,11 +20,39 @@
 
 .adm a:not(.btn) {
   color: var(--link-color);
-  text-decoration: underline;
+  text-decoration: none;
   text-underline-offset: 3px;
 }
 .adm a:not(.btn):hover {
   color: var(--hover-color);
+  text-decoration: underline;
+}
+/* No text in the admin is underlined at rest (DESIGN.md §14, Links): a text link takes
+   its underline on hover and on keyboard focus. */
+.adm a:not(.btn):focus-visible {
+  text-decoration: underline;
+}
+/* Links drawn as boxes or rows (a menu item, a view or range button, a filter chip, a
+   status row, a legend entry, a bar, the logo, the current page size) keep their own
+   hover, a background or a border, and never take the underline. A row's name takes it instead (Dashboard, below).
+   A chart's columns, points and slices are links drawn as shapes: their figures stay plain. */
+.adm
+  :is(
+    .adm-menu-item,
+    .adm-chip,
+    .adm-srow,
+    .adm-legend-link,
+    .adm-bar,
+    .adm-logo,
+    .adm-filter a,
+    .adm-sizes a[aria-current],
+    svg a
+  ):is(:hover, :focus-visible) {
+  text-decoration: none;
+}
+/* A link inside a sentence is bold, so it never relies on colour alone. */
+.adm p a:not(.btn) {
+  font-weight: 700;
 }
 .adm :focus-visible {
   outline: 2px solid var(--focus);
@@ -127,12 +155,16 @@
   background: none;
   color: var(--link-color);
   font: inherit;
-  text-decoration: underline;
+  font-weight: 700;
+  text-decoration: none;
   text-underline-offset: 3px;
   cursor: pointer;
 }
 .adm-link-button:hover {
   color: var(--hover-color);
+}
+.adm-link-button:is(:hover, :focus-visible) {
+  text-decoration: underline;
 }
 .adm-check {
   min-height: 65px;
@@ -826,8 +858,10 @@
     order: -1;
     font-size: var(--text-body);
   }
-  /* Email and phone stack in the value column, under each other. */
-  .adm-table td.adm-contact span {
+  /* Email and phone stack in the value column, under each other; so do the name, the
+     company and the "Before" tag, a form and its service, a date and "Overdue". */
+  .adm-table td.adm-contact span,
+  .adm-table :is(td, tbody th) > :is(.adm-sub, .adm-before, .adm-due) {
     grid-column: 2;
   }
   .adm-table tbody tr {
@@ -1184,7 +1218,6 @@
   font-size: var(--text-small);
   font-weight: 400;
 }
-.adm-before,
 .adm-due,
 .adm-outcome {
   display: inline-block;
@@ -1196,8 +1229,23 @@
   font-weight: 700;
   white-space: nowrap;
 }
+/* "Before": a quiet tag on its own line under the name (and the company), so it never
+   sits beside the name and does not compete with the status chip. */
 .adm-before {
+  display: block;
+  width: fit-content;
+  margin-top: 4px;
+  padding: 0 8px;
+  border-radius: var(--radius);
+  background-color: var(--bg-secondary);
   color: var(--color-primary);
+  font-size: var(--text-small);
+  font-weight: 600;
+  white-space: nowrap;
+}
+/* A hovered row turns --bg-secondary: the tag turns white, so it keeps its shape. */
+.adm-table tbody tr:hover .adm-before {
+  background-color: var(--bg-primary);
 }
 .adm-due {
   display: block;
@@ -1451,11 +1499,13 @@
 .adm .adm-sorts .adm-sort {
   min-height: var(--tap-min);
   color: var(--link-color);
-  font-weight: 700;
+  font-weight: 400;
 }
+/* The current sort: bold, and its arrow points up or down (the others show a two-way
+   arrow). No underline, and not colour alone. */
 .adm .adm-sorts .adm-sort[aria-current] {
   color: var(--text-heading);
-  text-decoration: underline;
+  font-weight: 700;
 }
 @media (min-width: 761px) {
   .adm-phone-tools {
@@ -2091,18 +2141,21 @@
   gap: 2px;
 }
 /* A row is one link, but only its name looks like one: the count and percent are plain
-   figures (the base .adm a underline is taken off the row and put on the name). */
+   figures. The name takes the underline when the row is hovered or has keyboard focus. */
 .adm a:is(.adm-srow, .adm-legend-link, .adm-bar) {
   color: var(--text-heading);
   text-decoration: none;
 }
 .adm :is(.adm-srow-name, .adm-legend-name, .adm-bar-name) {
   color: var(--link-color);
-  text-decoration: underline;
+  text-decoration: none;
   text-underline-offset: 3px;
 }
-.adm a:is(.adm-srow, .adm-legend-link, .adm-bar):hover :is(.adm-srow-name, .adm-legend-name, .adm-bar-name) {
+.adm
+  a:is(.adm-srow, .adm-legend-link, .adm-bar):is(:hover, :focus-visible)
+  :is(.adm-srow-name, .adm-legend-name, .adm-bar-name) {
   color: var(--hover-color);
+  text-decoration: underline;
 }
 .adm .adm-srow {
   display: grid;
@@ -2306,6 +2359,10 @@
 }
 .adm-chart-table summary:hover {
   color: var(--hover-color);
+}
+:is(.adm-chart-table, .adm-more) summary:is(:hover, :focus-visible) {
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 /* A period in a chart's table links to its leads: a full-size target. */
 .adm .adm-chart-table th a {

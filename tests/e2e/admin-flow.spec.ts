@@ -200,6 +200,21 @@ test("leads list: search, views, sorting, page size, and several leads changed a
   await page.goto("/admin/leads?q=lead1%40");
   await expect(rows).toHaveCount(2);
   await expect(rows.first()).toContainText(t.leads.before);
+  // The tag sits on its own line under the name (and the company, when there is one),
+  // starting where the name starts; never beside it.
+  for (const row of await rows.all()) {
+    const tag = row.locator(".adm-before");
+    if (!(await tag.count())) continue;
+    const box = (await tag.boundingBox())!;
+    const name = (await row.locator(".adm-row-link").boundingBox())!;
+    expect(box.y).toBeGreaterThanOrEqual(name.y + name.height - 1);
+    expect(Math.abs(box.x - name.x)).toBeLessThan(2);
+    const company = row.locator("th .adm-sub");
+    if (await company.count()) {
+      const sub = (await company.boundingBox())!;
+      expect(box.y).toBeGreaterThanOrEqual(sub.y + sub.height - 1);
+    }
+  }
 
   // Page size and sorting live in the address.
   await page.goto("/admin/leads");

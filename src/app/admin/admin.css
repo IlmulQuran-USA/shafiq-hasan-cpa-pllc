@@ -2539,8 +2539,11 @@
   gap: 20px;
 }
 @media (min-width: 1081px) {
+  /* The chart card spans both rows; the second row takes the extra height, so the
+     sources card sits right under the pages card. */
   .adm-visits {
-    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+    grid-template-rows: auto 1fr;
     align-items: start;
   }
   .adm-visits-days {

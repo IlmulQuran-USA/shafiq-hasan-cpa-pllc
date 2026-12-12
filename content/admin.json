@@ -535,7 +535,7 @@
         "90": "Last 90 days",
         "365": "Last 12 months"
       },
-      "range_note": "{from} to {to}, Central time. Spam is not counted, except in \"Leads by status\". Select a bar or point to see its leads.",
+      "range_note": "{from} to {to}, Central time. Spam is not counted, except in “Leads by status”. Select a bar or point to see its leads.",
       "show_table": "Show as a table",
       "summary": "{title}. In all: {total}. Highest: {top}, {n}.",
       "summary_empty": "{title}. Nothing in this period.",

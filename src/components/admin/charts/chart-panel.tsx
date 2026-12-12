@@ -36,7 +36,9 @@ export function ChartPanel({
       {children}
       <details className="adm-chart-table">
         <summary>{showTable}</summary>
-        <div className="adm-table-wrap">
+        {/* It may scroll sideways and holds no link: a tab stop, with a name (a group, not a
+            region: the chart's own section is the landmark). */}
+        <div className="adm-table-wrap" tabIndex={0} role="group" aria-label={table.caption}>
           <table className="adm-table">
             <caption className="adm-sr">{table.caption}</caption>
             <thead>

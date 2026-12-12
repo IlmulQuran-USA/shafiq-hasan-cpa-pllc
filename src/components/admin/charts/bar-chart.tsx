@@ -1,3 +1,15 @@
+"use client";
+
+/*
+ * A client component on purpose, with no state and no effect: the Dashboard's page streams,
+ * and React may send a large server-rendered tree in parts. A part that arrives later
+ * inside an <svg> is parked in <svg style="display:none">, which the admin's CSP (no
+ * 'unsafe-inline' for styles) refuses, once per part. A client component gets plain data
+ * (numbers, words, links) and draws the whole <svg> in one go on the server, so the page
+ * can only pause around it, in HTML, where React parks parts in <div hidden>.
+ * Admin pages only; nothing here reaches a public page.
+ */
+
 export type Bar = {
   key: string;
   name: string;
@@ -24,7 +36,8 @@ export function BarChart({ bars, summary }: { bars: Bar[]; summary: string }) {
       {bars.map((b) => (
         <li key={b.key}>
           <a href={b.href} className="adm-bar" aria-label={b.label}>
-            <span className="adm-bar-name">{b.name}</span>
+            {/* The space keeps the visible text ("Contact form 14") inside the link's name. */}
+            <span className="adm-bar-name">{b.name}</span>{" "}
             <span className="adm-bar-value">{n(b.value)}</span>
             <svg className="adm-bar-svg" width="100%" height="10" aria-hidden="true" focusable="false">
               <rect className="adm-bar-track" width="100%" height="10" rx="4" />

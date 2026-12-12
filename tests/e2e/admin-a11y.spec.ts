@@ -80,7 +80,7 @@ test("sign-in screens: no axe violations, keyboard order, no sideways scroll", a
   await noAxeViolations(page, "code with an error");
   await page.getByRole("textbox", { name: t.code.label }).fill(GOOD_CODE);
   await page.getByRole("button", { name: t.code.button }).click();
-  await expect(page).toHaveURL(/\/admin\/leads$/);
+  await expect(page).toHaveURL(/\/admin$/);
 });
 
 test("signed-in screens: no axe violations, the skip link, no sideways scroll", async ({ page, browserName }) => {

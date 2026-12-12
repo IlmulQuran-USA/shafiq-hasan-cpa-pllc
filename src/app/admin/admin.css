@@ -1906,6 +1906,10 @@
 .adm-dash-section {
   margin-bottom: 32px;
 }
+/* A chart's filter jumps to the recent leads (#recent): clear of the phone's sticky top bar. */
+.adm-dash-section[id] {
+  scroll-margin-top: calc(var(--adm-topbar-h) + 16px);
+}
 .adm-chart-cols {
   display: grid;
   gap: 16px;

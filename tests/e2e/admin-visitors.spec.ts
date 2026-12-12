@@ -1,0 +1,81 @@
+import { readFileSync } from "node:fs";
+import path from "node:path";
+import { test } from "@playwright/test";
+import { adminText as t, adminUse, expect, openMenu, signIn, watchCsp } from "./admin-helpers";
+
+test.use(adminUse);
+test.describe.configure({ timeout: 180_000 });
+
+/*
+ * Admin v2, Stage 6: the Visitors page (docs/admin-v2-plan.md C11, F, I). Owner and staff
+ * see it; viewing it is logged (view_visitors). The stand-in holds counts for the last
+ * 35 days (tests/e2e/stubs/supabase-admin.mjs): the last 7 days are 161 visits, 144
+ * people and 366 page views. staff@example.test is the owner; helper@example.test is staff.
+ */
+
+const v = t.visitors;
+const counterOn =
+  JSON.parse(readFileSync(path.join(process.cwd(), "content/site.json"), "utf8")).analytics.visit_counter === "on";
+
+test("staff: Visitors from the menu, the chosen period's counts, pages and sources; the view is logged", async ({
+  page,
+}) => {
+  const violations = await watchCsp(page);
+  await signIn(page, "helper@example.test");
+  await (await openMenu(page)).getByRole("link", { name: t.header.visitors }).click();
+  await expect(page).toHaveURL(/\/admin\/visitors$/);
+  await expect(page.getByRole("heading", { level: 1, name: v.title })).toBeVisible();
+  // While the firm's setting is off, the page says so.
+  await expect(page.getByText(v.off)).toHaveCount(counterOn ? 0 : 1);
+
+  const ranges = page.getByRole("navigation", { name: v.ranges_label });
+  await expect(ranges.getByRole("link", { name: v.ranges["30"] })).toHaveAttribute("aria-current", "page");
+  await ranges.getByRole("link", { name: v.ranges["7"] }).click();
+  await expect(page).toHaveURL(/\/admin\/visitors\?range=7$/);
+  await expect(ranges.getByRole("link", { name: v.ranges["7"] })).toHaveAttribute("aria-current", "page");
+
+  // The card whose label is exactly this text ("Visits" is also part of "Leads per 100 visits").
+  const stat = (name: string) =>
+    page.locator(".adm-stat").filter({ has: page.locator("dt").getByText(name, { exact: true }) });
+  await expect(stat(v.stats.visits).locator(".adm-stat-value")).toHaveText("161");
+  await expect(stat(v.stats.people).locator(".adm-stat-value")).toHaveText("144");
+  await expect(stat(v.stats.views).locator(".adm-stat-value")).toHaveText("366");
+
+  const days = page.getByRole("region", { name: v.days.title });
+  // CSS locators for rows: on phones the tables become cards (display: block), which
+  // WebKit's accessibility tree no longer reports as table rows.
+  await expect(days.locator("tbody tr")).toHaveCount(7);
+  const pages = page.getByRole("region", { name: v.pages.title });
+  await expect(pages.locator("tbody th").first()).toContainText("Home");
+  await expect(pages.locator("tbody th").filter({ hasText: v.pages.other })).toHaveCount(1);
+  const sources = page.getByRole("region", { name: v.sources.title });
+  await expect(sources.locator("tbody th").first()).toHaveText(v.sources.names.google);
+
+  // Logged by the database, with the period, in the person's own activity.
+  await page.goto("/admin/activity");
+  const row = page.locator("tbody tr").filter({ hasText: t.actions.view_visitors }).first();
+  await expect(row).toBeVisible();
+  expect(violations).toEqual([]);
+});
+
+test("owner: the last 12 months, per month, newest first", async ({ page }) => {
+  await signIn(page);
+  await page.goto("/admin/visitors?range=365");
+  await expect(page.getByRole("heading", { level: 2, name: v.days.title_months })).toBeVisible();
+  const months = page.getByRole("region", { name: v.days.title_months }).locator("tbody tr");
+  // 365 days touch 12 or 13 calendar months; the newest comes first and holds counts.
+  expect([12, 13]).toContain(await months.count());
+  const thisMonth = new Date().toLocaleDateString("en-US", {
+    timeZone: "America/Chicago",
+    month: "long",
+    year: "numeric",
+  });
+  await expect(months.first().locator("th")).toHaveText(thisMonth);
+  await expect(months.first().locator("td").first()).not.toHaveText("0");
+  await expect(months.last().locator("td").first()).toHaveText("0");
+});
+
+test("signed out: the Visitors page sends to the sign-in page", async ({ page }) => {
+  await page.goto("/admin/visitors");
+  await expect(page).toHaveURL(/\/admin\/login/);
+});

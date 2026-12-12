@@ -275,7 +275,13 @@ test("E3 case 6: Optional, staff without an authenticator: let in on the passwor
   );
   await nudge.getByRole("button", { name: t.nudge.later }).click();
   await expect(nudge).toHaveCount(0);
-  expect((await saved).ok()).toBe(true);
+  const answer = await saved;
+  expect(answer.ok()).toBe(true);
+  // The whole answer, not only its headers: it also carries the refreshed page. A reload
+  // while that is still arriving cuts it off; WebKit then reports "Load failed", Next.js
+  // shows its built-in error page in the page being left, and the admin's CSP refuses
+  // that page's <style> (the trace of PR #22's CI run).
+  expect(await answer.finished()).toBeNull();
   await page.reload();
   await expect(page.getByRole("heading", { level: 1, name: t.leads.title })).toBeVisible();
   await expect(page.getByRole("note").filter({ hasText: t.nudge.text })).toHaveCount(0);

@@ -127,6 +127,10 @@ export function auditDetail(action: string, detail: AuditDetail, names: Names = 
     const n = typeof detail.factors === "number" ? detail.factors : 0;
     return fill(n === 1 ? t.reset_detail : t.reset_detail_many, { person, n });
   }
+  // Stage 6: the period the Visitors page showed.
+  if (action === "view_visitors" && detail.from && detail.to) {
+    return fill(t.visitors_detail, { from: formatDay(detail.from), to: formatDay(detail.to) });
+  }
   if (action === "mfa_policy_changed" && detail.from && detail.to) {
     return fill(t.policy_detail, { from: ruleText[detail.from] ?? detail.from, to: ruleText[detail.to] ?? detail.to });
   }

@@ -1754,3 +1754,63 @@
   margin-bottom: 8px;
   font-variant-numeric: tabular-nums;
 }
+
+/* ── Visitors (Stage 6): four counts, then the tables ───────────────────────── */
+.adm-stats {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin-bottom: 24px;
+}
+@media (min-width: 1081px) {
+  .adm-stats {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 16px;
+  }
+}
+.adm-stat {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.adm-stat dt {
+  color: var(--text-heading);
+  font-weight: 700;
+}
+.adm-stat-value {
+  color: var(--text-heading);
+  font-family: var(--font-family-heading);
+  font-size: var(--text-h2);
+  line-height: var(--heading-leading);
+  font-variant-numeric: tabular-nums;
+}
+.adm-stat-hint {
+  color: var(--text-muted);
+  font-size: var(--text-small);
+}
+.adm-visits {
+  display: grid;
+  gap: 24px;
+}
+@media (min-width: 1081px) {
+  .adm-visits {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    align-items: start;
+  }
+  .adm-visits-days {
+    grid-row: span 2;
+  }
+}
+.adm-table .adm-num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+@media (max-width: 760px) {
+  .adm-table td.adm-num {
+    text-align: left;
+  }
+  .adm-table tbody th .adm-note {
+    grid-column: 2;
+    margin-top: 0;
+  }
+}

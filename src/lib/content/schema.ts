@@ -388,7 +388,15 @@ export const SiteSchema = z.strictObject({
       no: Text,
     }),
   }),
-  analytics: z.strictObject({ ...help, ga4_id: z.string() }),
+  analytics: z.strictObject({
+    ...help,
+    ga4_id: z.string(),
+    /**
+     * The site's own visit counter (docs/admin-v2-plan.md G). Read when the site is built,
+     * so every page stays static; "off" renders no beacon and /v writes nothing.
+     */
+    visit_counter: z.enum(["off", "on"]),
+  }),
   nav: z.array(NavItem),
   nav_button: z.strictObject({ label: Text, page: PageRef }),
   footer: z.strictObject({

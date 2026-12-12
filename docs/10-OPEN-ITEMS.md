@@ -171,5 +171,6 @@ Agreed to build after Admin v2 (`docs/admin-v2-plan.md`), not in it:
 - Who logs in to the admin (names and emails)
 - How many months a lead is kept
 - Google Analytics: yes or no (if yes, the Privacy Policy changes)
+- The visit counter (admin v2 Stage 6) is built and off. Before it is turned on (`analytics.visit_counter` in `content/site.json`: `"off"` or `"on"`, takes effect with the next deployment), the firm adds a paragraph to the Privacy Policy, in its own words, covering the facts listed in the Stage 6 pull request (G6). The setting has no help note in the file itself: `content/site.json` reaches every visitor's browser, so each word there costs every page
 - Monthly newsletter: the current one is generic content from CPA Site Solutions and its sign-up runs on their service, so it ends when ProSites is cancelled. Keep one or not?
 - Client portal: stays on the existing portal for now. Final decision at the end, when the firm's admin gives the details

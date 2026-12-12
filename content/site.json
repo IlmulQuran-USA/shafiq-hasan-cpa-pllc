@@ -101,7 +101,8 @@
 
   "analytics": {
     "_help": "Leave empty to disable. Paste a Google Analytics 4 Measurement ID (G-XXXXXXX) to enable.",
-    "ga4_id": ""
+    "ga4_id": "",
+    "visit_counter": "off"
   },
 
   "nav": [

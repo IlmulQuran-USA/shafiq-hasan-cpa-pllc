@@ -28,6 +28,14 @@ export const LeadsIcon = () => (
   </Icon>
 );
 
+/** Three rising bars: the visit counts. */
+export const VisitorsIcon = () => (
+  <Icon>
+    <path d="M4 20h16" />
+    <path d="M7 16v-4M12 16V8M17 16V5" />
+  </Icon>
+);
+
 /** A clock: what I did, when. */
 export const ActivityIcon = () => (
   <Icon>

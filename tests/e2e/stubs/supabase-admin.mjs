@@ -262,7 +262,25 @@ async function seed(pg) {
       LEAD_COLUMNS.map((c) => lead[c]),
     );
   }
+  await pg.exec(VISIT_COUNTS);
 }
+
+/**
+ * Stand-in visit counts for the Visitors page (Stage 6): the last 35 days in Central
+ * time, six pages and sources, numbers from a fixed pattern. Counts only, as the real
+ * table holds. The last 7 days: 161 visits, 144 people, 366 page views (tests/e2e/admin-visitors.spec.ts).
+ */
+const VISIT_COUNTS = `
+  insert into public.visits_daily (day, path, source, views, entries)
+  select (now() at time zone 'America/Chicago')::date - g, p.path, p.source,
+         p.base + (g * 7 + p.k) % 9, least(p.base + (g * 7 + p.k) % 9, p.entries + (g * 3 + p.k) % 4)
+  from generate_series(0, 34) g
+  cross join (values ('/', 'google', 12, 6, 1), ('/services/tax', 'google', 8, 4, 2), ('/contact', 'direct', 4, 1, 3),
+                     ('/about', 'facebook', 3, 2, 4), ('/services/payroll', 'bing', 2, 1, 5), ('other', 'other-site', 1, 1, 6))
+       as p(path, source, base, entries, k);
+  insert into public.visit_days (day, people)
+  select (now() at time zone 'America/Chicago')::date - g, 15 + (g * 5) % 11 from generate_series(0, 34) g;
+`;
 
 /** Copies every person not yet in the database (auth.users, and public.staff for staff). */
 const synced = new Set();

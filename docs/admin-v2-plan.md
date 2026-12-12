@@ -610,6 +610,15 @@ The firm needs to add a short paragraph to `content/pages/privacy.json`, in its 
 
 **The counter stays off in production** until that text is approved. A content value `analytics.visit_counter` (`off` / `on`) controls it, set by the firm, the same way `ga4_id` works today. This is a feature setting, not a check that can be turned off.
 
+*As built (Stage 6):*
+- **The person value (L8)** never carries the address to the database. `/v` sends a keyed SHA-256 of (the Central date + IP + browser string), with `VISIT_TOKEN` as the key; the database salts it again with the day's random salt and keeps it for that day only. So `u=1` is not sent by the beacon: the server works out the person itself.
+- **"Deleted at midnight"** happens with the first `record_visit` of the next day (Central time), not by a scheduled job: there is no `pg_cron` on the test databases, and no other job runs on the site. Until that first call, the day before's hashes stay in the private table, where nothing reads them; the Visitors page reads only counts.
+- **Limits (G4):** a day holds at most 16 pages × 13 sources rows (the 12 sources and `other`), and at most 20,000 people; beyond that, page views are still counted but no more hashes are kept.
+- **Who writes:** `record_visit` is owned by a new role, `visit_counter` (no login, no RLS bypass, rights on the visit tables only). `admin_visits` is owned by `lead_admin`, which may only read the counts.
+- **Off means no code at all:** `next.config.ts` writes the setting into the build as a constant (`process.env.VISIT_COUNTER`), and `site-chrome.tsx` loads the beacon only in an "on" build, so with "off" every public page is byte-for-byte what it was before Stage 6 (JS, CSS and HTML; `scripts/route-sizes.mjs`).
+- **CI:** the committed content keeps the counter off; a `visits` job switches it on in its own checkout (`scripts/visit-counter-on.mjs`) and runs the "on" e2e tests, the public CSP and scope tests, and Lighthouse on three routes.
+- **The Visitors page** shows tables (per day, or per month for 12 months; pages; sources) and four counts. The charts come with Stage 7 (H).
+
 ### G7. Bots
 
 Four layers, none perfect:

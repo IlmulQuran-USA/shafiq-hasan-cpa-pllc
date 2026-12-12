@@ -156,3 +156,13 @@ test("Stage 5 screens: Team, its dialog, Settings, the set-up page, the reminder
   await noAxeViolations(page, "set-up from Settings");
   await noSidewaysScroll(page, "set-up from Settings");
 });
+
+test("Stage 6 screen: Visitors, staff, at every period", async ({ page }) => {
+  await signIn(page, "helper@example.test");
+  for (const range of ["", "?range=7", "?range=365"]) {
+    await page.goto(`/admin/visitors${range}`);
+    await expect(page.getByRole("heading", { level: 1, name: t.visitors.title })).toBeVisible();
+    await noAxeViolations(page, `visitors ${range || "30 days"}`);
+    await noSidewaysScroll(page, `visitors ${range || "30 days"}`);
+  }
+});

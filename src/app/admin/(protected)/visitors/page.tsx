@@ -1,0 +1,269 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import site from "../../../../../content/site.json";
+import { AdminUnavailable, rpcCode } from "@/lib/admin/access";
+import { addDays, formatDay } from "@/lib/admin/dates";
+import { fill } from "@/lib/admin/format";
+import { requireStaffPage } from "@/lib/admin/guard";
+import { adminText } from "@/lib/admin/text";
+import { counterOn } from "@/lib/visits/hosts";
+
+export const metadata: Metadata = { title: adminText.visitors.title };
+
+const t = adminText.visitors;
+const sourceText = t.sources.names as Record<string, string>;
+
+/** The periods offered, in days; 30 is the default (docs/admin-v2-plan.md H, I). */
+const RANGES = [7, 30, 90, 365] as const;
+type Range = (typeof RANGES)[number];
+const rangeOf = (v: unknown): Range => RANGES.find((r) => String(r) === v) ?? 30;
+const href = (r: Range) => (r === 30 ? "/admin/visitors" : `/admin/visitors?range=${r}`);
+
+type Day = { day: string; views: number; entries: number; people: number };
+type Answer = {
+  days: Day[];
+  pages: { path: string; views: number; entries: number }[];
+  sources: { source: string; views: number; entries: number }[];
+  leads: number;
+};
+
+/** A page's name: its menu or footer label, else the start of its title; the address below it. */
+const PAGE_NAMES = new Map<string, string>(
+  [
+    ...site.nav.flatMap((n) => [n, ...(("children" in n ? n.children : undefined) ?? [])]),
+    site.nav_button,
+    ...site.footer.quick_links,
+  ].map((n) => [n.page === "index" ? "/" : `/${n.page}`, n.label]),
+);
+const pageName = (path: string) => (path === "other" ? t.pages.other : (PAGE_NAMES.get(path) ?? path));
+
+const n = (v: number) => v.toLocaleString("en-US");
+const MONTH = new Intl.DateTimeFormat("en-US", { timeZone: "UTC", month: "long", year: "numeric" });
+
+/** Per day for up to 90 days; per month (newest first) for a year. */
+function rows(days: Day[], range: Range) {
+  const list =
+    range <= 90
+      ? days.map((d) => ({ key: d.day, label: formatDay(d.day), ...d }))
+      : [
+          ...days
+            .reduce((m, d) => {
+              const k = d.day.slice(0, 7);
+              const a = m.get(k) ?? {
+                key: k,
+                label: MONTH.format(new Date(`${k}-15T12:00:00Z`)),
+                day: k,
+                views: 0,
+                entries: 0,
+                people: 0,
+              };
+              m.set(k, { ...a, views: a.views + d.views, entries: a.entries + d.entries, people: a.people + d.people });
+              return m;
+            }, new Map<string, Day & { key: string; label: string }>())
+            .values(),
+        ];
+  return list.reverse();
+}
+
+/**
+ * /admin/visitors, every member (F): the site's own visit counts (C11, G). admin_visits
+ * checks the sign-in rule again and logs the view (view_visitors) before it answers.
+ * Counts only: the database holds no address and nothing that identifies a person.
+ * While the firm's setting is "off" the page says so.
+ */
+export default async function VisitorsPage({ searchParams }: PageProps<"/admin/visitors">) {
+  const { supabase } = await requireStaffPage();
+  const range = rangeOf((await searchParams).range);
+  const today = new Date().toLocaleDateString("en-CA", { timeZone: "America/Chicago" });
+  const from = addDays(today, -(range - 1));
+  const { data, error } = await supabase.rpc("admin_visits", { p_from: from, p_to: today });
+  if (error) throw new AdminUnavailable(rpcCode(error));
+  const a = data as unknown as Answer;
+  const total = a.days.reduce(
+    (s, d) => ({ views: s.views + d.views, entries: s.entries + d.entries, people: s.people + d.people }),
+    { views: 0, entries: 0, people: 0 },
+  );
+  const per100 =
+    total.entries > 0 ? ((a.leads / total.entries) * 100).toLocaleString("en-US", { maximumFractionDigits: 1 }) : "–";
+  const monthly = range > 90;
+
+  return (
+    <>
+      <div className="adm-page-head">
+        <div>
+          <h1 className="adm-title">{t.title}</h1>
+          <p className="adm-intro">{t.intro}</p>
+        </div>
+      </div>
+
+      {!counterOn() && (
+        <p className="adm-nudge" role="status">
+          {t.off}
+        </p>
+      )}
+
+      <nav aria-label={t.ranges_label} className="adm-filter">
+        <ul>
+          {RANGES.map((r) => (
+            <li key={r}>
+              <Link href={href(r)} prefetch={false} aria-current={r === range ? "page" : undefined}>
+                {t.ranges[String(r) as keyof typeof t.ranges]}
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </nav>
+      <p className="adm-count">{fill(t.range_note, { from: formatDay(from), to: formatDay(today) })}</p>
+
+      <dl className="adm-stats">
+        <div className="adm-panel adm-stat">
+          <dt>{t.stats.visits}</dt>
+          <dd className="adm-stat-value">{n(total.entries)}</dd>
+          <dd className="adm-stat-hint">{t.stats.visits_hint}</dd>
+        </div>
+        <div className="adm-panel adm-stat">
+          <dt>{t.stats.people}</dt>
+          <dd className="adm-stat-value">{n(total.people)}</dd>
+          <dd className="adm-stat-hint">{t.stats.people_hint}</dd>
+        </div>
+        <div className="adm-panel adm-stat">
+          <dt>{t.stats.views}</dt>
+          <dd className="adm-stat-value">{n(total.views)}</dd>
+          <dd className="adm-stat-hint">{t.stats.views_hint}</dd>
+        </div>
+        <div className="adm-panel adm-stat">
+          <dt>{t.stats.leads}</dt>
+          <dd className="adm-stat-value">{per100}</dd>
+          <dd className="adm-stat-hint">
+            {total.entries > 0
+              ? fill(t.stats.leads_hint, { leads: n(a.leads), visits: n(total.entries) })
+              : t.stats.leads_none}
+          </dd>
+        </div>
+      </dl>
+
+      {total.views === 0 ? (
+        <div className="adm-panel adm-empty" role="status">
+          <p>{t.empty}</p>
+        </div>
+      ) : (
+        <div className="adm-visits">
+          <section aria-labelledby="adm-v-days" className="adm-visits-days">
+            <h2 id="adm-v-days" className="adm-h2">
+              {monthly ? t.days.title_months : t.days.title}
+            </h2>
+            <div className="adm-panel adm-table-wrap">
+              <table className="adm-table">
+                <thead>
+                  <tr>
+                    <th scope="col">{monthly ? t.days.month : t.days.date}</th>
+                    <th scope="col" className="adm-num">
+                      {t.days.visits}
+                    </th>
+                    <th scope="col" className="adm-num">
+                      {t.days.people}
+                    </th>
+                    <th scope="col" className="adm-num">
+                      {t.days.views}
+                    </th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {rows(a.days, range).map((d) => (
+                    <tr key={d.key}>
+                      <th scope="row" data-label={monthly ? t.days.month : t.days.date} className="adm-nowrap">
+                        {monthly ? d.label : <time dateTime={d.day}>{d.label}</time>}
+                      </th>
+                      <td data-label={t.days.visits} className="adm-num">
+                        {n(d.entries)}
+                      </td>
+                      <td data-label={t.days.people} className="adm-num">
+                        {n(d.people)}
+                      </td>
+                      <td data-label={t.days.views} className="adm-num">
+                        {n(d.views)}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </section>
+
+          <section aria-labelledby="adm-v-pages">
+            <h2 id="adm-v-pages" className="adm-h2">
+              {t.pages.title}
+            </h2>
+            <div className="adm-panel adm-table-wrap">
+              <table className="adm-table">
+                <thead>
+                  <tr>
+                    <th scope="col">{t.pages.page}</th>
+                    <th scope="col" className="adm-num">
+                      {t.pages.views}
+                    </th>
+                    <th scope="col" className="adm-num">
+                      {t.pages.entries}
+                    </th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {a.pages.map((p) => (
+                    <tr key={p.path}>
+                      <th scope="row" data-label={t.pages.page}>
+                        {pageName(p.path)}
+                        {p.path !== "other" && PAGE_NAMES.has(p.path) && <span className="adm-note">{p.path}</span>}
+                      </th>
+                      <td data-label={t.pages.views} className="adm-num">
+                        {n(p.views)}
+                      </td>
+                      <td data-label={t.pages.entries} className="adm-num">
+                        {n(p.entries)}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </section>
+
+          <section aria-labelledby="adm-v-sources">
+            <h2 id="adm-v-sources" className="adm-h2">
+              {t.sources.title}
+            </h2>
+            <div className="adm-panel adm-table-wrap">
+              <table className="adm-table">
+                <thead>
+                  <tr>
+                    <th scope="col">{t.sources.source}</th>
+                    <th scope="col" className="adm-num">
+                      {t.sources.visits}
+                    </th>
+                    <th scope="col" className="adm-num">
+                      {t.sources.views}
+                    </th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {a.sources.map((s) => (
+                    <tr key={s.source}>
+                      <th scope="row" data-label={t.sources.source}>
+                        {sourceText[s.source] ?? s.source}
+                      </th>
+                      <td data-label={t.sources.visits} className="adm-num">
+                        {n(s.entries)}
+                      </td>
+                      <td data-label={t.sources.views} className="adm-num">
+                        {n(s.views)}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </section>
+        </div>
+      )}
+    </>
+  );
+}

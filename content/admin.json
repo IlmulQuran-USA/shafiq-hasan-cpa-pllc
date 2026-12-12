@@ -130,7 +130,8 @@
     },
     "menu": "Menu",
     "team": "Team",
-    "settings": "Settings"
+    "settings": "Settings",
+    "visitors": "Visitors"
   },
   "statuses": {
     "new": "New",
@@ -463,7 +464,8 @@
     "reset_detail_many": "{person}: {n} authenticators removed",
     "sign_in_ok_detail": "{person}",
     "sign_in_failed_detail": "{person}: did not work ({code}). Try again from the Team page.",
-    "policy_detail": "{from} to {to}"
+    "policy_detail": "{from} to {to}",
+    "visitors_detail": "{from} to {to}"
   },
   "activity": {
     "title": "My activity",
@@ -477,6 +479,68 @@
     },
     "count_one": "1 entry",
     "count_many": "{n} entries"
+  },
+  "visitors": {
+    "title": "Visitors",
+    "intro": "Visits to the website, counted by the site itself, without cookies. Only counts are kept: no address and no browser details. To count each person once a day, a one-way code is kept for that day only.",
+    "off": "The visit counter is off. It starts once the firm has updated its Privacy Policy and turned the counter on.",
+    "empty": "No visits counted yet.",
+    "ranges_label": "Period",
+    "ranges": {
+      "7": "Last 7 days",
+      "30": "Last 30 days",
+      "90": "Last 90 days",
+      "365": "Last 12 months"
+    },
+    "range_note": "{from} to {to}, Central time",
+    "stats": {
+      "visits": "Visits",
+      "visits_hint": "A visit starts when someone arrives from outside the site.",
+      "people": "People",
+      "people_hint": "Each person is counted once a day.",
+      "views": "Page views",
+      "views_hint": "Every page opened, including pages within a visit.",
+      "leads": "Leads per 100 visits",
+      "leads_hint": "{leads} leads (spam not counted) from {visits} visits.",
+      "leads_none": "No visits yet in this period."
+    },
+    "days": {
+      "title": "Visits per day",
+      "title_months": "Visits per month",
+      "date": "Day",
+      "month": "Month",
+      "visits": "Visits",
+      "people": "People",
+      "views": "Page views"
+    },
+    "pages": {
+      "title": "Most viewed pages",
+      "page": "Page",
+      "views": "Page views",
+      "entries": "Visits that started here",
+      "other": "Other addresses (not a page of the site)"
+    },
+    "sources": {
+      "title": "Where visits come from",
+      "source": "Came from",
+      "visits": "Visits",
+      "views": "Page views",
+      "names": {
+        "direct": "Typed the address, a bookmark or an app",
+        "google": "Google",
+        "bing": "Bing",
+        "duckduckgo": "DuckDuckGo",
+        "yahoo": "Yahoo",
+        "facebook": "Facebook",
+        "instagram": "Instagram",
+        "linkedin": "LinkedIn",
+        "x": "X (Twitter)",
+        "youtube": "YouTube",
+        "email": "An email",
+        "other-site": "Another website",
+        "other": "Unknown"
+      }
+    }
   },
   "loading": {
     "label": "Loading"

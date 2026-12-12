@@ -30,7 +30,7 @@ export function Card({
   children: ReactNode;
 }) {
   return (
-    <section className={`adm-card${className ? ` ${className}` : ""}`} aria-labelledby={id}>
+    <section className={`adm-dash-card${className ? ` ${className}` : ""}`} aria-labelledby={id}>
       <div className="adm-card-head">
         <h2 id={id} className="adm-card-title">
           {title}

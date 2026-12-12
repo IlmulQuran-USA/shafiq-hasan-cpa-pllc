@@ -1847,7 +1847,7 @@
 }
 
 /* Cards: a head (title, badge, rule), then the body. */
-.adm-card {
+.adm-dash-card {
   min-width: 0;
   padding: 20px;
   border: 1px solid var(--border-color);
@@ -1856,7 +1856,7 @@
   box-shadow: var(--shadow);
 }
 @media (max-width: 760px) {
-  .adm-card {
+  .adm-dash-card {
     padding: 16px;
   }
 }

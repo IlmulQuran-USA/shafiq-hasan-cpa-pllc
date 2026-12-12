@@ -140,7 +140,7 @@ export default async function Dashboard({ searchParams }: PageProps<"/admin">) {
       </div>
 
       {!a.any_leads ? (
-        <div className="adm-card adm-empty" role="status">
+        <div className="adm-dash-card adm-empty" role="status">
           <p>{t.empty}</p>
         </div>
       ) : (

@@ -495,7 +495,7 @@
       "total": "All leads",
       "clients": "{n} became clients",
       "total_hint": "Spam not counted",
-      "first": "Time to first contact",
+      "first": "First contact",
       "received": "Received this week",
       "first_hint": "Median office hours, {contacted} of {total} leads contacted",
       "first_value": "{n} h",

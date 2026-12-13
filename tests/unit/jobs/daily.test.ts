@@ -22,7 +22,7 @@ const AUDIT_HEAD = "a".repeat(32) + "0123456789abcdef".repeat(2);
 const NOTES_HEAD = "b".repeat(32) + "fedcba9876543210".repeat(2);
 const MONDAY = "2026-12-14";
 
-type Db = { run: Response | Error; mark: Response | Error; resend: Response | Error };
+type Db = { run: Response | Error; numbers: Response | Error; mark: Response | Error; resend: Response | Error };
 let db: Db;
 const calls: { url: string; headers: Headers; body: Record<string, unknown> }[] = [];
 
@@ -35,6 +35,16 @@ const answer = (email: boolean, day = MONDAY) =>
     email: email ? { audit: { seq: 1234, head: AUDIT_HEAD }, notes: { seq: 56, head: NOTES_HEAD } } : null,
   });
 
+/** The Monday's lead numbers (After v2, P1): counts and two dates only. */
+const NUMBERS = {
+  week: { from: "2026-12-07", to: "2026-12-13" },
+  received: 1234,
+  still_new: 2,
+  new_late: 3,
+  overdue: 4,
+  unassigned: 5,
+};
+
 const fetchMock = vi.fn<typeof fetch>(async (input, init) => {
   const req = input instanceof Request ? input : new Request(String(input), init);
   const url = req.url;
@@ -42,11 +52,13 @@ const fetchMock = vi.fn<typeof fetch>(async (input, init) => {
   calls.push({ url, headers: req.headers, body: text ? JSON.parse(text) : {} });
   const reply = url.endsWith("/rest/v1/rpc/run_daily_job")
     ? db.run
-    : url.endsWith("/rest/v1/rpc/daily_job_email_sent")
-      ? db.mark
-      : url.startsWith("https://api.resend.com/")
-        ? db.resend
-        : new Response("not here", { status: 418 });
+    : url.endsWith("/rest/v1/rpc/daily_job_lead_numbers")
+      ? db.numbers
+      : url.endsWith("/rest/v1/rpc/daily_job_email_sent")
+        ? db.mark
+        : url.startsWith("https://api.resend.com/")
+          ? db.resend
+          : new Response("not here", { status: 418 });
   if (reply instanceof Error) throw reply;
   return reply.clone();
 });
@@ -67,7 +79,7 @@ async function notFound(fn: () => unknown) {
 const to = (path: string) => calls.filter((c) => c.url.endsWith(path) || c.url.startsWith(path));
 
 beforeEach(() => {
-  db = { run: answer(false), mark: ok(true), resend: ok({ id: "stand-in" }) };
+  db = { run: answer(false), numbers: ok(NUMBERS), mark: ok(true), resend: ok({ id: "stand-in" }) };
   calls.length = 0;
   fetchMock.mockClear();
   errors.mockClear();
@@ -179,8 +191,65 @@ describe("Monday: the record email", () => {
     expect(mark.headers.get("apikey")).toBe(PUBLISHABLE);
     expect(calls.map((c) => new URL(c.url).pathname)).toEqual([
       "/rest/v1/rpc/run_daily_job",
+      "/rest/v1/rpc/daily_job_lead_numbers",
       "/emails",
       "/rest/v1/rpc/daily_job_email_sent",
+    ]);
+  });
+
+  it('"Leads last week": the counts only, after the fingerprints, from the job\'s own path with the office-time cutoff', async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-12-14T14:00:00Z")); // Monday 8:00 am Central
+    try {
+      db.run = answer(true);
+      const { GET } = await route();
+      expect((await GET(cron(`Bearer ${TOKEN}`))).status).toBe(200);
+    } finally {
+      vi.useRealTimers();
+    }
+    const [call] = to("/rest/v1/rpc/daily_job_lead_numbers");
+    expect(call.headers.get("apikey")).toBe(PUBLISHABLE);
+    expect(call.headers.get("authorization")).toBeNull();
+    // 8 office hours back from Monday 8:00 am (office 9 to 5, Monday to Friday): Friday 9:00 am Central.
+    expect(call.body).toEqual({ p_token: TOKEN, p_new_before: "2026-12-11T15:00:00.000Z" });
+    const text = String(to("https://api.resend.com/")[0].body.text);
+    const part = text.slice(text.indexOf("Leads last week"));
+    expect(text.indexOf("Leads last week")).toBeGreaterThan(text.indexOf("Keep this email."));
+    expect(part).toContain("Leads last week (December 7 to December 13, 2026):");
+    expect(part).toContain("- Received: 1,234 (spam not counted)");
+    expect(part).toContain("- Of those, still New: 2");
+    expect(part).toContain("- New for more than one business day: 3");
+    expect(part).toContain("- Follow-ups overdue: 4");
+    expect(part).toContain("- Not given to anyone: 5");
+    expect(text).not.toMatch(/@|<|https?:/);
+  });
+
+  it("numbers that cannot be read: the email still goes with one line saying so, and the failure is logged with a code", async () => {
+    db.run = answer(true);
+    const { GET } = await route();
+    for (const reply of [
+      new Response("{}", { status: 500 }),
+      new TypeError("fetch failed"),
+      ok(null),
+      ok({ ...NUMBERS, received: -1 }),
+      ok({ ...NUMBERS, name: "Avery", received: "3" }),
+    ]) {
+      db.numbers = reply;
+      expect((await GET(cron(`Bearer ${TOKEN}`))).status).toBe(200);
+    }
+    const sent = to("https://api.resend.com/").map((e) => String(e.body.text));
+    expect(sent).toHaveLength(5);
+    for (const text of sent) {
+      expect(text).toContain("Leads last week: the numbers could not be read today. The Dashboard shows them.");
+      expect(text).toContain(`Audit log, entry 1,234: ${AUDIT_HEAD}`);
+      expect(text).not.toMatch(/Avery|Received:/);
+    }
+    expect(errors.mock.calls.map((c) => c[0])).toEqual([
+      "[jobs] lead numbers failed (http:500)",
+      "[jobs] lead numbers failed (network)",
+      "[jobs] lead numbers failed (answer)",
+      "[jobs] lead numbers failed (answer)",
+      "[jobs] lead numbers failed (answer)",
     ]);
   });
 

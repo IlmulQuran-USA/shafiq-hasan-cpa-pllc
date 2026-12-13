@@ -989,7 +989,7 @@
     "later": "Remind me next week"
   },
   "chain_email": {
-    "_about": "The Monday email of the daily job (/cron/daily, docs/admin-v2-plan.md L1). Fingerprints and numbers only: no lead data, no personal data.",
+    "_about": "The Monday email of the daily job (/cron/daily, docs/admin-v2-plan.md L1, P1). Fingerprints and numbers only: no lead data, no personal data.",
     "subject": "{firm}: the admin's record on {date}",
     "intro": "The newest fingerprints of the admin's record on {date} (Central time):",
     "audit": "Audit log, entry {seq}: {head}",
@@ -997,6 +997,14 @@
     "no_notes": "Notes: none yet.",
     "compare": "To compare, open the admin's Audit log, choose \"Check the record\", and enter these numbers under \"Compare a fingerprint\": each fingerprint shown must be the same as here.",
     "keep": "Keep this email. If a fingerprint is ever different, tell your IT contact the same day.",
+    "leads_title": "Leads last week ({from} to {to}):",
+    "leads_received": "- Received: {n} (spam not counted)",
+    "leads_still_new": "- Of those, still New: {n}",
+    "leads_now": "Now, as this email is sent:",
+    "leads_new_late": "- New for more than one business day: {n}",
+    "leads_overdue": "- Follow-ups overdue: {n}",
+    "leads_unassigned": "- Not given to anyone: {n}",
+    "leads_unavailable": "Leads last week: the numbers could not be read today. The Dashboard shows them.",
     "sent_by": "Sent by the website's daily job. Nobody needs to reply."
   }
 }

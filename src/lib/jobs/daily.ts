@@ -1,5 +1,6 @@
 import "server-only";
 import { Resend } from "resend";
+import { BUSINESS_DAY_MS, officeTimeBefore } from "@/lib/admin/business-time";
 import { fill } from "@/lib/admin/format";
 import { adminText, firmName } from "@/lib/admin/text";
 import { headerSafe } from "@/lib/forms/email";
@@ -13,6 +14,11 @@ import { jobEnv } from "@/lib/jobs/env";
  *   the log's chain and of the notes' chain, and this module emails them to the owner
  *   (CHAIN_HEAD_EMAIL) through Resend. Fingerprints and numbers only: no lead data, no
  *   personal data.
+ * - in the same Monday email, "Leads last week" (docs/admin-v2-plan.md P1): counts only,
+ *   from the database through the job's own token (daily_job_lead_numbers), with the
+ *   Dashboard's definitions. The "New for more than one business day" cutoff is office
+ *   time, so it is computed here, as for the Dashboard (C11). If the numbers cannot be
+ *   read, the email still goes, with one line saying so: the fingerprints come first.
  *
  * The database decides everything: today's date, whether it is Monday, whether the
  * email already went out today. A second run on the same day deletes nothing more and
@@ -32,6 +38,15 @@ export function bearerToken(header: string | null): string | null {
 }
 
 type Head = { seq: number; head: string };
+/** The Monday's lead numbers (counts and two dates only). */
+export type LeadNumbers = {
+  week: { from: string; to: string };
+  received: number;
+  still_new: number;
+  new_late: number;
+  overdue: number;
+  unassigned: number;
+};
 type JobAnswer = {
   day: string;
   deleted: { codes: number; salts: number };
@@ -60,8 +75,38 @@ async function rpc(env: Env, fn: string, args: Record<string, unknown>): Promise
   }
 }
 
-/** The Monday email: the two fingerprints, their numbers and one sentence on how to compare them. */
-export function chainEmail(day: string, heads: NonNullable<JobAnswer["email"]>) {
+/** "December 7" (Central dates as they are; the day is fixed at noon UTC). */
+const shortDate = (day: string, year = false) =>
+  new Date(`${day}T12:00:00Z`).toLocaleDateString("en-US", {
+    timeZone: "UTC",
+    month: "long",
+    day: "numeric",
+    ...(year ? { year: "numeric" } : {}),
+  });
+
+/** "Leads last week": the numbers, or one line when they could not be read. */
+function leadLines(numbers: LeadNumbers | null): string[] {
+  const t = adminText.chain_email;
+  if (!numbers) return [t.leads_unavailable];
+  const n = (v: number) => v.toLocaleString("en-US");
+  return [
+    fill(t.leads_title, { from: shortDate(numbers.week.from), to: shortDate(numbers.week.to, true) }),
+    fill(t.leads_received, { n: n(numbers.received) }),
+    fill(t.leads_still_new, { n: n(numbers.still_new) }),
+    "",
+    t.leads_now,
+    fill(t.leads_new_late, { n: n(numbers.new_late) }),
+    fill(t.leads_overdue, { n: n(numbers.overdue) }),
+    fill(t.leads_unassigned, { n: n(numbers.unassigned) }),
+  ];
+}
+
+/**
+ * The Monday email: the two fingerprints, their numbers and one sentence on how to
+ * compare them; then "Leads last week" (numbers only, or one line when they could not
+ * be read).
+ */
+export function chainEmail(day: string, heads: NonNullable<JobAnswer["email"]>, numbers: LeadNumbers | null) {
   const t = adminText.chain_email;
   const date = new Date(`${day}T12:00:00Z`).toLocaleDateString("en-US", {
     timeZone: "UTC",
@@ -83,9 +128,41 @@ export function chainEmail(day: string, heads: NonNullable<JobAnswer["email"]>) 
     "",
     t.keep,
     "",
+    ...leadLines(numbers),
+    "",
     t.sent_by,
   ].filter((line, i, all) => line !== "" || (i > 0 && all[i - 1] !== ""));
   return { subject: headerSafe(fill(t.subject, { firm: firmName, date })), text: lines.join("\n") };
+}
+
+const count = (v: unknown) => typeof v === "number" && Number.isInteger(v) && v >= 0;
+const isDay = (v: unknown) => typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v);
+
+function isNumbers(data: unknown): data is LeadNumbers {
+  if (!data || typeof data !== "object") return false;
+  const n = data as Record<string, unknown>;
+  const week = n.week as Record<string, unknown> | null | undefined;
+  return (
+    !!week &&
+    isDay(week.from) &&
+    isDay(week.to) &&
+    ["received", "still_new", "new_late", "overdue", "unassigned"].every((k) => count(n[k]))
+  );
+}
+
+/** The lead numbers for the Monday email, or null (logged with a code) when they cannot be read. */
+async function leadNumbers(env: Env, token: string, now: Date): Promise<LeadNumbers | null> {
+  const newBefore = officeTimeBefore(now, BUSINESS_DAY_MS).toISOString();
+  const res = await rpc(env, "daily_job_lead_numbers", { p_token: token, p_new_before: newBefore });
+  if (!res.ok) {
+    console.error(`[jobs] lead numbers failed (${res.code})`);
+    return null;
+  }
+  if (!isNumbers(res.data)) {
+    console.error("[jobs] lead numbers failed (answer)");
+    return null;
+  }
+  return res.data;
 }
 
 function isAnswer(data: unknown): data is JobAnswer {
@@ -124,7 +201,7 @@ export async function runDailyJob(token: string): Promise<JobOutcome> {
     console.error("[jobs] record email not configured (missing variable)");
     return "failed";
   }
-  const message = chainEmail(day, email);
+  const message = chainEmail(day, email, await leadNumbers(env, token, new Date()));
   try {
     const { error } = await new Resend(env.resendKey).emails.send(
       { from: headerSafe(env.from), to: [headerSafe(env.to)], subject: message.subject, text: message.text },

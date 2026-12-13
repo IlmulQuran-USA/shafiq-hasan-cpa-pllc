@@ -582,6 +582,8 @@ describe("rights", () => {
         // Stage 8: the daily job, called by the server's /cron/daily route with the
         // publishable key; both refuse without the job's token (L7).
         { role: "anon", fn: "public.daily_job_email_sent" },
+        // After v2 (P1): the Monday lead numbers, with the same token check.
+        { role: "anon", fn: "public.daily_job_lead_numbers" },
         // Stage 6: the visit counter's writer, called by the server's /v route with the
         // publishable key; it refuses without the server's token (L7).
         { role: "anon", fn: "public.record_visit" },

@@ -48,6 +48,7 @@ const KEPT = [
   "admin_set_status",
   "admin_visits",
   "daily_job_email_sent",
+  "daily_job_lead_numbers",
   "is_owner_mfa",
   "is_staff_mfa",
   "record_visit",

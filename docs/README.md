@@ -17,6 +17,7 @@ Everything Claude Code and a developer need to build this site. `CLAUDE.md` and 
 | `10-OPEN-ITEMS.md` | Information and decisions still missing |
 | `database/init_leads.sql` | First database migration |
 | `setup/` | `install-skills.sh`, `next.config.ts.txt` |
+| `firm/` | Documents for the firm, in plain English: `admin-guide.md` (the staff admin, screen by screen), `open-questions.md` (what the firm still has to answer, and where each answer goes), `third-party-services.md` (facts for the Privacy Policy's "Third-party services" paragraph) |
 | `handoff/` | The firm's original package: structure notes, checklists, image rules, wireframes, design briefs. Reference only |
 | `old-site/` | Text record of the old live site (captured 2026-12-07). Reference only, never copy from it |
 

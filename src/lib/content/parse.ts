@@ -3,6 +3,7 @@
  * Any problem throws a `ContentError`, which fails the build in both modes.
  */
 import { z } from "zod";
+import { industryNames } from "./industries";
 import type { RawContent } from "./registry";
 import { ContentError, resolveVars } from "./rules";
 import { PAGE_KEYS, PageSchema, SiteSchema, type Page, type PageKey, type Site } from "./schema";
@@ -38,7 +39,7 @@ export function parseContent(raw: RawContent): Content {
   const site = siteResult.data as Site;
 
   // Industry names in `icon_grid.only` must exist in site.json → industries.
-  const industries = new Set(site.industries.flatMap((g) => g.items));
+  const industries = new Set(industryNames(site.industries));
   for (const key of PAGE_KEYS) {
     pages[key].sections.forEach((section, i) => {
       if (section.type !== "icon_grid" || !section.only) return;

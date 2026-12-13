@@ -288,6 +288,20 @@ describe("site-derived section fields", () => {
     expect(s.industries).toEqual([{ group: "Retail", icon: "store", items: ["Pharmacy"] }]);
   });
 
+  it("icon_grid: an item with its own icon keeps it, `only` matches it by name, and a plain name stays a name", () => {
+    const ctx = makeCtx("preview", makeSite((s) => {
+      s.industries = [{ group: "Property", icon: "truck", items: [{ name: "Rentals", icon: "building" }, "Trucking"] }];
+    }));
+    const all = prepareSection({ type: "icon_grid", heading: "Who we help" }, 0, "index", ctx);
+    const a = all.section as Extract<typeof all.section, { type: "icon_grid" }>;
+    expect(a.industries).toEqual([
+      { group: "Property", icon: "truck", items: [{ name: "Rentals", icon: "building" }, "Trucking"] },
+    ]);
+    const only = prepareSection({ type: "icon_grid", heading: "Who we help", only: ["Rentals"] }, 0, "index", ctx);
+    const o = only.section as Extract<typeof only.section, { type: "icon_grid" }>;
+    expect(o.industries).toEqual([{ group: "Property", icon: "truck", items: [{ name: "Rentals", icon: "building" }] }]);
+  });
+
   it("icon_grid `only` with a name not in site.json fails in both modes", () => {
     for (const mode of ["preview", "production"] as const) {
       expect(() =>

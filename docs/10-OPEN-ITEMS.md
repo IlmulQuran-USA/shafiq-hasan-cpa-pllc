@@ -14,7 +14,7 @@ The firm's own full checklist (51 items when the package was made) is `docs/hand
 ## Shafiq Hasan and the team
 
 - **Real photo of Shafiq Hasan** → `public/images/photos/shafiq-hasan-cpa.jpg`. Not sent (Q7) and no longer required: About shows the profile without a photo slot; when the file is added it shows with no code change
-- **Generated pictures to make** (prompts in `handoff/05-Images-and-Licensing.md`): `client-meeting-financial-plan.jpg` (AI-03, Home "Counting is our passion"; never named or described as Shafiq Hasan) and `accounting-desk-documents.jpg` (AI-11b, About "Who we are"; no people)
+- **Generated pictures: which tool made them** (owner). The nine generated pictures are in place (2026-12-13, record in `handoff/05-Images-and-Licensing.md`); the name of the AI tool and account that made them, and that its terms allow commercial use, are not recorded yet
 - White (reversed) version of the logo, and vector (SVG) files of both versions. The colour PNG is in place.
 - Official AICPA and Intuit ProAdvisor badge files, if the firm wants logos instead of text
 

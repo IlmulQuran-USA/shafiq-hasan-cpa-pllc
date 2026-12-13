@@ -144,7 +144,7 @@ describe("About (real content, preview)", () => {
     type Split = { image: { file: string; ref: string; alt: string } };
     const split = realAbout.sections.find((s) => s.type === "split") as Split;
     expect(split.image).toEqual({
-      file: "photos/accounting-desk-documents.jpg",
+      file: "photos/accounting-desk-documents.webp",
       alt: "Financial reports, a calculator and a laptop on a desk",
       ref: "AI-11b",
     });

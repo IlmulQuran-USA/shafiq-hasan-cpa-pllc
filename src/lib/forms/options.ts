@@ -1,3 +1,4 @@
+import { industryNames } from "@/lib/content/industries";
 import type { GlobalContent } from "@/lib/content/rules";
 import type { LeadOptions } from "./schema";
 
@@ -9,7 +10,7 @@ import type { LeadOptions } from "./schema";
  */
 export function leadOptions(site: Pick<GlobalContent, "form" | "industries">): LeadOptions {
   const f = site.form;
-  const industries = site.industries.flatMap((g) => g.items).sort((a, b) => a.localeCompare(b, "en"));
+  const industries = industryNames(site.industries).sort((a, b) => a.localeCompare(b, "en"));
   return {
     service: f.service_options,
     preferred: f.preferred_contact_options,

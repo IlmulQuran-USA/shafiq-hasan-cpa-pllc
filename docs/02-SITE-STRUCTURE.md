@@ -101,7 +101,7 @@ One component per `type`, in `src/components/sections/`. A page renders its `sec
 | `text` | `TextBlock` | eyebrow, heading, paragraphs, link, center |
 | `split` | `Split` | eyebrow, heading, paragraphs, quote, image, flip |
 | `cards` | `CardGrid` | eyebrow, heading, intro, items |
-| `icon_grid` | `IconGrid` | eyebrow, heading, intro, link, grouped, only (industries come from `site.json`) |
+| `icon_grid` | `IconGrid` | eyebrow, heading, intro, link, grouped, only (industries come from `site.json`: an item is a name, shown with its group's icon, or `{ "name", "icon" }` for an industry with its own icon) |
 | `steps` | `Steps` | heading, items |
 | `features` | `Features` | heading, items, cols |
 | `reviews` | `Reviews` | heading, items, link |

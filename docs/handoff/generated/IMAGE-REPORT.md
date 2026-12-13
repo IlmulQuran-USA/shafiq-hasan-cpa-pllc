@@ -1,5 +1,7 @@
 # Photos not yet added
 
+> The original package's report, kept as a record. Its file names and paths are out of date: the current list is `docs/generated/IMAGE-REPORT.md` (made by `npm run content:check`), and the photos now live in `public/images/photos/` (the generated pictures as WebP since 2026-12-13).
+
 Save each photo with the exact file name into src/assets/img/ and rebuild. Required = blocks the live build.
 
 | Page | File | Suggested source | Required | Alt text |

@@ -84,10 +84,11 @@ jobs:
           retention-days: 14
 
   photos:
-    # The image path with photos in place (Phase 7). The firm's photos are not here yet,
-    # so this job writes stand-ins of a real photo's size and weight under the content's
-    # file names (scripts/stand-in-photos.mjs: no person, no place, never committed or
-    # deployed), builds, and proves on Home, About and a service page: optimizer srcset,
+    # The image path with every photo in place (Phase 7). The generated pictures are
+    # committed (2026-12-13); for the slots still empty (Shafiq Hasan's photo) this job
+    # writes stand-ins of a real photo's size and weight (scripts/stand-in-photos.mjs: no
+    # person, no place, never committed or deployed, never over a real file), builds, and
+    # proves on Home, About and a service page: optimizer srcset,
     # sizes, width and height; the first-screen photo preloaded and the rest lazy; AVIF or
     # WebP at the right size (tests/e2e/photos.spec.ts); and the Lighthouse budget.
     runs-on: ubuntu-latest

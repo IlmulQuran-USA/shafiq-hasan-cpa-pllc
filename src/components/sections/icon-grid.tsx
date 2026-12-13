@@ -1,4 +1,5 @@
 import { ContentText } from "@/components/preview/content-text";
+import { industryIcon, industryName } from "@/lib/content/industries";
 import { cn } from "@/lib/utils";
 import { ContentLink } from "./content-link";
 import { ICONS } from "./icons";
@@ -7,8 +8,8 @@ import type { SectionProps } from "./types";
 
 /**
  * Industry tiles from `site.json` → `industries` (all of them, or the `only` list).
- * Each tile shows its group's icon; the icon color alternates between primary and
- * secondary blue by group (DESIGN.md §7). Tiles are not links: there is no page per
+ * Each tile shows its own icon when the item has one, otherwise its group's; the icon
+ * color alternates between primary and secondary blue by group (DESIGN.md §7). Tiles are not links: there is no page per
  * industry. `grouped` shows a heading per group (Industries page).
  *
  * Grouped, on phones (owner decision F9, 2026-12-08): the icon is shown once, beside
@@ -35,16 +36,11 @@ export function IconGrid({ section, headingId, site }: SectionProps<"icon_grid">
                 <ContentText text={group.group} />
               </span>
             </h3>
-            <IndustryTiles
-              grouped
-              items={group.items.map((name) => ({ name, icon: group.icon, tone: group.tone }))}
-            />
+            <IndustryTiles grouped items={group.items.map((item) => tile(item, group))} />
           </div>
         ))
       ) : (
-        <IndustryTiles
-          items={groups.flatMap((group) => group.items.map((name) => ({ name, icon: group.icon, tone: group.tone })))}
-        />
+        <IndustryTiles items={groups.flatMap((group) => group.items.map((item) => tile(item, group)))} />
       )}
       {section.link && (
         <p className="section-link section-link-center reveal">
@@ -53,6 +49,13 @@ export function IconGrid({ section, headingId, site }: SectionProps<"icon_grid">
       )}
     </>
   );
+}
+
+type Group = SectionProps<"icon_grid">["section"]["industries"][number];
+
+/** One tile: the industry's own icon when it has one, otherwise its group's; the group's tone. */
+function tile(item: Group["items"][number], group: Group & { tone: string }) {
+  return { name: industryName(item), icon: industryIcon(item, group), tone: group.tone };
 }
 
 function GroupIcon({ icon, tone }: { icon: keyof typeof ICONS; tone: string }) {

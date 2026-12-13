@@ -12,6 +12,7 @@
  * when that item would be rendered on the live site. Production mode refuses
  * any blocking finding; preview mode shows it in yellow or blue.
  */
+import { industryName, industryNames } from "./industries";
 import type { Page, PageKey, Section, Site } from "./schema";
 
 // ── Types ──────────────────────────────────────────────────────────────────
@@ -368,7 +369,7 @@ function withDerived(section: Section, site: Site): Record<string, unknown> {
       const only = section.only ? new Set(section.only) : null;
       if (only) {
         // A name that is not in site.json would otherwise vanish without a trace.
-        const known = new Set(site.industries.flatMap((g) => g.items));
+        const known = new Set(industryNames(site.industries));
         const unknown = [...only].filter((name) => !known.has(name));
         if (unknown.length > 0) {
           throw new ContentError(
@@ -379,7 +380,7 @@ function withDerived(section: Section, site: Site): Record<string, unknown> {
         }
       }
       const industries = site.industries
-        .map((g) => ({ ...g, items: only ? g.items.filter((i) => only.has(i)) : g.items }))
+        .map((g) => ({ ...g, items: only ? g.items.filter((i) => only.has(industryName(i))) : g.items }))
         .filter((g) => g.items.length > 0);
       return { ...section, industries };
     }

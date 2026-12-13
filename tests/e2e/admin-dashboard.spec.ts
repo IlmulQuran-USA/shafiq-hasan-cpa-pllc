@@ -245,15 +245,25 @@ test("layout: the leads chart fills its card, bars largest first, axis labels ap
     expect(notice.height).toBeLessThan(width > 760 ? 80 : 140);
   }
 
-  // A row is one link; only its name looks like one, the figures beside it are plain.
+  // A row is one link; only its name looks like one (link colour), the figures beside it
+  // are plain. Nothing is underlined at rest; the name takes the underline on hover.
   const decoration = (l: ReturnType<typeof page.locator>) => l.evaluate((e) => getComputedStyle(e).textDecorationLine);
-  for (const [row, name] of [
-    [".adm-srow", ".adm-srow-name"],
-    [".adm-legend-link", ".adm-legend-name"],
-    [".adm-bar", ".adm-bar-name"],
+  const colour = (l: ReturnType<typeof page.locator>) => l.evaluate((e) => getComputedStyle(e).color);
+  for (const [row, name, value] of [
+    [".adm-srow", ".adm-srow-name", ".adm-srow-count"],
+    [".adm-legend-link", ".adm-legend-name", ".adm-legend-value"],
+    [".adm-bar", ".adm-bar-name", ".adm-bar-value"],
   ]) {
-    expect(await decoration(main.locator(`a${row}`).first())).toBe("none");
-    expect(await decoration(main.locator(`a${row}`).first().locator(name))).toBe("underline");
+    const link = main.locator(`a${row}`).first();
+    expect(await decoration(link)).toBe("none");
+    expect(await decoration(link.locator(name))).toBe("none");
+    expect(await colour(link.locator(name))).not.toBe(await colour(link.locator(value)));
+    if (width > 760) {
+      await link.hover();
+      await expect.poll(() => decoration(link.locator(name))).toBe("underline");
+      expect(await decoration(link.locator(value))).toBe("none");
+      await page.mouse.move(0, 0);
+    }
   }
 
   // Bars: largest first; the catch-all option ("Other") and "Not given" always last. A bar

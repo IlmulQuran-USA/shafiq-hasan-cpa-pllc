@@ -95,7 +95,7 @@ No gradients on text. No other colors, except the two preview markers in section
 - Small text 14px. Do not use tiny grey text for anything a visitor must read.
 - Menu text: UPPERCASE, 15px, `--text-heading`; `--color-primary` when active or hovered.
 - Section label ("eyebrow"): a short orange dash (32×4px, 2px corners) followed by small UPPERCASE `--color-primary` text, letter spacing 1.5px, above the heading. The dash is decoration (`aria-hidden`).
-- Links inside paragraphs are `--link-color` and underlined, so they do not rely on color alone.
+- Links inside paragraphs are `--link-color` and underlined, so they do not rely on color alone. (The staff admin has its own rule: section 14, Links.)
 
 ## 5. Layout and spacing
 
@@ -222,6 +222,19 @@ Skip-to-content link, visible keyboard focus (`--focus` / `--focus-inverse`), a 
 
 For the staff admin only (`/admin`). These tokens live in `src/app/admin/admin.css` on the admin's root, never in `globals.css`, so no public page carries a byte of them.
 
+### Links (the whole admin, sign-in screens included)
+
+- **No text is underlined at rest.** A text link is `--link-color` with no underline; on hover it turns `--hover-color` and takes an underline (3px below the text), and on keyboard focus it takes the underline as well as the focus ring. The same holds for a button drawn as a link ("Use a different account") and the link-coloured disclosures ("Show as a table", "Filters").
+- **A link inside a sentence is bold** (700), so it never relies on color alone. A link on its own (a table name, "View list", "View all leads") is bold too, or is plainly a link by its place.
+- **Links drawn as boxes or rows** (a menu item, a range or view button, the current page size, a filter chip, a pager button, a Dashboard row, the logo) keep their own hover (a background or a border) and are never underlined; a Dashboard row's name takes the underline instead.
+- **The current sort** on phones is marked by weight and its arrow, not by an underline or color alone: the current one is 700 with an up or down arrow; the others are 400 with a two-way arrow.
+- A chart's columns, points and slices are links drawn as shapes; their figures are never underlined.
+
+### Tags
+
+- **"Before"** (a lead whose address wrote in before): a quiet tag on its own line under the name, and under the company when there is one, starting where the name starts, never beside it; the same place in every row, at 1440 and at 375. `--bg-secondary` background, `--color-primary` text (6.5:1), no outline, 14px, 600, `--radius`, 0 8px padding. On a hovered row (which turns `--bg-secondary`) the tag turns `--bg-primary`, so it keeps its shape. Its title and its screen-reader text say "Contacted us before". It appears only in the Leads list.
+- The status chip keeps its outline, so the tag never competes with it.
+
 ### Status colors
 
 One color per lead status, used everywhere that status appears: the card's accent line and icon tile, the dot in a status row, a bar, the status chip. Started from the chips the admin already had (New blue, Contacted navy, Closed grey, Spam red); Booked moves from a filled blue chip to its own color, the CTA orange darkened until it is readable as text.
@@ -269,7 +282,7 @@ Icon tiles and area fills use the same colors at low strength, not new colors: a
 - **Columns** in the first category color (they count leads of every status), with 4px rounded tops and at least a 2px gap; whole-number y ticks; the value appears on hover and on keyboard focus; each column links to its list. The plot fills the height of its card (at least 220px), so Leads over time is as tall as the stack beside it with no empty area under the chart.
 - **X-axis labels** never overlap: about seven on a chart, about four on a chart narrower than 480px, the last one always, and a label too close to the last left out.
 - **Bars:** an 8px rounded track, the name on the left and the value on the right above it; sorted by count, largest first, with the firm's catch-all option ("Other") and "Not given" always last. A bar above zero is at least 12px long, never a dot.
-- **Rows that are links** (a status row, a legend entry, a bar): the whole row is one link, but only the name looks like a link (`--link-color`, underlined); the count and percent are plain figures.
+- **Rows that are links** (a status row, a legend entry, a bar): the whole row is one link, but only the name looks like a link (`--link-color`; underlined when the row is hovered or has keyboard focus); the count and percent are plain figures.
 - **Donut:** 26px ring, a 2px white gap between segments, the total in its centre, a legend under it (marker, name, count, percent).
 - **Area:** the line 2px, the gradient under it, markers 8px; two series differ by marker shape (circle, square) and the legend; whole-number y ticks from 0, as the columns have.
 - Every chart keeps a "Show as a table" disclosure with the same numbers.

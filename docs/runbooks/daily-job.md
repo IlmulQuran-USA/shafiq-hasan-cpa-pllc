@@ -56,7 +56,7 @@ Vercel → the project → **Logs**, filter `/cron/daily`. The job logs a short 
 | `[jobs] daily job refused (http:401)` | The database does not know this token. | Redo steps 1 to 4 of the set-up. |
 | `[jobs] daily job not configured (missing variable)` | `NEXT_PUBLIC_SUPABASE_URL` or the publishable key is missing. | Check the Production variables; redeploy. |
 | `[jobs] daily job failed (http:5xx / timeout / network)` | Supabase did not answer. | Run it again by hand later; nothing is lost. |
-| `[jobs] record email not configured (missing variable)` | `CHAIN_HEAD_EMAIL`, `RESEND_API_KEY` or `LEADS_FROM_EMAIL` is missing. | Set it, redeploy, run it again (same Monday). |
+| `[jobs] record email not configured (missing variable)` | `CHAIN_HEAD_EMAIL`, `RESEND_API_KEY` or `LEADS_FROM_EMAIL` is missing. A production build refuses to run without them (launch guard), so this means the variable was removed after the last build. | Set it, redeploy, run it again (same Monday). |
 | `[jobs] record email failed (resend:…)` | Resend refused the email. | Check the Resend dashboard; run it again the same Monday. |
 | `[jobs] record email sent, not marked (…)` | Sent, but the database did not record it. | Nothing: a second run the same day is stopped by Resend's idempotency key. |
 

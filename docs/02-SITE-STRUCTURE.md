@@ -69,13 +69,13 @@ Read from the content files. `[R]` = needs the firm's review. `[H]` = `hide_if_t
 
 | Page | Sections, top to bottom |
 |---|---|
-| Home | hero · stats · text[R] · split[R] · cards · icon_grid · steps[R] · features[R] · reviews[H] · states[R] · faq[R] · contact_form (short) |
-| About | banner · profile · text · split[R] · features · team[H] (profile before the firm story: owner decision F6) |
+| Home | hero · stats · text[R] · split[R] · cards · icon_grid · steps[R] · features[R] · states[R] · faq[R] · contact_form (short) (no reviews: the firm has none, Q11) |
+| About | banner · profile · text · split[R] · features (profile before the firm story: owner decision F6; no team section, Q8; the profile has no photo slot until REAL-01 arrives, Q7) |
 | Services | banner · text[R] · cards · steps · text |
-| Each service page | banner (with breadcrumbs and credentials) · quotes · checklist[R] · steps · pricing_note (with the Free Consultation button, `nav_button`: owner decision F12) · "Other services" links · faq[R] |
-| Industries | banner · icon_grid · text · highlights[H] |
+| Each service page | banner (with breadcrumbs and credentials) · quotes · checklist[R] · steps · "Other services" links · faq[R] (no pricing note: the firm gave no prices, Q13–Q17; when it does, the `pricing_note` section carries the Free Consultation button, owner decision F12) |
+| Industries | banner · icon_grid · text (no highlights: Q24) |
 | Contact | banner · contact_form (full, with contact details) · states[R] |
-| Free Consultation | banner · booking · contact_form (callback) |
+| Free Consultation | banner · contact_form (callback) (no booking section: the firm has no booking link, Q26) |
 | Career | banner · text |
 | Privacy Policy | banner · prose[R] |
 | Disclaimer | banner · prose[R] |
@@ -144,7 +144,7 @@ After a successful submit the visitor goes to `/thank-you`. Server steps and lim
 
 States of every variant (Phase 4): a field error shows under its field (red border, icon, text from `forms.labels.errors`) and focus moves to the first wrong field; a line above the button says "Please check the fields marked in red." (`error_summary`), announced to screen readers; while sending, the button shows a spinner and `sending`; if the spam check fails, `verify_failed`; if the email and the database both fail, `send_failed` with the Call link (`ui.cta_call`). On the Contact page the details come before the form in the document (phones see address, hours and directions first); wide screens show them in the right-hand column.
 
-**Booking section** (`/free-consultation`): embeds `links.booking_url` in an iframe (`loading="lazy"`, fixed height, title `ui.booking_frame_title`) with an "Open booking page" button (`ui.booking_open`, new tab), and below it "Prefer to talk now?" (`ui.booking_talk_now`) with a Call button. While `booking_url` is a TODO, the preview shows the yellow marker in its place and a production build is refused.
+**Booking section** (`/free-consultation`): embeds `links.booking_url` in an iframe (`loading="lazy"`, fixed height, title `ui.booking_frame_title`) with an "Open booking page" button (`ui.booking_open`, new tab), and below it "Prefer to talk now?" (`ui.booking_talk_now`) with a Call button. While `booking_url` is a TODO, the preview shows the yellow marker in its place and a production build is refused. Since 2026-12-13 `booking_url` is `"NONE"` (Q26) and no page has the section: a page with a booking section while the link is `NONE` fails the content check.
 
 ## Search
 

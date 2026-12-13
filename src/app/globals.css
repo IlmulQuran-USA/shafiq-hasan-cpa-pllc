@@ -2191,6 +2191,15 @@ html:has(.menu-sheet:popover-open, .search-sheet:popover-open) {
   .profile-quote figcaption::before {
     content: "— ";
   }
+  /* Profile without the photo (REAL-01 not sent yet, Q7): one column in the narrow
+     measure, from the content's left edge. On phones the facts stay two by two, and an
+     odd last fact takes the full row, so no cell is left empty. */
+  .profile-no-photo {
+    max-width: var(--narrow);
+  }
+  .profile-no-photo .profile-fact:last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+  }
 
   /* Team */
   .team-list {
@@ -2612,6 +2621,15 @@ html:has(.menu-sheet:popover-open, .search-sheet:popover-open) {
 }
 
 @media (min-width: 761px) {
+  /* Profile without the photo: every fact in one row (three cards, not two and one). */
+  .profile-no-photo .profile-facts {
+    grid-template-columns: none;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
+  }
+  .profile-no-photo .profile-fact:last-child:nth-child(odd) {
+    grid-column: auto;
+  }
   .hero-actions {
     flex-direction: row;
     flex-wrap: wrap;
@@ -2762,7 +2780,7 @@ html:has(.menu-sheet:popover-open, .search-sheet:popover-open) {
     grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
     gap: 64px;
   }
-  .profile-grid {
+  .profile-has-photo {
     grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
     gap: 64px;
     align-items: start;

@@ -19,10 +19,10 @@ const DIR = path.join(process.cwd(), "public/images/photos");
 /** Home hero and two more Home photos, About (Shafiq Hasan's slot and the office), one service page. */
 export const STAND_INS = [
   { file: "hero-cpa-client-meeting-dallas.jpg", width: 1600, height: 1200, hue: [70, 110, 150] },
-  { file: "shafiq-hasan-client-meeting.jpg", width: 1600, height: 1200, hue: [150, 120, 90] },
+  { file: "client-meeting-financial-plan.jpg", width: 1600, height: 1200, hue: [150, 120, 90] },
   { file: "contact-client-support.jpg", width: 1200, height: 800, hue: [90, 130, 110] },
   { file: "shafiq-hasan-cpa.jpg", width: 1200, height: 1500, hue: [140, 130, 120] },
-  { file: "accounting-team-working-environment.jpg", width: 1600, height: 1200, hue: [110, 120, 140] },
+  { file: "accounting-desk-documents.jpg", width: 1600, height: 1200, hue: [110, 120, 140] },
   { file: "tax-preparation-services.jpg", width: 1600, height: 1200, hue: [160, 110, 70] },
 ];
 

@@ -31,14 +31,14 @@ const PAGES = [
     first: "hero-cpa-client-meeting-dallas.jpg",
     firstLoading: null,
     preloadMedia: null,
-    photos: ["hero-cpa-client-meeting-dallas.jpg", "shafiq-hasan-client-meeting.jpg", "contact-client-support.jpg"],
+    photos: ["hero-cpa-client-meeting-dallas.jpg", "client-meeting-financial-plan.jpg", "contact-client-support.jpg"],
   },
   {
     url: "/about",
     first: "shafiq-hasan-cpa.jpg",
     firstLoading: "lazy",
     preloadMedia: "(min-width: 761px)",
-    photos: ["shafiq-hasan-cpa.jpg", "accounting-team-working-environment.jpg"],
+    photos: ["shafiq-hasan-cpa.jpg", "accounting-desk-documents.jpg"],
   },
   {
     url: "/services/tax",
@@ -256,7 +256,7 @@ test("a page downloads only its own photos, never those of the pages its links p
   // Services downloaded the About photo and the service banners (Phase 7). The preloads are
   // now <link> elements, rendered on their own page only.
   const own: Record<string, string[]> = {
-    "/": ["hero-cpa-client-meeting-dallas.jpg", "shafiq-hasan-client-meeting.jpg", "contact-client-support.jpg"],
+    "/": ["hero-cpa-client-meeting-dallas.jpg", "client-meeting-financial-plan.jpg", "contact-client-support.jpg"],
     "/contact": [],
     "/services": [],
   };

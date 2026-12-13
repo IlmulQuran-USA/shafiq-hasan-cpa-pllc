@@ -8,6 +8,7 @@ import {
   ChartLine,
   FileText,
   Laptop,
+  LockKeyhole,
   MapPin,
   MessagesSquare,
   PawPrint,
@@ -43,4 +44,5 @@ export const ICONS: Record<(typeof ICON_KEYS)[number], LucideIcon> = {
   truck: Truck,
   community: Users,
   paw: PawPrint,
+  lock: LockKeyhole,
 };

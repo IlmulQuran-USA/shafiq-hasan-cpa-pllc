@@ -1,5 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { ADMIN_ENV, adminEnvProblems, FORM_ENV, formEnvProblems, TURNSTILE_TEST_KEY } from "@/lib/forms/launch-guard";
+import {
+  ADMIN_ENV,
+  adminEnvProblems,
+  FORM_ENV,
+  formEnvProblems,
+  JOB_ENV,
+  jobEnvProblems,
+  TURNSTILE_TEST_KEY,
+} from "@/lib/forms/launch-guard";
 
 const real = {
   NEXT_PUBLIC_SUPABASE_URL: "https://abcdefghijklmnopqrst.supabase.co",
@@ -81,6 +89,19 @@ describe("launch guard for the staff admin (production build)", () => {
       const problems = adminEnvProblems({ ...admin, NEXT_PUBLIC_SUPABASE_URL: url });
       expect(problems, url).toHaveLength(1);
       expect(problems[0]).not.toContain(url);
+    }
+  });
+});
+
+describe("launch guard for the daily job (production build)", () => {
+  it("passes with CHAIN_HEAD_EMAIL set", () => {
+    expect(jobEnvProblems({ CHAIN_HEAD_EMAIL: "owner@example.com" })).toEqual([]);
+  });
+
+  it("refuses the build while CHAIN_HEAD_EMAIL is missing or blank, naming it and no value", () => {
+    expect(JOB_ENV).toEqual(["CHAIN_HEAD_EMAIL"]);
+    for (const value of [undefined, "", "   "]) {
+      expect(jobEnvProblems({ CHAIN_HEAD_EMAIL: value })).toEqual(["CHAIN_HEAD_EMAIL is not set (daily job)."]);
     }
   });
 });

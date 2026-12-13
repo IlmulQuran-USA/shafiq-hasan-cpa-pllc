@@ -12,7 +12,7 @@
 | Email | Resend | Sends each lead to the firm's inbox |
 | Database and login | Supabase: Postgres, Auth, MFA, RLS | See `05-DATABASE.md` |
 | Hosting | Vercel (Pro plan: the Hobby plan is for non-commercial use only) | Preview link on every pull request |
-| Booking | Calendly (the firm's account) | Embedded on `/free-consultation` |
+| Booking | None for now (the firm gave no link, Q26, 2026-12-13) | The booking section is ready if a link comes later |
 | Client portal | The firm's existing portal | Link only |
 | Tests | Vitest, Playwright, axe | |
 | Code and CI | GitHub private repo, Actions, Dependabot | |
@@ -140,12 +140,12 @@ Routes: `02-SITE-STRUCTURE.md`. Database side: `05-DATABASE.md`. Security side: 
 | `SUPABASE_SECRET_KEY` | `submitLead`, and the Team page's Auth calls (`src/lib/team/auth-admin.ts`) | **Yes** |
 | `RESEND_API_KEY` | `lib/forms/email.ts` | **Yes** |
 | `LEADS_FROM_EMAIL` | sender address on a domain verified in Resend | No |
-| `LEADS_NOTIFY_EMAIL` | where leads are sent (info@shafiqhasancpa.com) | No |
+| `LEADS_NOTIFY_EMAIL` | where leads are sent (info@shcpausa.com, the firm's answer Q48) | No |
 | `NEXT_PUBLIC_TURNSTILE_SITE_KEY` | Turnstile widget | No |
 | `NEXT_PUBLIC_TURNSTILE_ADMIN_SITE_KEY` | the admin sign-in's own Turnstile widget (its secret is set in Supabase, not here) | No |
 | `TURNSTILE_SECRET_KEY` | `lib/forms/turnstile.ts` | **Yes** |
 | `NEXT_PUBLIC_GA4_ID` | empty = analytics off | No |
-| `CHAIN_HEAD_EMAIL` | the address of the Monday record email (`src/lib/jobs/env.ts`, the daily job only). Without it the job still deletes the old visitor codes, and logs that the email is not configured | No |
+| `CHAIN_HEAD_EMAIL` | the address of the Monday record email (`src/lib/jobs/env.ts`, the daily job only). A production build refuses to run without it (launch guard, `src/lib/forms/launch-guard.ts`, owner decision 2026-12-13); if it is removed later, the job still deletes the old visitor codes and logs that the email is not configured | No |
 | `CRON_SECRET` | **Vercel's** variable: Vercel sends it with each cron call. The app never reads it; the database keeps its SHA-256 (`private.job_token`). Production only (`docs/runbooks/daily-job.md`) | **Yes** |
 | `VISIT_TOKEN` | the visit counter's `/v` route only (`src/lib/visits/env.ts`); the database keeps only its SHA-256. Needed in Production once `analytics.visit_counter` is `"on"` (the production build refuses it missing then) | **Yes** |
 

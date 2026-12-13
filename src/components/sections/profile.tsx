@@ -14,9 +14,13 @@ const WIDE = "(min-width: 761px)";
 
 /**
  * The owner: real photo, name and title, bio, key facts, license and credentials as
- * text (CLAUDE.md §6), and a quote. The photo is `required`: while it is missing the
- * preview shows the yellow marker and the production build refuses the page. Never a
- * stock or AI image of Shafiq Hasan (CLAUDE.md §4).
+ * text (CLAUDE.md §6), and a quote. Never a stock or AI image of Shafiq Hasan (CLAUDE.md §4).
+ *
+ * The photo (REAL-01) is not required (the firm's answer Q7, 2026-12-13: not sent yet).
+ * While its file is missing the section has no photo slot at all, in preview as on the
+ * live site: one column, no placeholder box, nothing that shifts. When the file is added
+ * under public/images the content gate lists it in the image manifest and the photo
+ * shows again, with no code change. A section without a bio leaves the bio out.
  *
  * Facts are a <dl>: the label is read first, the value is shown first (CSS order).
  *
@@ -27,8 +31,7 @@ const WIDE = "(min-width: 761px)";
  * decision 2026-12-10). At full width the portrait was the largest paint on the first
  * screen, and Lighthouse's simulation then waits for all the JavaScript (About LCP
  * 3.0–3.2 s, Phase 7); with the small photo the heading or the bio is the largest paint.
- * Tablet and desktop keep the large portrait. While the photo is missing (preview only)
- * the yellow marker keeps its full-size box.
+ * Tablet and desktop keep the large portrait.
  */
 export function Profile({ section, headingId, site, mode }: SectionProps<"profile">) {
   const proof = [site.business.license_line, ...site.business.credentials].filter((s) => s !== "");
@@ -44,7 +47,8 @@ export function Profile({ section, headingId, site, mode }: SectionProps<"profil
   // rendered, just before the photo: a preload is valid in <body>, and it is only on About.
   // Measured the same way: 2.40 s at 1440 (2.28 s in <head>, 2.87 s lazy), phones 1.76 s.
   let preloadLink = null;
-  if (section.image?.exists) {
+  const hasPhoto = section.image.exists;
+  if (hasPhoto) {
     const r = RATIO["4/5"];
     const { props } = getImageProps({
       src: `/images/${section.image.file}`,
@@ -56,9 +60,11 @@ export function Profile({ section, headingId, site, mode }: SectionProps<"profil
     preloadLink = <link rel="preload" as="image" imageSrcSet={props.srcSet} imageSizes={props.sizes} media={WIDE} />;
   }
   return (
-    <div className={cn("profile-grid", section.image?.exists && "profile-has-photo")}>
+    <div className={cn("profile-grid", hasPhoto ? "profile-has-photo" : "profile-no-photo")}>
       {preloadLink}
-      <SectionImage image={section.image} ratio="4/5" mode={mode} sizes={SIZES} className="profile-media reveal" />
+      {hasPhoto && (
+        <SectionImage image={section.image} ratio="4/5" mode={mode} sizes={SIZES} className="profile-media reveal" />
+      )}
 
       <div className="profile-copy">
         <header className="reveal">
@@ -72,13 +78,15 @@ export function Profile({ section, headingId, site, mode }: SectionProps<"profil
           )}
         </header>
 
-        <div className="prose-block reveal">
-          {section.paragraphs.map((p, i) => (
-            <p key={i}>
-              <ContentText text={p} />
-            </p>
-          ))}
-        </div>
+        {section.paragraphs && section.paragraphs.length > 0 && (
+          <div className="prose-block reveal">
+            {section.paragraphs.map((p, i) => (
+              <p key={i}>
+                <ContentText text={p} />
+              </p>
+            ))}
+          </div>
+        )}
 
         {section.facts && section.facts.length > 0 && (
           <dl className="profile-facts reveal-group">

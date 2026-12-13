@@ -12,10 +12,11 @@ The old ProSites site stays online until the new site has been tested. Before ch
 - [ ] Fax number shows in the footer and on Contact
 - [ ] The seven form variables are set in Vercel's Production environment with the real values (`NEXT_PUBLIC_SUPABASE_URL`, `SUPABASE_SECRET_KEY`, `RESEND_API_KEY`, `LEADS_FROM_EMAIL`, `LEADS_NOTIFY_EMAIL`, `NEXT_PUBLIC_TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET_KEY`). The production build refuses to run while one is missing or a Cloudflare Turnstile testing key is set (launch guard, `src/lib/forms/launch-guard.ts`); there is no switch to skip it
 - [x] The lead-form Turnstile widget's hostname list in Cloudflare is exactly `shafiqhasancpa.com`, `www.shafiqhasancpa.com` and `dev.shafiqhasancpa.com`, the list the server accepts (`TURNSTILE_HOSTNAMES`, `06-SECURITY.md` → "Forms"). Done 2026-12-10, `www` added to both widgets
-- [ ] `LEADS_NOTIFY_EMAIL` in Vercel Production set to `info@shafiqhasancpa.com` (during testing it is the developer's address), then redeploy
+- [ ] `LEADS_NOTIFY_EMAIL` in Vercel Production set to `info@shcpausa.com` (the firm's answer Q48; during testing it is the developer's address), then redeploy
+- [ ] `CHAIN_HEAD_EMAIL` set in Vercel Production (the owner's address for the Monday record email, `docs/runbooks/daily-job.md`). The production build refuses to run without it (launch guard)
 - [ ] The test rows of 2026-12-09 and 2026-12-10 deleted from `leads` (the Phase 4, 5 and 6 live tests)
 - [ ] All three forms send the email (check the spam folder too), store the lead, and show Thank You
-- [ ] Booking calendar opens; Client Login opens the existing portal in a new tab
+- [ ] Client Login opens the existing portal in a new tab (no booking calendar: the firm has no booking link, Q26)
 - [ ] Every row of `06-SECURITY.md` checked
 - [x] Reading `leads` with the publishable key fails (the exact `curl` is in the Phase 6 pull request, "Owner steps"; it only reads). Done 2026-12-10: `leads`, `audit_log` and `staff` each return 401
 - [ ] The public CSP and headers on the production domain: `curl -sI https://shafiqhasancpa.com/` shows the `content-security-policy` of `06-SECURITY.md`, no `x-powered-by`, no `set-cookie`, and `x-vercel-cache: HIT` on a second request

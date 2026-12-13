@@ -20,9 +20,11 @@ export function SiteFooter({ site }: { site: GlobalContent }) {
           <p>
             <ContentText text={site.footer.about} />
           </p>
-          <p>
-            <ContentText text={b.license_line} />
-          </p>
+          {b.license_line && (
+            <p>
+              <ContentText text={b.license_line} />
+            </p>
+          )}
           {b.credentials.length > 0 && (
             <ul className="flex flex-col gap-1">
               {b.credentials.map((c) => (

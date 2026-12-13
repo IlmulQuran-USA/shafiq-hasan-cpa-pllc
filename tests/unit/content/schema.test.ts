@@ -26,11 +26,29 @@ describe("the real content files", () => {
     for (const slug of SERVICE_SLUGS) expect(PAGE_KEYS).toContain(`services/${slug}`);
   });
 
-  it("never mark a section reviewed (only the firm approves)", () => {
-    // Remove this test only together with the firm's written approval of a section.
+  it("mark as reviewed exactly the sections the firm approved in writing, and no other", () => {
+    // The firm's answers of 2026-12-13 (question numbers: docs/handoff/04-Content-Review-Checklist.md).
+    // Add a line here only together with the firm's written approval of that section.
+    const APPROVED = [
+      "index: text Accounting and tax services you can trust", // Q31
+      "index: split Counting is our passion", // Q32
+      "index: features Why choose us", // Q35
+      "index: states Serving clients across the U.S.", // Q40
+      "contact: states Areas we serve", // Q40
+      "privacy: prose", // Q42
+      "disclaimer: prose", // Q42
+      ...SERVICE_SLUGS.flatMap((slug) => [
+        `services/${slug}: checklist What's included`, // Q31
+        `services/${slug}: faq Questions`, // Q41
+      ]),
+    ].sort();
     const { pages } = parseContent(registry);
-    const reviewed = PAGE_KEYS.flatMap((k) => pages[k].sections.filter((s) => s.reviewed === true));
-    expect(reviewed).toEqual([]);
+    const reviewed = PAGE_KEYS.flatMap((k) =>
+      pages[k].sections
+        .filter((s) => s.reviewed === true)
+        .map((s) => `${k}: ${s.type}${"heading" in s && s.heading ? ` ${s.heading}` : ""}`),
+    ).sort();
+    expect(reviewed).toEqual(APPROVED);
   });
 });
 

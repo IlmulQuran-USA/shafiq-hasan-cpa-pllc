@@ -1,4 +1,4 @@
-import { ChevronDown, Clock, Mail, Map as MapIcon, MapPin, Phone, Printer } from "lucide-react";
+import { ChevronDown, Clock, Mail, Map as MapIcon, MapPin, Navigation, Phone, Printer } from "lucide-react";
 import type { ReactNode } from "react";
 import type { GlobalContent } from "@/lib/content";
 import { ExternalLink } from "@/components/layout/external-link";
@@ -6,8 +6,9 @@ import { ContentText } from "@/components/preview/content-text";
 
 /**
  * The firm's contact details beside the full lead form (/contact): address, phone,
- * fax, email, hours and "Get directions", all from `site.json` → `business`. Under
- * them an optional map (owner decision, 2026-12-08), see `MapDisclosure`.
+ * fax, email, hours and "Get directions", all from `site.json` → `business`, each a
+ * row with its icon ("Get directions" is the last row of the list). Under them an
+ * optional map (owner decision, 2026-12-08), see `MapDisclosure`.
  */
 export function ContactDetails({ site, headingId }: { site: GlobalContent; headingId: string }) {
   const b = site.business;
@@ -43,12 +44,12 @@ export function ContactDetails({ site, headingId }: { site: GlobalContent; headi
         <Row icon={<Clock />} label={ui.label_hours}>
           <ContentText text={b.hours} />
         </Row>
+        <Row icon={<Navigation />} center>
+          <ExternalLink href={b.map_link} newTabNote={ui.new_tab} className="contact-details-link">
+            <ContentText text={ui.directions} />
+          </ExternalLink>
+        </Row>
       </address>
-      <p className="contact-details-directions">
-        <ExternalLink href={b.map_link} newTabNote={ui.new_tab} className="contact-details-link">
-          <ContentText text={ui.directions} />
-        </ExternalLink>
-      </p>
       {site.mapEmbedUrl && (
         <MapDisclosure url={site.mapEmbedUrl} summary={ui.map_show} frameTitle={ui.map_frame_title} />
       )}
@@ -56,9 +57,20 @@ export function ContactDetails({ site, headingId }: { site: GlobalContent; headi
   );
 }
 
-function Row({ icon, label, children }: { icon: ReactNode; label?: string; children: ReactNode }) {
+function Row({
+  icon,
+  label,
+  center,
+  children,
+}: {
+  icon: ReactNode;
+  label?: string;
+  /** A row that is one link: the icon is centered on it (the link is a 44px tap target on phones). */
+  center?: boolean;
+  children: ReactNode;
+}) {
   return (
-    <div className="contact-details-row">
+    <div className={center ? "contact-details-row contact-details-row-center" : "contact-details-row"}>
       <span aria-hidden="true" className="contact-details-icon">
         {icon}
       </span>

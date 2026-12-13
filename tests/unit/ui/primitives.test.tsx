@@ -113,7 +113,7 @@ describe("Logo", () => {
     render(<Logo variant="white" />);
     const img = screen.getByRole("img");
     expect(img.getAttribute("alt")).toBe("Test Firm PLLC");
-    expect(img.getAttribute("src")).toBe("/images/brand/shafiq-hasan-cpa-logo-white.png");
+    expect(img.getAttribute("src")).toBe("/images/brand/shafiq-hasan-cpa-logo-white-v2.png");
     expect(img.getAttribute("loading")).toBe("lazy");
     expect(screen.getByRole("link").getAttribute("href")).toBe("/");
   });

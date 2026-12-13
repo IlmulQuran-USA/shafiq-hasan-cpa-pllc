@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { describe, expect, it, vi } from "vitest";
 
 vi.mock("server-only", () => ({}));
@@ -14,8 +15,9 @@ describe("visitorValue", () => {
   it("is 64 hex characters that hold neither the address nor the browser string", () => {
     const v = visitorValue(TOKEN, "203.0.113.7", UA, NOON)!;
     expect(v).toMatch(/^[0-9a-f]{64}$/);
-    expect(v).not.toContain("203");
     expect(v).not.toContain(Buffer.from("203.0.113.7").toString("hex"));
+    // Keyed: not the plain SHA-256 of what it is made from, which anyone could rebuild.
+    expect(v).not.toBe(createHash("sha256").update(`2026-12-11\n203.0.113.7\n${UA}`).digest("hex"));
   });
 
   it("is the same for the same person on the same Central day, and differs the next day, by person and by token", () => {

@@ -12,8 +12,8 @@ import { PUBLIC_ROUTES, site } from "./routes";
  *   Sharper screens: see the Stage 1 pull request (a question for the owner).
  */
 
-const FILE = "/images/brand/shafiq-hasan-cpa-logo-white.png";
-const SHAPE = 1567 / 403;
+const FILE = "/images/brand/shafiq-hasan-cpa-logo-white-v2.png";
+const SHAPE = 341 / 88;
 const MAX_BYTES = 10 * 1024;
 /** Beyond this distance below the screen no browser starts a lazy image (Chromium: 1,250–2,500 px). */
 const FAR = 3000;
@@ -90,8 +90,9 @@ test("Home: the logo is not requested until the visitor scrolls near the footer"
   await expect.poll(() => requested.length).toBeGreaterThan(0);
 });
 
-// The agreed check (J2 point 7) is for the test screens, 1x. On 2x and 3x screens the file is
-// 5.2 KB in AVIF but 11.1 KB in WebP (browsers without AVIF): an open question for the owner.
+// The agreed check (J2 point 7) is for the test screens, 1x. With the first white logo the file
+// on 2x and 3x screens was 5.2 KB in AVIF but 11.1 KB in WebP (browsers without AVIF); the file of
+// 2026-12-14 (…-v2, 341×88, 3.4 KB as PNG) is far smaller.
 for (const scale of [1]) {
   test(`the file this browser downloads on a ${scale}x screen is at most 10 KB`, async ({ browser, viewport }) => {
     const context = await browser.newContext({ viewport, deviceScaleFactor: scale });

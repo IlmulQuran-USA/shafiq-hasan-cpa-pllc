@@ -233,6 +233,13 @@ describe("contact form, full variant (/contact)", () => {
     const directions = within(details).getByRole("link", { name: /Get directions/ });
     expect(directions.getAttribute("href")).toBe(realSite.business.map_link);
     expect(directions.getAttribute("target")).toBe("_blank");
+    // "Get directions" is a row of the address list like the others, with its own icon.
+    const row = directions.closest(".contact-details-row") as HTMLElement;
+    expect(row).not.toBeNull();
+    expect(row.parentElement).toBe(details.querySelector("address.contact-details-list"));
+    expect(row.classList.contains("contact-details-row-center")).toBe(true);
+    expect(row.querySelector(".contact-details-icon[aria-hidden='true'] svg.lucide-navigation")).not.toBeNull();
+    expect(details.querySelector(".contact-details-directions")).toBeNull();
     expect(container.querySelector(".contact-with-aside")).not.toBeNull();
   });
 

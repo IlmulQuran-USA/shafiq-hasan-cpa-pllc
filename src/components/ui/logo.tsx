@@ -7,13 +7,14 @@ import { cn } from "@/lib/utils";
 /*
  * DESIGN.md §2. The firm's two logo files and the size each is drawn at.
  * - colour: 1021×268, header, on white or --bg-secondary. 48px tall (183px wide).
- * - white: 1567×403 (the firm's file with its empty margin trimmed), footer, on
- *   --bg-dark. The same height as the header logo: 48px tall (187px wide), 40px on phones (--logo-h).
+ * - white: 341×88 (the firm's file of 2026-12-14 with its empty margin trimmed), footer, on
+ *   --bg-dark. The same height as the header logo: 48px tall (186px wide), 40px on phones (--logo-h).
+ *   A new file gets a new name (…-v2): images are cached for 31 days (docs/00-PERFORMANCE.md).
  * `width`/`height` are the size at the larger height; the CSS sets the real height,
  * and next/image builds a 1x/2x srcset from the width.
  */
 const COLOUR = { src: "/images/brand/shafiq-hasan-cpa-logo.png", width: 183, height: 48 };
-const WHITE = { src: "/images/brand/shafiq-hasan-cpa-logo-white.png", width: 187, height: 48 };
+const WHITE = { src: "/images/brand/shafiq-hasan-cpa-logo-white-v2.png", width: 186, height: 48 };
 
 /**
  * The firm's logo, linking home.

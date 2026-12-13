@@ -29,6 +29,8 @@ export type AuditDetail = {
   received_at?: string;
   reason?: string | null;
   notes?: number;
+  /** Stage 8: the entry and note numbers asked for under "Compare a fingerprint". */
+  fingerprint?: { entry?: number; note?: number };
   /** An export's view (all, mine, ...); the filters sit beside it, as on the list. */
   view?: string;
   search?: boolean;
@@ -96,6 +98,12 @@ export function auditDetail(action: string, detail: AuditDetail, names: Names = 
   }
   // Stage 4 (L10): the Audit log's own file; the action says what it was.
   if (action === "audit_downloaded" && typeof detail.rows === "number") return rows(detail.rows);
+  if (action === "view_audit" && detail.fingerprint) {
+    const { entry, note } = detail.fingerprint;
+    if (typeof entry === "number" && typeof note === "number") return fill(t.fingerprint_both_detail, { entry, note });
+    if (typeof entry === "number") return fill(t.fingerprint_entry_detail, { entry });
+    if (typeof note === "number") return fill(t.fingerprint_note_detail, { note });
+  }
   if (
     (action === "view_list" || action === "view_audit" || action === "view_activity") &&
     typeof detail.page === "number"

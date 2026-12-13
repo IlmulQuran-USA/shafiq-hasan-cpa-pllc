@@ -49,14 +49,37 @@ interface Backend {
 
 const MIGRATIONS = path.join(process.cwd(), "supabase", "migrations");
 
+/**
+ * Stage 8's contract (docs/admin-v2-plan.md B): it drops the functions the app no longer
+ * calls and the single note (leads.staff_note). The tests run twice, in two states:
+ *
+ * - `DB_STAGE=before-contract`: every migration before the contract, the database the
+ *   live app had until Stage 8. Every test of the old functions and the single note runs
+ *   here, unchanged (`it.runIf(BEFORE_CONTRACT)`), as do all the others.
+ * - otherwise: every migration. Tests of the old functions are skipped (they no longer
+ *   exist); everything else runs, and the contract's own tests.
+ *
+ * PGlite builds the state itself. On the Supabase image the CI job pushes the migrations
+ * of each state before it runs the tests (.github/workflows/ci.yml, "database").
+ */
+export const CONTRACT = "20261213050332_admin_v2_contract.sql";
+export const BEFORE_CONTRACT = process.env.DB_STAGE === "before-contract";
+/** The migration files of this run's state, in order. */
+export function migrationFiles(): string[] {
+  return fs
+    .readdirSync(MIGRATIONS)
+    .filter((f) => f.endsWith(".sql"))
+    .sort()
+    .filter((f) => !BEFORE_CONTRACT || f < CONTRACT);
+}
+/** The contract migration's SQL (for the tests that run it themselves, in a transaction). */
+export const contractSql = () => fs.readFileSync(path.join(MIGRATIONS, CONTRACT), "utf8");
+
 async function pglite(): Promise<Backend> {
   const { PGlite } = await import("@electric-sql/pglite");
   const db = new PGlite();
   await db.exec(fs.readFileSync(path.join(process.cwd(), "tests/db/supabase-shim.sql"), "utf8"));
-  for (const file of fs
-    .readdirSync(MIGRATIONS)
-    .filter((f) => f.endsWith(".sql"))
-    .sort()) {
+  for (const file of migrationFiles()) {
     await db.exec(fs.readFileSync(path.join(MIGRATIONS, file), "utf8"));
   }
   return {
@@ -127,12 +150,9 @@ export async function openDbInSteps(): Promise<Backend & { engine: string }> {
   const db = new PGlite();
   await db.exec(fs.readFileSync(path.join(process.cwd(), "tests/db/supabase-shim.sql"), "utf8"));
   const rows = new Set(fs.readdirSync(LIVE_ROWS).filter((f) => f.endsWith(".sql")));
-  const migrations = fs
-    .readdirSync(MIGRATIONS)
-    .filter((f) => f.endsWith(".sql"))
-    .sort();
+  const migrations = migrationFiles();
   for (const file of rows) {
-    if (!migrations.includes(file)) throw new Error(`live-rows/${file}: no migration of that name`);
+    if (!fs.existsSync(path.join(MIGRATIONS, file))) throw new Error(`live-rows/${file}: no migration of that name`);
   }
   for (const file of migrations) {
     if (rows.has(file)) await db.exec(fs.readFileSync(path.join(LIVE_ROWS, file), "utf8"));

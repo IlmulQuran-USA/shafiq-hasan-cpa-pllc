@@ -1,5 +1,16 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
-import { inTx, openDb, type Identity, type Tx } from "./harness";
+import { BEFORE_CONTRACT, inTx, openDb, type Identity, type Tx } from "./harness";
+
+/*
+ * Stage 8 (the contract) dropped the Phase 5 functions. Their own tests run unchanged on
+ * the database before the contract (DB_STAGE=before-contract, harness.ts); where a test
+ * used one only to read a lead or change its status, it uses the function that replaced
+ * it there, with the same assertions (both write the same log rows).
+ */
+const LEAD_READ = BEFORE_CONTRACT ? "admin_get_lead" : "admin_lead";
+const BOOK = BEFORE_CONTRACT
+  ? "select public.admin_update_lead($1, 'booked', null)"
+  : "select public.admin_set_status(array[$1]::uuid[], 'booked')";
 
 vi.mock("server-only", () => ({}));
 
@@ -98,16 +109,22 @@ describe(`people and roles (${ENGINE})`, () => {
     await inTx(db, async (tx) => {
       await seed(tx);
       await tx.as(staffMfa);
-      await tx.q("select public.admin_get_lead($1)", [LEAD]);
+      await tx.q(`select public.${LEAD_READ}($1)`, [LEAD]);
       await tx.as({ role: "postgres" });
       await tx.q("delete from public.staff where user_id = $1", [STAFF]);
       await tx.as(staffMfa);
-      expect(await tx.code("select public.admin_get_lead($1)", [LEAD])).toBe("42501");
+      expect(await tx.code(`select public.${LEAD_READ}($1)`, [LEAD])).toBe("42501");
       expect(await tx.code("select public.admin_my_activity(1)")).toBe("42501");
-      expect(await tx.q("select public.admin_whoami() as w")).toEqual([{ w: { allowed: false } }]);
+      if (BEFORE_CONTRACT) {
+        expect(await tx.q("select public.admin_whoami() as w")).toEqual([{ w: { allowed: false } }]);
+      } else {
+        const [{ me }] = await tx.q<{ me: object }>("select public.admin_me() as me");
+        expect(me).toMatchObject({ allowed: false });
+        expect(me).not.toHaveProperty("role");
+      }
       await tx.as(ownerMfa);
       const [{ g }] = await tx.q<{ g: { history: { action: string; staff_name: string }[] } }>(
-        "select public.admin_get_lead($1) as g",
+        `select public.${LEAD_READ}($1) as g`,
         [LEAD],
       );
       expect(g.history.map((h) => [h.action, h.staff_name])).toEqual([
@@ -122,27 +139,30 @@ describe(`people and roles (${ENGINE})`, () => {
     });
   });
 
-  it("admin_whoami: allowed, role and name for a member with MFA; nothing else for anyone else", async () => {
-    await inTx(db, async (tx) => {
-      await seed(tx);
-      await tx.as(ownerMfa);
-      expect(await tx.q("select public.admin_whoami() as w")).toEqual([
-        { w: { allowed: true, role: "owner", name: "Owner One" } },
-      ]);
-      await tx.as(staffMfa);
-      expect(await tx.q("select public.admin_whoami() as w")).toEqual([
-        { w: { allowed: true, role: "staff", name: "Staff Two" } },
-      ]);
-      for (const who of [staffNoMfa, ownerNoMfa, outsiderMfa]) {
-        await tx.as(who);
-        expect(await tx.q("select public.admin_whoami() as w")).toEqual([{ w: { allowed: false } }]);
-      }
-      await tx.as({ role: "anon" });
-      expect(await tx.code("select public.admin_whoami()")).toBe("42501");
-      // It reads nothing about a lead or the log, so it writes no row.
-      expect(await newRows(tx)).toEqual([]);
-    });
-  });
+  it.runIf(BEFORE_CONTRACT)(
+    "admin_whoami: allowed, role and name for a member with MFA; nothing else for anyone else",
+    async () => {
+      await inTx(db, async (tx) => {
+        await seed(tx);
+        await tx.as(ownerMfa);
+        expect(await tx.q("select public.admin_whoami() as w")).toEqual([
+          { w: { allowed: true, role: "owner", name: "Owner One" } },
+        ]);
+        await tx.as(staffMfa);
+        expect(await tx.q("select public.admin_whoami() as w")).toEqual([
+          { w: { allowed: true, role: "staff", name: "Staff Two" } },
+        ]);
+        for (const who of [staffNoMfa, ownerNoMfa, outsiderMfa]) {
+          await tx.as(who);
+          expect(await tx.q("select public.admin_whoami() as w")).toEqual([{ w: { allowed: false } }]);
+        }
+        await tx.as({ role: "anon" });
+        expect(await tx.code("select public.admin_whoami()")).toBe("42501");
+        // It reads nothing about a lead or the log, so it writes no row.
+        expect(await newRows(tx)).toEqual([]);
+      });
+    },
+  );
 
   it("nobody can make themselves owner: no API role can change staff", async () => {
     await inTx(db, async (tx) => {
@@ -208,10 +228,10 @@ describe("the full log is the owner's; My activity is each person's own (C5)", (
       await seed(tx);
       await tx.as(staffMfa);
       expect(await tx.code("select public.admin_audit_log(1)")).toBe("42501");
-      expect(await tx.code("select * from public.admin_audit(1)")).toBe("42501");
+      if (BEFORE_CONTRACT) expect(await tx.code("select * from public.admin_audit(1)")).toBe("42501");
       expect(await newRows(tx)).toEqual([]);
       await tx.as(staffMfa);
-      await tx.q("select public.admin_get_lead($1)", [LEAD]);
+      await tx.q(`select public.${LEAD_READ}($1)`, [LEAD]);
       await tx.as(ownerMfa);
       type Page = {
         rows: { action: string; staff_name: string | null }[];
@@ -250,10 +270,10 @@ describe("the full log is the owner's; My activity is each person's own (C5)", (
     await inTx(db, async (tx) => {
       await seed(tx);
       await tx.as(ownerMfa);
-      await tx.q("select public.admin_update_lead($1, 'booked', null)", [LEAD]);
+      await tx.q(BOOK, [LEAD]);
       await tx.as(staffMfa);
       const [{ g }] = await tx.q<{ g: { history: { action: string; staff_name: string }[] } }>(
-        "select public.admin_get_lead($1) as g",
+        `select public.${LEAD_READ}($1) as g`,
         [LEAD],
       );
       expect(g.history.map((h) => [h.action, h.staff_name])).toEqual([
@@ -267,7 +287,7 @@ describe("the full log is the owner's; My activity is each person's own (C5)", (
     await inTx(db, async (tx) => {
       await seed(tx);
       await tx.as(staffMfa);
-      await tx.q("select public.admin_get_lead($1)", [LEAD]);
+      await tx.q(`select public.${LEAD_READ}($1)`, [LEAD]);
       await tx.as(ownerMfa);
       type Page = { rows: { action: string; user_id: string }[]; total: number };
       const [{ p: byStaff }] = await tx.q<{ p: Page }>("select public.admin_audit_log(1, $1) as p", [STAFF]);
@@ -316,9 +336,9 @@ describe("the full log is the owner's; My activity is each person's own (C5)", (
     await inTx(db, async (tx) => {
       await seed(tx);
       await tx.as(ownerMfa);
-      await tx.q("select public.admin_get_lead($1)", [LEAD]);
+      await tx.q(`select public.${LEAD_READ}($1)`, [LEAD]);
       await tx.as(staffMfa);
-      await tx.q("select public.admin_get_lead($1)", [LEAD]);
+      await tx.q(`select public.${LEAD_READ}($1)`, [LEAD]);
       type Page = { rows: { action: string; lead_id: string | null }[]; total: number };
       const [{ p }] = await tx.q<{ p: Page }>("select public.admin_my_activity(1) as p");
       expect(p.rows.map((r) => r.action)).toEqual(["view_activity", "view_lead"]);
@@ -337,7 +357,7 @@ describe("the log only grows (C3)", () => {
     await inTx(db, async (tx) => {
       await seed(tx);
       await tx.as(ownerMfa);
-      await tx.q("select public.admin_get_lead($1)", [LEAD]);
+      await tx.q(`select public.${LEAD_READ}($1)`, [LEAD]);
       for (const sql of [
         "update public.audit_log set action = 'export'",
         "delete from public.audit_log",
@@ -401,7 +421,7 @@ describe("the chain (L1)", () => {
     await inTx(db, async (tx) => {
       await seed(tx);
       await tx.as(ownerMfa);
-      await tx.q("select public.admin_get_lead($1)", [LEAD]);
+      await tx.q(`select public.${LEAD_READ}($1)`, [LEAD]);
       await tx.as({ role: "postgres" });
       const [{ seq }] = await tx.q<{ seq: string }>("select max(chain_seq)::text as seq from public.audit_log");
       await tx.q("alter table public.audit_log disable trigger audit_log_add_only");
@@ -414,8 +434,8 @@ describe("the chain (L1)", () => {
     await inTx(db, async (tx) => {
       await seed(tx);
       await tx.as(ownerMfa);
-      await tx.q("select public.admin_get_lead($1)", [LEAD]);
-      await tx.q("select public.admin_get_lead($1)", [LEAD]);
+      await tx.q(`select public.${LEAD_READ}($1)`, [LEAD]);
+      await tx.q(`select public.${LEAD_READ}($1)`, [LEAD]);
       await tx.as({ role: "postgres" });
       await tx.q("alter table public.audit_log disable trigger audit_log_add_only");
       const [{ seq }] = await tx.q<{ seq: string }>("select max(chain_seq)::text as seq from public.audit_log");

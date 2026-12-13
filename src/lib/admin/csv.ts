@@ -14,7 +14,13 @@ import { adminText } from "./text";
  * - Received as 2026-12-09 14:03, Central time: a spreadsheet sorts and reads it as a date.
  */
 
-type Lead = Database["public"]["Tables"]["leads"]["Row"];
+/**
+ * A lead as admin_export gives it. Its "staff_note" is the lead's carried-over note: the
+ * single note of the Phase 5 admin, kept as the first note of its timeline when the
+ * column was retired (Stage 8), so the file has the same columns as before.
+ */
+export type ExportLead = Database["public"]["Tables"]["leads"]["Row"] & { staff_note: string | null };
+type Lead = ExportLead;
 
 export const CSV_COLUMNS = [
   "id",

@@ -26,12 +26,13 @@ The database holds form messages only. No client documents, no tax data, no SSN.
 | `wants_updates` | boolean | default false (the "tax deadline reminders" checkbox) |
 | `message` | text | ≤ 5000 |
 | `status` | `lead_status` | `new` (default), `contacted`, `booked`, `closed`, `spam` |
-| `staff_note` | text | the single note before admin v2, ≤ 2000. Since Stage 3 read only: carried into `lead_notes`, dropped in Stage 8 |
 | `assigned_to` | uuid | admin v2 Stage 3: the person the lead is given to (references `people`), or null |
 | `follow_up_on` | date | the follow-up day (Central time), from today to two years ahead in the admin |
 | `outcome` | `lead_outcome` | how a closed lead ended: `client`, `not_fit`, `no_reply`; `not_recorded` for a lead closed before v2 or closed outside the new screens |
 | `closed_at` | timestamptz | set by a trigger when the lead is closed, cleared when it is reopened |
 | `email_norm`, `phone_digits` | text, generated | the email lower-cased and trimmed; the last 10 digits of the phone (when it has 7 or more). For search and "contacted us before" |
+
+The single note of the Phase 5 admin (`staff_note`) was **retired in Stage 8** (`20261213050332_admin_v2_contract.sql`). Stage 3 had carried each one into the lead's timeline as a `carried_over` note with the same text; the contract migration checks that for every lead before it drops the column, and stops (changing nothing) if one is missing. The owner's export keeps its `staff_note` column, filled from that note, so the file is the same as before.
 
 Constraint `leads_contact_present`: a row needs an email or a phone. Indexes: `created_at desc`, and `(status, created_at desc, id desc)` for the admin's filtered list (it replaced the single `status` index); Stage 3 adds `assigned_to`, `follow_up_on`, `email_norm` and `phone_digits`.
 
@@ -63,7 +64,7 @@ One row only (`id` is always true; inserting a second row, deleting or truncatin
 
 `id` (identity), `at`, `user_id` (the staff member; null for a change made outside the admin, for example in the SQL editor), `action`, `lead_id`, `detail` (jsonb: the filter and row count of a list or export, the old and new status of a change; never a note's text or a lead's contents).
 
-`action` is one of `view_list`, `view_lead`, `export`, `view_audit`, `status_changed`, `note_changed`, `deleted`, and since admin v2 Stage 2 the C1 list in `docs/admin-v2-plan.md` (among them `view_activity`, `member_added`, `member_removed`, `role_changed`, `mfa_enrolled`, `mfa_removed`, `password_changed`), since Stage 4 `audit_downloaded` (the owner downloaded the Audit log as a file; an export of leads stays `export`), and since Stage 5 `view_team`, `member_invited`, `member_restored`, `mfa_reset`, `mfa_policy_changed`, `sign_in_blocked` and `sign_in_unblocked`.
+`action` is one of `view_list`, `view_lead`, `export`, `view_audit`, `status_changed`, `note_changed` (Phase 5's single note; no longer written since Stage 3), `deleted`, and since admin v2 Stage 2 the C1 list in `docs/admin-v2-plan.md` (among them `view_activity`, `member_added`, `member_removed`, `role_changed`, `mfa_enrolled`, `mfa_removed`, `password_changed`), since Stage 4 `audit_downloaded` (the owner downloaded the Audit log as a file; an export of leads stays `export`), and since Stage 5 `view_team`, `member_invited`, `member_restored`, `mfa_reset`, `mfa_policy_changed`, `sign_in_blocked` and `sign_in_unblocked`.
 
 **Add-only (admin v2).** Triggers refuse every `update`, `delete` and `truncate` on `audit_log`, for every role, `postgres` included. A correction is a new row.
 
@@ -73,28 +74,25 @@ Indexes (migration `20261209084355_admin_access.sql`): `leads (status, created_a
 
 ## Access rules
 
-Migrations: `20261207123859_init_leads.sql` (applied, never edited), `20261209084355_admin_access.sql` (Phase 5), `20261210113453_admin_v2_roles_log.sql` (admin v2 Stage 2: roles, people, the add-only chained log) `20261210193035_admin_v2_leads.sql` (Stage 3: person, follow-up, outcome, notes timeline, search) `20261211100512_admin_v2_delete_export.sql` (Stage 4: the owner's delete, export and Audit log file, with a reason and a fresh code) and `20261211120000_admin_v2_team_settings.sql` (Stage 5: the team, the firm's sign-in rule, `firm_admin`). RLS is on for every table.
+Migrations: `20261207123859_init_leads.sql` (applied, never edited), `20261209084355_admin_access.sql` (Phase 5), `20261210113453_admin_v2_roles_log.sql` (admin v2 Stage 2: roles, people, the add-only chained log) `20261210193035_admin_v2_leads.sql` (Stage 3: person, follow-up, outcome, notes timeline, search) `20261211100512_admin_v2_delete_export.sql` (Stage 4: the owner's delete, export and Audit log file, with a reason and a fresh code) `20261211120000_admin_v2_team_settings.sql` (Stage 5: the team, the firm's sign-in rule, `firm_admin`), `20261211164739_admin_v2_visits.sql` (Stage 6: the visit counter, `visit_counter`), `20261211205529_admin_v2_dashboard.sql` (Stage 7: the Dashboard's read), `20261213050319_admin_v2_daily_job.sql` (Stage 8: the daily job, `daily_job`, and the fingerprint lookup) and `20261213050332_admin_v2_contract.sql` (Stage 8: the Phase 5 functions and the single note dropped). RLS is on for every table.
 
 **The API roles hold almost nothing.** `anon`, `authenticated` and `service_role` have no right on `leads` or `audit_log`, except: `service_role` may **insert** a lead (the forms' `submitLead`, nothing else), and `authenticated` may read its own `staff` row. New tables and sequences in `public` get no rights for them by default either. New functions are different: Postgres gives every new function `EXECUTE` to everyone, and a per-schema default cannot take that away, so every migration revokes it for each new function, and `tests/db/access.test.ts` lists exactly which functions the API roles can run (a new one fails the test).
 
-**Staff read and change leads only through these functions**, each `security definer` with an empty `search_path`, owned by `lead_admin` (a role that cannot log in and does not bypass RLS; it holds `select` on `leads`, `update` on `status`, `assigned_to`, `follow_up_on` and `outcome` only (Stage 3 took `staff_note` away), `select, insert` on `lead_notes`, `select` on `staff` and `people`, `select, insert` on `audit_log`, `delete` on `leads` (Stage 4; a policy lets the delete through only for an owner with MFA, so for anyone else it removes nothing), and `execute` on `is_owner_mfa()`, `private.audit_chain_status()` and Stage 4's `private.require_owner_fresh_code()`):
+**Staff read and change leads only through these functions**, each `security definer` with an empty `search_path`, owned by `lead_admin` (a role that cannot log in and does not bypass RLS; it holds `select` on `leads`, `update` on `status`, `assigned_to`, `follow_up_on` and `outcome` only, `select, insert` on `lead_notes`, `select` on `staff` and `people`, `select, insert` on `audit_log`, `delete` on `leads` (Stage 4; a policy lets the delete through only for an owner with MFA, so for anyone else it removes nothing), and `execute` on `is_owner_mfa()`, `private.audit_chain_status()` and Stage 4's `private.require_owner_fresh_code()`):
 
 | Function | Does | Logs |
 |---|---|---|
 | `admin_leads(search, status, form, service, person, unassigned, from, to, view, sort, dir, page, size)` | Stage 3: one page (10, 20 or 30 rows) with the total, the firm's today, the members and the services; each row says whether it is due and whether an earlier request shares its email or phone | `view_list` (the filters; `search: true`, never the text) |
 | `admin_lead(id)` | Stage 3: the lead, its notes, the newest 200 history rows, up to 20 other requests with the same email or phone, the members | `view_lead` |
 | `admin_assign(ids, person)` · `admin_set_status(ids, status, outcome)` · `admin_set_follow_up(id, date)` · `admin_log_contact(id, kind, note)` · `admin_add_note(id, body)` · `admin_bulk(ids, status, outcome, person, unassign)` | Stage 3: one change each; several leads (1 to 30) change all together or not at all. Closing needs `client`, `not_fit` or `no_reply`. The first contact moves a New lead to Contacted | by the triggers; `admin_bulk` adds `bulk_changed` |
-| `admin_list_leads(status, page)` | Phase 5: 25 rows a page. Kept for the screens live before Stage 3; dropped in Stage 8 | `view_list` |
-| `admin_get_lead(id)` | Phase 5: the lead and its newest 100 history rows; since Stage 3 `staff_note` is the newest note. Kept until Stage 8 | `view_lead` |
-| `admin_update_lead(id, status, note)` | Phase 5: since Stage 3 a changed note is added to the timeline, and closing records `not_recorded`. Kept until Stage 8 | by the triggers |
 | `admin_delete_leads(ids, reason)` | Stage 4, owners with a fresh code: deletes 1 to 30 leads (all or none) and their notes; a reason of 10 to 300 characters | `deleted`, one row per lead, by the trigger: the form, the received date, the reason, the number of notes; never a name or contact detail |
-| `admin_export(reason, search, status, form, service, person, unassigned, from, to, view)` | Stage 4, owners with a fresh code: every lead the list shows for these filters (all pages), as one JSON value (so the Data API's 1,000-row cap cannot cut it short) | `export` (view, filters, `search: true` never the text, rows, reason) |
+| `admin_export(reason, search, status, form, service, person, unassigned, from, to, view)` | Stage 4, owners with a fresh code: every lead the list shows for these filters (all pages), as one JSON value (so the Data API's 1,000-row cap cannot cut it short); each row's `staff_note` is the lead's carried-over note (Stage 8) | `export` (view, filters, `search: true` never the text, rows, reason) |
 | `admin_audit_export(person, action, lead, from, to)` | Stage 4, owners with a fresh code: the log's rows for the filters, newest first, up to 20,000, with the total and the people's names | `audit_downloaded` (the filters, rows), after the read |
-| `admin_export_leads(status)` | every row of the filter. Owners only since Stage 4 (the app uses `admin_export`); dropped in Stage 8 | `export` (with the count) |
-| `admin_audit(page)` | the log, 50 rows a page, with staff names. Owners only since admin v2; dropped in Stage 8 | `view_audit` |
 | `admin_audit_log(page, person, action, lead, from, to, check)` | owners only: the log with filters (dates in Central time), the people list, and the check of both chains (the log and, since Stage 3, the notes) when `check` is true | `view_audit` (with the filters) |
+| `admin_chain_entry(entry, note)` | Stage 8, owners only: the stored fingerprint of one log entry and/or one note by number (a deleted lead's note keeps its place), to compare with a Monday record email; null for a number not in the chain; never an entry's content | `view_audit {fingerprint: {entry, note}}` |
+| `admin_visits(from, to)` | Stage 6: the visit counts of a range (at most 400 days), owner and staff | `view_visitors` |
+| `admin_dashboard(…)` | Stage 7: the Dashboard's numbers in one read; the per-person table for owners only | `view_dashboard` |
 | `admin_my_activity(page)` | the caller's own rows only, 50 a page | `view_activity` |
-| `admin_whoami()` | `{allowed, role, name}` for the menu and the website's guards | — |
 | `is_staff_mfa()` | the gate below | — |
 
 `public.is_owner_mfa()` is `is_staff_mfa()` and the role `owner`; only `lead_admin` may run it. Triggers on Supabase Auth's `auth.mfa_factors` and `auth.users` log `mfa_enrolled`, `mfa_removed` and `password_changed` for the firm's people (if the Supabase image allows them; see the Stage 2 pull request).
@@ -113,7 +111,7 @@ The rule is read on every call: a switch back to `required`, or an authenticator
 
 | Function | Does | Logs |
 |---|---|---|
-| `admin_me()` | `{allowed, role, name, has_factor, policy}` for the app's access check (E2); `admin_whoami()` stays for the app that was live before | — |
+| `admin_me()` | `{allowed, role, name, has_factor, policy}` for the app's access check (E2) | — |
 | `team_list()` | every person ever on the team: name, email, role, last sign-in, accepted, blocked, authenticator, removed | `view_team` |
 | `team_begin_invite(email, name, role)` | refuses a current member (`AD010`); an address that ever was a member answers `restore` (one account per person); otherwise logs the invitation before the email is sent | `member_invited` |
 | `team_add_member(user, email, name, role)` | after Supabase Auth created the account: the `people` and `staff` rows | `member_added` (trigger) |
@@ -141,7 +139,28 @@ What follows from this:
 
 **Supabase Auth's own writes.** `tests/db/auth-role.test.ts` adds and removes an authenticator, changes a password and deletes an account as `supabase_auth_admin`, the role Supabase Auth writes with (it owns the auth tables and has nothing in `public` or `private`), and checks what the Auth triggers log.
 
+**Tests in two states (Stage 8).** With `DB_STAGE=before-contract` the harness (`tests/db/harness.ts`) builds the database without the contract migration: the tests of the dropped functions run there unchanged, and `tests/db/contract.test.ts` runs the contract itself on rows like the live database (both cases: every single note in its timeline, and one missing). Without it, every migration: the dropped functions' tests are skipped and the contract's after-checks run. CI's database job runs both states on the Supabase image.
+
 **Tests.** `tests/db/access.test.ts` runs every rule as each role (signed out, aal1, not staff, signed out after a session, expired session, a session older than 8 hours, staff with MFA): locally on PGlite with a small copy of Supabase's roles (`tests/db/supabase-shim.sql`), and in CI on the real Supabase image, together with Supabase's advisors and a check that a failing migration leaves nothing behind.
+
+**The Phase 5 functions are gone (Stage 8).** `admin_list_leads`, `admin_get_lead`, `admin_update_lead`, `admin_whoami`, `admin_audit` and `admin_export_leads` were kept only for the app that was live while a later stage was pushed; the contract migration dropped them, with nothing else (replaced by `admin_leads`, `admin_lead`, `admin_set_status` and `admin_add_note`, `admin_me`, `admin_audit_log`, `admin_export`).
+
+## Visits and the daily job (Stages 6 and 8)
+
+**The visit counter** (`docs/admin-v2-plan.md` G): `public.visits_daily` (day, page, source, views, entries) and `public.visit_days` (day, people) hold counts only. `private.visit_token` keeps the SHA-256 of the server's `VISIT_TOKEN`; `private.visit_salt` (the day's random salt) and `private.visitors_today` (the day's salted codes) hold one day only. `public.record_visit(token, path, source, entry, visitor)` is the only writer: owned by `visit_counter` (cannot log in, rights on those five tables only), callable by `anon` (the `/v` route, with the publishable key) and refused (42501) without the token.
+
+**The daily job** (Stage 8, `docs/runbooks/daily-job.md`), called once a day by Vercel Cron through `/cron/daily`:
+
+| Object | What it is |
+|---|---|
+| `private.job_token` | one row: the SHA-256 of Vercel's `CRON_SECRET` (the token is never stored). Empty until the owner stores it |
+| `private.chain_email_sent` | one row per Monday whose record email Resend accepted (the day and the time, nothing else) |
+| `public.run_daily_job(token)` | refused (42501) without the token. Deletes the visitor codes and salts of every day before today (Central time); on a Monday without a "sent" row, answers with the newest entry number and fingerprint of both chains (`private.chain_heads()`) |
+| `public.daily_job_email_sent(token, day)` | marks today (only today) once the email went out; a second mark changes nothing |
+| `private.daily_job_for(day)` | the work for a given day (the tests run it for a fixed Monday) |
+| role `daily_job` | owns those functions; cannot log in, does not bypass RLS; rights on `job_token`, `chain_email_sent`, `visit_salt`, `visitors_today` only, and `execute` on `private.chain_heads()` |
+
+It reads the two chains' heads and writes nothing to the log, the notes or the chains. A visitor's daily code therefore lives at most until the next morning's run (by 9 am Central), or less if someone visits after midnight Central.
 
 ## Supabase project settings
 

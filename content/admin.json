@@ -439,7 +439,7 @@
     "this_lead": "Entries for this lead",
     "check": "Check the record",
     "check_hint": "Checks every entry against the one before it. This can take a few seconds.",
-    "chain_head": "Fingerprint of entry {seq}: {head}. Keep a note of it now and then, with the date. If the record were ever rebuilt outside the admin, your IT contact can compare your note with entry {seq} in the database: a different fingerprint shows the rebuild.",
+    "chain_head": "Fingerprint of entry {seq}: {head}. Every Monday the firm's record email gets the newest fingerprint; to compare one from an email, use \"Compare a fingerprint\" below.",
     "assign_detail": "{from} to {to}",
     "no_one": "no one",
     "bulk_detail": "{n} leads",
@@ -466,7 +466,21 @@
     "sign_in_ok_detail": "{person}",
     "sign_in_failed_detail": "{person}: did not work ({code}). Try again from the Team page.",
     "policy_detail": "{from} to {to}",
-    "visitors_detail": "{from} to {to}"
+    "visitors_detail": "{from} to {to}",
+    "compare_title": "Compare a fingerprint",
+    "compare_hint": "Enter the entry number and the note number from a Monday record email. Each fingerprint shown here must be the same as the one in the email; if one is different, tell your IT contact today.",
+    "compare_entry": "Entry number",
+    "compare_note": "Note number",
+    "compare_show": "Find the fingerprints",
+    "compare_entry_result": "Fingerprint of entry {seq}: {head}.",
+    "compare_note_result": "Fingerprint of note {seq}: {head}.",
+    "compare_entry_missing": "There is no entry {seq} in the record.",
+    "compare_note_missing": "There is no note {seq} in the record.",
+    "compare_bad": "Enter a whole number from 1.",
+    "compare_none": "Enter an entry number, a note number, or both.",
+    "fingerprint_entry_detail": "compared entry {entry}",
+    "fingerprint_note_detail": "compared note {note}",
+    "fingerprint_both_detail": "compared entry {entry} and note {note}"
   },
   "activity": {
     "title": "My activity",
@@ -973,5 +987,16 @@
     "text": "Your account has no authenticator app. Setting one up protects the firm's client information.",
     "action": "Set up an authenticator",
     "later": "Remind me next week"
+  },
+  "chain_email": {
+    "_about": "The Monday email of the daily job (/cron/daily, docs/admin-v2-plan.md L1). Fingerprints and numbers only: no lead data, no personal data.",
+    "subject": "{firm}: the admin's record on {date}",
+    "intro": "The newest fingerprints of the admin's record on {date} (Central time):",
+    "audit": "Audit log, entry {seq}: {head}",
+    "notes": "Notes, note {seq}: {head}",
+    "no_notes": "Notes: none yet.",
+    "compare": "To compare, open the admin's Audit log, choose \"Check the record\", and enter these numbers under \"Compare a fingerprint\": each fingerprint shown must be the same as here.",
+    "keep": "Keep this email. If a fingerprint is ever different, tell your IT contact the same day.",
+    "sent_by": "Sent by the website's daily job. Nobody needs to reply."
   }
 }

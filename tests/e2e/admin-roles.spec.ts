@@ -96,6 +96,24 @@ test("owner: the log's filters, the chain check, and an unknown filter value ign
   await expect(page.locator(".adm-chain").nth(1)).toHaveText(/^The notes are complete: each of the [\d,]+ notes/);
   await page.goto("/admin/audit");
 
+  // "Compare a fingerprint" (Stage 8): an entry that exists, a note that does not; the lookup is logged.
+  const compare = page.locator(".adm-compare");
+  await compare.getByLabel(t.audit.compare_entry).fill("1");
+  await compare.getByLabel(t.audit.compare_note).fill("999999");
+  await compare.getByRole("button", { name: t.audit.compare_show }).click();
+  await expect(page).toHaveURL(/\/admin\/audit\?(.*&)?entry=1&note=999999(&|$)/);
+  const compared = page.locator(".adm-compared");
+  await expect(compared).toContainText(/Fingerprint of entry 1: [0-9a-f]{64}\./);
+  await expect(compared).toContainText("There is no note 999,999 in the record.");
+  // The page reads the log before it logs the lookup: the row is there on the next load.
+  await page.goto("/admin/audit");
+  await expect(page.getByRole("table")).toContainText("compared entry 1 and note 999999");
+  // A value that is not a whole number from 1: refused before anything is read.
+  await page.goto("/admin/audit?entry=0");
+  await expect(compare.getByText(t.audit.compare_bad)).toBeVisible();
+  await expect(page.locator(".adm-compared")).toHaveCount(0);
+  await page.goto("/admin/audit");
+
   await page.getByLabel(t.audit.action).selectOption({ label: t.actions.view_list });
   await page.getByRole("button", { name: t.audit.apply }).click();
   await expect(page).toHaveURL(/\/admin\/audit\?(.*&)?action=view_list(&|$)/);

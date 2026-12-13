@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { Card } from "@/components/admin/charts/chart-panel";
 import { DownloadDialog } from "@/components/admin/owner-dialogs";
 import { Pager } from "@/components/admin/pager";
 import { Button } from "@/components/ui/button";
@@ -28,12 +29,26 @@ type Answer = {
   /** Stage 3: the notes' own chain, checked together with the log's. */
   notes_chain?: Chain | null;
 };
+type Fingerprint = { seq: number; head: string | null } | null;
+type Compared = { entry: Fingerprint; note: Fingerprint };
+
+/** An entry or note number typed in "Compare a fingerprint": a whole number from 1, or null when empty; NaN when not a number. */
+function chainNumber(v: string | string[] | undefined): number | null {
+  const s = (Array.isArray(v) ? v[0] : v)?.trim() ?? "";
+  if (s === "") return null;
+  return /^[1-9]\d{0,14}$/.test(s) ? Number(s) : Number.NaN;
+}
+
 /**
  * /admin/audit, owners only (C5): every row of the log, newest first, 50 a page, with
  * filters (person, action, lead, dates in Central time). The check of the chain (L1)
  * reads the whole log, so it runs only when the owner asks ("Check the record", ?check=1).
  * admin_audit_log writes its own "viewed the audit log" row first, with the filters, so
  * looking at the log is logged too. A staff member gets the "not found" page.
+ *
+ * Stage 8 (L1): "Compare a fingerprint" shows the fingerprint of any entry and any note
+ * by number (admin_chain_entry, logged as a view of the log), to compare with the ones
+ * the Monday record email gave. Fingerprints only, never an entry's content.
  */
 export default async function AuditPage({ searchParams }: PageProps<"/admin/audit">) {
   const { supabase, codeAt } = await requireOwnerPage();
@@ -65,6 +80,18 @@ export default async function AuditPage({ searchParams }: PageProps<"/admin/audi
   const names = new Map((answer?.people ?? []).map((p) => [p.user_id, p.name]));
   const chain = answer?.chain;
   const notes = answer?.notes_chain;
+
+  const entryNo = chainNumber(params.entry);
+  const noteNo = chainNumber(params.note);
+  const asked = params.entry !== undefined || params.note !== undefined;
+  const compareBad = Number.isNaN(entryNo) || Number.isNaN(noteNo);
+  let compared: Compared | null = null;
+  if (asked && !compareBad && (entryNo !== null || noteNo !== null)) {
+    const { data, error } = await supabase.rpc("admin_chain_entry", { p_entry: entryNo, p_note: noteNo });
+    if (error) throw new AdminUnavailable(rpcCode(error));
+    compared = data as unknown as Compared;
+  }
+  const compareNone = asked && !compareBad && entryNo === null && noteNo === null;
 
   return (
     <>
@@ -122,6 +149,70 @@ export default async function AuditPage({ searchParams }: PageProps<"/admin/audi
               <span>{t.check_hint}</span>
             </p>
           )}
+
+      <Card id="adm-compare" title={t.compare_title} className="adm-compare">
+        <p className="adm-card-text">{t.compare_hint}</p>
+        <form method="get" action="/admin/audit" className="adm-compare-form">
+          {check && <input type="hidden" name="check" value="1" />}
+          <Field
+            id="adm-c-entry"
+            label={t.compare_entry}
+            error={Number.isNaN(entryNo) ? t.compare_bad : compareNone ? t.compare_none : undefined}
+          >
+            {(p) => (
+              <Input
+                {...p}
+                name="entry"
+                inputMode="numeric"
+                autoComplete="off"
+                maxLength={15}
+                defaultValue={typeof params.entry === "string" ? params.entry : ""}
+              />
+            )}
+          </Field>
+          <Field id="adm-c-note" label={t.compare_note} error={Number.isNaN(noteNo) ? t.compare_bad : undefined}>
+            {(p) => (
+              <Input
+                {...p}
+                name="note"
+                inputMode="numeric"
+                autoComplete="off"
+                maxLength={15}
+                defaultValue={typeof params.note === "string" ? params.note : ""}
+              />
+            )}
+          </Field>
+          <div className="adm-filters-actions">
+            <Button type="submit" variant="outline">
+              {t.compare_show}
+            </Button>
+          </div>
+        </form>
+        {compared && (
+          <div className="adm-compared" role="status">
+            {compared.entry && (
+              <p className="adm-hash">
+                {compared.entry.head
+                  ? fill(t.compare_entry_result, {
+                      seq: compared.entry.seq.toLocaleString("en-US"),
+                      head: compared.entry.head,
+                    })
+                  : fill(t.compare_entry_missing, { seq: compared.entry.seq.toLocaleString("en-US") })}
+              </p>
+            )}
+            {compared.note && (
+              <p className="adm-hash">
+                {compared.note.head
+                  ? fill(t.compare_note_result, {
+                      seq: compared.note.seq.toLocaleString("en-US"),
+                      head: compared.note.head,
+                    })
+                  : fill(t.compare_note_missing, { seq: compared.note.seq.toLocaleString("en-US") })}
+              </p>
+            )}
+          </div>
+        )}
+      </Card>
 
       <form method="get" action="/admin/audit" className="adm-panel adm-filters" aria-label={t.filters}>
         {f.lead && <input type="hidden" name="lead" value={f.lead} />}

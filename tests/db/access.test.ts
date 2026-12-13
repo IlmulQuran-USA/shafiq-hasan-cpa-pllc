@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
-import { inTx, openDb, type Identity, type Tx } from "./harness";
+import { BEFORE_CONTRACT, inTx, openDb, type Identity, type Tx } from "./harness";
 
 vi.mock("server-only", () => ({}));
 
@@ -7,7 +7,24 @@ vi.mock("server-only", () => ({}));
  * The admin's access rules (supabase/migrations/20261209084355_admin_access.sql,
  * docs/05-DATABASE.md). "Done" for Phase 5: no lead can be read without MFA, no read
  * without a log row, no forged log row.
+ *
+ * Stage 8 (the contract) dropped the Phase 5 functions and the single note. Their tests
+ * run unchanged on the database before the contract (DB_STAGE=before-contract, see
+ * harness.ts); a test that used one only to read a lead uses the function that replaced
+ * it there, with the same assertions (LEAD_READ).
  */
+
+/** The logged read of one lead: the Phase 5 function before the contract, admin_lead after. */
+const LEAD_READ = BEFORE_CONTRACT ? "admin_get_lead" : "admin_lead";
+/** The Phase 5 functions the contract drops, each with the function that replaced it. */
+export const DROPPED = [
+  "admin_list_leads",
+  "admin_get_lead",
+  "admin_update_lead",
+  "admin_whoami",
+  "admin_audit",
+  "admin_export_leads",
+] as const;
 
 const STAFF = crypto.randomUUID();
 const OTHER_STAFF = crypto.randomUUID();
@@ -90,11 +107,18 @@ async function auditRows(tx: Tx) {
 
 /** Everything that could reach a lead or the log, as the API roles can call it. */
 const READS: [string, string, unknown[]][] = [
-  ["admin_list_leads", "select * from public.admin_list_leads(null, 1)", []],
-  ["admin_get_lead", "select * from public.admin_get_lead($1)", [LEAD]],
-  ["admin_update_lead", "select public.admin_update_lead($1, 'closed', 'note')", [LEAD]],
-  ["admin_export_leads", "select * from public.admin_export_leads(null)", []],
-  ["admin_audit", "select * from public.admin_audit(1)", []],
+  ...((BEFORE_CONTRACT
+    ? [
+        ["admin_list_leads", "select * from public.admin_list_leads(null, 1)", []],
+        ["admin_get_lead", "select * from public.admin_get_lead($1)", [LEAD]],
+        ["admin_update_lead", "select public.admin_update_lead($1, 'closed', 'note')", [LEAD]],
+        ["admin_export_leads", "select * from public.admin_export_leads(null)", []],
+        ["admin_audit", "select * from public.admin_audit(1)", []],
+      ]
+    : []) as [string, string, unknown[]][]),
+  // Stage 4 (C7) and Stage 8 (L1): the owner's export and the fingerprint lookup.
+  ["admin_export", "select public.admin_export('A reason of ten characters')", []],
+  ["admin_chain_entry", "select public.admin_chain_entry(1, 1)", []],
   ["admin_audit_log", "select public.admin_audit_log(1)", []],
   ["admin_my_activity", "select public.admin_my_activity(1)", []],
   // Stage 3 (C4)
@@ -128,11 +152,17 @@ describe(`no lead without MFA (${process.env.DB_TEST_URL ? "Supabase image" : "P
         await tx.as(who);
         for (const [name, sql, params] of READS) expect(await tx.code(sql, params), name).toBe("42501");
         expect(await auditRows(tx)).toEqual([]);
-        const [lead] = await tx.q<{ status: string; staff_note: string | null }>(
-          "select status, staff_note from public.leads where id = $1",
-          [LEAD],
-        );
-        expect(lead).toEqual({ status: "new", staff_note: null });
+        if (BEFORE_CONTRACT) {
+          const [lead] = await tx.q<{ status: string; staff_note: string | null }>(
+            "select status, staff_note from public.leads where id = $1",
+            [LEAD],
+          );
+          expect(lead).toEqual({ status: "new", staff_note: null });
+        }
+        expect(await tx.q("select status from public.leads where id = $1", [LEAD])).toEqual([{ status: "new" }]);
+        expect(await tx.q("select count(*)::int as n from public.lead_notes where lead_id = $1", [LEAD])).toEqual([
+          { n: 0 },
+        ]);
       });
     });
   }
@@ -149,7 +179,7 @@ describe(`no lead without MFA (${process.env.DB_TEST_URL ? "Supabase image" : "P
 });
 
 describe("staff with MFA: every read writes its own log row", () => {
-  it("list: 25 newest per page, filter, total; one view_list row", async () => {
+  it.runIf(BEFORE_CONTRACT)("list: 25 newest per page, filter, total; one view_list row", async () => {
     await inTx(db, async (tx) => {
       await seed(tx);
       await tx.as(staffMfa);
@@ -190,42 +220,54 @@ describe("staff with MFA: every read writes its own log row", () => {
     });
   });
 
-  it("one lead with its history: one view_lead row; an unknown id returns null and logs nothing", async () => {
-    await inTx(db, async (tx) => {
-      await seed(tx);
-      await tx.as(staffMfa);
-      type Got = { lead: { id: string; email: string }; history: { action: string; staff_name: string }[] } | null;
-      const [{ admin_get_lead: got }] = await tx.q<{ admin_get_lead: Got }>("select public.admin_get_lead($1)", [LEAD]);
-      expect(got?.lead.email).toBe("lead0@example.test");
-      // The history comes with it, including this view.
-      expect(got?.history.map((h) => [h.action, h.staff_name])).toEqual([["view_lead", "Staff One"]]);
-      expect(await tx.q("select public.admin_get_lead($1)", [crypto.randomUUID()])).toEqual([{ admin_get_lead: null }]);
-      expect((await auditRows(tx)).map((r) => [r.user_id, r.action, r.lead_id])).toEqual([[STAFF, "view_lead", LEAD]]);
-    });
-  });
+  it.runIf(BEFORE_CONTRACT)(
+    "one lead with its history: one view_lead row; an unknown id returns null and logs nothing",
+    async () => {
+      await inTx(db, async (tx) => {
+        await seed(tx);
+        await tx.as(staffMfa);
+        type Got = { lead: { id: string; email: string }; history: { action: string; staff_name: string }[] } | null;
+        const [{ admin_get_lead: got }] = await tx.q<{ admin_get_lead: Got }>("select public.admin_get_lead($1)", [
+          LEAD,
+        ]);
+        expect(got?.lead.email).toBe("lead0@example.test");
+        // The history comes with it, including this view.
+        expect(got?.history.map((h) => [h.action, h.staff_name])).toEqual([["view_lead", "Staff One"]]);
+        expect(await tx.q("select public.admin_get_lead($1)", [crypto.randomUUID()])).toEqual([
+          { admin_get_lead: null },
+        ]);
+        expect((await auditRows(tx)).map((r) => [r.user_id, r.action, r.lead_id])).toEqual([
+          [STAFF, "view_lead", LEAD],
+        ]);
+      });
+    },
+  );
 
   // Stage 4 (C7): the Phase 5 export is the owner's only; staff are refused, nothing logged.
-  it("export (the Phase 5 function): an owner gets every row of the filter and one export row; staff are refused", async () => {
-    await inTx(db, async (tx) => {
-      await seed(tx);
-      await tx.as(staffMfa);
-      expect(await tx.code("select * from public.admin_export_leads('new')")).toBe("42501");
-      expect(await auditRows(tx)).toEqual([]);
-    });
-    await inTx(db, async (tx) => {
-      await seed(tx, { staffRole: "owner" });
-      await tx.as(staffMfa);
-      expect(await tx.q("select * from public.admin_export_leads('new')")).toHaveLength(20);
-      expect((await auditRows(tx)).filter((r) => r.action === "export").map((r) => [r.user_id, r.detail])).toEqual([
-        [STAFF, { status: "new", rows: 20 }],
-      ]);
-    });
-  });
+  it.runIf(BEFORE_CONTRACT)(
+    "export (the Phase 5 function): an owner gets every row of the filter and one export row; staff are refused",
+    async () => {
+      await inTx(db, async (tx) => {
+        await seed(tx);
+        await tx.as(staffMfa);
+        expect(await tx.code("select * from public.admin_export_leads('new')")).toBe("42501");
+        expect(await auditRows(tx)).toEqual([]);
+      });
+      await inTx(db, async (tx) => {
+        await seed(tx, { staffRole: "owner" });
+        await tx.as(staffMfa);
+        expect(await tx.q("select * from public.admin_export_leads('new')")).toHaveLength(20);
+        expect((await auditRows(tx)).filter((r) => r.action === "export").map((r) => [r.user_id, r.detail])).toEqual([
+          [STAFF, { status: "new", rows: 20 }],
+        ]);
+      });
+    },
+  );
 
   // Stage 2 (N-D1): the full log is for the owner; the same assertions, as an owner.
   // The log keeps the seed's rows (team changes), so the page starts with this test's
   // two rows and the total counts the rows that were there before.
-  it("audit page (owner): 50 rows a page with staff names; reading it is logged", async () => {
+  it.runIf(BEFORE_CONTRACT)("audit page (owner): 50 rows a page with staff names; reading it is logged", async () => {
     await inTx(db, async (tx) => {
       await seed(tx, { staffRole: "owner" });
       await tx.as({ role: "postgres" });
@@ -244,14 +286,17 @@ describe("staff with MFA: every read writes its own log row", () => {
     });
   });
 
-  it("audit page: a staff member (not the owner) is refused, and nothing is logged", async () => {
-    await inTx(db, async (tx) => {
-      await seed(tx);
-      await tx.as(staffMfa);
-      expect(await tx.code("select * from public.admin_audit(1)")).toBe("42501");
-      expect(await auditRows(tx)).toEqual([]);
-    });
-  });
+  it.runIf(BEFORE_CONTRACT)(
+    "audit page: a staff member (not the owner) is refused, and nothing is logged",
+    async () => {
+      await inTx(db, async (tx) => {
+        await seed(tx);
+        await tx.as(staffMfa);
+        expect(await tx.code("select * from public.admin_audit(1)")).toBe("42501");
+        expect(await auditRows(tx)).toEqual([]);
+      });
+    },
+  );
 });
 
 describe("changes: only the allowed columns, each logged by a trigger", () => {
@@ -259,42 +304,45 @@ describe("changes: only the allowed columns, each logged by a trigger", () => {
   // the Stage 3 migration is pushed, adds a changed note to the timeline; the single note
   // stays as it was (read only, dropped in Stage 8). Before Stage 3 this test expected
   // note_changed and the new text in staff_note.
-  it("status and note change; the triggers log status_changed and note_added with the staff id", async () => {
-    await inTx(db, async (tx) => {
-      await seed(tx);
-      await tx.as(staffMfa);
-      const [{ admin_update_lead: ok }] = await tx.q<{ admin_update_lead: boolean }>(
-        "select public.admin_update_lead($1, 'booked', '  Called back, booked for Monday.  ')",
-        [LEAD],
-      );
-      expect(ok).toBe(true);
-      // Same values again: nothing changes, nothing is logged.
-      await tx.q("select public.admin_update_lead($1, 'booked', 'Called back, booked for Monday.')", [LEAD]);
-      const log = await auditRows(tx);
-      expect(log.map((r) => [r.user_id, r.action, r.lead_id, r.detail])).toEqual([
-        [STAFF, "status_changed", LEAD, { from: "new", to: "booked" }],
-        [STAFF, "note_added", LEAD, { kind: "note", note: expect.any(Number) }],
-      ]);
-      const [lead] = await tx.q("select status, staff_note from public.leads where id = $1", [LEAD]);
-      expect(lead).toEqual({ status: "booked", staff_note: null });
-      expect(
-        await tx.q("select author_id, kind::text as kind, body from public.lead_notes where lead_id = $1", [LEAD]),
-      ).toEqual([{ author_id: STAFF, kind: "note", body: "Called back, booked for Monday." }]);
-      // The old screen shows the newest note where the single note was, and the history.
-      await tx.as(staffMfa);
-      const [{ admin_get_lead: got }] = await tx.q<{
-        admin_get_lead: { lead: { staff_note: string | null }; history: { action: string; staff_name: string }[] };
-      }>("select public.admin_get_lead($1)", [LEAD]);
-      expect(got.lead.staff_note).toBe("Called back, booked for Monday.");
-      expect(got.history.map((h) => [h.action, h.staff_name])).toEqual([
-        ["view_lead", "Staff One"],
-        ["note_added", "Staff One"],
-        ["status_changed", "Staff One"],
-      ]);
-    });
-  });
+  it.runIf(BEFORE_CONTRACT)(
+    "status and note change; the triggers log status_changed and note_added with the staff id",
+    async () => {
+      await inTx(db, async (tx) => {
+        await seed(tx);
+        await tx.as(staffMfa);
+        const [{ admin_update_lead: ok }] = await tx.q<{ admin_update_lead: boolean }>(
+          "select public.admin_update_lead($1, 'booked', '  Called back, booked for Monday.  ')",
+          [LEAD],
+        );
+        expect(ok).toBe(true);
+        // Same values again: nothing changes, nothing is logged.
+        await tx.q("select public.admin_update_lead($1, 'booked', 'Called back, booked for Monday.')", [LEAD]);
+        const log = await auditRows(tx);
+        expect(log.map((r) => [r.user_id, r.action, r.lead_id, r.detail])).toEqual([
+          [STAFF, "status_changed", LEAD, { from: "new", to: "booked" }],
+          [STAFF, "note_added", LEAD, { kind: "note", note: expect.any(Number) }],
+        ]);
+        const [lead] = await tx.q("select status, staff_note from public.leads where id = $1", [LEAD]);
+        expect(lead).toEqual({ status: "booked", staff_note: null });
+        expect(
+          await tx.q("select author_id, kind::text as kind, body from public.lead_notes where lead_id = $1", [LEAD]),
+        ).toEqual([{ author_id: STAFF, kind: "note", body: "Called back, booked for Monday." }]);
+        // The old screen shows the newest note where the single note was, and the history.
+        await tx.as(staffMfa);
+        const [{ admin_get_lead: got }] = await tx.q<{
+          admin_get_lead: { lead: { staff_note: string | null }; history: { action: string; staff_name: string }[] };
+        }>("select public.admin_get_lead($1)", [LEAD]);
+        expect(got.lead.staff_note).toBe("Called back, booked for Monday.");
+        expect(got.history.map((h) => [h.action, h.staff_name])).toEqual([
+          ["view_lead", "Staff One"],
+          ["note_added", "Staff One"],
+          ["status_changed", "Staff One"],
+        ]);
+      });
+    },
+  );
 
-  it("an empty note is stored as no note; a note over 2,000 characters is refused", async () => {
+  it.runIf(BEFORE_CONTRACT)("an empty note is stored as no note; a note over 2,000 characters is refused", async () => {
     await inTx(db, async (tx) => {
       await seed(tx);
       await tx.as(staffMfa);
@@ -324,7 +372,9 @@ describe("changes: only the allowed columns, each logged by a trigger", () => {
       await seed(tx);
       await tx.as(staffMfa);
       await tx.q("set local role lead_admin");
-      for (const col of ["email", "message", "first_name", "created_at", "form", "staff_note", "closed_at"]) {
+      const cols = ["email", "message", "first_name", "created_at", "form", "closed_at"];
+      // Until Stage 8 the single note was a column too (dropped by the contract).
+      for (const col of BEFORE_CONTRACT ? [...cols, "staff_note"] : cols) {
         expect(await tx.code(`update public.leads set ${col} = ${col} where id = $1`, [LEAD]), col).toBe("42501");
       }
       // Stage 4 (C6): lead_admin may delete, but only an owner's request passes the delete
@@ -354,7 +404,7 @@ describe("the log cannot be forged, changed or skipped", () => {
     await inTx(db, async (tx) => {
       await seed(tx);
       await tx.as(staffMfa);
-      await tx.q("select * from public.admin_get_lead($1)", [LEAD]);
+      await tx.q(`select * from public.${LEAD_READ}($1)`, [LEAD]);
       for (const sql of [
         `insert into public.audit_log (user_id, action) values ('${STAFF}', 'view_lead')`,
         `insert into public.audit_log (user_id, action) values ('${OTHER_STAFF}', 'export')`,
@@ -376,7 +426,7 @@ describe("the log cannot be forged, changed or skipped", () => {
       await tx.as({ role: "postgres" });
       // STAFF signed in on a second device whose session belongs to someone else: refused.
       await tx.as(otherSession);
-      expect(await tx.code("select * from public.admin_get_lead($1)", [LEAD])).toBe("42501");
+      expect(await tx.code(`select * from public.${LEAD_READ}($1)`, [LEAD])).toBe("42501");
       expect(await auditRows(tx)).toEqual([]);
     });
   });
@@ -418,7 +468,11 @@ describe("the form's server key (service_role)", () => {
       expect(await tx.code("delete from public.leads")).toBe("42501");
       expect(await tx.code("select * from public.audit_log")).toBe("42501");
       expect(await tx.code("select * from public.staff")).toBe("42501");
-      expect(await tx.code("select * from public.admin_list_leads(null, 1)")).toBe("42501");
+      expect(
+        await tx.code(
+          BEFORE_CONTRACT ? "select * from public.admin_list_leads(null, 1)" : "select public.admin_leads()",
+        ),
+      ).toBe("42501");
       await tx.as({ role: "postgres" });
       expect(await tx.q("select count(*)::int as n from public.leads where email = 'ann@example.test'")).toEqual([
         { n: 1 },
@@ -426,6 +480,35 @@ describe("the form's server key (service_role)", () => {
     });
   });
 });
+
+/** The admin's functions, in name order: the Phase 5 ones only until the contract (Stage 8). */
+const ADMIN_FUNCTIONS = [
+  "admin_add_note",
+  "admin_assign",
+  "admin_audit",
+  "admin_audit_export",
+  "admin_audit_log",
+  "admin_bulk",
+  // Stage 8: the fingerprint of one entry and one note (owner only, logged).
+  "admin_chain_entry",
+  // Stage 7: the Dashboard reads, logs view_dashboard, and changes nothing.
+  "admin_dashboard",
+  "admin_delete_leads",
+  "admin_export",
+  "admin_export_leads",
+  "admin_get_lead",
+  "admin_lead",
+  "admin_leads",
+  "admin_list_leads",
+  "admin_log_contact",
+  "admin_me",
+  "admin_my_activity",
+  "admin_set_follow_up",
+  "admin_set_status",
+  "admin_update_lead",
+  "admin_visits",
+  "admin_whoami",
+].filter((f) => BEFORE_CONTRACT || !(DROPPED as readonly string[]).includes(f));
 
 describe("rights", () => {
   it("a signed-in user reads only their own staff row", async () => {
@@ -480,31 +563,7 @@ describe("rights", () => {
            and has_function_privilege(r.rolname, p.oid, 'execute')
          order by 1, 2`,
       );
-      const admin = [
-        "admin_add_note",
-        "admin_assign",
-        "admin_audit",
-        "admin_audit_export",
-        "admin_audit_log",
-        "admin_bulk",
-        // Stage 7: the Dashboard reads, logs view_dashboard, and changes nothing.
-        "admin_dashboard",
-        "admin_delete_leads",
-        "admin_export",
-        "admin_export_leads",
-        "admin_get_lead",
-        "admin_lead",
-        "admin_leads",
-        "admin_list_leads",
-        "admin_log_contact",
-        "admin_me",
-        "admin_my_activity",
-        "admin_set_follow_up",
-        "admin_set_status",
-        "admin_update_lead",
-        "admin_visits",
-        "admin_whoami",
-      ];
+      const admin = ADMIN_FUNCTIONS;
       // Stage 5: the team and the firm's settings (owner only, checked inside each).
       const team = [
         "settings_set_mfa_policy",
@@ -520,9 +579,13 @@ describe("rights", () => {
         "team_withdraw_invite",
       ];
       expect(rows).toEqual([
+        // Stage 8: the daily job, called by the server's /cron/daily route with the
+        // publishable key; both refuse without the job's token (L7).
+        { role: "anon", fn: "public.daily_job_email_sent" },
         // Stage 6: the visit counter's writer, called by the server's /v route with the
         // publishable key; it refuses without the server's token (L7).
         { role: "anon", fn: "public.record_visit" },
+        { role: "anon", fn: "public.run_daily_job" },
         ...admin.map((f) => ({ role: "authenticated", fn: `public.${f}` })),
         { role: "authenticated", fn: "public.is_staff_mfa" },
         ...team.map((f) => ({ role: "authenticated", fn: `public.${f}` })),
@@ -538,31 +601,7 @@ describe("rights", () => {
          from pg_proc p join pg_namespace n on n.oid = p.pronamespace
          where n.nspname = 'public' and p.proname like 'admin\\_%' order by 1`,
       );
-      expect(owners.map((o) => o.proname)).toEqual([
-        "admin_add_note",
-        "admin_assign",
-        "admin_audit",
-        "admin_audit_export",
-        "admin_audit_log",
-        "admin_bulk",
-        // Stage 7: the Dashboard reads, logs view_dashboard, and changes nothing.
-        "admin_dashboard",
-        "admin_delete_leads",
-        "admin_export",
-        "admin_export_leads",
-        "admin_get_lead",
-        "admin_lead",
-        "admin_leads",
-        "admin_list_leads",
-        "admin_log_contact",
-        "admin_me",
-        "admin_my_activity",
-        "admin_set_follow_up",
-        "admin_set_status",
-        "admin_update_lead",
-        "admin_visits",
-        "admin_whoami",
-      ]);
+      expect(owners.map((o) => o.proname)).toEqual(ADMIN_FUNCTIONS);
       expect(new Set(owners.map((o) => `${o.owner}/${o.secdef}`))).toEqual(new Set(["lead_admin/true"]));
       expect(
         await tx.q("select rolcanlogin, rolbypassrls, rolsuper from pg_roles where rolname = 'lead_admin'"),

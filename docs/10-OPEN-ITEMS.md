@@ -163,15 +163,24 @@ Agreed to build after Admin v2 (`docs/admin-v2-plan.md`), not in it:
 - Automatic deletion of leads after the retention period (the period itself is still open, under "Decisions for this project": how many months a lead is kept)
 - Letting staff export (in Admin v2 only the owner exports)
 
+Added when Admin v2 closed (Stage 8, 2026-12-13):
+
+- Move the daily job from Vercel Cron (`crons` in `vercel.json`) to Vercel Schedules, which Vercel says replaces Cron Jobs (existing `crons` keep working). Then the schedule can name its time zone (Central) and, on Pro, an exact time
+- Firm holidays (`business.holidays`): stays empty until the firm sends its closed days (see "Decisions for this project")
+- The Monday record email to a second address outside the firm (for example its IT contact), if the firm wants a copy kept by someone else
+- A restore test: restore a Supabase backup to a copy once, and check "Check the record" and the fingerprints there (`docs/runbooks/restoring.md`)
+- Supabase's `pg_cron`, if the site ever needs a database job that must run even when Vercel does not call; today nothing needs it
+
 ## Decisions for this project
 
 - Accounts in the firm's name: GitHub organization, Vercel (Pro), Supabase, Resend, Cloudflare
 - Access to the domain registrar / DNS, and which provider hosts the firm's email (for SPF, DKIM, DMARC)
 - When the ProSites contract ends
 - Who logs in to the admin (names and emails)
+- The address of the Monday record email (`CHAIN_HEAD_EMAIL`, admin v2 Stage 8): ideally one the owner keeps outside this website's systems
 - How many months a lead is kept
 - Google Analytics: yes or no (if yes, the Privacy Policy changes)
-- The visit counter (admin v2 Stage 6) is built and off. Before it is turned on (`analytics.visit_counter` in `content/site.json`: `"off"` or `"on"`, takes effect with the next deployment), the firm adds a paragraph to the Privacy Policy, in its own words, covering the facts listed in the Stage 6 pull request (G6). The setting has no help note in the file itself: `content/site.json` reaches every visitor's browser, so each word there costs every page
+- The visit counter (admin v2 Stage 6) is built and off. Before it is turned on (`analytics.visit_counter` in `content/site.json`: `"off"` or `"on"`, takes effect with the next deployment), the firm adds a paragraph to the Privacy Policy, in its own words, covering the facts in `docs/runbooks/visit-counter-on.md` (section 1; since Stage 8 the daily visitor codes are deleted by 9 am Central the next day). The setting has no help note in the file itself: `content/site.json` reaches every visitor's browser, so each word there costs every page
 - Days the office is closed (admin v2 Stage 7, L9): `business.holidays` in `content/site.json`, a list of dates such as `"2026-12-25"`, empty today. The admin's "New for more than one business day", time to first contact and the next-business-day follow-up skip them. The firm keeps the list (each year's closed days); it takes effect with the next deployment
 - Monthly newsletter: the current one is generic content from CPA Site Solutions and its sign-up runs on their service, so it ends when ProSites is cancelled. Keep one or not?
 - Client portal: stays on the existing portal for now. Final decision at the end, when the firm's admin gives the details

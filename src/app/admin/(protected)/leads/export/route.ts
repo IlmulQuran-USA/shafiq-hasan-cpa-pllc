@@ -1,9 +1,6 @@
-import { csvFileName, leadsCsv } from "@/lib/admin/csv";
+import { csvFileName, leadsCsv, type ExportLead } from "@/lib/admin/csv";
 import { matchArgs, readLeadsQuery } from "@/lib/admin/leads-query";
 import { ownerDownload, rpcData } from "@/lib/admin/owner-download";
-import type { Database } from "@/lib/supabase/database.types";
-
-type Lead = Database["public"]["Tables"]["leads"]["Row"];
 
 /**
  * POST /admin/leads/export, owners only (docs/admin-v2-plan.md C7, L2, L4): every lead
@@ -23,6 +20,6 @@ export async function POST(request: Request) {
     }
     const q = readLeadsQuery(params);
     const rows = await rpcData(supabase.rpc("admin_export", { p_reason: reason ?? "", ...matchArgs(q) }));
-    return { body: leadsCsv((rows ?? []) as unknown as Lead[]), name: csvFileName(q.status) };
+    return { body: leadsCsv((rows ?? []) as unknown as ExportLead[]), name: csvFileName(q.status) };
   });
 }

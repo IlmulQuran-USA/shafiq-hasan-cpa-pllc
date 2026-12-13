@@ -5,6 +5,9 @@
 //
 //   SB_DB_URL=<the local stack's URL> node tests/db/live-rows/apply.mjs
 //
+// With DB_STAGE=before-contract it stops before Stage 8's contract migration (and any
+// later one): the database the live app had until Stage 8 (tests/db/harness.ts).
+//
 // CI only (the "database" job). It resets the LOCAL stack: every CLI command here runs
 // without --linked or --remote, and the job has no access token, password or link.
 import { execFileSync, execSync } from "node:child_process";
@@ -20,9 +23,12 @@ if (!url || !/@(127\.0\.0\.1|localhost):/.test(url)) {
 
 const MIGRATIONS = path.join("supabase", "migrations");
 const ROWS = path.join("tests", "db", "live-rows");
+const CONTRACT = "20261213050332_admin_v2_contract.sql";
+const stopAt = process.env.DB_STAGE === "before-contract" ? CONTRACT : null;
 const migrations = readdirSync(MIGRATIONS)
   .filter((f) => f.endsWith(".sql"))
   .sort();
+if (stopAt && !migrations.includes(stopAt)) throw new Error(`${stopAt}: no migration of that name`);
 const targets = readdirSync(ROWS)
   .filter((f) => f.endsWith(".sql"))
   .sort();
@@ -39,7 +45,9 @@ const run = (cmd) => {
   execSync(cmd, { stdio: "inherit" });
 };
 
-const held = targets.length ? later(targets[0]) : [];
+// Everything from the first target on waits; with a stop, the stop and what follows it never come back.
+const held = [...new Set([...(targets.length ? later(targets[0]) : []), ...(stopAt ? later(stopAt) : [])])];
+const comesBack = (m) => !stopAt || m < stopAt;
 for (const f of held) renameSync(path.join(MIGRATIONS, f), path.join(waiting, f));
 try {
   run("npx supabase db reset --no-seed");
@@ -49,7 +57,7 @@ try {
       stdio: "inherit",
     });
     const next = targets[i + 1];
-    putBack(held.filter((m) => m >= target && (!next || m < next)));
+    putBack(held.filter((m) => m >= target && (!next || m < next) && comesBack(m)));
     run("yes | npx supabase db push");
   }
   run("npx supabase migration list");

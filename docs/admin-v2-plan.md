@@ -66,6 +66,7 @@ Words used below:
 - L. My improvements (each needs your yes or no)
 - M. Risks
 - N. Owner steps and the decisions I need from you
+- O. Closing (Stage 8): what was built, what changed from the plan, what waits for launch
 
 ---
 
@@ -795,7 +796,7 @@ None of these is in the plan above. Each needs your **yes** or **no**.
 | 5 | Push. In Supabase → Authentication → Emails, keep the "Invite user" template (unchanged). No new dashboard setting. | Invite a test person to a second email you own; set their role; reset their authenticator; remove them (banned in Authentication → Users); restore them. Switch the MFA policy to Optional and back (both logged). |
 | 6 | Push. The firm approves the Privacy Policy paragraph (G6) before `visit_counter` is turned on. On Pro: add the "Visit counter" firewall rule (G5). (L7: create the role's password and the Vercel variable.) | Open a few pages from a phone (not from automation); the Visitors page shows them the next minute. |
 | 7 | Push | Check the dashboard numbers against the Leads table. |
-| 8 | Push the contract migration after you confirmed the note in Stage 3 | — |
+| 8 | Push both Stage 8 migrations (the contract checks the notes itself and stops if one is missing). Then `CRON_SECRET`, `CHAIN_HEAD_EMAIL` and the token's SHA-256 (`docs/runbooks/daily-job.md`) | Run the daily job once by hand; on a Monday, compare the email with "Compare a fingerprint" |
 
 ### N2. Decisions I need from you
 
@@ -818,3 +819,44 @@ None of these is in the plan above. Each needs your **yes** or **no**.
 ---
 
 *Nothing in this plan changes wording on public pages, the Lighthouse budget, the public CSP, or `ensureStatic`. Every admin text goes into `content/admin.json` for the firm's review.*
+
+---
+
+## O. Closing (Stage 8, 2026-12-13)
+
+### O1. What was built
+
+| Stage | Pull request | What the firm has now |
+|---|---|---|
+| 0 | test bed (#13) | The e2e stand-in runs the real migrations in PGlite; the secret-key guard; the route-size script |
+| 1 | footer logo (#14) | The white logo in the footer; the Later list |
+| 2 | roles and the record (#15) | Owner and staff; names kept in `people`; the add-only, hash-chained Audit log; the last-owner rule; the side menu; My activity |
+| 3 | leads (#18) | Person, follow-up, outcome, the notes and contact log (chained), "contacted us before", search, filters, views, sorting, page sizes, bulk changes |
+| 4 | delete and export (#19) | The owner's delete and export with a reason and a fresh code; the Audit log file |
+| 5 | team and settings (#21) | Invite, role, remove, restore, reset an authenticator; password and own authenticator; the firm's sign-in rule; idle sign-out; the secret key in one module |
+| 6 | visitors (#23) | The cookie-free visit counter (off until the firm turns it on) and the Visitors page |
+| 7 | dashboard (#24, #25, #26) | The Dashboard: cards, needs attention, the charts, per person, time to first contact, recent leads |
+| 8 | contract and docs | The daily job (old visitor codes deleted every morning; the Monday record email); "Compare a fingerprint" on the Audit log; the Phase 5 functions and `leads.staff_note` retired; the runbooks and the docs |
+
+Every rule in C is proved by `tests/db/` as each role, on PGlite and on the Supabase image; every screen by the e2e suite at 375 and 1440 in Chromium and WebKit; and every public page is still static, with its route sizes unchanged from Stage 0 (the counter "on" build adds only the beacon, J2).
+
+### O2. What changed from the plan
+
+- **L1, the chain-head email:** weekly on Monday (agreed on 2026-12-10), not daily. It holds the newest entry number and fingerprint of **both** chains (the log and the notes), and the Audit log page gained "Compare a fingerprint" (`admin_chain_entry`, owner only, logged as `view_audit`) so the owner can check a number from the email; the plan had only the head.
+- **One daily job, not a weekly one.** The same job deletes the visitor codes and salts of earlier days every morning (owner's answer to the Stage 6 question), so the Privacy Policy can state a fixed limit: deleted by 9 am Central the next day.
+- **Vercel Cron, not Vercel Schedules.** The plan named Schedules (L1); the owner asked for Vercel Cron (Hobby: once a day, within the hour). `vercel.json` → `crons`, 13:00 UTC. A move to Schedules is on the Later list.
+- **How the job is protected:** the app never reads `CRON_SECRET`. It passes Vercel's bearer token to the database, which keeps the token's SHA-256 (`private.job_token`), as `record_visit` does with `VISIT_TOKEN` (L7's method). The job uses the publishable key, never the secret key; its functions belong to a new role, `daily_job`, with rights on the visit codes, salts and its own two tables only.
+- **One email even if the job runs twice:** a "sent" row per Monday in the database, and Resend's idempotency key (`chain-heads-<day>`) for a run that sent but could not mark.
+- **Retiring `staff_note`:** the plan said "after you confirm the notes migrated". The contract migration checks it itself: every non-empty note must have its `carried_over` note with the same text, or it stops and changes nothing. The owner's export keeps its `staff_note` column, filled from that carried-over note, so the CSV file is unchanged.
+- **Dropped in the contract:** `admin_list_leads`, `admin_get_lead`, `admin_update_lead`, `admin_whoami`, `admin_audit`, `admin_export_leads` (each replaced in Stages 3–5; none is called by the app). Every other function is kept: each one is called by `src`, by `/v` or the daily job, or by a kept function or trigger (the list is in the Stage 8 pull request).
+- **Tests in two states:** the tests of the dropped functions stay unchanged and run on the database without the contract (`DB_STAGE=before-contract`, locally and in CI); the contract runs on rows like the live database in both of its cases.
+- **L9 holidays:** built (Stage 7), with `business.holidays` empty until the firm sends its closed days.
+
+### O3. What waits for launch
+
+- **The owner pushes** the two Stage 8 migrations (`npx supabase db push --remote --dry-run`, then without), sets `CRON_SECRET` and `CHAIN_HEAD_EMAIL` in Vercel and stores the token's SHA-256 (`docs/runbooks/daily-job.md`).
+- **The visit counter** stays off until the firm approves its Privacy Policy paragraph (`docs/runbooks/visit-counter-on.md`); then `VISIT_TOKEN`, its SHA-256, and `analytics.visit_counter: "on"`.
+- **The firm's closed days** (`business.holidays`).
+- **At the move to Pro:** the firewall rules (G5, N-D11), daily backups (`docs/runbooks/restoring.md`), and Supabase's leaked-password protection (launch checklist).
+- **The firm's documents:** the Privacy Policy paragraph, the WISP entries for Vercel, Supabase, Resend and Cloudflare, and the review of every admin text in `content/admin.json`.
+- **Later, not now:** `docs/10-OPEN-ITEMS.md` → "Admin v2: later, not now".

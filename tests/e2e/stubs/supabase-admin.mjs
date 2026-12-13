@@ -229,7 +229,6 @@ const leads = Array.from({ length: 30 }, (_, i) => ({
   wants_updates: i % 2 === 0,
   message: i % 3 === 2 ? null : `Hello, "question" number ${i + 1}.\nSecond line.`,
   status: i < 18 ? "new" : STATUSES[i % 5],
-  staff_note: null,
 }));
 /*
  * Stage 4: twelve spare leads only the delete tests use (Spare1 to Spare12, three for each
@@ -349,6 +348,14 @@ async function seed(pg) {
     ]);
   }
   await pg.exec(VISIT_COUNTS);
+  // Stage 8: the daily job's token, as the owner stores it (its SHA-256 only). The e2e
+  // server gets the stand-in token from tests/e2e/form-env.ts (STUB_JOB_TOKEN); the app
+  // never reads it: only the tests send it, as Vercel's cron call would.
+  if (process.env.STUB_JOB_TOKEN) {
+    await pg.query("insert into private.job_token (token_hash) values (sha256(convert_to($1, 'UTF8')))", [
+      process.env.STUB_JOB_TOKEN,
+    ]);
+  }
 }
 
 /**
@@ -451,9 +458,9 @@ async function rpc(fn, args, who) {
   // No valid token: the call runs as anon, as PostgREST runs it (every admin function
   // has execute revoked from anon, so the database itself refuses: 401).
   if (!who) return dbRpc(seed, fn, args, null);
-  // The leads list's function (Stage 3: admin_leads; admin_list_leads before it), and the
-  // Dashboard's (Stage 7), where sign-in now lands.
-  if (["admin_leads", "admin_list_leads", "admin_dashboard"].includes(fn) && who.user.email === "down@example.test") {
+  // The leads list's function (admin_leads; Phase 5's admin_list_leads was dropped in Stage 8),
+  // and the Dashboard's (Stage 7), where sign-in now lands.
+  if (["admin_leads", "admin_dashboard"].includes(fn) && who.user.email === "down@example.test") {
     return [503, { code: "PGRST002", message: "stub: database unavailable" }];
   }
   await db(async () => {});

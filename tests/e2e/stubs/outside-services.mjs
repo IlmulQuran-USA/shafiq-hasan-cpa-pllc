@@ -32,8 +32,14 @@ const SUPABASE = process.env.NEXT_PUBLIC_SUPABASE_URL ?? "";
 /** Cloudflare's documented testing secret ("always passes") and its dummy token. */
 const TEST_SECRET = "1x0000000000000000000000000000000AA";
 
+/** The Idempotency-Keys Resend has seen, with the id of the email each one sent. */
+const sentKeys = new Map();
+let emails = 0;
 const json = (status, body) => new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } });
 const record = (entry) => LOG && appendFileSync(LOG, JSON.stringify({ at: Date.now(), ...entry }) + "\n");
+// Where this server's entries start (the log may hold an earlier local run's): the
+// daily job's test counts the emails of this run only.
+if (/[\\/]next[\\/]dist[\\/]/.test(process.argv[1] ?? "")) record({ kind: "server-start" });
 
 async function bodyText(input, init) {
   if (init?.body !== undefined) return typeof init.body === "string" ? init.body : new Response(init.body).text();
@@ -59,8 +65,16 @@ globalThis.fetch = async function stubbedFetch(input, init) {
   if (url.hostname === "api.resend.com") {
     const email = JSON.parse(await bodyText(input, init));
     if (String(email.subject).includes("Fail Both")) return json(500, { name: "internal_server_error", message: "stub" });
-    record({ kind: "email", subject: email.subject, replyTo: email.reply_to ?? null, to: email.to });
-    return json(200, { id: "stub-email" });
+    // As Resend does: a second send with the same Idempotency-Key (within 24 hours) gets
+    // the first answer and sends nothing (the daily job's Monday email, Stage 8).
+    const sent = new Headers(init?.headers ?? (input instanceof Request ? input.headers : undefined));
+    const key = sent.get("idempotency-key");
+    if (key && sentKeys.has(key)) return json(200, { id: sentKeys.get(key) });
+    const id = `stub-email-${++emails}`;
+    if (key) sentKeys.set(key, id);
+    const replyTo = email.reply_to ?? null;
+    record({ kind: "email", subject: email.subject, replyTo, to: email.to, idempotencyKey: key });
+    return json(200, { id });
   }
 
   if (SUPABASE && url.origin === new URL(SUPABASE).origin) {

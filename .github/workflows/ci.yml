@@ -253,15 +253,42 @@ jobs:
           test "$(psql "$SB_DB_URL" -tAc "select count(*) from supabase_migrations.schema_migrations where version = '29991231000000'")" = "0"
           rm supabase/migrations/29991231000000_probe_fail.sql
           echo "A failing migration rolls back completely."
+      # Stage 8's contract drops the Phase 5 functions and the single note. Every database
+      # test also runs on the database before it (DB_STAGE=before-contract, tests/db/harness.ts):
+      # the old functions' tests unchanged, on the database the live app has until the push.
+      # The stack is reset without the contract file, then put back. Local stack only.
+      - name: Access tests on the database before the contract (Stage 8)
+        run: |
+          mv supabase/migrations/20261213050332_admin_v2_contract.sql "$RUNNER_TEMP/"
+          trap 'mv "$RUNNER_TEMP/20261213050332_admin_v2_contract.sql" supabase/migrations/' EXIT
+          npx supabase db reset --no-seed
+          npx supabase migration list
+          # contract.test.ts reads the contract file moved away above; it runs in the next
+          # step, on the image with rows like the live database (both of its cases).
+          npx vitest run tests/db --no-file-parallelism --exclude tests/db/contract.test.ts
+        env:
+          DB_STAGE: before-contract
+          DB_TEST_URL: ${{ env.SB_DB_URL }}
+          NEXT_PUBLIC_SUPABASE_URL: ${{ env.SB_API_URL }}
+          SUPABASE_SECRET_KEY: ${{ env.SB_SECRET_KEY || env.SB_SERVICE_ROLE_KEY }}
       # Each migration meets data, as it will when the owner pushes it: the local stack is
       # reset and the migrations go in with supabase db push in steps, with rows like the
       # live database put in before each one that has them (tests/db/live-rows/). Then the
       # same checks as on PGlite: nothing lost, nothing written before changed, the app
-      # that is live during the push still answers. Local stack only.
+      # that is live during the push still answers. First up to the contract, where the
+      # contract itself is run on those rows in a rolled-back transaction (both of its
+      # cases); then every migration. Local stack only.
+      - name: The migrations in steps up to the contract, and the contract on those rows (supabase db push)
+        run: |
+          node tests/db/live-rows/apply.mjs
+          npx vitest run tests/db/live-rows.test.ts tests/db/contract.test.ts
+        env:
+          DB_STAGE: before-contract
+          DB_STEPS_URL: ${{ env.SB_DB_URL }}
       - name: The migrations in steps on rows like the live database (supabase db push)
         run: |
           node tests/db/live-rows/apply.mjs
-          npx vitest run tests/db/live-rows.test.ts
+          npx vitest run tests/db/live-rows.test.ts tests/db/contract.test.ts
         env:
           DB_STEPS_URL: ${{ env.SB_DB_URL }}
       - if: always()

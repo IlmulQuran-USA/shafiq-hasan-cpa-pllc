@@ -168,14 +168,19 @@ test("audit log (owner): read only, newest first, and looking at it is logged to
   const log = page.getByRole("table");
   await expect(log.getByRole("row").nth(1)).toContainText(t.actions.view_audit);
   await expect(log).toContainText(t.actions.view_list);
-  // Nothing to edit: the only form is the filter (a GET that reads), its only button "Show";
-  // beside it the owner's download (Stage 4, L10), which reads too.
+  // Nothing to edit: two forms, both GETs that read: "Compare a fingerprint" (Stage 8), its only
+  // button "Find the fingerprints", and the filter, its only button "Show"; before them the
+  // owner's download (Stage 4, L10), which reads too.
   const main = page.getByRole("main");
-  await expect(main.locator("form:visible")).toHaveCount(1);
-  await expect(main.locator("form:visible")).toHaveAttribute("method", "get");
-  await expect(main.locator("form:visible button:visible")).toHaveCount(1);
-  await expect(main.locator("form:visible button:visible")).toHaveText(t.audit.apply);
-  await expect(main.locator("button:visible")).toHaveText([t.owner.audit_export.button, t.audit.apply]);
+  const forms = main.locator("form:visible");
+  await expect(forms).toHaveCount(2);
+  for (const form of await forms.all()) await expect(form).toHaveAttribute("method", "get");
+  await expect(main.locator("form:visible button:visible")).toHaveText([t.audit.compare_show, t.audit.apply]);
+  await expect(main.locator("button:visible")).toHaveText([
+    t.owner.audit_export.button,
+    t.audit.compare_show,
+    t.audit.apply,
+  ]);
 });
 
 test("leads list: search, views, sorting, page size, and several leads changed at once", async ({ page }) => {
@@ -200,6 +205,9 @@ test("leads list: search, views, sorting, page size, and several leads changed a
   await page.goto("/admin/leads?q=lead1%40");
   await expect(rows).toHaveCount(2);
   await expect(rows.first()).toContainText(t.leads.before);
+  // Measured only once the streamed rows are in place (before that they can sit, attached
+  // but hidden, behind the loading skeleton, and have no box).
+  for (const row of await rows.all()) await expect(row).toBeVisible();
   // The tag sits on its own line under the name (and the company, when there is one),
   // starting where the name starts; never beside it.
   for (const row of await rows.all()) {

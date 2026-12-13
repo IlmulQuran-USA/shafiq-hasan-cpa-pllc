@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
-import { inTx, openDbInSteps } from "./harness";
+import { BEFORE_CONTRACT, inTx, openDbInSteps } from "./harness";
 
 vi.mock("server-only", () => ({}));
 
@@ -11,6 +11,11 @@ vi.mock("server-only", () => ({}));
  *
  * PGlite here and in both CI jobs; in the "database" job also on the Supabase image,
  * built with `supabase db push` in the same steps (tests/db/live-rows/apply.mjs).
+ *
+ * Stage 8's contract drops the Phase 5 functions and the single note (leads.staff_note).
+ * The tests of what each earlier stage kept for the app live during its push run on the
+ * steps before the contract (DB_STAGE=before-contract), unchanged; on the full steps the
+ * contract's own tests (tests/db/contract.test.ts) check that nothing they kept was lost.
  */
 
 const ENGINE = process.env.DB_STEPS_URL ? "Supabase image, db push in steps" : "PGlite, in steps";
@@ -153,7 +158,7 @@ describe(`Stage 2 (20261210113453_admin_v2_roles_log) on the live rows (${ENGINE
     });
   });
 
-  it("the leads are untouched: every status, every note", async () => {
+  it.runIf(BEFORE_CONTRACT)("the leads are untouched: every status, every note", async () => {
     await inTx(db, async (tx) => {
       await tx.as({ role: "postgres" });
       const ids = [1, 2, 3, 4, 5, 6, 7].map(lead);
@@ -249,54 +254,57 @@ describe(`Stage 3 (20261210193035_admin_v2_leads) on the live rows (${ENGINE})`,
     });
   });
 
-  it("nothing is lost: every lead, its contact details and its single note stay as they were", async () => {
-    await inTx(db, async (tx) => {
-      await tx.as({ role: "postgres" });
-      expect(
-        await tx.q(
-          `select id, status::text as status, first_name, email, phone, staff_note from public.leads
+  it.runIf(BEFORE_CONTRACT)(
+    "nothing is lost: every lead, its contact details and its single note stay as they were",
+    async () => {
+      await inTx(db, async (tx) => {
+        await tx.as({ role: "postgres" });
+        expect(
+          await tx.q(
+            `select id, status::text as status, first_name, email, phone, staff_note from public.leads
            where id = any($1) order by id`,
-          [[8, 9, 10, 11].map(lead)],
-        ),
-      ).toEqual([
-        {
-          id: lead(8),
-          status: "new",
-          first_name: "Harper",
-          email: null,
-          phone: "+1 (214) 555-0101",
-          staff_note: "Asked for a call after 5 pm.",
-        },
-        {
-          id: lead(9),
-          status: "contacted",
-          first_name: "Indigo",
-          email: "AVERY@example.test ",
-          phone: null,
-          staff_note: "Prefers email.",
-        },
-        {
-          id: lead(10),
-          status: "closed",
-          first_name: "Jules",
-          email: null,
-          phone: "214-555-0110",
-          staff_note: "Went with another firm.",
-        },
-        {
-          id: lead(11),
-          status: "contacted",
-          first_name: "Kai",
-          email: "kai@example.test",
-          phone: null,
-          staff_note: "Sends the papers on Monday.",
-        },
-      ]);
-      expect(await tx.q("select count(*)::int as n from public.leads where id = any($1)", [STAGE3_LEADS])).toEqual([
-        { n: 11 },
-      ]);
-    });
-  });
+            [[8, 9, 10, 11].map(lead)],
+          ),
+        ).toEqual([
+          {
+            id: lead(8),
+            status: "new",
+            first_name: "Harper",
+            email: null,
+            phone: "+1 (214) 555-0101",
+            staff_note: "Asked for a call after 5 pm.",
+          },
+          {
+            id: lead(9),
+            status: "contacted",
+            first_name: "Indigo",
+            email: "AVERY@example.test ",
+            phone: null,
+            staff_note: "Prefers email.",
+          },
+          {
+            id: lead(10),
+            status: "closed",
+            first_name: "Jules",
+            email: null,
+            phone: "214-555-0110",
+            staff_note: "Went with another firm.",
+          },
+          {
+            id: lead(11),
+            status: "contacted",
+            first_name: "Kai",
+            email: "kai@example.test",
+            phone: null,
+            staff_note: "Sends the papers on Monday.",
+          },
+        ]);
+        expect(await tx.q("select count(*)::int as n from public.leads where id = any($1)", [STAGE3_LEADS])).toEqual([
+          { n: 11 },
+        ]);
+      });
+    },
+  );
 
   it("leads closed before v2 get the outcome 'not recorded' and their closing time from the log; no other lead changes", async () => {
     await inTx(db, async (tx) => {
@@ -400,71 +408,77 @@ describe(`Stage 3 (20261210193035_admin_v2_leads) on the live rows (${ENGINE})`,
   });
 });
 
-describe(`the app that is live while a migration is pushed keeps working (expand only, ${ENGINE})`, () => {
-  it("the Phase 5 functions the live app calls answer the signed-in staff member as before", async () => {
-    await inTx(db, async (tx) => {
-      const session = crypto.randomUUID();
-      await tx.as({ role: "postgres" });
-      await tx.q("insert into auth.sessions (id, user_id, created_at) values ($1, $2, now())", [session, FRONT_DESK]);
-      await tx.as({ role: "authenticated", sub: FRONT_DESK, session, aal: "aal2" });
-      const [{ n }] = await tx.q<{ n: number }>("select count(*)::int as n from public.admin_list_leads(null, 1)");
-      expect(n).toBeGreaterThanOrEqual(7);
-      const [{ one }] = await tx.q<{ one: { lead: { id: string } } }>("select public.admin_get_lead($1) as one", [
-        lead(1),
-      ]);
-      expect(one.lead.id).toBe(lead(1));
-      await tx.q("select public.admin_update_lead($1, 'contacted', 'Called back.')", [lead(1)]);
-      expect((await tx.q("select * from public.admin_export_leads(null)")).length).toBe(n);
-      expect((await tx.q("select * from public.admin_audit(1)")).length).toBeGreaterThan(0);
-    });
-  });
-});
-
-describe(`the Stage 2 app keeps working on the Stage 3 database until the Stage 3 pull request is merged (${ENGINE})`, () => {
-  it("its lead page shows the newest note; its save adds a changed note to the timeline and closes with 'not recorded'", async () => {
-    await inTx(db, async (tx) => {
-      const session = crypto.randomUUID();
-      await tx.as({ role: "postgres" });
-      await tx.q("insert into auth.sessions (id, user_id, created_at) values ($1, $2, now())", [session, FRONT_DESK]);
-      const me = { role: "authenticated" as const, sub: FRONT_DESK, session, aal: "aal2" as const };
-      await tx.as(me);
-      const get = async (n: number) =>
-        (
-          await tx.q<{ one: { lead: { status: string; staff_note: string | null } } }>(
-            "select public.admin_get_lead($1) as one",
-            [lead(n)],
-          )
-        )[0].one.lead;
-      expect((await get(3)).staff_note).toBe("Left a message on Tuesday.");
-      expect((await get(1)).staff_note).toBeNull();
-      // The old form sends the status and the whole note text every time.
-      await tx.q("select public.admin_update_lead($1, 'closed', 'Called back.')", [lead(1)]);
-      await tx.q("select public.admin_update_lead($1, 'closed', 'Called back.')", [lead(1)]); // saved again: nothing new
-      await tx.q("select public.admin_update_lead($1, 'contacted', 'Left a message on Tuesday.')", [lead(3)]); // unchanged
-      expect(await get(1)).toMatchObject({ status: "closed", staff_note: "Called back." });
-      await tx.as({ role: "postgres" });
-      expect(
-        await tx.q("select outcome::text as outcome, staff_note from public.leads where id = $1", [lead(1)]),
-      ).toEqual([{ outcome: "not_recorded", staff_note: null }]);
-      expect(
-        await tx.q<Note>(
-          "select author_id, kind::text as kind, body from public.lead_notes where lead_id = any($1) order by id",
-          [[lead(1), lead(3)]],
-        ),
-      ).toEqual([
-        { author_id: FRONT_DESK, kind: "carried_over", body: "Left a message on Tuesday." },
-        { author_id: FRONT_DESK, kind: "note", body: "Called back." },
-      ]);
-      // Its other pages answer as before.
-      await tx.as(me);
-      expect((await tx.q("select public.admin_whoami() as w"))[0]).toEqual({
-        w: { allowed: true, role: "owner", name: "Front Desk" },
+describe.runIf(BEFORE_CONTRACT)(
+  `the app that is live while a migration is pushed keeps working (expand only, ${ENGINE})`,
+  () => {
+    it("the Phase 5 functions the live app calls answer the signed-in staff member as before", async () => {
+      await inTx(db, async (tx) => {
+        const session = crypto.randomUUID();
+        await tx.as({ role: "postgres" });
+        await tx.q("insert into auth.sessions (id, user_id, created_at) values ($1, $2, now())", [session, FRONT_DESK]);
+        await tx.as({ role: "authenticated", sub: FRONT_DESK, session, aal: "aal2" });
+        const [{ n }] = await tx.q<{ n: number }>("select count(*)::int as n from public.admin_list_leads(null, 1)");
+        expect(n).toBeGreaterThanOrEqual(7);
+        const [{ one }] = await tx.q<{ one: { lead: { id: string } } }>("select public.admin_get_lead($1) as one", [
+          lead(1),
+        ]);
+        expect(one.lead.id).toBe(lead(1));
+        await tx.q("select public.admin_update_lead($1, 'contacted', 'Called back.')", [lead(1)]);
+        expect((await tx.q("select * from public.admin_export_leads(null)")).length).toBe(n);
+        expect((await tx.q("select * from public.admin_audit(1)")).length).toBeGreaterThan(0);
       });
-      expect(await tx.q("select (public.admin_audit_log(1) ->> 'total')::int > 0 as ok")).toEqual([{ ok: true }]);
-      expect(await tx.q("select (public.admin_my_activity(1) ->> 'total')::int > 0 as ok")).toEqual([{ ok: true }]);
     });
-  });
-});
+  },
+);
+
+describe.runIf(BEFORE_CONTRACT)(
+  `the Stage 2 app keeps working on the Stage 3 database until the Stage 3 pull request is merged (${ENGINE})`,
+  () => {
+    it("its lead page shows the newest note; its save adds a changed note to the timeline and closes with 'not recorded'", async () => {
+      await inTx(db, async (tx) => {
+        const session = crypto.randomUUID();
+        await tx.as({ role: "postgres" });
+        await tx.q("insert into auth.sessions (id, user_id, created_at) values ($1, $2, now())", [session, FRONT_DESK]);
+        const me = { role: "authenticated" as const, sub: FRONT_DESK, session, aal: "aal2" as const };
+        await tx.as(me);
+        const get = async (n: number) =>
+          (
+            await tx.q<{ one: { lead: { status: string; staff_note: string | null } } }>(
+              "select public.admin_get_lead($1) as one",
+              [lead(n)],
+            )
+          )[0].one.lead;
+        expect((await get(3)).staff_note).toBe("Left a message on Tuesday.");
+        expect((await get(1)).staff_note).toBeNull();
+        // The old form sends the status and the whole note text every time.
+        await tx.q("select public.admin_update_lead($1, 'closed', 'Called back.')", [lead(1)]);
+        await tx.q("select public.admin_update_lead($1, 'closed', 'Called back.')", [lead(1)]); // saved again: nothing new
+        await tx.q("select public.admin_update_lead($1, 'contacted', 'Left a message on Tuesday.')", [lead(3)]); // unchanged
+        expect(await get(1)).toMatchObject({ status: "closed", staff_note: "Called back." });
+        await tx.as({ role: "postgres" });
+        expect(
+          await tx.q("select outcome::text as outcome, staff_note from public.leads where id = $1", [lead(1)]),
+        ).toEqual([{ outcome: "not_recorded", staff_note: null }]);
+        expect(
+          await tx.q<Note>(
+            "select author_id, kind::text as kind, body from public.lead_notes where lead_id = any($1) order by id",
+            [[lead(1), lead(3)]],
+          ),
+        ).toEqual([
+          { author_id: FRONT_DESK, kind: "carried_over", body: "Left a message on Tuesday." },
+          { author_id: FRONT_DESK, kind: "note", body: "Called back." },
+        ]);
+        // Its other pages answer as before.
+        await tx.as(me);
+        expect((await tx.q("select public.admin_whoami() as w"))[0]).toEqual({
+          w: { allowed: true, role: "owner", name: "Front Desk" },
+        });
+        expect(await tx.q("select (public.admin_audit_log(1) ->> 'total')::int > 0 as ok")).toEqual([{ ok: true }]);
+        expect(await tx.q("select (public.admin_my_activity(1) ->> 'total')::int > 0 as ok")).toEqual([{ ok: true }]);
+      });
+    });
+  },
+);
 
 describe(`Stage 4 (20261211100512_admin_v2_delete_export) on the live rows (${ENGINE})`, () => {
   /** A signed-in session of the owner (Front Desk); `codeAt` as Auth writes it into the token. */
@@ -531,8 +545,8 @@ describe(`Stage 4 (20261211100512_admin_v2_delete_export) on the live rows (${EN
       const [{ one }] = await tx.q<{ one: { notes: unknown[] } }>("select public.admin_lead($1) as one", [lead(12)]);
       expect(one.notes).toHaveLength(2);
       await tx.q("select public.admin_set_follow_up($1, null)", [lead(12)]);
-      // Its Export button (the Phase 5 function) still serves the owner.
-      expect((await tx.q("select * from public.admin_export_leads(null)")).length).toBe(12);
+      // Its Export button (the Phase 5 function, dropped by the contract) still serves the owner.
+      if (BEFORE_CONTRACT) expect((await tx.q("select * from public.admin_export_leads(null)")).length).toBe(12);
     });
   });
 
@@ -591,9 +605,12 @@ describe(`Stage 5 (20261211120000_admin_v2_team_settings) on the live rows (${EN
   it("the owner signs in as before: aal2 passes, the password alone does not; the live app's whoami is unchanged", async () => {
     await inTx(db, async (tx) => {
       await owner(tx, "aal2");
-      expect(await tx.q("select public.is_staff_mfa() as ok, public.admin_whoami() as me")).toEqual([
-        { ok: true, me: { allowed: true, role: "owner", name: "Front Desk" } },
-      ]);
+      // The live app's whoami (dropped by the contract) until Stage 8.
+      if (BEFORE_CONTRACT) {
+        expect(await tx.q("select public.is_staff_mfa() as ok, public.admin_whoami() as me")).toEqual([
+          { ok: true, me: { allowed: true, role: "owner", name: "Front Desk" } },
+        ]);
+      }
       expect(await tx.q("select public.admin_me() as me")).toEqual([
         { me: { allowed: true, role: "owner", name: "Front Desk", has_factor: true, policy: "required" } },
       ]);
@@ -665,9 +682,12 @@ describe(`Stage 6 (20261211164739_admin_v2_visits) on the live rows (${ENGINE})`
   it("the Stage 5 app keeps working on the Stage 6 database: sign-in rule, whoami, leads, log, team", async () => {
     await inTx(db, async (tx) => {
       await owner(tx, "aal2", Math.floor(Date.now() / 1000) - 30);
-      expect(await tx.q("select public.is_staff_mfa() as ok, public.admin_whoami() as me")).toEqual([
-        { ok: true, me: { allowed: true, role: "owner", name: "Front Desk" } },
-      ]);
+      // The live app's whoami (dropped by the contract) until Stage 8.
+      if (BEFORE_CONTRACT) {
+        expect(await tx.q("select public.is_staff_mfa() as ok, public.admin_whoami() as me")).toEqual([
+          { ok: true, me: { allowed: true, role: "owner", name: "Front Desk" } },
+        ]);
+      }
       expect(await tx.q("select public.admin_me() as me")).toEqual([
         { me: { allowed: true, role: "owner", name: "Front Desk", has_factor: true, policy: "required" } },
       ]);

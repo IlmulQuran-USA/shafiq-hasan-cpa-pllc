@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
-import { inTx, openDb, type Identity, type Tx } from "./harness";
+import { BEFORE_CONTRACT, inTx, openDb, type Identity, type Tx } from "./harness";
 
 vi.mock("server-only", () => ({}));
 
@@ -357,28 +357,32 @@ describe(`point 7: for an owner at aal2 the rule answers exactly as before (${EN
     });
   });
 
-  it("the live (Stage 4) app's calls answer an owner at aal2 as before: admin_whoami's answer is unchanged", async () => {
-    await inTx(db, async (tx) => {
-      await seed(tx);
-      await tx.as(ownerNow());
-      const [{ me }] = await tx.q<{ me: object }>("select public.admin_whoami() as me");
-      expect(me).toEqual({ allowed: true, role: "owner", name: "Owner One" });
-      for (const sql of [
-        "select public.admin_leads()",
-        "select public.admin_audit_log(1)",
-        "select public.admin_my_activity(1)",
-        "select * from public.admin_audit(1)",
-        "select * from public.admin_export_leads(null)",
-      ]) {
-        expect(await tx.code(sql), sql).toBe("ok");
-      }
-      // And it refuses staff at aal1 as before, whatever the policy (the live app sends
-      // them to the code or set-up screen before it asks).
-      await setPolicy(tx, "optional");
-      await tx.as(as(STAFF_F, "aal1"));
-      expect(await tx.q("select public.admin_whoami() as me")).toEqual([{ me: { allowed: false } }]);
-    });
-  });
+  // The Stage 4 app's functions were dropped by the contract (Stage 8): before it only.
+  it.runIf(BEFORE_CONTRACT)(
+    "the live (Stage 4) app's calls answer an owner at aal2 as before: admin_whoami's answer is unchanged",
+    async () => {
+      await inTx(db, async (tx) => {
+        await seed(tx);
+        await tx.as(ownerNow());
+        const [{ me }] = await tx.q<{ me: object }>("select public.admin_whoami() as me");
+        expect(me).toEqual({ allowed: true, role: "owner", name: "Owner One" });
+        for (const sql of [
+          "select public.admin_leads()",
+          "select public.admin_audit_log(1)",
+          "select public.admin_my_activity(1)",
+          "select * from public.admin_audit(1)",
+          "select * from public.admin_export_leads(null)",
+        ]) {
+          expect(await tx.code(sql), sql).toBe("ok");
+        }
+        // And it refuses staff at aal1 as before, whatever the policy (the live app sends
+        // them to the code or set-up screen before it asks).
+        await setPolicy(tx, "optional");
+        await tx.as(as(STAFF_F, "aal1"));
+        expect(await tx.q("select public.admin_whoami() as me")).toEqual([{ me: { allowed: false } }]);
+      });
+    },
+  );
 });
 
 describe(`the team: owner only, each step logged (C8, C12, ${ENGINE})`, () => {

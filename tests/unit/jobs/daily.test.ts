@@ -1,0 +1,250 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+/*
+ * The daily job (src/app/cron/daily/route.ts, src/lib/jobs/daily.ts; docs/admin-v2-plan.md
+ * L1, G6). Stand-in values only: the database and Resend are a fetch stand-in, so no
+ * request leaves the test.
+ */
+
+vi.mock("server-only", () => ({}));
+vi.mock("next/navigation", () => ({
+  notFound: () => {
+    throw new Error("NEXT_HTTP_ERROR_FALLBACK;404");
+  },
+}));
+
+const TOKEN = `stand-in-cron-token-${crypto.randomUUID()}`;
+const PUBLISHABLE = `stand-in-publishable-${crypto.randomUUID()}`;
+const RESEND_KEY = `re_stand_in_${crypto.randomUUID().replace(/-/g, "")}`;
+const OWNER = "owner@example.test";
+const SUPABASE = "https://abcdefghijklmnopqrst.supabase.co";
+const AUDIT_HEAD = "a".repeat(32) + "0123456789abcdef".repeat(2);
+const NOTES_HEAD = "b".repeat(32) + "fedcba9876543210".repeat(2);
+const MONDAY = "2026-12-14";
+
+type Db = { run: Response | Error; mark: Response | Error; resend: Response | Error };
+let db: Db;
+const calls: { url: string; headers: Headers; body: Record<string, unknown> }[] = [];
+
+const ok = (body: unknown) =>
+  new Response(JSON.stringify(body), { status: 200, headers: { "content-type": "application/json" } });
+const answer = (email: boolean, day = MONDAY) =>
+  ok({
+    day,
+    deleted: { codes: 3, salts: 1 },
+    email: email ? { audit: { seq: 1234, head: AUDIT_HEAD }, notes: { seq: 56, head: NOTES_HEAD } } : null,
+  });
+
+const fetchMock = vi.fn<typeof fetch>(async (input, init) => {
+  const req = input instanceof Request ? input : new Request(String(input), init);
+  const url = req.url;
+  const text = await req.clone().text();
+  calls.push({ url, headers: req.headers, body: text ? JSON.parse(text) : {} });
+  const reply = url.endsWith("/rest/v1/rpc/run_daily_job")
+    ? db.run
+    : url.endsWith("/rest/v1/rpc/daily_job_email_sent")
+      ? db.mark
+      : url.startsWith("https://api.resend.com/")
+        ? db.resend
+        : new Response("not here", { status: 418 });
+  if (reply instanceof Error) throw reply;
+  return reply.clone();
+});
+const errors = vi.spyOn(console, "error").mockImplementation(() => {});
+
+async function route() {
+  vi.resetModules();
+  return import("@/app/cron/daily/route");
+}
+const cron = (authorization?: string, method = "GET") =>
+  new Request("https://www.shafiqhasancpa.com/cron/daily", {
+    method,
+    headers: authorization === undefined ? {} : { authorization, "user-agent": "vercel-cron/1.0" },
+  });
+async function notFound(fn: () => unknown) {
+  await expect(Promise.resolve().then(fn)).rejects.toThrow("NEXT_HTTP_ERROR_FALLBACK;404");
+}
+const to = (path: string) => calls.filter((c) => c.url.endsWith(path) || c.url.startsWith(path));
+
+beforeEach(() => {
+  db = { run: answer(false), mark: ok(true), resend: ok({ id: "stand-in" }) };
+  calls.length = 0;
+  fetchMock.mockClear();
+  errors.mockClear();
+  vi.stubGlobal("fetch", fetchMock);
+  vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", SUPABASE);
+  vi.stubEnv("NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY", PUBLISHABLE);
+  vi.stubEnv("RESEND_API_KEY", RESEND_KEY);
+  vi.stubEnv("LEADS_FROM_EMAIL", "Website <leads@example.test>");
+  vi.stubEnv("CHAIN_HEAD_EMAIL", OWNER);
+});
+afterEach(() => {
+  vi.unstubAllEnvs();
+  vi.unstubAllGlobals();
+  // Nothing the job logs ever carries a value: no token, key, address or fingerprint.
+  const logged = errors.mock.calls.flat().map(String).join("\n");
+  for (const value of [TOKEN, PUBLISHABLE, RESEND_KEY, OWNER, AUDIT_HEAD, NOTES_HEAD, "leads@example.test"]) {
+    expect(logged).not.toContain(value);
+  }
+  for (const line of errors.mock.calls) expect(String(line[0])).toMatch(/^\[jobs\] [a-z ,]+ \([a-z0-9:_ -]+\)$/i);
+});
+
+describe("bearerToken", () => {
+  it("takes only `Bearer <32 to 128 visible characters>`", async () => {
+    const { bearerToken } = await import("@/lib/jobs/daily");
+    expect(bearerToken(`Bearer ${TOKEN}`)).toBe(TOKEN);
+    expect(bearerToken(`Bearer ${"x".repeat(32)}`)).toBe("x".repeat(32));
+    expect(bearerToken(`Bearer ${"x".repeat(128)}`)).toBe("x".repeat(128));
+    for (const bad of [
+      null,
+      "",
+      TOKEN,
+      `bearer ${TOKEN}`,
+      `Basic ${TOKEN}`,
+      `Bearer  ${TOKEN}`,
+      `Bearer ${"x".repeat(31)}`,
+      `Bearer ${"x".repeat(129)}`,
+      `Bearer ${TOKEN} more`,
+      `Bearer ${"é".repeat(40)}`,
+    ]) {
+      expect(bearerToken(bad), String(bad)).toBeNull();
+    }
+  });
+});
+
+describe("/cron/daily: only Vercel's call runs the job", () => {
+  it("a missing or malformed header is Not Found, and nothing is called", async () => {
+    const { GET } = await route();
+    for (const h of [undefined, "", TOKEN, `Basic ${TOKEN}`, `Bearer ${"x".repeat(31)}`])
+      await notFound(() => GET(cron(h)));
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("a token the database refuses is Not Found, and nothing else is called", async () => {
+    const { GET } = await route();
+    for (const status of [401, 403]) {
+      db.run = new Response(JSON.stringify({ code: "42501" }), { status });
+      await notFound(() => GET(cron(`Bearer ${TOKEN}`)));
+    }
+    expect(to("/rest/v1/rpc/run_daily_job")).toHaveLength(2);
+    expect(to("https://api.resend.com/")).toEqual([]);
+    expect(errors.mock.calls.map((c) => c[0])).toEqual([
+      "[jobs] daily job refused (http:401)",
+      "[jobs] daily job refused (http:403)",
+    ]);
+  });
+
+  it("HEAD never runs it", async () => {
+    const { HEAD } = await route();
+    await notFound(() => HEAD());
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("calls run_daily_job with the publishable key and the header's token only (never a secret key)", async () => {
+    const { GET } = await route();
+    const res = await GET(cron(`Bearer ${TOKEN}`));
+    expect(res.status).toBe(200);
+    expect(res.headers.get("cache-control")).toBe("no-store");
+    expect(await res.json()).toEqual({ ok: true });
+    const [call] = calls;
+    expect(call.url).toBe(`${SUPABASE}/rest/v1/rpc/run_daily_job`);
+    expect(call.headers.get("apikey")).toBe(PUBLISHABLE);
+    expect(call.headers.get("authorization")).toBeNull();
+    expect(call.body).toEqual({ p_token: TOKEN });
+    // Not a Monday (or already sent): no email, nothing marked.
+    expect(calls).toHaveLength(1);
+  });
+});
+
+describe("Monday: the record email", () => {
+  it("sends the two fingerprints and their numbers once, to the owner's address, then marks the day", async () => {
+    db.run = answer(true);
+    const { GET } = await route();
+    const res = await GET(cron(`Bearer ${TOKEN}`));
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({ ok: true });
+    const [email] = to("https://api.resend.com/");
+    expect(email.headers.get("idempotency-key")).toBe(`chain-heads-${MONDAY}`);
+    expect(email.body.to).toEqual([OWNER]);
+    expect(email.body.subject).toBe("Shafiq Hasan CPA PLLC: the admin's record on Monday, December 14, 2026");
+    const text = String(email.body.text);
+    expect(text).toContain(`Audit log, entry 1,234: ${AUDIT_HEAD}`);
+    expect(text).toContain(`Notes, note 56: ${NOTES_HEAD}`);
+    expect(text).toContain('choose "Check the record", and enter these numbers under "Compare a fingerprint"');
+    // Fingerprints and numbers only: no address, no lead data, no HTML.
+    expect(text).not.toMatch(/@|<|https?:/);
+    expect(email.body.html).toBeUndefined();
+    const [mark] = to("/rest/v1/rpc/daily_job_email_sent");
+    expect(mark.body).toEqual({ p_token: TOKEN, p_day: MONDAY });
+    expect(mark.headers.get("apikey")).toBe(PUBLISHABLE);
+    expect(calls.map((c) => new URL(c.url).pathname)).toEqual([
+      "/rest/v1/rpc/run_daily_job",
+      "/emails",
+      "/rest/v1/rpc/daily_job_email_sent",
+    ]);
+  });
+
+  it("with no notes yet, says so", async () => {
+    db.run = ok({
+      day: MONDAY,
+      deleted: { codes: 0, salts: 0 },
+      email: { audit: { seq: 3, head: AUDIT_HEAD }, notes: { seq: 0, head: "0".repeat(64) } },
+    });
+    const { GET } = await route();
+    expect((await GET(cron(`Bearer ${TOKEN}`))).status).toBe(200);
+    const text = String(to("https://api.resend.com/")[0].body.text);
+    expect(text).toContain("Notes: none yet.");
+    expect(text).not.toContain("0".repeat(64));
+  });
+
+  it("a Resend failure answers 500 with a code, and the day is not marked (tomorrow's run is not Monday; the next Monday sends)", async () => {
+    db.run = answer(true);
+    db.resend = new Response(JSON.stringify({ name: "rate_limit_exceeded", message: "stub" }), { status: 429 });
+    const { GET } = await route();
+    const res = await GET(cron(`Bearer ${TOKEN}`));
+    expect(res.status).toBe(500);
+    expect(await res.json()).toEqual({ ok: false });
+    expect(to("/rest/v1/rpc/daily_job_email_sent")).toEqual([]);
+    expect(errors.mock.calls.map((c) => c[0])).toEqual(["[jobs] record email failed (resend:rate_limit_exceeded)"]);
+  });
+
+  it("without the owner's address (CHAIN_HEAD_EMAIL) nothing is sent, and it says which kind of thing is missing", async () => {
+    vi.stubEnv("CHAIN_HEAD_EMAIL", "");
+    db.run = answer(true);
+    const { GET } = await route();
+    expect((await GET(cron(`Bearer ${TOKEN}`))).status).toBe(500);
+    expect(to("https://api.resend.com/")).toEqual([]);
+    expect(errors.mock.calls.map((c) => c[0])).toEqual(["[jobs] record email not configured (missing variable)"]);
+  });
+
+  it("sent but not marked: 500 with a code (a second run the same day sends nothing more: Resend's idempotency key)", async () => {
+    db.run = answer(true);
+    db.mark = new Response("{}", { status: 503 });
+    const { GET } = await route();
+    expect((await GET(cron(`Bearer ${TOKEN}`))).status).toBe(500);
+    expect(errors.mock.calls.map((c) => c[0])).toEqual(["[jobs] record email sent, not marked (http:503)"]);
+  });
+});
+
+describe("failures are logged with a code, never a value", () => {
+  it("the database down, unreachable or slow, an odd answer, a missing variable", async () => {
+    const { GET } = await route();
+    db.run = new Response("{}", { status: 500 });
+    expect((await GET(cron(`Bearer ${TOKEN}`))).status).toBe(500);
+    db.run = new TypeError("fetch failed");
+    expect((await GET(cron(`Bearer ${TOKEN}`))).status).toBe(500);
+    db.run = Object.assign(new Error("slow"), { name: "TimeoutError" });
+    expect((await GET(cron(`Bearer ${TOKEN}`))).status).toBe(500);
+    db.run = ok({ nothing: true });
+    expect((await GET(cron(`Bearer ${TOKEN}`))).status).toBe(500);
+    vi.stubEnv("NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY", "");
+    expect((await GET(cron(`Bearer ${TOKEN}`))).status).toBe(500);
+    expect(errors.mock.calls.map((c) => c[0])).toEqual([
+      "[jobs] daily job failed (http:500)",
+      "[jobs] daily job failed (network)",
+      "[jobs] daily job failed (timeout)",
+      "[jobs] daily job failed (answer)",
+      "[jobs] daily job not configured (missing variable)",
+    ]);
+  });
+});

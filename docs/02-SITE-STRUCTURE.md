@@ -21,20 +21,26 @@ Based on `docs/handoff/01-Site-Structure.md`, adapted to Next.js and to the owne
 | Admin sign-in (password, first-time authenticator set-up, 6-digit code, forgot password) | `/admin/login` | `admin/(sign-in)/login/page.tsx` | `admin.json` |
 | Invitation or reset link (GET shows a button; only its POST uses the token) | `/admin/auth/confirm` | `admin/(sign-in)/auth/confirm/page.tsx` | `admin.json` |
 | New password (after an invitation or a reset) | `/admin/set-password` | `admin/(sign-in)/set-password/page.tsx` | `admin.json` |
-| Leads inbox (status filter, 25 a page, CSV export button) | `/admin` | `admin/(protected)/page.tsx` | `admin.json` |
-| One lead (details, status and staff note, history) | `/admin/leads/[id]` | `admin/(protected)/leads/[id]/page.tsx` | `admin.json` |
-| Audit log (read only, 50 a page) | `/admin/audit` | `admin/(protected)/audit/page.tsx` | `admin.json` |
+| Dashboard (admin v2 Stage 7) | `/admin` | `admin/(protected)/page.tsx` | `admin.json` → `dashboard` |
+| Leads (search, filters, views, sorting, page sizes, bulk changes; Stage 3) | `/admin/leads` | `admin/(protected)/leads/page.tsx` | `admin.json` |
+| One lead (details, person, follow-up, status and outcome, notes and contact log, history) | `/admin/leads/[id]` | `admin/(protected)/leads/[id]/page.tsx` | `admin.json` |
+| Audit log (owners; read only, 50 a page, filters, "Check the record", "Compare a fingerprint" since Stage 8) | `/admin/audit` | `admin/(protected)/audit/page.tsx` | `admin.json` → `audit` |
+| Audit log file (owners, POST only; Stage 4) | `/admin/audit/export` | `admin/(protected)/audit/export/route.ts` | `admin.json` |
+| My activity (everyone: their own log entries) | `/admin/activity` | `admin/(protected)/activity/page.tsx` | `admin.json` |
+| Visitors (the visit counter's counts; Stage 6) | `/admin/visitors` | `admin/(protected)/visitors/page.tsx` | `admin.json` → `visitors` |
 | Team (owners: invite, role, remove, restore, reset an authenticator; admin v2 Stage 5) | `/admin/team` | `admin/(protected)/team/page.tsx` | `admin.json` → `team` |
 | Settings (password, own authenticator, the firm's sign-in rule for owners; Stage 5) | `/admin/settings` | `admin/(protected)/settings/page.tsx` | `admin.json` → `settings` |
 | Set up an authenticator from Settings (Stage 5) | `/admin/settings/authenticator` | `admin/(protected)/settings/authenticator/page.tsx` | `admin.json` → `settings.enrol` |
 | CSV export (POST only) | `/admin/leads/export` | `admin/(protected)/leads/export/route.ts` | `admin.json` → `export` |
 | Sign-in steps (POST only, JSON answer; `<step>` is `sign-in`, `code`, `enrol`, `forgot`, `confirm` or `set-password`) | `/admin/session/<step>` | `admin/session/[step]/route.ts` | `admin.json` |
 | Sign out (POST only) | `/admin/logout` | `admin/logout/route.ts` | none |
+| Visit counter endpoint (GET from the site's own beacon, only when `analytics.visit_counter` is `"on"`; answers 204, `no-store`; Stage 6) | `/v` | `v/route.ts` | none |
+| Daily job (GET from Vercel Cron only, with Vercel's `CRON_SECRET`; anything else gets a bare 404; `no-store`; Stage 8) | `/cron/daily` | `cron/daily/route.ts` | `admin.json` → `chain_email` |
 | Sitemap, robots | `/sitemap.xml`, `/robots.txt` | `sitemap.ts`, `robots.ts` | `site.json` |
 
 Service slugs: `accounting-bookkeeping`, `tax`, `payroll`, `irs-representation`, `business-formation-consulting`. Each has its own static route file (no `[slug]` route), so any other `/services/…` address is the static 404 and runs no server code (owner decision, 2026-12-08). A unit test (`tests/unit/site/service-routes.test.ts`) fails if a content file has no route or a route has no content file. A new service needs: its JSON file, its route file, its slug in `SERVICE_SLUGS` (`src/lib/content/schema.ts`) and its entry in `site.json` → `nav` under Services.
 
-All public pages are static. Only the form Server Actions and `/admin` run on the server. `/admin` is `noindex` and disallowed in `robots.txt`.
+All public pages are static. Only the form Server Actions, `/admin`, `/v` (the visit counter, when on) and `/cron/daily` (once a day, for Vercel Cron) run on the server. `/cron/daily` is never linked, not in the sitemap, and its schedule is in `vercel.json`. `/admin` is `noindex` and disallowed in `robots.txt`.
 
 The admin's text is in `content/admin.json`, outside the public content gate; the firm reviews it like the rest of the site's text. Every admin address except the sign-in pages, the sign-in steps and sign-out needs a staff session with the second factor (`aal2`); without one it leads to `/admin/login`.
 

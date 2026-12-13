@@ -31,8 +31,11 @@ shafiq-hasan-cpa-pllc/
 ├─ src/
 │  ├─ app/
 │  │  ├─ (site)/             ← 16 public pages + layout (ensureStatic = "navigation")
-│  │  ├─ admin/              ← (sign-in)/ login, confirm, set-password; (protected)/ leads,
-│  │  │                         one lead, audit, export; session/[step] and logout routes
+│  │  ├─ admin/              ← (sign-in)/ login, confirm, set-password; (protected)/ dashboard,
+│  │  │                         leads, one lead, audit, activity, visitors, team, settings;
+│  │  │                         session/[step] and logout routes
+│  │  ├─ v/route.ts          ← the visit counter's endpoint (Stage 6)
+│  │  ├─ cron/daily/route.ts ← the daily job, for Vercel Cron only (Stage 8)
 │  │  ├─ layout.tsx          ← fonts, metadata, schema
 │  │  ├─ not-found.tsx
 │  │  ├─ sitemap.ts
@@ -50,12 +53,15 @@ shafiq-hasan-cpa-pllc/
 │  │  ├─ supabase/           ← server clients (forms: secret key; admin: the staff session), database.types.ts
 │  │  ├─ admin/              ← access, guard, routing, cookies, csp, origin, http, auth-steps,
 │  │  │                         csv, format, env, text (admin.json)
+│  │  ├─ visits/             ← the visit counter (server-only, except source.ts for the beacon)
+│  │  ├─ jobs/               ← the daily job: env.ts, daily.ts (server-only)
 │  │  └─ forms/              ← schema.ts (the one lead schema, browser + server), options.ts,
 │  │                            limits.ts, bot.ts (honeypot + time), launch-guard.ts, and the
 │  │                            server-only env.ts, turnstile.ts, email.ts (Resend), store.ts (leads)
 │  ├─ actions/               ← Server Actions: submitLead, updateLeadAction
 │  └─ proxy.ts               ← /admin only: CSP nonce + session check
 ├─ tests/                    ← Vitest (unit) + Playwright (e2e)
+├─ vercel.json               ← the daily job's schedule (Vercel Cron)
 ├─ CLAUDE.md
 ├─ DESIGN.md
 ├─ .env.example
@@ -108,7 +114,7 @@ Routes: `02-SITE-STRUCTURE.md`. Database side: `05-DATABASE.md`. Security side: 
 **Who may see what.** `readAccess()` (`src/lib/admin/access.ts`) gives one of: signed out, expired, needs the code, needs the set-up, no access (not in `staff`), staff. Since Stage 5 it asks the database `admin_me()` at every level, so the firm's sign-in rule decides (plan E2): at `aal1` the site lets in only a staff member with no authenticator while the rule is Optional, and only when the database says so too. `proxy.ts` redirects early; every page (`requireStaffPage()`), the action and each route handler (`staffOrNull()`) checks again (`src/lib/admin/guard.ts`); the database checks a third time inside every function. If Supabase does not answer, the pages show "not available right now" (`error.tsx`) with no data and no details.
 
 **Leads.**
-- `/admin`: 25 rows a page, newest first, only the columns the list shows, a status filter. `/admin/leads/[id]`: every field, the status and staff note form (`updateLeadAction`, Zod-checked on the server), and the lead's history (the newest 100 log rows, read in the same database call that logs the view). `/admin/audit`: the whole log, 50 rows a page.
+- `/admin` is the Dashboard (Stage 7). `/admin/leads`: the list with search, filters, views, sorting and page sizes (Stage 3). `/admin/leads/[id]`: every field, the person, follow-up, status with outcome, the notes and contact log, and the lead's history, read in the same database call that logs the view. `/admin/audit`: the whole log, 50 rows a page, with filters, the record check and "Compare a fingerprint". (The Phase 5 list, lead form and single staff note were replaced in Stage 3; their database functions were dropped in Stage 8.)
 - Export: `POST /admin/leads/export` (the button sends the current status filter) answers a CSV file: UTF-8 with a byte-order mark, CRLF line ends, every cell quoted, the lead's id first, Received as `2026-12-09 14:03` in Central time, a cell that starts with `= + - @`, a tab or a carriage return gets a leading `'` (owner decision D6). The route checks `Origin` and `Sec-Fetch-Site` itself (`src/lib/admin/origin.ts`).
 - Every list view, lead view, export and audit view writes an `audit_log` row in the same transaction as the read; every change is logged by a trigger.
 - Admin pages use the signed-in staff member's own session (publishable key + RLS). The secret key is used by `submitLead` and, since Stage 5, by the Team page's Auth calls only (`src/lib/team/auth-admin.ts`, imported by `src/actions/team.ts` alone; `06-SECURITY.md`).
@@ -118,6 +124,10 @@ Routes: `02-SITE-STRUCTURE.md`. Database side: `05-DATABASE.md`. Security side: 
 - `/admin/settings` (everyone): the password (a current code, then the new one twice), one's own authenticator (off with a current code, only for staff while the rule is Optional; on through `/admin/settings/authenticator`), and for owners the firm's sign-in rule with the warning and the tick box (`src/actions/settings.ts`).
 - The protected layout adds Team and Settings to the menu, the idle sign-out (`src/components/admin/idle-guard.tsx`: a warning at 58 minutes, the sign-out at 60, shared across the browser's admin tabs through `localStorage`) and, for staff signed in without an authenticator, the reminder (`src/components/admin/mfa-nudge.tsx`; "Remind me next week" sets a 7-day cookie on `/admin`).
 - Responses are `Cache-Control: private, no-store`, `X-Robots-Tag: noindex`.
+
+**The daily job (admin v2 Stage 8).** `vercel.json` asks Vercel Cron for `GET /cron/daily` once a day at 13:00 UTC (on Hobby, some minute of that hour: about 7 to 9 am Central). The route (`src/app/cron/daily/route.ts`) takes the token from `Authorization: Bearer …` (Vercel's `CRON_SECRET`, never read by the app), and `src/lib/jobs/daily.ts` calls `run_daily_job` with the publishable key: the database checks the token's SHA-256, deletes the earlier days' visitor codes and salts, and on a Monday hands back the two chains' newest entry numbers and fingerprints. The job then emails them through Resend (`CHAIN_HEAD_EMAIL`, with the day as the idempotency key) and marks the day (`daily_job_email_sent`). An unknown token gets a bare 404; a failure is 500 with a logged code. Nothing about it is cached, and no public page changes. Runbook: `docs/runbooks/daily-job.md`.
+
+**Audit log: compare a fingerprint (Stage 8).** Under "Compare a fingerprint" an owner enters an entry and/or a note number (a GET form); the page calls `admin_chain_entry` (logged) and shows the stored fingerprints, to compare with a Monday email.
 
 ## Environment variables
 
@@ -135,6 +145,8 @@ Routes: `02-SITE-STRUCTURE.md`. Database side: `05-DATABASE.md`. Security side: 
 | `NEXT_PUBLIC_TURNSTILE_ADMIN_SITE_KEY` | the admin sign-in's own Turnstile widget (its secret is set in Supabase, not here) | No |
 | `TURNSTILE_SECRET_KEY` | `lib/forms/turnstile.ts` | **Yes** |
 | `NEXT_PUBLIC_GA4_ID` | empty = analytics off | No |
+| `CHAIN_HEAD_EMAIL` | the address of the Monday record email (`src/lib/jobs/env.ts`, the daily job only). Without it the job still deletes the old visitor codes, and logs that the email is not configured | No |
+| `CRON_SECRET` | **Vercel's** variable: Vercel sends it with each cron call. The app never reads it; the database keeps its SHA-256 (`private.job_token`). Production only (`docs/runbooks/daily-job.md`) | **Yes** |
 | `VISIT_TOKEN` | the visit counter's `/v` route only (`src/lib/visits/env.ts`); the database keeps only its SHA-256. Needed in Production once `analytics.visit_counter` is `"on"` (the production build refuses it missing then) | **Yes** |
 
 For local work and CI, Cloudflare's documented testing keys work on any host (`1x00000000000000000000AA` with `1x0000000000000000000000000000000AA` always passes; developers.cloudflare.com/turnstile/troubleshooting/testing/). The production build refuses them.

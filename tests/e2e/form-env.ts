@@ -17,6 +17,13 @@ export const TURNSTILE_DUMMY_TOKEN = "XXXX.DUMMY.TOKEN.XXXX";
 /** The made-up sign-in phrase of every person in the Supabase stand-in (stubs/supabase-admin.mjs). */
 export const STUB_STAFF_PHRASE = "Correct-Horse-9!";
 
+/**
+ * The daily job's stand-in token (Stage 8): the stand-in database keeps its SHA-256, and
+ * tests/e2e/cron.spec.ts sends it as Vercel's cron call would. Made up for the tests,
+ * not a key (the real one is Vercel's CRON_SECRET).
+ */
+export const STUB_JOB_TOKEN = "stand-in-daily-job-".repeat(3);
+
 export const formEnv = {
   NODE_OPTIONS: "--import ./tests/e2e/stubs/outside-services.mjs",
   STUB_LOG,
@@ -31,4 +38,7 @@ export const formEnv = {
   LEADS_NOTIFY_EMAIL: "inbox@example.test",
   NEXT_PUBLIC_TURNSTILE_SITE_KEY: TURNSTILE_TEST_SITE_KEY,
   TURNSTILE_SECRET_KEY: TURNSTILE_TEST_SECRET,
+  // Stage 8: the Monday record email's address, and the stand-in job token for the stubs.
+  CHAIN_HEAD_EMAIL: "owner@example.test",
+  STUB_JOB_TOKEN,
 };

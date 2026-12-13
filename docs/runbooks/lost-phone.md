@@ -24,16 +24,11 @@ They sign in with their password. Because no authenticator is set up, the admin 
 
 ## 5. Look at the log
 
-On the **Audit log** page, choose the person in "Person" and look at the last 14 days. Anything the staff member does not recognise (a view or an export after the phone was lost) is a possible incident: tell the firm's owner the same day, and follow the firm's written information security plan (`06-SECURITY.md` → "The firm's own duty").
+On the **Audit log** page, choose the person in "Person" and look at the last 14 days. Choose **Check the record** too: it must say the record is complete (`daily-job.md` → "Comparing a fingerprint"). Anything the staff member does not recognise (a view or an export after the phone was lost) is a possible incident: tell the firm's owner the same day, and follow the firm's written information security plan (`06-SECURITY.md` → "The firm's own duty").
 
 ## Someone leaves the firm
 
-On the **Team** page, choose **Remove** in their row and give a short reason (no personal details). In one step:
-
-- their access ends at once (the `staff` row and every session are removed, with the log row, in one transaction);
-- then their sign-in is blocked in Supabase Auth (a ban; the account is never deleted, so the record of what they saw stays).
-
-If the page says the sign-in could not be blocked, their access has still ended. Choose **Block sign-in** in their row to try again. If they come back later, **Restore** brings back the same account; inviting their address again does the same.
+See `removing-a-person.md`. If they come back: `restoring.md`.
 
 ## If no owner can sign in
 

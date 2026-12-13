@@ -77,7 +77,6 @@ export type Database = {
           phone: string | null;
           preferred_contact: string | null;
           service: string | null;
-          staff_note: string | null;
           status: Database["public"]["Enums"]["lead_status"];
           wants_updates: boolean;
           // Stage 3 (supabase/migrations/20261210193035_admin_v2_leads.sql).
@@ -104,7 +103,6 @@ export type Database = {
           phone?: string | null;
           preferred_contact?: string | null;
           service?: string | null;
-          staff_note?: string | null;
           status?: Database["public"]["Enums"]["lead_status"];
           wants_updates?: boolean;
           assigned_to?: string | null;
@@ -129,7 +127,6 @@ export type Database = {
           phone?: string | null;
           preferred_contact?: string | null;
           service?: string | null;
-          staff_note?: string | null;
           status?: Database["public"]["Enums"]["lead_status"];
           wants_updates?: boolean;
           assigned_to?: string | null;
@@ -166,55 +163,10 @@ export type Database = {
     };
     Functions: {
       is_staff_mfa: { Args: Record<PropertyKey, never>; Returns: boolean };
-      // Phase 5 admin functions (supabase/migrations/20261209084355_admin_access.sql).
-      admin_list_leads: {
-        Args: { p_status?: Database["public"]["Enums"]["lead_status"] | null; p_page?: number };
-        Returns: {
-          id: string;
-          created_at: string;
-          form: string;
-          first_name: string;
-          last_name: string | null;
-          company: string | null;
-          email: string | null;
-          phone: string | null;
-          service: string | null;
-          status: Database["public"]["Enums"]["lead_status"];
-          total: number;
-        }[];
-      };
-      admin_get_lead: {
-        Args: { p_id: string };
-        Returns: Json;
-      };
-      admin_update_lead: {
-        Args: {
-          p_id: string;
-          p_status: Database["public"]["Enums"]["lead_status"];
-          p_staff_note: string | null;
-        };
-        Returns: boolean;
-      };
-      admin_export_leads: {
-        Args: { p_status?: Database["public"]["Enums"]["lead_status"] | null };
-        Returns: Database["public"]["Tables"]["leads"]["Row"][];
-      };
-      admin_audit: {
-        Args: { p_page?: number };
-        Returns: {
-          at: string;
-          action: string;
-          detail: Json;
-          lead_id: string | null;
-          staff_name: string | null;
-          total: number;
-        }[];
-      };
+      // The Phase 5 functions (admin_list_leads, admin_get_lead, admin_update_lead,
+      // admin_export_leads, admin_audit, admin_whoami) were dropped in Stage 8
+      // (supabase/migrations/20261213050332_admin_v2_contract.sql).
       // Admin v2, Stage 2 (supabase/migrations/20261210113453_admin_v2_roles_log.sql).
-      admin_whoami: {
-        Args: Record<PropertyKey, never>;
-        Returns: Json;
-      };
       admin_audit_log: {
         Args: {
           p_page?: number;
@@ -358,6 +310,12 @@ export type Database = {
         Args: { p_token: string; p_path: string; p_source: string; p_entry: boolean; p_visitor?: string | null };
         Returns: undefined;
       };
+      // Stage 8 (supabase/migrations/20261213050319_admin_v2_daily_job.sql). The daily job's
+      // two functions are called by /cron/daily with fetch (src/lib/jobs/daily.ts), never
+      // through this client.
+      admin_chain_entry: { Args: { p_entry?: number | null; p_note?: number | null }; Returns: Json };
+      run_daily_job: { Args: { p_token: string }; Returns: Json };
+      daily_job_email_sent: { Args: { p_token: string; p_day: string }; Returns: boolean };
     };
     Enums: {
       lead_status: "new" | "contacted" | "booked" | "closed" | "spam";

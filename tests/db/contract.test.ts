@@ -125,7 +125,9 @@ async function runContract(db: Db, tx: Tx): Promise<{ ok: true } | { ok: false; 
   }
 }
 
-describe.runIf(BEFORE_CONTRACT)(`the contract on rows like the live database (two steps, ${ENGINE})`, () => {
+const STEPS_ENGINE = process.env.DB_STEPS_URL ? "Supabase image" : "PGlite";
+
+describe.runIf(BEFORE_CONTRACT)(`the contract on rows like the live database (two steps, ${STEPS_ENGINE})`, () => {
   let db: Awaited<ReturnType<typeof openDbInSteps>>;
   beforeAll(async () => {
     db = await openDbInSteps();

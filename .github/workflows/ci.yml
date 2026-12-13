@@ -263,7 +263,9 @@ jobs:
           trap 'mv "$RUNNER_TEMP/20261213050332_admin_v2_contract.sql" supabase/migrations/' EXIT
           npx supabase db reset --no-seed
           npx supabase migration list
-          npx vitest run tests/db --no-file-parallelism
+          # contract.test.ts reads the contract file moved away above; it runs in the next
+          # step, on the image with rows like the live database (both of its cases).
+          npx vitest run tests/db --no-file-parallelism --exclude tests/db/contract.test.ts
         env:
           DB_STAGE: before-contract
           DB_TEST_URL: ${{ env.SB_DB_URL }}

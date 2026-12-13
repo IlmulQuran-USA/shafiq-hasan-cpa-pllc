@@ -11,14 +11,14 @@ import { isPhone, open, revealed, scrollThrough, settled, stuckOnFirstScreen } f
  * unknown service address. Measurements wait for motion to finish (./helpers.ts).
  */
 
-type Json = { title: string; sections: { type: string; review?: string; hide_if_todo?: boolean }[] };
+type Json = { title: string; sections: { type: string; review?: string; reviewed?: boolean; hide_if_todo?: boolean }[] };
 const read = (file: string) => JSON.parse(readFileSync(path.join(process.cwd(), "content/pages", file), "utf8")) as Json;
 
 const PAGES = [
-  { path: "/about", json: read("about.json"), reveal: ['[data-section="profile"] .profile-fact >> nth=3', '[data-section="features"] .feature-item >> nth=3', '[data-section="team"] .team-item >> nth=0'] },
+  { path: "/about", json: read("about.json"), reveal: ['[data-section="profile"] .profile-fact >> nth=2', '[data-section="features"] .feature-item >> nth=3'] },
   { path: "/services", json: read("services.json"), reveal: ['[data-section="cards"] .card-grid > li >> nth=5', '[data-section="steps"] .step >> nth=3'] },
-  { path: "/services/tax", json: read("services/tax.json"), reveal: ['[data-section="quotes"] .quote-item >> nth=2', '[data-section="checklist"] .checklist-item >> nth=11', '[data-section="pricing_note"] .pricing-box', '[data-extra="related"] .related-link >> nth=3'] },
-  { path: "/industries", json: read("industries.json"), reveal: ['[data-section="icon_grid"] .industry-tile >> nth=20', '[data-section="highlights"] .highlight-copy >> nth=2'] },
+  { path: "/services/tax", json: read("services/tax.json"), reveal: ['[data-section="quotes"] .quote-item >> nth=2', '[data-section="checklist"] .checklist-item >> nth=11', '[data-extra="related"] .related-link >> nth=3'] },
+  { path: "/industries", json: read("industries.json"), reveal: ['[data-section="icon_grid"] .industry-tile >> nth=20', '[data-section="icon_grid"] .industry-tile >> nth=40'] },
 ] as const;
 
 const SERVICE_SLUGS = ["accounting-bookkeeping", "tax", "payroll", "irs-representation", "business-formation-consulting"];
@@ -33,7 +33,9 @@ for (const { path: url, json, reveal } of PAGES) {
       await expect(page.locator("main h1")).toHaveCount(1);
       await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", new RegExp(`${url}$`));
       await expect(page.locator('meta[property="og:image"]')).toHaveAttribute("content", /opengraph-image\.png$/);
-      await expect(page.getByText(/^Needs review before publishing:/)).toHaveCount(json.sections.filter((s) => s.review).length);
+      await expect(page.getByText(/^Needs review before publishing:/)).toHaveCount(
+        json.sections.filter((s) => s.review && !s.reviewed).length,
+      );
       await expect(page.getByText("hidden on the live site until the yellow items are filled")).toHaveCount(
         json.sections.filter((s) => s.hide_if_todo).length,
       );
@@ -165,11 +167,15 @@ test("Quotes are worries, not reviews: no names and no stars", async ({ page }) 
   await expect(quotes.locator("figcaption, cite")).toHaveCount(0);
 });
 
-test("About: the required photo of Shafiq Hasan shows the yellow marker, never a stand-in image", async ({ page }) => {
+test("About without the photo of Shafiq Hasan (Q7): no photo slot, no stand-in; no team (Q8)", async ({ page }) => {
   await open(page, "/about");
   const profile = page.locator('[data-section="profile"]');
-  await revealed(profile.locator(".profile-media"));
-  await expect(profile.getByText("[Photo missing: public/images/photos/shafiq-hasan-cpa.jpg]")).toBeVisible();
-  await expect(profile.locator("img")).toHaveCount(0);
-  await expect(page.locator('[data-section="team"] img')).toHaveCount(0);
+  await revealed(profile.locator(".profile-facts"));
+  await expect(profile.locator(".profile-media, .section-media, img")).toHaveCount(0);
+  await expect(profile.getByText(/Photo missing/)).toHaveCount(0);
+  // One column: the copy starts at the content's left edge, no empty box beside it.
+  const grid = (await profile.locator(".profile-grid").boundingBox())!;
+  const copy = (await profile.locator(".profile-copy").boundingBox())!;
+  expect(Math.abs(copy.x - grid.x)).toBeLessThan(1);
+  await expect(page.locator('[data-section="team"]')).toHaveCount(0);
 });

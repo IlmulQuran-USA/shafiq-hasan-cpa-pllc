@@ -21,7 +21,7 @@ Three keys in `site.json` belong to the old static builder and are not used: `fo
 | `"NONE"` | The firm does not have this (`links.linkedin`, `business.whatsapp_number`). Render nothing |
 | `"review": "why"` on a section | The section holds tax, accounting, legal or business claims and needs the firm's written approval |
 | `"reviewed": true` on a section | The firm approved it. **Only the firm's approval allows this line. Never add it yourself** |
-| `"hide_if_todo": true` on a section | Hide the whole section in production while anything in it is still a TODO (Reviews, Team, Industry highlights) |
+| `"hide_if_todo": true` on a section | Hide the whole section in production while anything in it is still a TODO (Reviews, Team, Industry highlights; none of them is on a page since 2026-12-13) |
 | `"optional": true` on an item | Hide that one item in production while it is a TODO (items of `stats` and `features`) |
 | `"image": { "file", "alt", "ref", "required" }` | Photo slot. `file` is relative to `public/images/` (for example `photos/shafiq-hasan-cpa.jpg`). `ref` points to the photo list in `docs/handoff/05-Images-and-Licensing.md` |
 
@@ -55,12 +55,13 @@ The mode comes from the environment variable `CONTENT_MODE`: `preview` (default)
 - The gate and the page renderer must use the same resolve / hide rules, from one shared module in `src/lib/content/`, so they cannot disagree.
 - Never add a "force" switch.
 
-## State of the content (2026-12-07)
+## State of the content (2026-12-13, after the firm's answers)
 
-- `site.json`: 6 values still TODO — `business.license_line`, `business.years_experience`, `business.clients_served` (hidden while missing), `business.languages`, `links.booking_url`, `links.google_profile`. Plus `links.map_embed_url` (added 2026-12-08), which is optional: while it is a TODO the Contact page map is left out in both modes and it never blocks launch.
-- Page files: 37 TODO markers (About 5, Home 11, Industries 6, Payroll 3, Accounting 2, Business Formation 2, Tax 2, Privacy 2, Disclaimer 1, Free Consultation 1, Career 1, IRS Representation 1).
-- 21 sections await the firm's review (list: `docs/handoff/04-Content-Review-Checklist.md`).
-- 1 required photo is missing: `public/images/photos/shafiq-hasan-cpa.jpg` (the real photo of Shafiq Hasan, About page).
+- `site.json`: 2 values still TODO, neither blocks launch: `links.google_profile` (schema only) and `links.map_embed_url` (optional: while it is a TODO the Contact page map is left out in both modes). `business.license_line`, `links.booking_url`, `links.instagram` and `links.linkedin` are `"NONE"`.
+- Page files: 1 TODO marker, and it blocks launch: the Privacy Policy's "Third-party services" sentence (the firm has to approve it).
+- 4 sections await the firm's review (Home "How it works" and "Frequently asked questions", About "Who we are", the Services intro); 17 are approved (`docs/handoff/04-Content-Review-Checklist.md`).
+- No required photo: the photo of Shafiq Hasan is optional since the firm's answer Q7. 11 optional photos are not added yet (`docs/generated/IMAGE-REPORT.md`).
+- The content gate in production mode: 5 items block launch (it was 46 before the answers).
 
 Full list of what the firm must still provide: `10-OPEN-ITEMS.md`.
 

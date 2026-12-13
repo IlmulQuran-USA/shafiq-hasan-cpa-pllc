@@ -11,7 +11,7 @@ import { isPhone, revealed, settled, stuckOnFirstScreen } from "./helpers";
  */
 
 const home = JSON.parse(readFileSync(path.join(process.cwd(), "content/pages/index.json"), "utf8")) as {
-  sections: { type: string; review?: string; hide_if_todo?: boolean }[];
+  sections: { type: string; review?: string; reviewed?: boolean; hide_if_todo?: boolean }[];
 };
 
 async function open(page: Page, errors: string[] = []) {
@@ -39,9 +39,13 @@ test("every section of index.json, in order, with its own title and one H1", asy
   await expect(page.locator("main h1")).toHaveCount(1);
   await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", /\/$|shafiqhasancpa\.com$/);
   await expect(page.locator('meta[property="og:image"]')).toHaveAttribute("content", /opengraph-image\.png$/);
-  // Preview mode: a blue note on each section awaiting review, and on Reviews the hidden-on-live note.
-  await expect(page.getByText(/^Needs review before publishing:/)).toHaveCount(home.sections.filter((s) => s.review).length);
-  await expect(page.getByText("hidden on the live site until the yellow items are filled")).toHaveCount(1);
+  // Preview mode: a blue note on each section still awaiting review (none on those the firm
+  // approved); no Reviews section (Q11), so no hidden-on-live note.
+  await expect(page.getByText(/^Needs review before publishing:/)).toHaveCount(
+    home.sections.filter((s) => s.review && !s.reviewed).length,
+  );
+  await expect(page.getByText("hidden on the live site until the yellow items are filled")).toHaveCount(0);
+  await expect(page.locator('[data-section="reviews"]')).toHaveCount(0);
   // The CTA band follows the sections (index.json has no "no_cta").
   await expect(page.locator("[data-cta-band] h2")).toBeVisible();
 });

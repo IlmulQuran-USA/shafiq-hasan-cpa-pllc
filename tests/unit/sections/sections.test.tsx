@@ -81,11 +81,13 @@ describe("SectionRenderer with the real Home content (preview)", () => {
     }
   });
 
-  it("shows a review note on each section awaiting review and the hidden-on-live note on Reviews", () => {
-    render(<SectionRenderer extras={withForm} sections={page.sections} site={global} mode="preview" />);
-    const reviewed = realHome.sections.filter((s) => "review" in s).length;
-    expect(screen.getAllByText(/^Needs review before publishing:/)).toHaveLength(reviewed);
-    expect(screen.getAllByText(/hidden on the live site/)).toHaveLength(1);
+  it("a review note on each section still awaiting review, none on the approved ones; no Reviews (Q11)", () => {
+    const { container } = render(<SectionRenderer extras={withForm} sections={page.sections} site={global} mode="preview" />);
+    const awaiting = realHome.sections.filter((s) => "review" in s && !("reviewed" in s && s.reviewed === true));
+    expect(awaiting.map((s) => s.heading)).toEqual(["How it works", "Frequently asked questions"]);
+    expect(screen.getAllByText(/^Needs review before publishing:/)).toHaveLength(awaiting.length);
+    expect(screen.queryByText(/hidden on the live site/)).toBeNull();
+    expect(container.querySelector('[data-section="reviews"]')).toBeNull();
   });
 
   it("hero: one primary button, the phone as a tel: link, trust line and credentials", () => {
@@ -109,9 +111,26 @@ describe("SectionRenderer with the real Home content (preview)", () => {
     expect(within(cards).queryByText(/learn more/i)).toBeNull();
   });
 
-  it("missing information shows as yellow markers", () => {
+  it("the firm's answers fill every gap on Home: no yellow marker is left", () => {
     const { container } = render(<SectionRenderer extras={withForm} sections={page.sections} site={global} mode="preview" />);
-    expect(container.querySelectorAll("mark.todo").length).toBeGreaterThan(0);
+    // The form marks its own missing variable (no Turnstile key in the test environment): not content.
+    const marks = [...container.querySelectorAll("mark.todo")];
+    const content = marks.filter((m) => !m.closest('[data-section="contact_form"]'));
+    expect(content).toHaveLength(0);
+  });
+
+  it("the firm's numbers (Q2, Q3, Q37) and the privacy promise with its lock icon (Q10)", () => {
+    const { container } = render(<SectionRenderer extras={withForm} sections={page.sections} site={global} mode="preview" />);
+    const stats = container.querySelector('[data-section="stats"]') as HTMLElement;
+    for (const value of ["23+", "2000+", "9", "40+"]) expect(within(stats).getByText(value)).toBeTruthy();
+    const hero = container.querySelector('[data-section="hero"]') as HTMLElement;
+    expect(within(hero).getByText("23+ years experience")).toBeTruthy();
+    const features = container.querySelector('[data-section="features"]') as HTMLElement;
+    expect(within(features).getByText("Your Privacy Is Our Promise")).toBeTruthy();
+    expect(within(features).getByText("9 states, 40+ industries")).toBeTruthy();
+    expect(within(features).getByText("English, Bengali")).toBeTruthy();
+    const grid = container.querySelector('[data-section="icon_grid"]') as HTMLElement;
+    expect(within(grid).getByRole("link", { name: /View all 40\+ industries/ })).toBeTruthy();
   });
 });
 
@@ -209,6 +228,9 @@ describe("contact form (short, Home)", () => {
   });
 
   describe("launch guard: a production build is refused while the form cannot work", () => {
+    // Made up for the test, not a key; and Cloudflare's published Turnstile testing secret.
+    const STUB_TURNSTILE_SECRET = "0x4AAAAAAABkMYinukE8nzYsecret";
+    const TURNSTILE_TESTING_SECRET = "1x0000000000000000000000000000000AA";
     const real = {
       NEXT_PUBLIC_SUPABASE_URL: "https://abc.supabase.co",
       SUPABASE_SECRET_KEY: "sb_secret_value",
@@ -216,7 +238,7 @@ describe("contact form (short, Home)", () => {
       LEADS_FROM_EMAIL: "Website <leads@mail.example.com>",
       LEADS_NOTIFY_EMAIL: "info@example.com",
       NEXT_PUBLIC_TURNSTILE_SITE_KEY: "0x4AAAAAAABkMYinukE8nzY",
-      TURNSTILE_SECRET_KEY: "0x4AAAAAAABkMYinukE8nzYsecret",
+      TURNSTILE_SECRET_KEY: STUB_TURNSTILE_SECRET,
     };
     afterEach(() => vi.unstubAllEnvs());
     const stub = (env: Record<string, string>) => {
@@ -229,7 +251,7 @@ describe("contact form (short, Home)", () => {
     });
 
     it("a Turnstile testing key stops the build", () => {
-      stub({ ...real, TURNSTILE_SECRET_KEY: "1x0000000000000000000000000000000AA" });
+      stub({ ...real, TURNSTILE_SECRET_KEY: TURNSTILE_TESTING_SECRET });
       expect(() => renderPage([form], "production")).toThrow(/testing key/);
     });
 

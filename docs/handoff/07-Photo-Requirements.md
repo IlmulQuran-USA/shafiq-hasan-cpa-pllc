@@ -2,6 +2,8 @@
 
 Written in Phase 7 (2026-12-10) from the finished site. For each photo: the file name, where it appears, its shape, and the size to send. The site makes smaller copies itself (AVIF and WebP, several widths) and sends each visitor the smallest copy that is sharp on their screen, so please send **one large, good file per photo**, not several sizes.
 
+**Updated 2026-12-13 with the firm's answers:** the team photos and the three industry photos are no longer used (the Team and Industry highlights sections were removed, Q8 and Q24); the Home "Counting is our passion" picture and the About "Who we are" picture are generated pictures (AI-03, AI-11b) with new file names; the photo of Shafiq Hasan is not required. Eleven photo slots remain, all optional.
+
 This page replaces the sizes in `05-Images-and-Licensing.md`, which were written before the pages were built. The changes: the Home photo is 4:3 (1600 × 1200), not 2400 × 1200; the five service photos are 4:3, not 3:2; the office photo is 4:3, not 1600 × 1000. The prompts and themes there still fit, and its licensing rules still apply in full: real photos of Shafiq Hasan, the team and the office, never AI images of them, and written permission from anyone shown.
 
 ## For every photo
@@ -26,13 +28,11 @@ On tablets and desktops the whole portrait shows (4:5). On phones the site shows
 
 | File name | Where it appears | Shape | Size to send | Source | Notes |
 |---|---|---|---|---|---|
-| `shafiq-hasan-cpa.jpg` | About: "Meet Shafiq Hasan, CPA"; Free Consultation: beside "Prefer we call you?" | 4:5, portrait | 1200 × 1500 | REAL-01, real photo | **Required: the live site cannot launch without it.** On phones, About shows it as a small square (104 px) beside the heading, cut from the same file: **his face must sit in the upper middle of the photo**, with some space above the head (see below). On Free Consultation it shows on desktops only |
+| `shafiq-hasan-cpa.jpg` | About: "Meet Shafiq Hasan, CPA"; Free Consultation: beside "Prefer we call you?" | 4:5, portrait | 1200 × 1500 | REAL-01, real photo | Not sent yet (Q7, 2026-12-13), so not required: About shows the profile without a photo until it arrives, then it shows with no change to the site. On phones, About shows it as a small square (104 px) beside the heading, cut from the same file: **his face must sit in the upper middle of the photo**, with some space above the head (see below). On Free Consultation it shows on desktops only |
 | `hero-cpa-client-meeting-dallas.jpg` | Home: the first screen, beside the headline | 4:3, landscape | 1600 × 1200 | AI-01 or a real photo | Loaded first on Home. People on the right half work best on desktops |
-| `shafiq-hasan-client-meeting.jpg` | Home: "Counting is our passion" | 4:3 | 1600 × 1200 | REAL-02 real photo (best) or AI-03 | |
+| `client-meeting-financial-plan.jpg` | Home: "Counting is our passion" | 4:3 | 1600 × 1200 | AI-03, a generated picture | An accountant explaining a financial plan to a couple. It must not look like Shafiq Hasan, and it is never named or described as him |
 | `contact-client-support.jpg` | Home: beside the contact form (desktops only) | 3:2 | 1200 × 800 | AI-18 or a real photo | |
-| `accounting-team-working-environment.jpg` | About: company overview | 4:3 | 1600 × 1200 | REAL-03, real photo of the office | |
-| `team-1.jpg`, `team-2.jpg` … | About: the team | 1:1, square | 1000 × 1000 (at least 800 × 800) | REAL-04, real photos | Same background and framing for everyone |
-| `industry-1.jpg`, `industry-2.jpg`, `industry-3.jpg` | Industries: the three highlights | 4:3 | 1600 × 1200 | AI-15, AI-16, AI-17 | |
+| `accounting-desk-documents.jpg` | About: "Who we are" | 4:3 | 1600 × 1200 | AI-11b, a generated picture | Financial reports, a calculator and a laptop on a desk. No people, and not presented as the firm's office |
 | `tax-preparation-services.jpg` | Tax Services: top of the page (tablets and desktops only) | 4:3 | 1600 × 1200 | AI-04 | Loaded first on that page; phones do not download it |
 | `accounting-bookkeeping-services.jpg` | Accounting & Bookkeeping: top of the page (tablets and desktops) | 4:3 | 1600 × 1200 | AI-05 | Same as above |
 | `payroll-services-small-business.jpg` | Payroll Services: top of the page (tablets and desktops) | 4:3 | 1600 × 1200 | AI-06 | Same as above |

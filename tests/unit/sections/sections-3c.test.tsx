@@ -69,13 +69,13 @@ describe("prose (Privacy Policy, Disclaimer)", () => {
     ["privacy", realPrivacy],
     ["disclaimer", realDisclaimer],
   ] as const) {
-    it(`${key}: every block of the JSON, in order, as H2 and paragraphs, with the review note`, () => {
+    it(`${key}: every block of the JSON, in order, as H2 and paragraphs; approved (Q42), no review note`, () => {
       const { container } = renderReal(key, json);
       const prose = section(container, "prose");
       const blocks = json.sections.find((s) => s.type === "prose")!.blocks as [string, string][];
       const rendered = [...prose.querySelectorAll(".prose-legal > *")].map((el) => el.tagName.toLowerCase());
       expect(rendered).toEqual(blocks.map(([tag]) => tag));
-      expect(within(prose).getByText(/^Needs review before publishing:/)).toBeTruthy();
+      expect(within(prose).queryByText(/^Needs review before publishing:/)).toBeNull();
       // One H1 on the page (the banner); prose headings are H2.
       expect(container.querySelectorAll("h1")).toHaveLength(1);
     });
@@ -84,11 +84,14 @@ describe("prose (Privacy Policy, Disclaimer)", () => {
   it("missing information inside the legal text shows as yellow markers, variables are filled", () => {
     const { container } = renderReal("privacy", realPrivacy);
     const prose = section(container, "prose");
-    expect(prose.querySelectorAll("mark.todo").length).toBe(2);
+    // One left: the Third-party services sentence, which the firm still has to approve.
+    // The "Last updated" line is gone (Q28).
+    expect(prose.querySelectorAll("mark.todo").length).toBe(1);
+    expect(prose.textContent).not.toMatch(/Last updated/);
     // Variables are filled; the firm's email and phone are tap links inside the sentence (critique F5).
-    const contact = [...prose.querySelectorAll("p")].find((p) => p.textContent?.includes("info@shafiqhasancpa.com or 214-256-4111"));
+    const contact = [...prose.querySelectorAll("p")].find((p) => p.textContent?.includes("info@shcpausa.com or 214-256-4111"));
     expect(contact).toBeTruthy();
-    expect(within(contact!).getByRole("link", { name: "info@shafiqhasancpa.com" }).getAttribute("href")).toBe("mailto:info@shafiqhasancpa.com");
+    expect(within(contact!).getByRole("link", { name: "info@shcpausa.com" }).getAttribute("href")).toBe("mailto:info@shcpausa.com");
     expect(within(contact!).getByRole("link", { name: "214-256-4111" }).getAttribute("href")).toBe("tel:+12142564111");
   });
 
@@ -99,17 +102,41 @@ describe("prose (Privacy Policy, Disclaimer)", () => {
 });
 
 describe("booking (/free-consultation)", () => {
-  it("while links.booking_url is a TODO: the yellow marker in the frame's place, no iframe, Call still there", () => {
+  it("Free Consultation: no booking section, no banner line (Q25, Q26); the call-back form stays", () => {
     const { container } = renderReal("free-consultation", realFreeConsultation);
+    expect(section(container, "booking")).toBeNull();
+    expect(section(container, "banner").querySelector(".banner-text")).toBeNull();
+    // The form marks its own missing variable (no Turnstile key in the test environment): not content.
+    const marks = [...container.querySelectorAll("mark.todo")];
+    expect(marks.filter((m) => !m.closest('[data-section="contact_form"]'))).toEqual([]);
+    expect(section(container, "contact_form")).not.toBeNull();
+  });
+
+  it('links.booking_url is "NONE" (Q26): a page with a booking section is refused', () => {
+    expect(realSite.links.booking_url).toBe("NONE");
+    expect(() =>
+      preparePage(
+        "free-consultation",
+        makePage([{ type: "booking", heading: "Pick a time" }]),
+        makeCtx("preview", realSite),
+      ),
+    ).toThrow(/booking_url/);
+  });
+
+  it("while links.booking_url is a TODO: the yellow marker in the frame's place, no iframe, Call still there", () => {
+    const todoSite = makeSite((s) => (s.links.booking_url = TODO("Online booking link")));
+    const { container } = renderPage([{ type: "booking", heading: "Pick a time" }], "preview", todoSite);
     const booking = section(container, "booking");
     expect(booking.querySelector("iframe")).toBeNull();
     expect(within(booking).getByText(/Booking link missing: links\.booking_url/)).toBeTruthy();
     expect(within(booking).getByText("Prefer to talk now?")).toBeTruthy();
-    expect(within(booking).getByRole("link", { name: /Call 214-256-4111/ }).getAttribute("href")).toBe("tel:+12142564111");
+    expect(within(booking).getByRole("link", { name: /Call 555-0100/ }).getAttribute("href")).toBe("tel:+15550100");
   });
 
   it("a TODO booking link blocks launch (the production build is refused)", () => {
-    const page = preparePage("free-consultation", PageSchema.parse(realFreeConsultation), makeCtx("production", realSite));
+    const todoSite = makeSite((s) => (s.links.booking_url = TODO("Online booking link")));
+    const booking = makePage([{ type: "booking", heading: "Pick a time" }]);
+    const page = preparePage("free-consultation", booking, makeCtx("production", todoSite));
     expect(page.findings.some((f) => f.blocksLaunch && f.path.endsWith(".url"))).toBe(true);
   });
 
@@ -200,7 +227,7 @@ describe("contact form, full variant (/contact)", () => {
     expect(within(details).getByText(/100 North Central Expressway, Suite 914/)).toBeTruthy();
     expect(within(details).getByRole("link", { name: "214-256-4111" }).getAttribute("href")).toBe("tel:+12142564111");
     expect(within(details).getByText("214-279-0011")).toBeTruthy();
-    expect(within(details).getByRole("link", { name: "info@shafiqhasancpa.com" }).getAttribute("href")).toBe("mailto:info@shafiqhasancpa.com");
+    expect(within(details).getByRole("link", { name: "info@shcpausa.com" }).getAttribute("href")).toBe("mailto:info@shcpausa.com");
     expect(within(details).getByText("Mon–Fri 9:00 AM–5:00 PM")).toBeTruthy();
     const directions = within(details).getByRole("link", { name: /Get directions/ });
     expect(directions.getAttribute("href")).toBe(realSite.business.map_link);
@@ -322,7 +349,7 @@ describe("owner decisions on the Phase 3b review", () => {
   });
 
   it("F6: on About the owner's profile comes right after the banner, before the firm story", () => {
-    expect(realAbout.sections.map((s) => s.type)).toEqual(["banner", "profile", "text", "split", "features", "team"]);
+    expect(realAbout.sections.map((s) => s.type)).toEqual(["banner", "profile", "text", "split", "features"]);
   });
 
   it("F9: grouped industries carry the icon once beside each group heading", () => {
@@ -333,7 +360,10 @@ describe("owner decisions on the Phase 3b review", () => {
   });
 
   it("F12: the pricing note carries the Free Consultation button, the section's one primary", () => {
-    const { container } = renderReal("services/tax", realTax);
+    // No service page has one now (Q13 to Q17); the section type stays for when the firm gives prices.
+    expect(section(renderReal("services/tax", realTax).container, "pricing_note")).toBeNull();
+    cleanup();
+    const { container } = renderPage([{ type: "pricing_note", heading: "Pricing", text: "Fixed fee." }], "preview");
     const pricing = section(container, "pricing_note");
     const button = within(pricing).getByRole("link", { name: "Free Consultation" });
     expect(button.getAttribute("href")).toBe("/free-consultation");

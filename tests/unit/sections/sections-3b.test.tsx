@@ -93,16 +93,28 @@ describe("About (real content, preview)", () => {
     expect(text.querySelector(".eyebrow")).toBeNull();
   });
 
-  it("profile: the required photo is the yellow marker; facts, license, credentials and quote", () => {
+  it("profile without the photo (Q7): no photo slot at all, no bio (Q6); facts, credentials and quote", () => {
     const { container } = renderReal("about", realAbout);
     const profile = container.querySelector('[data-section="profile"]') as HTMLElement;
-    expect(within(profile).getByText("[Photo missing: public/images/photos/shafiq-hasan-cpa.jpg]")).toBeTruthy();
-    expect(profile.querySelector("img")).toBeNull();
-    expect(profile.querySelectorAll(".profile-fact")).toHaveLength(4);
+    // Not required any more: no yellow marker, no placeholder box, no image column.
+    expect(profile.querySelector(".profile-media, .section-media, .image-missing, .image-placeholder, img")).toBeNull();
+    expect(profile.querySelector(".profile-grid")?.classList.contains("profile-no-photo")).toBe(true);
+    expect(profile.querySelector('link[rel="preload"]')).toBeNull();
+    expect(profile.querySelector(".prose-block")).toBeNull();
+    // "Licensed CPA since" is gone (Q5); the three others stay, with the firm's values.
+    expect([...profile.querySelectorAll(".profile-fact dt")].map((d) => d.textContent)).toEqual([
+      "Years experience",
+      "Languages",
+      "How we work",
+    ]);
+    expect(within(profile).getByText("23+")).toBeTruthy();
+    expect(within(profile).getByText("English, Bengali")).toBeTruthy();
     expect(within(profile).getByText("In person or online")).toBeTruthy();
-    for (const credential of realSite.business.credentials) expect(within(profile).getByText(credential)).toBeTruthy();
-    // The license line is still missing: a yellow marker in the list.
-    expect(profile.querySelector(".profile-credentials mark.todo")).not.toBeNull();
+    // The license line is "NONE" (Q4): the list holds the credentials only, no marker.
+    expect([...profile.querySelectorAll(".profile-credentials li")].map((li) => li.textContent)).toEqual(
+      realSite.business.credentials,
+    );
+    expect(profile.querySelector("mark.todo")).toBeNull();
     expect(profile.querySelector("blockquote")?.textContent).toMatch(/^Financial freedom/);
   });
 
@@ -110,9 +122,11 @@ describe("About (real content, preview)", () => {
     const missing = renderReal("about", realAbout).container.querySelector(".profile-grid") as HTMLElement;
     expect(missing.classList.contains("profile-has-photo")).toBe(false);
     cleanup();
+    // When the file is added it shows again, with no change to the content or the code.
     const { container } = renderReal("about", realAbout, false, ["photos/shafiq-hasan-cpa.jpg"]);
     const grid = container.querySelector(".profile-grid") as HTMLElement;
     expect(grid.classList.contains("profile-has-photo")).toBe(true);
+    expect(grid.classList.contains("profile-no-photo")).toBe(false);
     const img = grid.querySelector(".profile-media img") as HTMLImageElement;
     expect(img.getAttribute("alt")).toBe("Shafiq Hasan, CPA, President");
     expect(img.getAttribute("sizes")).toMatch(/^\(max-width: 760px\) 104px, /);
@@ -120,18 +134,21 @@ describe("About (real content, preview)", () => {
     expect(grid.querySelector(".profile-copy > header:first-child h2")).not.toBeNull();
   });
 
-  it("team: shown in preview with the hidden-on-live note; a person icon, never a photo", () => {
+  it("the team section is gone (Q8)", () => {
     const { container } = renderReal("about", realAbout);
-    const team = container.querySelector('[data-section="team"]') as HTMLElement;
-    expect(within(team).getByText(/hidden on the live site/)).toBeTruthy();
-    expect(team.querySelector(".image-placeholder-person")).not.toBeNull();
-    expect(team.querySelector("img")).toBeNull();
+    expect(container.querySelector('[data-section="team"]')).toBeNull();
+    expect(realAbout.sections.some((s) => s.type === "team")).toBe(false);
   });
 
-  it("the office slot asks for the firm's real photo, described as the office only", () => {
-    const split = realAbout.sections.find((s) => s.type === "split") as { image: { ref: string; alt: string } };
-    expect(split.image.ref).toBe("REAL-03");
-    expect(split.image.alt).not.toMatch(/team|staff|people/i);
+  it("the Who we are slot is a generated desk picture (AI-11b): no person, not the firm's office", () => {
+    type Split = { image: { file: string; ref: string; alt: string } };
+    const split = realAbout.sections.find((s) => s.type === "split") as Split;
+    expect(split.image).toEqual({
+      file: "photos/accounting-desk-documents.jpg",
+      alt: "Financial reports, a calculator and a laptop on a desk",
+      ref: "AI-11b",
+    });
+    expect(split.image.alt).not.toMatch(/Shafiq|team|staff|people|office/i);
   });
 });
 
@@ -185,13 +202,13 @@ describe("Tax Services (real content, preview, with the service extras)", () => 
     expect(quotes.textContent).not.toMatch(/★|stars?/i);
   });
 
-  it("checklist: every item, three columns on desktops for a long list; pricing: the yellow TODO", () => {
+  it("checklist: every item, three columns on desktops for a long list; no pricing note (Q13 to Q17)", () => {
     const { container } = renderReal("services/tax", realTax, true);
     const list = container.querySelector('[data-section="checklist"] ul') as HTMLElement;
     expect(list.children).toHaveLength(12);
     expect(list.className).toContain("checklist-long");
-    const pricing = container.querySelector('[data-section="pricing_note"]') as HTMLElement;
-    expect(pricing.querySelector("mark.todo")).not.toBeNull();
+    expect(container.querySelector('[data-section="pricing_note"]')).toBeNull();
+    expect(container.querySelector("mark.todo")).toBeNull();
   });
 
   it("BreadcrumbList JSON-LD with absolute URLs", () => {
@@ -215,12 +232,12 @@ describe("Services and Industries (real content, preview)", () => {
     expect(banner.querySelectorAll(".btn")).toHaveLength(2);
   });
 
-  it("Industries: every section in order; highlights shown in preview with the hidden-on-live note", () => {
+  it("Industries: every section in order; no highlights section (Q24), the 40+ heading (Q37)", () => {
     const { container } = renderReal("industries", realIndustries);
-    expect(types(container)).toEqual(realIndustries.sections.map((s) => s.type));
-    const highlights = container.querySelector('[data-section="highlights"]') as HTMLElement;
-    expect(within(highlights).getByText(/hidden on the live site/)).toBeTruthy();
-    expect(highlights.querySelectorAll(".highlight-row")).toHaveLength(3);
+    expect(types(container)).toEqual(["banner", "icon_grid", "text"]);
+    expect(container.querySelector('[data-section="highlights"]')).toBeNull();
+    expect(within(container).getByRole("heading", { level: 2, name: "40+ industries" })).toBeTruthy();
+    expect(container.querySelector("mark.todo")).toBeNull();
   });
 });
 

@@ -59,6 +59,7 @@ export const ICON_KEYS = [
   "truck",
   "community",
   "paw",
+  "lock",
 ] as const;
 
 // ── Shared pieces ──────────────────────────────────────────────────────────
@@ -195,7 +196,8 @@ export const ContactFormSection = section("contact_form", {
 export const ProfileSection = section("profile", {
   heading: Text,
   subtitle: Text.optional(),
-  paragraphs: z.array(Text).min(1),
+  /** The bio; left out while the firm has none (Q6). Never an empty list. */
+  paragraphs: z.array(Text).min(1).optional(),
   facts: z.array(z.strictObject({ value: Text, label: Text })).optional(),
   quote: Quote.optional(),
   image: ImageSchema,

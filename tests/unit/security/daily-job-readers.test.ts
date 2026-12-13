@@ -37,7 +37,10 @@ describe("the daily job's variables", () => {
   });
 
   it("the owner's address for the Monday email is read in the job's variables module only", () => {
-    expect(using(/CHAIN_HEAD_EMAIL/)).toEqual(["src/lib/jobs/env.ts"]);
+    // The launch guard names it too (owner decision 2026-12-13): it only checks that it is set.
+    expect(using(/CHAIN_HEAD_EMAIL/)).toEqual(["src/lib/forms/launch-guard.ts", "src/lib/jobs/env.ts"]);
+    const guard = code(path.join(SRC, "lib/forms/launch-guard.ts"));
+    expect(guard).not.toMatch(/\bimport\b|fetch\(|console\.|createClient/);
   });
 
   it("the variables module is used by the job only, and the job by /cron/daily only", () => {

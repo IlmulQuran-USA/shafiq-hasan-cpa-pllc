@@ -355,6 +355,12 @@ function walk(value: unknown, key: string, path: string, st: WalkState): unknown
 function withDerived(section: Section, site: Site): Record<string, unknown> {
   switch (section.type) {
     case "booking":
+      // "NONE": the firm has no booking page (Q26, 2026-12-13), so no page may show the section.
+      if (isNone(site.links.booking_url)) {
+        throw new ContentError(
+          'A booking section needs links.booking_url, and it is "NONE". Remove the section or add the link.',
+        );
+      }
       return { ...section, url: "{{links.booking_url}}" };
     case "states":
       return { ...section, states: site.business.states_served };
@@ -484,7 +490,8 @@ export function prepareGlobal(site: Site, ctx: RuleContext): PreparedGlobal {
       hours_schema: b.hours_schema,
       states_served: b.states_served,
       map_link: b.map_link,
-      license_line: b.license_line,
+      // "NONE": the firm shows no license line (Q4, 2026-12-13): an empty line renders nothing.
+      license_line: isNone(b.license_line) ? "" : b.license_line,
       credentials: b.credentials,
     },
     site: { domain: site.site.domain, language: site.site.language, copyright_year: site.site.copyright_year },

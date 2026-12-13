@@ -4,43 +4,25 @@ Information and decisions still missing on 2026-12-07. The site can be built wit
 
 The firm's own full checklist (51 items when the package was made) is `docs/handoff/03-Information-Checklist.md` and `Information_Checklist.xlsx`. Its questions about email, suite number, office hours, domain, WhatsApp, fax, Facebook, LinkedIn, Instagram, client portal link, Google rating and the four industries are answered (see `01-PROJECT.md`).
 
-## Coming from files the owner will send
-
-- CPA license line with the license number → `business.license_line`
-- Years of experience → `business.years_experience`
-- Languages spoken → `business.languages`
-- Career: current openings, or "No openings right now." → `pages/career.json`
+**2026-12-13:** the firm answered the review questions (each answer with its question number: `handoff/03-Information-Checklist.md`). The items they close are removed below. Where the firm gave nothing (bio, year licensed, team, reviews, prices, consultation length, booking link, industry highlights, the extension answer), the item was removed from the site, not guessed; it comes back only if the firm sends it.
 
 ## Waiting on a link or account
 
-- Calendly booking link (not set up yet), and the days and times for consultations → `links.booking_url`
-- Google Business Profile share link → `links.google_profile` (used for "See all reviews on Google" and the schema)
+- Google Business Profile share link → `links.google_profile` (used by the schema only, since the Reviews section was removed)
 - Google Maps embed link for the Contact page map (Google Maps › Share › Embed a map › the `src` address) → `links.map_embed_url`. Optional: until it is filled the map is simply left out, and the site can launch without it (owner decision, 2026-12-08)
-- When the booking link exists: its domain goes into the Content Security Policy as a frame host (`06-SECURITY.md`), together with `https://www.google.com` for the map
 
 ## Shafiq Hasan and the team
 
-- Short bio (3–4 sentences) and the year licensed → `pages/about.json`
-- **Real photo of Shafiq Hasan** → `public/images/photos/shafiq-hasan-cpa.jpg`. Required: production will not build without it
-- **Real photo of Shafiq Hasan with a client** (Home page, "Counting is our passion") → `public/images/photos/shafiq-hasan-client-meeting.jpg` (REAL-02). The alt text names him, so only a real photo can fill it (no stock or AI image of him, CLAUDE.md §4). Until then a neutral illustration shows
-- **Real photo of the office** (About page, "Who we are") → `public/images/photos/accounting-team-working-environment.jpg` (REAL-03, owner decision 2026-12-08). **Please do not use AI-11 here**, although `docs/handoff/05-Images-and-Licensing.md` still lists "AI-11 or real photo": beside "Who we are", people in an AI image would be taken for the firm's staff. When the photo arrives, its alt text in `pages/about.json` is updated to describe it. Until then a neutral illustration shows
+- **Real photo of Shafiq Hasan** → `public/images/photos/shafiq-hasan-cpa.jpg`. Not sent (Q7) and no longer required: About shows the profile without a photo slot; when the file is added it shows with no code change
+- **Generated pictures to make** (prompts in `handoff/05-Images-and-Licensing.md`): `client-meeting-financial-plan.jpg` (AI-03, Home "Counting is our passion"; never named or described as Shafiq Hasan) and `accounting-desk-documents.jpg` (AI-11b, About "Who we are"; no people)
 - White (reversed) version of the logo, and vector (SVG) files of both versions. The colour PNG is in place.
 - Official AICPA and Intuit ProAdvisor badge files, if the firm wants logos instead of text
-- Team members: name, role, one line, photo (the Team section stays hidden until given)
-- Number of clients served (the number stays hidden until given)
 
 ## Services, prices, content
 
-- Pricing text for each of the 5 services ("Starts at $__" or "Fixed fee after a free review")
-- Consultation length and format
-- Pricing promise and how fees are set (Home page)
-- Accounting software supported; payroll software used; whether 1099 contractor payments are handled; the answer about tax extensions
-- Typical meeting frequency for consulting clients
-- 3 real client reviews with the clients' permission (the Reviews section stays hidden until given). If the firm wants them, reviews on the service pages too (the wireframe shows them; standards check, 2026-12-08)
 - An FAQ for the Services overview page: 3–5 questions and answers, reviewed by the CPA. The wireframe has one; the content does not (standards check, 2026-12-08)
-- Industries: short examples for the main industries, and whether the firm wants a page per industry later (standards check, 2026-12-08)
+- Industries: whether the firm wants a page per industry later (standards check, 2026-12-08; the firm skipped the industry descriptions, Q24)
 - Services overview intro (`pages/services.json`, "What we do"): the heading says accounting and tax, but the paragraph only talks about tax. The firm may want to reword it when it reviews the section (standards check, 2026-12-08)
-- The 3 industries to highlight, with 2–3 sentences each (the Highlights section stays hidden until given)
 
 ## Pages built in Phase 3c: what a leading CPA firm site has that we cannot fill yet
 
@@ -50,7 +32,7 @@ Standards check of 2026-12-08 (Contact, Free Consultation, Career, Privacy Polic
 - **Contact:** visiting details: parking, building entrance, suite access. The wireframe has a "Visit us" block (address, hours, parking, Google Map); address, hours, directions and the optional map are built, parking is not.
 - **Decided (2026-12-09), Contact and Free Consultation:** no Zoom wording is added. Zoom stays a "Preferred contact" option in the forms only.
 - **Free Consultation:** what happens in the consultation and what to bring or prepare (in addition to its length and format, already open above).
-- **Free Consultation:** the consultation days and times (already open with the booking link).
+- **Free Consultation:** the consultation days and times (no booking link for now, Q26).
 - **Thank You:** what happens next (who replies, how soon) and a link to the client portal for existing clients.
 - **Decided and built (2026-12-09), 404:** text links to Services and Contact under the button, with the menu's own labels. No search box on the page: the header has one.
 - **Career:** how the firm hires (an equal-opportunity line, if the firm uses one). Waiting for the firm. **Decided (2026-12-09):** the page keeps the email-your-resume line; no career form.
@@ -71,7 +53,7 @@ The design critique of Contact, Free Consultation, Career, Privacy Policy, Discl
   - **F9, Contact "Areas we serve":** the state names are bordered tiles, which look clickable. A plain list would read as information.
   - **F8, Free Consultation:** on its own page, the header and bottom-bar Free Consultation buttons reload the page.
 - **Later:**
-  - **F7, Free Consultation:** once `links.booking_url` exists, check on a phone that the 640px booking frame does not push the "Open booking page" button out of reach.
+  - **F7, Free Consultation:** if the firm adds a booking link later, check on a phone that the 640px booking frame does not push the "Open booking page" button out of reach.
   - **F12, Privacy Policy:** the three information sources of the Gramm-Leach-Bliley notice are three paragraphs ending in ";". A list needs a list block in the content (when the firm reviews the legal text).
 - **Moved to Phase 4 (forms):** F2 (on phones, the address, hours and directions come after the whole Contact form) and F3 (the optional questions sit among the required ones; the field order itself is fixed by `02-SITE-STRUCTURE.md`).
 
@@ -85,7 +67,7 @@ The owner decided not to change any wording for findings F16 to F26 (2026-12-08)
 - **F21, Services intro ("What we do"):** it covers tax only, while the page covers five services, and "minimize your tax burden" reads as an outcome promise (already open above; awaiting review).
 - **F22, firm name:** written three ways: "SHAFIQ HASAN CPA PLLC" (About heading and text, Services text), "Shafiq Hasan CPA PLLC" (footer, page titles) and "P.L.L.C." in the logo. The all-capitals heading "About SHAFIQ HASAN CPA PLLC" reads as shouting. Related to the open question on the name above.
 - **F23, Services closing section ("Staying current for you"):** two general sentences in a full section just before the closing band. The firm may merge them into the intro, or replace them once it approves a trust line.
-- **F24, Industries group "Other":** one industry only (Pet Care & Animal Hospital). The firm may move it into an existing group or rename the group.
+- **F24, Industries group "Other":** closed 2026-12-13: the firm's new list (Q23) has no "Other" group.
 - **F26, photo descriptions:** the service banner photos are described only by the service name ("Tax Services") and the industry photos as "Industry photo". When the photos arrive, each needs a short description of what it shows.
 
 Design findings of the same review (not wording, so not for the firm), decided by the owner on 2026-12-09:
@@ -96,17 +78,15 @@ Design findings of the same review (not wording, so not for the firm), decided b
 
 ## To confirm with the firm
 
-- **Industry count.** `site.json` lists 39 industries, while the text says "40 industries" in four places (`pages/index.json` three times, `pages/industries.json` once). Either one industry is missing from the list or the number should be 39. Do not change either until the firm answers.
+- **Industry count.** Closed 2026-12-13: the firm's new list has 41 industries and the text says "40+" (Q23, Q37).
 - The firm's Google profile shows the name as "Shafiq Hasan, CPA P.L.L.C."; the legal name is "SHAFIQ HASAN CPA PLLC". Which form should the site and schema use? (Currently `business.name` = "Shafiq Hasan CPA PLLC".)
-- The old site's Employment page asks for a licensed CPA with at least four years of experience. Is that opening still current?
+- The old site's Employment page asked for a licensed CPA. Closed 2026-12-13: "No openings right now." (Q27).
 - **Tax resources.** Leading CPA firm sites usually offer a small resources area (tax deadline calendar, links to IRS and Texas forms, short guides). Does the firm want one? If yes: which items, and who keeps them current. Not built and not invented until the firm answers (standards check, Home page, 2026-12-08)
 
 ## Approval and legal
 
-- Who approves the 21 review sections (name, role), and their written approval for each
-- Review of the Privacy Policy and the Disclaimer, by an attorney if the firm wants
-- The date the Privacy Policy is approved, and the list of services it must name
-- Any extra disclaimer wording required by the Texas State Board of Public Accountancy
+- 4 review sections still wait for the firm's written approval: Home "How it works" (Q34) and "Frequently asked questions", About "Who we are" and the Services intro (Q33). The other 17 were approved on 2026-12-13, including the Privacy Policy and the Disclaimer (Q42)
+- The Privacy Policy's "Third-party services" sentence: the list of services it must name (the site uses outside services; the firm approves the wording)
 - The lead forms (Phase 4) use Cloudflare Turnstile (spam check: Cloudflare sees the visitor's IP address and browser details when the form is used), Resend (sends the request to the firm by email) and Supabase (stores it). The Privacy Policy should name them; the wording comes from the firm
 - The new form messages in `content/site.json` (`forms.labels.errors`, `error_summary`, `sending`, `verify_failed`, `send_failed`, and `forms.email`) were written for Phase 4 and wait for the firm's review
 
@@ -130,7 +110,7 @@ Design findings of the same review (not wording, so not for the firm), decided b
 - **Cross-Origin-Opener-Policy:** approved (D10) but left out, because the WebKit test browser does not load a cross-site link into a page that sends it (`06-SECURITY.md` → "Headers"). The owner decides whether to look again, for example with a manual check in real Safari
 - **HSTS `includeSubDomains`:** at the DNS step, once the firm's subdomains are known (`09-LAUNCH-CHECKLIST.md`)
 - **Secret scanning after the repo goes private:** GitHub Team plus Secret Protection, or the hooks and the CI scan only; decided at launch (`09-LAUNCH-CHECKLIST.md`)
-- **The booking link:** when the firm sends `links.booking_url`, its origin is added to the CSP's `frame-src` by the build, and the CSP e2e spec fails on any page that the booking frame breaks
+- **The booking link:** if the firm adds `links.booking_url` later (it is `NONE` since Q26), its origin is added to the CSP's `frame-src` by the build, and the CSP e2e spec fails on any page that the booking frame breaks
 
 ## Phase 7: owner decisions (decided and built 2026-12-10)
 

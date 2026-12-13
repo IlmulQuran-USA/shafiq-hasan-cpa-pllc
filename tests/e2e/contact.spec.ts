@@ -16,7 +16,7 @@ type Json = {
   title: string;
   noindex?: boolean;
   no_cta?: boolean;
-  sections: { type: string; review?: string; hide_if_todo?: boolean; button?: unknown }[];
+  sections: { type: string; review?: string; reviewed?: boolean; hide_if_todo?: boolean; button?: unknown }[];
 };
 const read = (file: string) => JSON.parse(readFileSync(path.join(process.cwd(), "content/pages", file), "utf8")) as Json;
 
@@ -50,7 +50,9 @@ for (const { path: url, json } of PAGES) {
       expect(types).toEqual(json.sections.map((s) => s.type));
       await expect(page.locator("main h1")).toHaveCount(1);
       await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", new RegExp(`${url}$`));
-      await expect(page.getByText(/^Needs review before publishing:/)).toHaveCount(json.sections.filter((s) => s.review).length);
+      await expect(page.getByText(/^Needs review before publishing:/)).toHaveCount(
+        json.sections.filter((s) => s.review && !s.reviewed).length,
+      );
       await expect(page.locator("[data-cta-band]")).toHaveCount(json.no_cta ? 0 : 1);
       // Preview deployments are never indexed; a noindex page is not indexed in any mode.
       await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", /noindex/);
@@ -221,13 +223,13 @@ test.describe("Map (the component of the Contact page, on /dev/components with a
 });
 
 test.describe("Free Consultation", () => {
-  test("booking: the yellow marker while the link is missing, then Prefer to talk now? with Call", async ({ page }) => {
+  test("no booking section and no banner line (Q25, Q26): no frame, no yellow marker", async ({ page }) => {
     await open(page, "/free-consultation");
-    const booking = page.locator('[data-section="booking"]');
-    await expect(booking.locator("iframe")).toHaveCount(0);
-    await expect(booking.getByText(/Booking link missing/)).toBeVisible();
-    await expect(booking.getByText("Prefer to talk now?")).toBeVisible();
-    await expect(booking.getByRole("link", { name: /Call 214-256-4111/ })).toHaveAttribute("href", "tel:+12142564111");
+    await expect(page.locator('[data-section="booking"]')).toHaveCount(0);
+    await expect(page.locator("main iframe")).toHaveCount(0);
+    const banner = page.locator('[data-section="banner"]');
+    await expect(banner.locator(".banner-text")).toHaveCount(0);
+    await expect(banner.locator("mark.todo")).toHaveCount(0);
   });
 
   test("the call-back form: name, phone, service, best time to call (Any time), Request a Call", async ({ page }) => {
@@ -268,11 +270,13 @@ test.describe("sitemap.xml and robots.txt (preview build)", () => {
 });
 
 test.describe("owner decisions on the Phase 3b review", () => {
-  test("F12: the pricing note on a service page carries the Free Consultation button", async ({ page }) => {
-    await open(page, "/services/tax");
-    const pricing = page.locator('[data-section="pricing_note"]');
-    await revealed(pricing);
-    await expect(pricing.getByRole("link", { name: "Free Consultation" })).toHaveAttribute("href", "/free-consultation");
+  test("F12: no service page shows a pricing note now (Q13 to Q17)", async ({ page }) => {
+    // The unit tests keep the section's Free Consultation button for when the firm gives prices.
+    const slugs = ["accounting-bookkeeping", "tax", "payroll", "irs-representation", "business-formation-consulting"];
+    for (const slug of slugs) {
+      await open(page, `/services/${slug}`);
+      await expect(page.locator('[data-section="pricing_note"]'), slug).toHaveCount(0);
+    }
   });
 
   test("F8: on phones the About values are a compact list (icon beside the text); four in a row on desktops", async ({ page }) => {

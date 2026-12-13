@@ -13,8 +13,8 @@
  * page file fails in both modes.
  *
  * Launch guard for the lead forms (docs/09-LAUNCH-CHECKLIST.md): in production mode
- * it also fails when a form environment variable is missing or a Cloudflare
- * Turnstile testing key is in use. The env files are read the way Next.js reads
+ * it also fails when a form, admin or daily-job environment variable is missing or a
+ * Cloudflare Turnstile testing key is in use. The env files are read the way Next.js reads
  * them; only variable names are printed, never values.
  */
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
@@ -25,7 +25,7 @@ import { parseContent } from "../src/lib/content/parse";
 import { registry } from "../src/lib/content/registry";
 import { ContentError, parseContentMode } from "../src/lib/content/rules";
 import { PAGE_KEYS } from "../src/lib/content/schema";
-import { adminEnvProblems, formEnvProblems } from "../src/lib/forms/launch-guard";
+import { adminEnvProblems, formEnvProblems, jobEnvProblems } from "../src/lib/forms/launch-guard";
 import { visitEnvProblems } from "../src/lib/visits/launch-guard";
 
 const ROOT = process.cwd();
@@ -90,12 +90,13 @@ function main(): number {
       ? [
           ...formEnvProblems(process.env),
           ...adminEnvProblems(process.env),
+          ...jobEnvProblems(process.env),
           ...visitEnvProblems(process.env, content.site.analytics.visit_counter),
         ]
       : [];
   if (formProblems.length > 0) {
     console.error(
-      `Lead forms, the staff admin or the visit counter are not ready for launch:\n${formProblems.map((p) => `  - ${p}`).join("\n")}`,
+      `Lead forms, the staff admin, the daily job or the visit counter are not ready for launch:\n${formProblems.map((p) => `  - ${p}`).join("\n")}`,
     );
     return 1;
   }

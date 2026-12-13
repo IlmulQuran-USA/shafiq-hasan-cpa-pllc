@@ -341,6 +341,15 @@ describe("prepareGlobal", () => {
     expect(g.findings).toEqual([expect.objectContaining({ detail: "instagram", blocksLaunch: false })]);
   });
 
+  it('a license line of "NONE" is empty (nothing renders) and blocks nothing', () => {
+    const site = makeSite((s) => (s.business.license_line = "NONE"));
+    for (const mode of ["preview", "production"] as const) {
+      const g = prepareGlobal(site, makeCtx(mode, site));
+      expect(g.value.business.license_line).toBe("");
+      expect(g.findings).toEqual([]);
+    }
+  });
+
   it("does not expose WhatsApp", () => {
     const g = prepareGlobal(makeSite(), makeCtx("preview"));
     expect(JSON.stringify(g.value)).not.toMatch(/whatsapp/i);

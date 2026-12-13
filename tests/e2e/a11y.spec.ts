@@ -294,20 +294,10 @@ test.describe("keyboard", () => {
     await expect(page.locator("#map details")).not.toHaveAttribute("open");
   });
 
-  test("booking section (Free Consultation): Tab reaches its Call button, with a visible focus", async ({ page }) => {
+  test("Free Consultation has no booking section any more (Q26): nothing to tab into", async ({ page }) => {
     chromiumOnly();
     await open(page, "/free-consultation");
-    const section = page.locator('[data-section="booking"]');
-    await revealed(section);
-    const call = section.getByRole("link", { name: /Call 214-256-4111/ });
-    await page.evaluate(() => {
-      const all = [...document.querySelectorAll<HTMLElement>("a[href], button, summary, input, select, textarea")].filter((el) => el.checkVisibility());
-      const target = document.querySelector<HTMLElement>('[data-section="booking"] a[href^="tel:"]')!;
-      all[all.indexOf(target) - 1].focus();
-    });
-    await page.keyboard.press("Tab");
-    await expect(call).toBeFocused();
-    expect(await call.evaluate((el) => getComputedStyle(el).outlineStyle)).not.toBe("none");
+    await expect(page.locator('[data-section="booking"]')).toHaveCount(0);
   });
 });
 

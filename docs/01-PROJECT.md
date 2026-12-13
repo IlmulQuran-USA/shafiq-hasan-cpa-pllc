@@ -38,18 +38,23 @@ Every value below is already in `content/site.json`.
 | Address | 100 North Central Expressway, Suite 914, Richardson, TX 75080 | Owner, 2026-12-07 (Suite 914 is current; the old Suite 1020 is dropped) |
 | Phone | 214-256-4111 (+12142564111) | Owner; old site |
 | Fax | 214-279-0011 | Old site; owner confirmed it stays |
-| Email (shown, and receives form messages) | info@shafiqhasancpa.com | Old site (its only email address) |
+| Email (shown, and receives form messages) | info@shcpausa.com | The firm, 2026-12-13 (Q1, Q48); before, info@shafiqhasancpa.com from the old site |
 | Office hours | Mon–Fri 9:00 AM–5:00 PM, closed Sat and Sun | Firm's Google Business Profile, 2026-12-07 |
 | Google rating | 4.2 from 14 reviews | Google Business Profile, 2026-12-07. A snapshot: re-check before launch |
 | Domain | https://www.shafiqhasancpa.com | Owner |
 | Client portal | https://www.securefirmportal.com/Account/Login/18672 | Old site |
 | Facebook | https://facebook.com/shafiqhasancpa | Owner |
-| Instagram | https://www.instagram.com/shafiq_hasan_dallas | Owner |
+| Instagram | NONE | The firm, 2026-12-13 (Q47: Facebook only) |
 | LinkedIn | NONE | Owner, 2026-12-07 |
 | WhatsApp | NONE | Owner, 2026-12-07 |
 | Credentials | Member of AICPA; Intuit Certified ProAdvisor (QuickBooks) | Old site; owner confirmed both are genuine |
-| Industries to keep | Staffing Services, Security Services, Non-Profit, Funeral Services stay in the list | Owner, 2026-12-07 |
-| States served | Texas, Florida, Arkansas, New York, Kansas, Alabama, California, Mississippi, Delaware | Handoff package (from the firm's demo file) |
+| States served | Texas, Florida, Arkansas, New York, Kansas, Alabama, California, Mississippi, Delaware | Handoff package (from the firm's demo file); confirmed by the firm 2026-12-13 |
+| Years of experience | 23 (shown as "23+") | The firm, 2026-12-13 (Q2) |
+| Clients served | 2000 (shown as "2000+") | The firm, 2026-12-13 (Q3) |
+| Languages | English, Bengali | The firm, 2026-12-13 (Q9) |
+| License line | NONE: not shown | The firm, 2026-12-13 (Q4: "No need to add") |
+| Booking link | NONE: no booking section | The firm gave none, 2026-12-13 (Q26) |
+| Industries | Six groups, 41 industries, shown as "40+" | The firm, 2026-12-13 (Q23, Q37) |
 
 Not used from the old site: the second phone 214-529-3544 and Suite 1020 (old address block), its tax-library text, its prices, guarantees and settlement claims.
 
@@ -82,6 +87,8 @@ Not used from the old site: the second phone 214-529-3544 and Suite 1020 (old ad
 | 2026-12-09 | 404: text links to Services and Contact under the button (the menu's labels). No search box on the page; the header has one |
 | 2026-12-09 | F25: the Services overview banner shows the credentials, as the service pages do. F19: on a light section the pricing box gets the card edge and shadow. F16: no change until the firm sends its team details |
 | 2026-12-09 | No accessibility statement and no Terms of Use page: legal text must come from the firm. Career keeps the email-your-resume line, no form. No Zoom wording on Contact or Free Consultation |
+| 2026-12-13 | The firm's answers to the review questions applied (PR "firm-answers"; every change with its question number in `handoff/03-Information-Checklist.md` and `handoff/04-Content-Review-Checklist.md`). Where the firm gave nothing, the item was removed, not guessed |
+| 2026-12-13 | `CHAIN_HEAD_EMAIL` joins the launch guard: a production build refuses to run without it |
 
 ## Changes made to the handoff content
 
@@ -101,5 +108,7 @@ The `content/` folder is the handoff package's content with these changes only:
 - `site.json` (2026-12-08, owner-approved wording): `ui.booking_open` "Open booking page", `ui.booking_talk_now` "Prefer to talk now?" (both from `02-SITE-STRUCTURE.md` "Booking section"), `ui.booking_frame_title` "Booking calendar" (the booking iframe's accessible name), `ui.map_show` "Show map", `ui.map_frame_title` "Map of our office"; `forms.labels.best_time_options` "Any time", "Morning", "Afternoon"; `links.map_embed_url` added as a TODO (optional).
 - `pages/free-consultation.json`: the call-back form photo is the real photo of Shafiq Hasan, not the AI support-team image: file `photos/client-support-team.jpg` → `photos/shafiq-hasan-cpa.jpg`, alt "Friendly client support team" → "Shafiq Hasan, CPA, President", `ref` AI-10 → REAL-01, not required (2026-12-08, owner-approved). Beside "Prefer we call you?", people in an AI image would be read as the firm's staff (CLAUDE.md §4); the wireframe shows his photo there.
 - `pages/about.json`: sections reordered to banner, profile, mission, "Who we are", values, team (2026-12-08, owner decision F6). No wording changed.
+
+- The firm's answers of 2026-12-13 (all files; list with question numbers in `handoff/03-Information-Checklist.md`): the email address, years, clients, languages and industries filled in; the license line, booking link and Instagram set to `NONE`; the bio, "Licensed CPA since", the team, the reviews, the five pricing notes, the industry highlights, the booking section, the Free Consultation banner line, the extension question, the Privacy Policy's "Last updated" line and the Disclaimer's last paragraph removed; the Home "Why choose us" item 2, four FAQ answers and the Career line set from the firm's answers; 17 sections approved (`"reviewed": true`). The Home grid lists the same ten industries by their new names. The "Counting is our passion" and "Who we are" pictures are now generated pictures (AI-03, AI-11b).
 
 Everything else is unchanged from the package.

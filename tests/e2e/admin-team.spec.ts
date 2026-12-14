@@ -392,7 +392,10 @@ test("the firm's rule: the warning must be ticked; the change is logged; the Tea
   const firm = page.getByRole("region", { name: t.settings.firm.title });
   await expect(firm.getByText(fill(t.settings.firm.current, { rule: t.settings.firm.rules.required }))).toBeVisible();
   await expect(firm.getByRole("note")).toContainText(t.settings.firm.warning_title);
-  await expect(page.locator("form[data-ready]")).toHaveCount(2);
+  // The password form and the rule's form are ready (the note templates' own forms are
+  // counted in admin-templates.spec.ts).
+  await expect(page.getByRole("region", { name: t.settings.account }).locator("form[data-ready]")).toHaveCount(1);
+  await expect(firm.locator("form[data-ready]")).toHaveCount(1);
   await firm.getByRole("radio", { name: new RegExp(t.settings.firm.rules.optional) }).check();
   await firm.getByRole("button", { name: t.settings.firm.submit }).click();
   await expect(firm.getByText(t.settings.errors.acknowledge)).toBeVisible();
@@ -416,7 +419,8 @@ test("the firm's rule: the warning must be ticked; the change is logged; the Tea
   // And back to Required.
   await page.goto("/admin/settings");
   const back = page.getByRole("region", { name: t.settings.firm.title });
-  await expect(page.locator("form[data-ready]")).toHaveCount(2);
+  await expect(page.getByRole("region", { name: t.settings.account }).locator("form[data-ready]")).toHaveCount(1);
+  await expect(back.locator("form[data-ready]")).toHaveCount(1);
   await back.getByRole("radio", { name: new RegExp(t.settings.firm.rules.required) }).check();
   await back.getByRole("checkbox", { name: t.settings.firm.acknowledge }).check();
   await back.getByRole("button", { name: t.settings.firm.submit }).click();

@@ -159,7 +159,19 @@ What follows from this:
 | `public.daily_job_email_sent(token, day)` | marks today (only today) once the email went out; a second mark changes nothing |
 | `public.daily_job_lead_numbers(token, new_before)` | after v2 (P1). Refused (42501) without the token. On a Monday (Central) whose email has not gone out, the counts for "Leads last week": received last week (spam not counted), of those still New, New before the app's office-time cutoff, follow-ups overdue, no person. Null on other days. Counts and two dates only; the cutoff must be within the last 61 days and not in the future (22023). The counting function `private.weekly_lead_numbers` is postgres-owned; `daily_job` may only run it |
 | `private.daily_job_for(day)` | the work for a given day (the tests run it for a fixed Monday) |
-| role `daily_job` | owns those functions; cannot log in, does not bypass RLS; rights on `job_token`, `chain_email_sent`, `visit_salt`, `visitors_today` only, and `execute` on `private.chain_heads()` |
+| role `daily_job` | owns those functions; cannot log in, does not bypass RLS; rights on `job_token`, `chain_email_sent`, `visit_salt`, `visitors_today` only, and `execute` on `private.chain_heads()` and (after v2, P1) on `private.weekly_lead_numbers()`, which only counts leads |
+
+**Note templates** (after v2, `docs/admin-v2-plan.md` P2; migration `20261213233606_after_v2_note_templates.sql`):
+
+| Object | What it is |
+|---|---|
+| `public.note_templates` | id, seq (the order added), title (1 to 60 characters, one line), body (1 to 500), created_at, updated_at. RLS on; no right for anon, authenticated or service_role. Starts empty; at most 20. No other table refers to it: a note keeps no link to a template |
+| `public.settings_note_templates()` | every member the firm's sign-in rule lets in (`is_staff_mfa`): the list as `[{id, title, body}]`, in the order added. Not logged |
+| `public.settings_add_template(title, body)` | the owner at aal2 (`is_owner_mfa`; no fresh code). Line endings as \n, blank ends removed; 22023 for a wrong title or text; AD014 when there are 20. Logs `template_added` with `{template: id}` |
+| `public.settings_change_template(id, title, body)` | the same checks; P0002 for an unknown id; the same title and text again changes and logs nothing. Logs `template_changed` with `{template: id}` |
+| `public.settings_remove_template(id)` | the owner at aal2; P0002 for an unknown id. Logs `template_removed` with `{template: id}` |
+
+All four are owned by `firm_admin` (security definer); RLS on the table still applies inside them (members read, the owner at aal2 writes).
 
 It reads the two chains' heads and writes nothing to the log, the notes or the chains. A visitor's daily code therefore lives at most until the next morning's run (by 9 am Central), or less if someone visits after midnight Central.
 

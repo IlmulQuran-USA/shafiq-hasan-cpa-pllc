@@ -149,12 +149,14 @@ Moving a Closed lead to another status clears its outcome.
 
 **Log a contact.** "One click logs it. Add a short note first if you like."
 
-1. Optional: type in **"Short note (optional)"** (up to 500 characters).
+1. Optional: type in **"Short note (optional)"** (up to 500 characters). To start from one of the firm's note templates, choose it in **"Start from a template"** and click **"Use"** (see below).
 2. Click **"Called, no answer"**, **"Left a voicemail"**, **"Sent an email"** or **"Spoke with them"**.
 
 That one click saves the contact with your name and the time. A New lead moves to Contacted by itself. After "Called, no answer" or "Left a voicemail", a button **"Follow up next business day"** with the date appears: one click sets the follow-up to the next day the office is open (weekends and the firm's closed days are skipped).
 
-**Add a note.** Type in **"New note"** (up to 2,000 characters; a counter shows how many you used) and click **"Add note"**. The hint says: "Only staff see this note. Do not enter SSNs, dates of birth, bank or tax details." Notes cannot be edited or deleted; to correct one, add a new note. Notes go only if an owner deletes the whole lead.
+**Add a note.** Type in **"New note"** (up to 2,000 characters; a counter shows how many you used) and click **"Add note"**.
+
+**Start from a template.** When an owner has added note templates (section 13), both boxes above have **"Start from a template"**. Choose a template in the list ("Choose a template" means none) and click **"Use"**. The hint says: "Puts the template's text into the box. You can change it before saving." Whatever was in the box is replaced. Change the text if needed, then save as usual. It is saved as an ordinary note with your name: it keeps no link to the template, so a later change or removal of the template does not change it. In the short contact note, the template's line breaks become spaces. The hint says: "Only staff see this note. Do not enter SSNs, dates of birth, bank or tax details." Notes cannot be edited or deleted; to correct one, add a new note. Notes go only if an owner deletes the whole lead.
 
 **Notes and history:** one list, newest first, of every note, contact and change (status, person, follow-up date) and every view, with the time and who did it. Several views in a row by the same person show as one line ("…, 3 times"). Owners also see **"This lead in the Audit log"**.
 
@@ -229,7 +231,7 @@ The code is asked every time. Without an authenticator, sign out and use "Forgot
 
 # Part 2: For owners only
 
-Many actions below ask for a fresh 6-digit code: see section 16.
+Many actions below ask for a fresh 6-digit code: see section 17.
 
 ## 11. Team
 
@@ -267,7 +269,7 @@ Their leads keep their name. The **"Person"** filter lists current team members 
 
 ## 12. Settings: the firm's sign-in rule
 
-At the bottom of **Settings**, owners see **"The firm's sign-in rule"** and the rule "In effect now".
+In **Settings**, below "My account", owners see **"The firm's sign-in rule"** and the rule "In effect now".
 
 - **"Required for everyone"**: every sign-in needs the password and a code. Recommended, and the starting rule.
 - **"Optional for staff"**: staff without an authenticator may sign in with a password alone. Owners, and anyone who set one up, still need the code.
@@ -279,7 +281,19 @@ To change it:
 3. Tick **"I have read this warning."** (needed for any change).
 4. Enter a code if asked and click **"Save the rule"**. It applies from the next page anyone opens.
 
-## 13. Deleting leads
+## 13. Settings: note templates
+
+Below the sign-in rule, owners see **"Note templates"**: short texts any team member can put into a note or a contact note on a lead's page (section 6). Only owners can change the list; no fresh code is asked for. The page says: "Do not put client details in a template: no names, contact details, amounts or tax information. Every team member can read the list."
+
+The list starts empty ("No templates yet.") and holds at most 20; a line such as "3 of 20 templates." shows how many there are.
+
+**Add one.** Under **"Add a template"**, type a **"Title"** (up to 60 characters, on one line; it is what people choose from on a lead's page) and a **"Text"** (up to 500 characters; what goes into the box). Click **"Add the template"**. When the list has 20, the page says "The list is full. Remove a template to add another." instead.
+
+**Change or remove one.** Click **"Change or remove"** under the template. Change the title or text and click **"Save the change"**, or click **"Remove the template"** ("Notes already written with it stay as they are.").
+
+Each add, change and removal is in the Audit log ("Added a note template", "Changed a note template", "Removed a note template"). The log records which template, not its title or text.
+
+## 14. Deleting leads
 
 Owners only, for a duplicate, a test or spam. **It cannot be undone.**
 
@@ -295,7 +309,7 @@ In the dialog:
 
 The lead and its notes are removed for good. The Audit log keeps which lead it was (form and received date), who deleted it, when, the reason, and how many notes were removed. No name or contact details.
 
-## 14. Export (CSV)
+## 15. Export (CSV)
 
 1. On **Leads**, set the view, search and filters. The file holds every lead they show, on every page.
 2. Click **"Export CSV"**. The dialog shows how many leads will be in the file.
@@ -306,7 +320,7 @@ The file (for example `leads-2026-12-14.csv`) has: Lead ID, Received, Form, Firs
 
 The Audit log records who exported, when, the view and filters, whether a search was used (not the words), the number of rows and your reason.
 
-## 15. The Audit log
+## 16. The Audit log
 
 Every view, export and change in the admin, by everyone, newest first, 50 a page: **When**, **Person**, **Action**, **Lead**, **Detail**. **"Open lead"** opens a lead that still exists.
 
@@ -324,7 +338,7 @@ Every view, export and change in the admin, by everyone, newest first, 50 a page
 2. Click **"Find the fingerprints"**.
 3. Each fingerprint must match the email. If one differs, tell the IT contact the same day.
 
-## 16. When a fresh 6-digit code is asked for
+## 17. When a fresh 6-digit code is asked for
 
 The dialog says: "For your safety, enter the 6-digit code from your authenticator app. It is not asked again for 5 minutes." The database requires a code from the last 5 minutes for:
 

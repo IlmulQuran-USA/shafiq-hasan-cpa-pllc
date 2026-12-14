@@ -319,6 +319,11 @@ export type Database = {
       // After v2, P1 (supabase/migrations/20261213230218_after_v2_weekly_numbers.sql): the Monday
       // email's lead numbers, also called by /cron/daily with fetch.
       daily_job_lead_numbers: { Args: { p_token: string; p_new_before: string }; Returns: Json };
+      // After v2, P2 (supabase/migrations/20261213233606_after_v2_note_templates.sql).
+      settings_note_templates: { Args: Record<PropertyKey, never>; Returns: Json };
+      settings_add_template: { Args: { p_title: string; p_body: string }; Returns: string };
+      settings_change_template: { Args: { p_id: string; p_title: string; p_body: string }; Returns: string };
+      settings_remove_template: { Args: { p_id: string }; Returns: string };
     };
     Enums: {
       lead_status: "new" | "contacted" | "booked" | "closed" | "spam";

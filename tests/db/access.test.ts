@@ -566,6 +566,11 @@ describe("rights", () => {
       const admin = ADMIN_FUNCTIONS;
       // Stage 5: the team and the firm's settings (owner only, checked inside each).
       const team = [
+        // After v2 (P2): note templates (every member reads; the owner changes).
+        "settings_add_template",
+        "settings_change_template",
+        "settings_note_templates",
+        "settings_remove_template",
         "settings_set_mfa_policy",
         "team_add_member",
         "team_begin_invite",
@@ -626,6 +631,11 @@ describe("rights", () => {
          where n.nspname = 'public' and (p.proname like 'team\_%' or p.proname like 'settings\_%') order by 1`,
       );
       expect(owners.map((o) => o.proname)).toEqual([
+        // After v2 (P2): note templates (every member reads; the owner changes).
+        "settings_add_template",
+        "settings_change_template",
+        "settings_note_templates",
+        "settings_remove_template",
         "settings_set_mfa_policy",
         "team_add_member",
         "team_begin_invite",
@@ -660,6 +670,8 @@ describe("rights", () => {
       expect(rights.filter((r) => r.who === "firm_admin").map((r) => r.t)).toEqual([
         "audit_log",
         "firm_settings",
+        // After v2 (P2): the note templates, through the four settings functions only.
+        "note_templates",
         "people",
         "staff",
       ]);

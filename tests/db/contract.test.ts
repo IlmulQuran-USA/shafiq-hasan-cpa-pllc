@@ -32,9 +32,11 @@ const DROPPED = [
 const KEPT = [
   "admin_add_note",
   "admin_assign",
+  "admin_assign_notify",
   "admin_audit_export",
   "admin_audit_log",
   "admin_bulk",
+  "admin_bulk_notify",
   "admin_chain_entry",
   "admin_dashboard",
   "admin_delete_leads",

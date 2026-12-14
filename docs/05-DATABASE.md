@@ -173,6 +173,17 @@ What follows from this:
 
 All four are owned by `firm_admin` (security definer); RLS on the table still applies inside them (members read, the owner at aal2 writes).
 
+**The assignment email** (after v2, `docs/admin-v2-plan.md` P3; migration `20261214003214_after_v2_assignment_email.sql`). The app calls these two in place of `admin_assign` and `admin_bulk`, which stay unchanged:
+
+| Object | What it is |
+|---|---|
+| `public.admin_assign_notify(ids, person)` | `admin_assign` (same checks, lock, log rows and count), answering `{n, notice}` |
+| `public.admin_bulk_notify(ids, status, outcome, person, unassign)` | `admin_bulk`, answering `{n, notice}` |
+| `private.assign_notice(person, count, lead)` | postgres-owned (it reads `auth.users`), only `lead_admin` may run it; checks the caller itself. A notice `{email, by, count, lead}` only when leads were newly given to another current member, at most one per person in 10 minutes; otherwise null. `lead` only for one lead |
+| `private.assign_email_sent` | one row per person: when the last notice was given (person, sent_at). No right for any API role |
+
+The notice goes only to the server (the Server Action sends the email through Resend); it never reaches the browser.
+
 It reads the two chains' heads and writes nothing to the log, the notes or the chains. A visitor's daily code therefore lives at most until the next morning's run (by 9 am Central), or less if someone visits after midnight Central.
 
 ## Supabase project settings

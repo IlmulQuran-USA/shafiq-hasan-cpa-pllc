@@ -138,7 +138,6 @@ Found while testing every page on 2026-12-10. No wording was changed; these are 
 
 Agreed to build after Admin v2 (`docs/admin-v2-plan.md`), not in it:
 
-- An email to a person when a lead is assigned to them
 - Automatic deletion of leads after the retention period (the period itself is still open, under "Decisions for this project": how many months a lead is kept)
 - Letting staff export (in Admin v2 only the owner exports)
 
@@ -146,6 +145,7 @@ Built after v2 (`docs/admin-v2-plan.md` P), so no longer "later":
 
 - A weekly summary of the leads: "Leads last week" in the Monday record email (P1, 2026-12-14; numbers only, no new email or recipient)
 - Note templates (ready-made texts for common notes): the owner keeps up to 20 in Settings; any member starts a note or a contact note from one (P2, 2026-12-14)
+- An email to a person when a lead is assigned to them: one per action, only when another member gives them leads, at most one per person in 10 minutes, no lead details (P3, 2026-12-14)
 
 Added when Admin v2 closed (Stage 8, 2026-12-13):
 

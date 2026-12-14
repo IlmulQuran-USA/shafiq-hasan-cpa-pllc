@@ -13,6 +13,7 @@ import {
   type LeadStatus,
   type Outcome,
 } from "@/lib/admin/format";
+import { readNotice, sendAssignEmail } from "@/lib/admin/assign-email";
 import { staffOrNull } from "@/lib/admin/guard";
 import { rpcCode } from "@/lib/admin/access";
 import { TIMED_OUT } from "@/lib/admin/http";
@@ -24,6 +25,11 @@ import { dayParam, safeBack } from "@/lib/admin/leads-query";
  * guard first, then its fields with Zod (CLAUDE.md §5), then calls one database
  * function. The database checks again (is_staff_mfa) and its triggers write the log.
  * Logs carry the error code only, never a note or a lead's details.
+ *
+ * Giving leads to another person (after v2, P3) goes through admin_assign_notify and
+ * admin_bulk_notify: the same change, plus what one email needs when one is due. The
+ * email is sent after the change is saved; if it fails, the page says so in one line
+ * (mail=failed) and the change stands.
  */
 
 export type LeadErrorCode =
@@ -92,6 +98,18 @@ async function call<T>(promise: PromiseLike<{ data: T | null; error: { code?: un
   return data as T;
 }
 
+/** The email for an assignment, when the database says one is due; never throws. */
+async function notify(answer: unknown): Promise<"none" | "sent" | "failed"> {
+  const notice = readNotice(answer);
+  if (!notice) return "none";
+  try {
+    return await sendAssignEmail(notice);
+  } catch {
+    console.warn("[admin] assignment email failed (exception)");
+    return "failed";
+  }
+}
+
 const leadUrl = (lead: string, done: string, extra = "") => `/admin/leads/${lead}?done=${done}${extra}`;
 
 /* ── One lead ────────────────────────────────────────────────────────────────── */
@@ -103,13 +121,15 @@ export async function assignAction(prev: LeadActionState, form: FormData): Promi
     const p = Assign.safeParse({ id: form.get("id"), person: form.get("person") ?? "" });
     if (!p.success) return "invalid";
     const person = p.data.person === "me" ? me : p.data.person || null;
+    let answer: unknown;
     try {
-      await call(rpc("admin_assign", { p_ids: [p.data.id], p_person: person }));
+      answer = await call(rpc("admin_assign_notify", { p_ids: [p.data.id], p_person: person }));
     } catch (err) {
       if (err instanceof RpcError && err.code === "22023") return "member";
       throw err;
     }
-    return leadUrl(p.data.id, "assigned");
+    const mail = await notify(answer);
+    return leadUrl(p.data.id, "assigned", mail === "failed" ? "&mail=failed" : "");
   });
 }
 
@@ -216,8 +236,8 @@ export async function bulkAction(prev: LeadActionState, form: FormData): Promise
       if (!isOutcome(p.data.outcome)) return "outcome";
       outcome = p.data.outcome;
     }
-    const n = await call<number>(
-      rpc("admin_bulk", {
+    const answer: unknown = await call(
+      rpc("admin_bulk_notify", {
         p_ids: p.data.ids,
         p_status: (status || undefined) as LeadStatus | undefined,
         p_outcome: outcome,
@@ -225,7 +245,9 @@ export async function bulkAction(prev: LeadActionState, form: FormData): Promise
         p_unassign: person === "none",
       }),
     );
+    const mail = await notify(answer);
     const back = safeBack(form.get("back"));
-    return `${back}${back.includes("?") ? "&" : "?"}done=bulk&n=${Number(n) || 0}`;
+    const n = Number((answer as { n?: unknown } | null)?.n) || 0;
+    return `${back}${back.includes("?") ? "&" : "?"}done=bulk&n=${n}${mail === "failed" ? "&mail=failed" : ""}`;
   });
 }

@@ -51,6 +51,8 @@ export default async function LeadPage({ params, searchParams }: PageProps<"/adm
   const query = await searchParams;
   const done = typeof query.done === "string" && query.done in doneText ? query.done : null;
   const missedCall = done === "contact" && (query.kind === "no_answer" || query.kind === "voicemail");
+  // P3: the assignment is saved; the email telling the person was not sent.
+  const mailFailed = done === "assigned" && query.mail === "failed";
 
   // The note templates (P2) come alongside; if they cannot be read, the page shows no picker.
   const [got, templateList] = await Promise.all([
@@ -120,8 +122,9 @@ export default async function LeadPage({ params, searchParams }: PageProps<"/adm
       </div>
 
       {done && (
-        <div className="adm-done" role="status">
+        <div className={mailFailed ? "adm-done adm-done-warning" : "adm-done"} role="status">
           <p>{doneText[done]}</p>
+          {mailFailed && <p>{t.mail_failed}</p>}
           {/* L6: after a missed call, the next business day in one click. */}
           {missedCall && lead.follow_up_on !== nextDay && (
             <NextDayForm id={lead.id} day={nextDay} label={fill(t.next_day, { date: formatDay(nextDay) })} />

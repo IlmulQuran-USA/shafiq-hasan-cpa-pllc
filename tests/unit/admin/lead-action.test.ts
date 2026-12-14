@@ -92,11 +92,11 @@ describe("person", () => {
     expect(await run(actions.assignAction, { id: ID, person: "me" })).toEqual({
       to: `/admin/leads/${ID}?done=assigned`,
     });
-    expect(rpc()).toHaveBeenLastCalledWith("admin_assign", { p_ids: [ID], p_person: ME });
+    expect(rpc()).toHaveBeenLastCalledWith("admin_assign_notify", { p_ids: [ID], p_person: ME });
     await run(actions.assignAction, { id: ID, person: OTHER });
-    expect(rpc()).toHaveBeenLastCalledWith("admin_assign", { p_ids: [ID], p_person: OTHER });
+    expect(rpc()).toHaveBeenLastCalledWith("admin_assign_notify", { p_ids: [ID], p_person: OTHER });
     await run(actions.assignAction, { id: ID, person: "" });
-    expect(rpc()).toHaveBeenLastCalledWith("admin_assign", { p_ids: [ID], p_person: null });
+    expect(rpc()).toHaveBeenLastCalledWith("admin_assign_notify", { p_ids: [ID], p_person: null });
   });
 
   it("not a current member (22023) → member; any other text → invalid", async () => {
@@ -199,12 +199,12 @@ describe("contact log and notes", () => {
 
 describe("several leads at once", () => {
   it("status and person in one request, then back to the same page of the table", async () => {
-    rpc().mockResolvedValue({ data: 2, error: null });
+    rpc().mockResolvedValue({ data: { n: 2, notice: null }, error: null });
     const back = "/admin/leads?view=mine&page=2";
     expect(
       await run(actions.bulkAction, { ids: [ID, OTHER], status: "closed", outcome: "no_reply", person: "me", back }),
     ).toEqual({ to: `${back}&done=bulk&n=2` });
-    expect(rpc()).toHaveBeenLastCalledWith("admin_bulk", {
+    expect(rpc()).toHaveBeenLastCalledWith("admin_bulk_notify", {
       p_ids: [ID, OTHER],
       p_status: "closed",
       p_outcome: "no_reply",
@@ -214,11 +214,11 @@ describe("several leads at once", () => {
   });
 
   it("no one: unassign; only a person: the status is kept", async () => {
-    rpc().mockResolvedValue({ data: 1, error: null });
+    rpc().mockResolvedValue({ data: { n: 1, notice: null }, error: null });
     expect(await run(actions.bulkAction, { ids: [ID], status: "", person: "none" })).toEqual({
       to: "/admin/leads?done=bulk&n=1",
     });
-    expect(rpc()).toHaveBeenLastCalledWith("admin_bulk", {
+    expect(rpc()).toHaveBeenLastCalledWith("admin_bulk_notify", {
       p_ids: [ID],
       p_status: undefined,
       p_outcome: undefined,
@@ -245,7 +245,7 @@ describe("several leads at once", () => {
   });
 
   it("the way back is only ever the Leads table", async () => {
-    rpc().mockResolvedValue({ data: 1, error: null });
+    rpc().mockResolvedValue({ data: { n: 1, notice: null }, error: null });
     for (const back of [
       "https://evil.test/admin/leads",
       "//evil.test",

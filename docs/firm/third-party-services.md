@@ -29,4 +29,4 @@ These concern people who sign in to the staff admin, not website visitors. The f
 
 - **Supabase** also handles the staff sign-in (email, password and authenticator app).
 - **Cloudflare Turnstile** also protects the staff sign-in page.
-- **Resend** sends the staff invitation and password-reset emails (on behalf of Supabase), and the Monday record email of the daily job (numbers and fingerprints only, no lead details).
+- **Resend** sends the staff invitation and password-reset emails (on behalf of Supabase), the Monday record email of the daily job (numbers and fingerprints only, no lead details), and the email to a team member when someone else gives them leads (how many, by whom and a link; no lead details; sent to the team member's sign-in address).

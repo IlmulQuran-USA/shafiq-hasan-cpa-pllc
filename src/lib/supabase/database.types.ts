@@ -324,6 +324,19 @@ export type Database = {
       settings_add_template: { Args: { p_title: string; p_body: string }; Returns: string };
       settings_change_template: { Args: { p_id: string; p_title: string; p_body: string }; Returns: string };
       settings_remove_template: { Args: { p_id: string }; Returns: string };
+      // After v2, P3 (supabase/migrations/20261214003214_after_v2_assignment_email.sql): the
+      // assignment with the email's notice ({ n, notice }); the notice stays on the server.
+      admin_assign_notify: { Args: { p_ids: string[]; p_person: string | null }; Returns: Json };
+      admin_bulk_notify: {
+        Args: {
+          p_ids: string[];
+          p_status?: Database["public"]["Enums"]["lead_status"];
+          p_outcome?: Database["public"]["Enums"]["lead_outcome"];
+          p_person?: string;
+          p_unassign?: boolean;
+        };
+        Returns: Json;
+      };
     };
     Enums: {
       lead_status: "new" | "contacted" | "booked" | "closed" | "spam";

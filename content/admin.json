@@ -235,7 +235,8 @@
         "unavailable": "Nothing was changed. Please try again.",
         "member": "Choose a current team member. Nothing was changed."
       },
-      "delete": "Delete"
+      "delete": "Delete",
+      "mail_failed": "The leads are saved, but the email telling the person could not be sent. Please tell them yourself."
     },
     "sort_by": "Sort by",
     "select_page": "Select all on this page",
@@ -344,7 +345,8 @@
       "none": "Choose a template",
       "use": "Use",
       "hint": "Puts the template's text into the box. You can change it before saving."
-    }
+    },
+    "mail_failed": "The person is saved, but the email telling them could not be sent. Please tell them yourself."
   },
   "actions": {
     "view_list": "Viewed the leads list",
@@ -1050,5 +1052,16 @@
     "leads_unassigned": "- Not given to anyone: {n}",
     "leads_unavailable": "Leads last week: the numbers could not be read today. The Dashboard shows them.",
     "sent_by": "Sent by the website's daily job. Nobody needs to reply."
+  },
+  "assign_email": {
+    "_about": "The email to a person when another team member gives them leads (docs/admin-v2-plan.md P3). No lead details: how many, by whom, and a link.",
+    "subject_one": "A lead was given to you",
+    "subject_many": "{n} leads were given to you",
+    "line_one": "{by} gave you a lead in the {firm} admin.",
+    "line_many": "{by} gave you {n} leads in the {firm} admin.",
+    "open_one": "Open it: {link}",
+    "open_many": "See them under My leads: {link}",
+    "privacy": "This email holds no details of the lead. Sign in to see them.",
+    "limit": "You get at most one of these emails in 10 minutes. Leads given to you in that time show only in the admin."
   }
 }

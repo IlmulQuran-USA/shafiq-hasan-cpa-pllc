@@ -11,3 +11,6 @@ export type AdminText = typeof text;
 
 /** The firm's name, from the one place it is written (content/site.json). */
 export const firmName = site.business.name;
+
+/** The site's address (content/site.json), for links in the admin's emails (P3). */
+export const siteDomain = site.site.domain;

@@ -485,10 +485,13 @@ describe("the form's server key (service_role)", () => {
 const ADMIN_FUNCTIONS = [
   "admin_add_note",
   "admin_assign",
+  // After v2 (P3): admin_assign and admin_bulk with the assignment email's notice.
+  "admin_assign_notify",
   "admin_audit",
   "admin_audit_export",
   "admin_audit_log",
   "admin_bulk",
+  "admin_bulk_notify",
   // Stage 8: the fingerprint of one entry and one note (owner only, logged).
   "admin_chain_entry",
   // Stage 7: the Dashboard reads, logs view_dashboard, and changes nothing.

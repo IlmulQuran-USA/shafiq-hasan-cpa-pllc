@@ -489,7 +489,7 @@ async function rpc(fn, args, who) {
 
 /* ── Stage 5: people created on first sign-in, the Auth admin API ──────────────── */
 function newStage5Person(email) {
-  const m = /^(opt|optf|optown|policy|team|mate)-[a-z0-9-]+@example\.test$/.exec(email);
+  const m = /^(opt|optf|optown|policy|team|mate|asg)-[a-z0-9-]+@example\.test$/.exec(email);
   if (!m) return null;
   return {
     opt: () => addUser(email, { staff: true, factor: false, name: "Optional Staff", policy: "optional" }),
@@ -500,6 +500,9 @@ function newStage5Person(email) {
       addUser(email, { staff: true, factor: true, name: "Policy Owner", role: "owner", policy: "required" }),
     team: () => addUser(email, { staff: true, factor: true, name: "Team Owner", role: "owner" }),
     mate: () => addUser(email, { staff: true, factor: true, name: "Team Mate" }),
+    // After v2 (P3): someone to give leads to, with a name of their own per browser and
+    // width (the assignment email's 10-minute limit is per person).
+    asg: () => addUser(email, { staff: true, factor: true, name: `Assignee ${email.slice(4, email.indexOf("@"))}` }),
   }[m[1]]();
 }
 

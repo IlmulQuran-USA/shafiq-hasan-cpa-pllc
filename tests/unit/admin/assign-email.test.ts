@@ -160,3 +160,30 @@ describe("the actions: one email per action, the change kept whatever happens to
     expect(send).not.toHaveBeenCalled();
   });
 });
+
+describe("before the owner pushes the migration (the new functions are missing)", () => {
+  it("the same change through admin_assign or admin_bulk, as before, and no email", async () => {
+    const missing = { data: null, error: { code: "PGRST202", message: "Could not find the function" } };
+    staff.supabase.rpc.mockImplementation(async (fn: string) =>
+      fn.endsWith("_notify") ? missing : { data: fn === "admin_bulk" ? 2 : 1, error: null },
+    );
+    expect(await run(assignAction, { id: ID, person: OTHER })).toEqual({ to: `/admin/leads/${ID}?done=assigned` });
+    expect(staff.supabase.rpc).toHaveBeenLastCalledWith("admin_assign", { p_ids: [ID], p_person: OTHER });
+    expect(await run(bulkAction, { ids: [ID, OTHER], status: "", person: OTHER })).toEqual({
+      to: "/admin/leads?done=bulk&n=2",
+    });
+    expect(staff.supabase.rpc).toHaveBeenLastCalledWith("admin_bulk", {
+      p_ids: [ID, OTHER],
+      p_status: undefined,
+      p_outcome: undefined,
+      p_person: OTHER,
+      p_unassign: false,
+    });
+    expect(send).not.toHaveBeenCalled();
+    // Any other refusal of the new function is not retried with the old one.
+    staff.supabase.rpc.mockReset();
+    staff.supabase.rpc.mockResolvedValue({ data: null, error: { code: "42501", message: "x" } });
+    expect(await run(assignAction, { id: ID, person: OTHER })).toEqual({ state: { error: "unavailable", n: 2 } });
+    expect(staff.supabase.rpc).toHaveBeenCalledTimes(1);
+  });
+});

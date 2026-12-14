@@ -29,7 +29,9 @@ import { dayParam, safeBack } from "@/lib/admin/leads-query";
  * Giving leads to another person (after v2, P3) goes through admin_assign_notify and
  * admin_bulk_notify: the same change, plus what one email needs when one is due. The
  * email is sent after the change is saved; if it fails, the page says so in one line
- * (mail=failed) and the change stands.
+ * (mail=failed) and the change stands. Until the owner has pushed that migration, the
+ * database has no such function (PostgREST answers PGRST202): the action then makes the
+ * same change with admin_assign or admin_bulk, as before, and sends no email.
  */
 
 export type LeadErrorCode =
@@ -98,6 +100,20 @@ async function call<T>(promise: PromiseLike<{ data: T | null; error: { code?: un
   return data as T;
 }
 
+/**
+ * The new function (P3), or, while the database does not have it yet (PGRST202: the
+ * migration is pushed by the owner after the deploy), the old one: the same change, no
+ * email. Any other error is the new function's own.
+ */
+async function beforeOrAfterPush(now: () => Promise<unknown>, before: () => Promise<unknown>) {
+  try {
+    return await now();
+  } catch (err) {
+    if (err instanceof RpcError && err.code === "PGRST202") return before();
+    throw err;
+  }
+}
+
 /** The email for an assignment, when the database says one is due; never throws. */
 async function notify(answer: unknown): Promise<"none" | "sent" | "failed"> {
   const notice = readNotice(answer);
@@ -123,7 +139,10 @@ export async function assignAction(prev: LeadActionState, form: FormData): Promi
     const person = p.data.person === "me" ? me : p.data.person || null;
     let answer: unknown;
     try {
-      answer = await call(rpc("admin_assign_notify", { p_ids: [p.data.id], p_person: person }));
+      answer = await beforeOrAfterPush(
+        () => call(rpc("admin_assign_notify", { p_ids: [p.data.id], p_person: person })),
+        async () => void (await call(rpc("admin_assign", { p_ids: [p.data.id], p_person: person }))),
+      );
     } catch (err) {
       if (err instanceof RpcError && err.code === "22023") return "member";
       throw err;
@@ -236,14 +255,16 @@ export async function bulkAction(prev: LeadActionState, form: FormData): Promise
       if (!isOutcome(p.data.outcome)) return "outcome";
       outcome = p.data.outcome;
     }
-    const answer: unknown = await call(
-      rpc("admin_bulk_notify", {
-        p_ids: p.data.ids,
-        p_status: (status || undefined) as LeadStatus | undefined,
-        p_outcome: outcome,
-        p_person: person === "me" ? me : person && person !== "none" ? person : undefined,
-        p_unassign: person === "none",
-      }),
+    const args = {
+      p_ids: p.data.ids,
+      p_status: (status || undefined) as LeadStatus | undefined,
+      p_outcome: outcome,
+      p_person: person === "me" ? me : person && person !== "none" ? person : undefined,
+      p_unassign: person === "none",
+    };
+    const answer: unknown = await beforeOrAfterPush(
+      () => call(rpc("admin_bulk_notify", args)),
+      async () => ({ n: await call<number>(rpc("admin_bulk", args)), notice: null }),
     );
     const mail = await notify(answer);
     const back = safeBack(form.get("back"));

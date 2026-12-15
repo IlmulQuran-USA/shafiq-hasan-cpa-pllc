@@ -10,8 +10,8 @@ Still waiting for Shafiq Hasan himself: the items of the second document whose a
 
 The site cannot launch until these five are answered. The build refuses to run on the live site while any of them is open.
 
-1. **Privacy Policy, "Third-party services".** The firm left the wording to the developer (D40); the CPA reviews the Privacy Policy and the Disclaimer (D38). When the developer's paragraph is in place, please approve it in writing, or send the changes. The facts about each service the site uses are in `docs/firm/third-party-services.md`.
-   *Goes in:* `content/pages/privacy.json`, the "Third-party services" paragraph.
+1. **Privacy Policy.** The firm left the "Third-party services" wording to the developer (D40); the paragraph is now on the page (dev.shafiqhasancpa.com/privacy). The CPA reviews the Privacy Policy (D38): please approve the whole policy again in writing, with this paragraph, or send the changes. The facts behind it are in `docs/firm/third-party-services.md`.
+   *Goes in:* `content/pages/privacy.json`.
 2. **Home page, "How it works".** Do these steps match how the firm really works with a new client (for example the client portal and e-signing)? Please approve the section in writing, or send the changes.
    *Goes in:* `content/pages/index.json`, the "How it works" section.
 3. **Home page, "Frequently asked questions".** Are all the answers correct for the firm? The answer to "How do your fees work?" is now the firm's own text (D18). Please approve the section in writing, or send the changes.

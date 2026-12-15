@@ -372,6 +372,22 @@ describe("prepareGlobal", () => {
     expect(g.findings).toEqual([expect.objectContaining({ detail: "instagram", blocksLaunch: false })]);
   });
 
+  it("the Google profile is a social link right after Facebook, and every sameAs URL is a social link (D30)", () => {
+    const site = makeSite((s) => (s.links.instagram = "NONE"));
+    const g = prepareGlobal(site, makeCtx("production", site)).value;
+    expect(g.social).toEqual([
+      { name: "facebook", url: "https://facebook.com/example" },
+      { name: "google", url: "https://g.example.com" },
+    ]);
+    expect(g.sameAs).toEqual(g.social.map((s) => s.url));
+    expect(g.ui.social.google).toBe("Google reviews");
+    // A TODO profile is neither shown nor in sameAs, and blocks nothing.
+    const todo = makeSite((s) => (s.links.google_profile = TODO("profile")));
+    const t = prepareGlobal(todo, makeCtx("production", todo));
+    expect(t.value.sameAs).not.toContain("https://g.example.com");
+    expect(t.findings).toEqual([expect.objectContaining({ detail: "profile", blocksLaunch: false })]);
+  });
+
   it('a license line of "NONE" is empty (nothing renders) and blocks nothing', () => {
     const site = makeSite((s) => (s.business.license_line = "NONE"));
     for (const mode of ["preview", "production"] as const) {

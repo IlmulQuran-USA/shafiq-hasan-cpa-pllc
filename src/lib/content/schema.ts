@@ -456,7 +456,7 @@ export const SiteSchema = z.strictObject({
     /** The Contact page map: summary of its closed <details>, and the iframe's name. */
     map_show: Text,
     map_frame_title: Text,
-    social: z.strictObject({ facebook: Text, instagram: Text, linkedin: Text }),
+    social: z.strictObject({ facebook: Text, google: Text, instagram: Text, linkedin: Text }),
   }),
   /**
    * Industry groups. An item is a name, shown with its group's icon, or `{ name, icon }`

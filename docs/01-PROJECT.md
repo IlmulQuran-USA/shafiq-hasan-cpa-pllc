@@ -45,6 +45,7 @@ Every value below is already in `content/site.json`.
 | Domain | https://www.shafiqhasancpa.com | Owner |
 | Client portal | https://www.securefirmportal.com/Account/Login/18672 | Old site |
 | Facebook | https://facebook.com/shafiqhasancpa | Owner |
+| Google Business Profile | https://search.google.com/local/reviews?placeid=ChIJQXpVfnEfTIYRSLom3kt3QoI (shown as "Google reviews") | The firm, 2026-12-14 (D30) |
 | Instagram | NONE | The firm, 2026-12-13 (Q47: Facebook only) |
 | LinkedIn | NONE | Owner, 2026-12-07 |
 | WhatsApp | NONE | Owner, 2026-12-07 |
@@ -70,7 +71,7 @@ Not used from the old site: the second phone 214-529-3544 and Suite 1020 (old ad
 | 2026-12-07 | Fonts: Lato + Source Sans 3 (from the firm's design brief), not the system font of the static handoff |
 | 2026-12-07 | Client portal: keep linking to the existing portal. The site stores no client files. Revisit at the very end, when the firm's admin gives details |
 | 2026-12-07 | Booking: Calendly, not set up yet. `links.booking_url` stays a TODO until the link exists |
-| 2026-12-07 | Google Business Profile share link: not available yet. `links.google_profile` stays a TODO |
+| 2026-12-07 | Google Business Profile share link: not available yet. `links.google_profile` stays a TODO (filled 2026-12-15, see below) |
 | 2026-12-07 | Fax number is shown in the footer and on the Contact page |
 | 2026-12-07 | CPA license number, years of experience, languages and Career details will come from files the owner sends |
 | 2026-12-07 | Lighthouse CI skips the `is-crawlable` audit: preview pages (and every Vercel preview) are `noindex` by design. SEO must still score 95+ on every other audit; crawlability is checked on the production domain at launch |
@@ -93,6 +94,7 @@ Not used from the old site: the second phone 214-529-3544 and Suite 1020 (old ad
 | 2026-12-13 | The firm's answers to the review questions applied (PR "firm-answers"; every change with its question number in `handoff/03-Information-Checklist.md` and `handoff/04-Content-Review-Checklist.md`). Where the firm gave nothing, the item was removed, not guessed |
 | 2026-12-13 | `CHAIN_HEAD_EMAIL` joins the launch guard: a production build refuses to run without it |
 | 2026-12-15 | The firm's second answers applied (PR "firm-answers-2"; every change with its D number in `handoff/03-Information-Checklist.md` and `handoff/04-Content-Review-Checklist.md`). Where the firm gave nothing, nothing was added |
+| 2026-12-15 | The Google profile link (D30) is shown as the text link "Google reviews" wherever the social links appear (footer, desktop top bar), after Facebook, so it can be in `sameAs` under the rule that every structured-data link is visible. The Privacy Policy's "Third-party services" paragraph (written by the developer, D40) is in place, and the Privacy Policy waits for the CPA's approval again |
 | 2026-12-14 (firm) | The CPA reviews the Privacy Policy and the Disclaimer (D38). No extra disclaimer wording (D39). No Google Analytics (D41). No accessibility statement and no Terms of Use page (D42). The firm does not need to review the form messages (D47). No industry highlights (D25) |
 | 2026-12-14 (firm) | A form request (lead) is kept for 1 year (D54). Automatic deletion is not built yet (`10-OPEN-ITEMS.md`, "Admin v2: later") |
 | 2026-12-14 (firm) | The accounts move to info@shcpausa.com before launch (D57). The firm wants the site live on January 1, 2027 (D59) |

@@ -179,3 +179,38 @@ test("About without the photo of Shafiq Hasan (Q7): no photo slot, no stand-in; 
   expect(Math.abs(copy.x - grid.x)).toBeLessThan(1);
   await expect(page.locator('[data-section="team"]')).toHaveCount(0);
 });
+
+test.describe("Google reviews link (D30)", () => {
+  const google = "https://search.google.com/local/reviews?placeid=ChIJQXpVfnEfTIYRSLom3kt3QoI";
+  const facebook = "https://facebook.com/shafiqhasancpa";
+
+  test("in the footer right after Facebook, a new tab with no opener and no referrer, and the screen-reader note", async ({ page }) => {
+    await open(page, "/");
+    const links = page.locator("footer a[href^='https://facebook.com'], footer a[href^='https://search.google.com']");
+    expect(await links.evaluateAll((els) => els.map((el) => el.getAttribute("href")))).toEqual([facebook, google]);
+    const link = page.locator(`footer a[href="${google}"]`);
+    await expect(link).toHaveAttribute("target", "_blank");
+    await expect(link).toHaveAttribute("rel", "noopener noreferrer");
+    await expect(link).toHaveAccessibleName("Google reviews (opens in a new tab)");
+    // The same settings as the Facebook link beside it.
+    const fb = page.locator(`footer a[href="${facebook}"]`);
+    for (const attr of ["target", "rel", "class"]) expect(await link.getAttribute(attr), attr).toBe(await fb.getAttribute(attr));
+  });
+
+  test("in the top bar on desktops, after Facebook, and the bar stays on one line at 1081px", async ({ page }) => {
+    test.skip(isPhone(page), "the top bar is for desktops only");
+    await page.setViewportSize({ width: 1081, height: 900 });
+    await open(page, "/");
+    const bar = page.locator(".top-bar");
+    await expect(bar.locator(`a[href="${google}"]`)).toBeVisible();
+    const order = await bar.locator("a[target=_blank]").evaluateAll((els) => els.map((el) => el.getAttribute("href")));
+    expect(order.slice(0, 2)).toEqual([facebook, google]);
+    // One line: every link in the bar sits inside the bar's height, on the same row.
+    const box = (await bar.boundingBox())!;
+    const tops = await bar.locator("a").evaluateAll((els) => els.map((el) => el.getBoundingClientRect().top));
+    const bottoms = await bar.locator("a").evaluateAll((els) => els.map((el) => el.getBoundingClientRect().bottom));
+    expect(Math.max(...bottoms)).toBeLessThanOrEqual(box.y + box.height + 0.5);
+    expect(Math.max(...tops) - Math.min(...tops)).toBeLessThan(4);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(1081);
+  });
+});

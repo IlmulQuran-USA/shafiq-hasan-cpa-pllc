@@ -56,7 +56,7 @@
     "facebook": "https://facebook.com/shafiqhasancpa",
     "linkedin": "NONE",
     "instagram": "NONE",
-    "google_profile": "{{TODO: Google Business Profile URL}}",
+    "google_profile": "https://search.google.com/local/reviews?placeid=ChIJQXpVfnEfTIYRSLom3kt3QoI",
     "map_embed_url": "{{TODO: Google Maps embed link (Google Maps > Share > Embed a map > the src address)}}"
   },
   "forms": {
@@ -261,6 +261,7 @@
     "map_frame_title": "Map of our office",
     "social": {
       "facebook": "Facebook",
+      "google": "Google reviews",
       "instagram": "Instagram",
       "linkedin": "LinkedIn"
     }

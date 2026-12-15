@@ -1,6 +1,6 @@
 # Facts for the Privacy Policy: outside services the website uses
 
-For the firm, to write the Privacy Policy's "Third-party services" paragraph in its own words. These are facts about the site as built, taken from the code on 2026-12-14. They are not the policy text, and `content/pages/privacy.json` is not changed. If the site changes (for example a booking link, a map or Google Analytics is added), this list must be checked again.
+For the firm, to write the Privacy Policy's "Third-party services" paragraph in its own words. These are facts about the site as built, taken from the code on 2026-12-14 (Google reviews added 2026-12-15). They are not the policy text. The Privacy Policy's "Third-party services" paragraph was written from them on 2026-12-15 (the firm left the wording to the developer, D40) and waits for the CPA's approval (D38). If the site changes (for example a booking link, a map or Google Analytics is added), this list must be checked again.
 
 ## 1. Services that receive information
 
@@ -14,6 +14,7 @@ For the firm, to write the Privacy Policy's "Third-party services" paragraph in 
 - **Google Maps.** The "Get directions" links (Contact page and footer) open Google Maps in a new tab. Nothing is sent to Google until the visitor clicks. The site does not tell Google which page the visitor came from (the link carries no referrer).
 - **The client portal.** "Client Login" opens the firm's existing client portal (securefirmportal.com) in a new tab, only when clicked. The portal is a separate service with its own privacy terms; the website sends it nothing.
 - **Facebook.** The footer, and the top bar on wide screens, link to the firm's Facebook page, opened in a new tab only when clicked, with no referrer.
+- **Google reviews** (since 2026-12-15). The footer, and the top bar on wide screens, link to the firm's Google Business Profile reviews, right after Facebook, opened in a new tab only when clicked, with no referrer.
 
 ## 3. Not used
 

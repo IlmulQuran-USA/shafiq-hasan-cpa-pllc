@@ -214,7 +214,7 @@ export interface PreparedPage {
 }
 
 export interface SocialLink {
-  name: "facebook" | "instagram" | "linkedin";
+  name: "facebook" | "google" | "instagram" | "linkedin";
   url: string;
 }
 
@@ -249,7 +249,7 @@ export interface GlobalContent {
   links: Pick<Site["links"], "client_portal">;
   /** Real social profile URLs only (TODO and NONE are left out). */
   social: SocialLink[];
-  /** Real profile URLs for the JSON-LD `sameAs` list (TODO and NONE are left out). */
+  /** The JSON-LD `sameAs` list: the URLs of `social`, so each is also a link on the page. */
   sameAs: string[];
   /**
    * The Contact page map's embed address, or null while it is a TODO or NONE. The map
@@ -469,7 +469,18 @@ export function preparePage(key: PageKey, page: Page, ctx: RuleContext): Prepare
 
 // ── Global parts (every page) ──────────────────────────────────────────────
 
-const SOCIAL: SocialLink["name"][] = ["facebook", "instagram", "linkedin"];
+/**
+ * The firm's profiles, in the order shown (top bar, footer). "google" is the Google
+ * Business Profile (`links.google_profile`, D30): a visible link, so it may also be in
+ * the JSON-LD `sameAs`, where every URL must be a link on the page (tests/e2e/seo.spec.ts).
+ */
+const SOCIAL: SocialLink["name"][] = ["facebook", "google", "instagram", "linkedin"];
+const SOCIAL_KEY: Record<SocialLink["name"], keyof Site["links"]> = {
+  facebook: "facebook",
+  google: "google_profile",
+  instagram: "instagram",
+  linkedin: "linkedin",
+};
 
 const withoutHelp = <T extends { _help?: string }>({ _help, ...rest }: T): Omit<T, "_help"> => {
   void _help;
@@ -534,11 +545,11 @@ export function prepareGlobal(site: Site, ctx: RuleContext): PreparedGlobal {
 
   const social: SocialLink[] = [];
   for (const name of SOCIAL) {
-    const url = profile(name, "social links (top bar, footer)");
+    const url = profile(SOCIAL_KEY[name], "social links (top bar, footer)");
     if (url) social.push({ name, url });
   }
-  const google = profile("google_profile", "search-engine profile links (schema)");
-  const sameAs = [google, ...social.map((s) => s.url)].filter((u): u is string => !!u);
+  // Every profile in the structured data is also a visible link (the social links above).
+  const sameAs = social.map((s) => s.url);
   const mapEmbedUrl = profile("map_embed_url", "map (Contact page)");
 
   // Where leads are sent: not shown, but the site cannot launch without it.

@@ -71,13 +71,17 @@ describe("prose (Privacy Policy, Disclaimer)", () => {
     ["privacy", realPrivacy],
     ["disclaimer", realDisclaimer],
   ] as const) {
-    it(`${key}: every block of the JSON, in order, as H2 and paragraphs; approved (Q42), no review note`, () => {
+    it(`${key}: every block of the JSON, in order, as H2 and paragraphs; the review note only while it waits`, () => {
       const { container } = renderReal(key, json);
       const prose = section(container, "prose");
       const blocks = json.sections.find((s) => s.type === "prose")!.blocks as [string, string][];
       const rendered = [...prose.querySelectorAll(".prose-legal > *")].map((el) => el.tagName.toLowerCase());
       expect(rendered).toEqual(blocks.map(([tag]) => tag));
-      expect(within(prose).queryByText(/^Needs review before publishing:/)).toBeNull();
+      // The Disclaimer stays approved (Q42). The Privacy Policy waits for the CPA again (D38):
+      // its "Third-party services" paragraph is new legal text (D40, 2026-12-15).
+      const note = within(prose).queryByText(/^Needs review before publishing:/);
+      if (key === "privacy") expect(note).not.toBeNull();
+      else expect(note).toBeNull();
       // One H1 on the page (the banner); prose headings are H2.
       expect(container.querySelectorAll("h1")).toHaveLength(1);
     });
@@ -86,9 +90,12 @@ describe("prose (Privacy Policy, Disclaimer)", () => {
   it("missing information inside the legal text shows as yellow markers, variables are filled", () => {
     const { container } = renderReal("privacy", realPrivacy);
     const prose = section(container, "prose");
-    // One left: the Third-party services sentence, which the firm still has to approve.
+    // None left: the Third-party services paragraph is in place (D40); it waits for review.
     // The "Last updated" line is gone (Q28).
-    expect(prose.querySelectorAll("mark.todo").length).toBe(1);
+    expect(prose.querySelectorAll("mark.todo").length).toBe(0);
+    const thirdParty = [...prose.querySelectorAll("p")].find((p) => p.textContent?.startsWith("We use a small number"));
+    expect(thirdParty?.textContent).toContain("when a form comes into view on your screen or you start to use it");
+    expect(thirdParty?.textContent).toContain("Google Maps, Google reviews, Facebook and our client portal");
     expect(prose.textContent).not.toMatch(/Last updated/);
     // Variables are filled; the firm's email and phone are tap links inside the sentence (critique F5).
     const contact = [...prose.querySelectorAll("p")].find((p) => p.textContent?.includes("info@shcpausa.com or 214-256-4111"));

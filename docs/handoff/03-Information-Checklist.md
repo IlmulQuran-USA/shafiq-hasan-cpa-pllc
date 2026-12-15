@@ -63,7 +63,7 @@ The firm answered a second document, "information we need from the firm" (59 ite
 | D25 | Industry highlights | None | Nothing (no highlights since Q24) |
 | D27 | Tax resources | Wants a small resources area that needs little upkeep | Not built (`docs/10-OPEN-ITEMS.md`) |
 | D28 | Newsletter | Wants to keep a monthly newsletter | Not built (`docs/10-OPEN-ITEMS.md`) |
-| D30 | Google Business Profile link | https://search.google.com/local/reviews?placeid=ChIJQXpVfnEfTIYRSLom3kt3QoI | Not filled in yet: in the search-engine information every profile link must also be a visible link on the page (`tests/e2e/seo.spec.ts`), and the site links to the Google profile nowhere. Waits for the owner's decision (`docs/10-OPEN-ITEMS.md`) |
+| D30 | Google Business Profile link | https://search.google.com/local/reviews?placeid=ChIJQXpVfnEfTIYRSLom3kt3QoI | `links.google_profile`. Shown as the text link "Google reviews" after Facebook in the footer of every page and the desktop top bar (new tab, like Facebook), and so also in the search-engine information (`sameAs`) (owner decision, 2026-12-15) |
 | D31 | Booking | No booking link yet; wants one set up with info@shcpausa.com; book by phone 945-230-8904 or email info@shcpausa.com | `business.booking_phone` = "945-230-8904", used on the Free Consultation page only ("What to expect", as a tap link). The main number 214-256-4111 stays everywhere else. No booking section (`links.booking_url` stays "NONE") |
 | D32 | Consultation days and times | By appointment, arranged by availability and client schedules | Free Consultation, "What to expect": paragraph 2 |
 | D34 | Consultation length and format | About 30 minutes with the CPA, in person and online, by appointment | Free Consultation: the banner's text line is back |
@@ -72,7 +72,7 @@ The firm answered a second document, "information we need from the firm" (59 ite
 | D37 | Visiting the office | The firm's text about parking, building access and Suite 914 | Contact: a new "Visiting our office" section after the form |
 | D38 | Who reviews the legal pages | The CPA reviews the Privacy Policy and the Disclaimer | Recorded (`docs/01-PROJECT.md`) |
 | D39 | Extra disclaimer wording | None | Nothing |
-| D40 | Privacy Policy, "Third-party services" | "Please discuss with the IT person" | A paragraph was drafted for this pull request but not applied: one of its statements is not true of the site as built (see the pull request). The sentence stays a TODO and still blocks launch |
+| D40 | Privacy Policy, "Third-party services" | "Please discuss with the IT person" | The TODO is replaced by the developer's paragraph, checked against the code (text in `04-Content-Review-Checklist.md`). The Privacy Policy waits for the CPA's approval again (D38) |
 | D41 | Google Analytics | No | Recorded (`docs/01-PROJECT.md`) |
 | D42 | Accessibility statement, Terms of Use | Neither | Recorded (`docs/01-PROJECT.md`) |
 | D45 | "Free review" or "Free consultation" | "Free consultation" | Tax Services, "How it works": the first step is "Free consultation" (its text stays) |
@@ -86,7 +86,7 @@ The firm answered a second document, "information we need from the firm" (59 ite
 | D59 | Launch date | January 1, 2027 | Recorded (`docs/01-PROJECT.md`) |
 | D3, D8, D11–D15, D26, D33, D43, D44, D49, D52, D53, D55, D58 | (various) | "Shafiq Hasan" only: waiting for him | Nothing |
 
-Still open after these answers: the Privacy Policy's "Third-party services" sentence (D40), the Google profile link (D30), four sections awaiting review, and the new texts of this round for the firm to check (`04-Content-Review-Checklist.md`).
+Still open after these answers: five sections awaiting review (the Privacy Policy among them, for its new paragraph) and the new texts of this round for the firm to check (`04-Content-Review-Checklist.md`).
 
 
 ## Contact & business details
@@ -122,7 +122,7 @@ Still open after these answers: the Privacy Policy's "Third-party services" sent
 | 17 | Client portal login URL | 404, about, career, contact + 12 more |
 | 18 | Online booking link (Calendly or Google Calendar appointment page) | free-consultation · **answered 2026-12-13 (Q26)**; still no link, 2026-12-14 (D31) |
 | 19 | Google rating and review count (e.g. 4.9 from 37 reviews) | index |
-| 20 | List the services actually used (e.g. booking tool, form service, Google Analytics, client portal) and link to their privacy policies | privacy |
+| 20 | List the services actually used (e.g. booking tool, form service, Google Analytics, client portal) and link to their privacy policies | privacy · **answered 2026-12-14 (D40: written by the developer; awaiting the CPA's approval)** |
 
 ## Services & pricing
 

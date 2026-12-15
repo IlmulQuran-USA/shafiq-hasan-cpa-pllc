@@ -23,7 +23,7 @@ The firm's own full checklist (51 items when the package was made) is `docs/hand
 
 ## Waiting on a link or account
 
-- **Google Business Profile link: sent by the firm (D30), not filled in.** The link is https://search.google.com/local/reviews?placeid=ChIJQXpVfnEfTIYRSLom3kt3QoI. In `links.google_profile` it would go into the search-engine information (`sameAs`), but the site's rule is that every profile link there is also a visible link on the page (`tests/e2e/seo.spec.ts`), and nothing on the site links to the Google profile. The owner decides: a visible link to it (for example on the Google rating, which is a design change), or the Google profile in `sameAs` without a visible link (the test's rule changed for this one link). Until then `links.google_profile` stays a TODO that blocks nothing
+- **Closed 2026-12-15, Google Business Profile link (D30):** `links.google_profile`, shown as "Google reviews" after Facebook in the footer and the desktop top bar, and in `sameAs` (owner decision)
 - Google Maps embed link for the Contact page map (Google Maps › Share › Embed a map › the `src` address) → `links.map_embed_url`. Optional: until it is filled the map is simply left out, and the site can launch without it (owner decision, 2026-12-08)
 
 ## Shafiq Hasan and the team
@@ -98,8 +98,8 @@ Design findings of the same review (not wording, so not for the firm), decided b
 
 ## Approval and legal
 
-- 4 review sections still wait for the firm's written approval: Home "How it works" (Q34) and "Frequently asked questions", About "Who we are" and the Services intro (Q33). The other 17 were approved on 2026-12-13, including the Privacy Policy and the Disclaimer (Q42)
-- The Privacy Policy's "Third-party services" sentence: the firm left the wording to the developer (D40) and the CPA reviews the Privacy Policy and the Disclaimer (D38). A paragraph was drafted on 2026-12-15 and held back, because one statement in it is not true of the site as built: it says Cloudflare receives a visitor's details "when you use a form", but the spam check also loads when a form scrolls into view (`src/components/forms/lead-form.tsx`). The facts: `firm/third-party-services.md`. Once in place, the Privacy Policy goes back to waiting for the CPA's approval
+- 5 review sections wait for the firm's written approval: Home "How it works" (Q34) and "Frequently asked questions", About "Who we are", the Services intro (Q33, reworded D46) and the Privacy Policy (approved 2026-12-13, open again for its new paragraph, D40). The other 16 are approved, including the Disclaimer (Q42)
+- The Privacy Policy's "Third-party services" paragraph is in place (2026-12-15): the firm left the wording to the developer (D40), and it was checked against the code and `firm/third-party-services.md`. The Privacy Policy waits for the CPA's approval again (D38). If the site changes (a map, a booking link, analytics, the visit counter), the paragraph must be checked again
 - The Disclaimer needs no further wording (D39)
 - The form messages in `content/site.json` need no review by the firm (D47, 2026-12-14)
 

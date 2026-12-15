@@ -338,7 +338,13 @@
       "note": "Note added."
     },
     "full_record": "This lead in the Audit log",
-    "times": "{action}, {n} times"
+    "times": "{action}, {n} times",
+    "template": {
+      "label": "Start from a template",
+      "none": "Choose a template",
+      "use": "Use",
+      "hint": "Puts the template's text into the box. You can change it before saving."
+    }
   },
   "actions": {
     "view_list": "Viewed the leads list",
@@ -370,7 +376,10 @@
     "password_changed": "Changed the password",
     "mfa_policy_changed": "Changed the sign-in rule",
     "sign_in_blocked": "Blocked a person's sign-in",
-    "sign_in_unblocked": "Unblocked a person's sign-in"
+    "sign_in_unblocked": "Unblocked a person's sign-in",
+    "template_added": "Added a note template",
+    "template_changed": "Changed a note template",
+    "template_removed": "Removed a note template"
   },
   "export": {
     "button": "Export CSV",
@@ -914,7 +923,7 @@
   "settings": {
     "_about": "The Settings page (docs/admin-v2-plan.md C10, E, I; checklist 7.1 to 7.5).",
     "title": "Settings",
-    "intro": "Your own account, and for owners, the firm's sign-in rule.",
+    "intro": "Your own account, and for owners, the firm's sign-in rule and the note templates.",
     "account": "My account",
     "password": {
       "title": "Change your password",
@@ -972,7 +981,42 @@
       "password": "Your password is changed.",
       "mfa_off": "Your authenticator is off. You now sign in with your password alone.",
       "mfa_on": "Your authenticator is set up.",
-      "policy": "The firm's sign-in rule is saved. It applies from the next page anyone opens."
+      "policy": "The firm's sign-in rule is saved. It applies from the next page anyone opens.",
+      "template_added": "The template is added.",
+      "template_changed": "The template is changed. Notes already written are not changed.",
+      "template_removed": "The template is removed. Notes already written are not changed."
+    },
+    "templates": {
+      "_about": "Note templates (docs/admin-v2-plan.md P2): owners only change the list; every member can use it on a lead's page.",
+      "title": "Note templates",
+      "intro": "Short texts any team member can put into a note or a contact note on a lead's page, then change before saving. Only owners can change this list.",
+      "no_client": "Do not put client details in a template: no names, contact details, amounts or tax information. Every team member can read the list.",
+      "count": "{n} of {max} templates.",
+      "empty": "No templates yet.",
+      "full": "The list is full. Remove a template to add another.",
+      "add_title": "Add a template",
+      "title_label": "Title",
+      "title_hint": "Shown in the list on a lead's page.",
+      "body_label": "Text",
+      "body_hint": "What goes into the box. It can be changed there before saving.",
+      "count_chars": "{n} of {max} characters",
+      "add": "Add the template",
+      "adding": "Adding",
+      "edit": "Change or remove",
+      "save": "Save the change",
+      "saving": "Saving",
+      "remove": "Remove the template",
+      "removing": "Removing",
+      "remove_hint": "Notes already written with it stay as they are.",
+      "errors": {
+        "template_title": "Enter a title of 1 to {max} characters, on one line.",
+        "template_body": "Enter a text of 1 to {max} characters.",
+        "templates_full": "The list already has {max} templates. Remove one first. Nothing was added.",
+        "invalid": "The title or text was not accepted. Check both, then try again. Nothing was changed.",
+        "missing": "This template no longer exists. Reload the page. Nothing was changed.",
+        "refused": "Only an owner signed in with an authenticator can change the templates. Nothing was changed.",
+        "unavailable": "This is not available right now. Nothing was changed. Please try again in a minute."
+      }
     }
   },
   "idle": {

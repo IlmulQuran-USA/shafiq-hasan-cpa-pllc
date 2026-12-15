@@ -890,3 +890,29 @@ Decided (owner, 2026-12-14): no new email and no new recipient. The Monday recor
   from pg_proc p where p.oid = 'public.daily_job_lead_numbers(text, timestamptz)'::regprocedure;
   ```
   Expected: one row, `true | false | false | daily_job`. The next Monday's email then has "Leads last week".
+
+### P2. Note templates (branch `after-v2-note-templates`)
+
+Decided (owner, 2026-12-14): the owner adds, changes and removes templates in Settings. Each has a title (at most 60 characters) and a text (at most 500); at most 20; the list starts empty. Only the owner, signed in with the second factor, edits the list; no fresh code is needed. Every member can read it. A member picks a template where they write a note or log a contact: it fills the box, can be changed, and is saved as an ordinary note with no link back to the template. Removing or changing a template changes no note. Each change is logged with new actions holding the template id only. Settings shows one line telling the owner not to put client details in a template.
+
+- **Database** (`20261213233606_after_v2_note_templates.sql`, expand only):
+  - `public.note_templates` (id, seq, title, body, created_at, updated_at): RLS on, no right for any API role. Checks on the columns as well as in the functions.
+  - `public.settings_note_templates()`: every member the sign-in rule lets in (`is_staff_mfa`); not logged (a template holds no client information).
+  - `public.settings_add_template`, `settings_change_template`, `settings_remove_template`: the owner at aal2 (`is_owner_mfa`, no fresh code). Text tidied as a note's (line endings, blank ends); 22023 for a wrong title or text, AD014 at 20 (counted under a table lock, so two owners at once cannot pass 20), P0002 for an unknown id. The same text again changes and logs nothing.
+  - New log actions `template_added`, `template_changed`, `template_removed`, with `{template: id}` only (the action list is replaced whole, with every earlier action).
+  - All four functions are owned by `firm_admin`; RLS still applies inside them (members read, the owner at aal2 writes). `firm_admin` still has no right on leads or notes. `lead_notes` gets no column: nothing links a note to a template.
+- **Screens:**
+  - Settings, for owners only: "Note templates" after the sign-in rule, with the no-client-details line, the count, each template with "Change or remove" (a disclosure holding the change form and the remove button), and "Add a template" (or "The list is full" at 20). The existing settings form styles: labels, hints, counters, errors announced with the focus on the field.
+  - A lead's page: "Start from a template" above the contact note and the new note, a list and a "Use" button. Use puts the text into the box (it replaces what was there) and moves the focus there; the contact note is one line, so line breaks become spaces. The list sends nothing with the form. No templates, or a list that cannot be read: no picker, and the rest of the page is unchanged.
+  - Every text in `content/admin.json` (`settings.templates`, `settings.done`, `lead.template`, `actions`).
+- **Tests:** database (`tests/db/note-templates.test.ts`): who reads (members under each rule) and who changes (the owner at aal2 only, with an hour-old code); each change logged with the id only; the limits and the tidying; 20 and then one more after a removal; a note made from a template unchanged after the template changes and goes; owners and rights. Unit (`tests/unit/admin/templates.test.ts`): the limits, the list as read, the actions' checks and the database's answers. End-to-end (`tests/e2e/admin-templates.spec.ts`, every browser and width): the owner adds one by keyboard and changes it, an empty title is refused with the focus on it, the Audit log has no title or text; a team member uses it by keyboard in both boxes, changes it and saves; the owner removes it and the note stays. Function and table lists in `access.test.ts` and `contract.test.ts` widen.
+- **Owner steps:** push the migration (`npx supabase db push`), then check in the SQL Editor:
+  ```sql
+  select (select count(*) from public.note_templates) as templates,
+         (select relrowsecurity from pg_class where oid = 'public.note_templates'::regclass) as rls,
+         has_table_privilege('authenticated', 'public.note_templates', 'select') as staff_reads_table,
+         has_function_privilege('authenticated', 'public.settings_note_templates()', 'execute') as staff_runs_list,
+         (select string_agg(distinct pg_get_userbyid(p.proowner), ',') from pg_proc p
+           where p.proname in ('settings_note_templates', 'settings_add_template', 'settings_change_template', 'settings_remove_template')) as owner;
+  ```
+  Expected: one row, `0 | true | false | true | firm_admin`.

@@ -1752,6 +1752,60 @@
 .adm-settings-enrol {
   max-width: 40rem;
 }
+/* Note templates (P2): one bordered row each, the text as written (line breaks kept). */
+.adm-templates {
+  display: grid;
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--border-color);
+}
+.adm-template {
+  padding: 12px 0;
+  border-bottom: 1px solid var(--border-color);
+}
+.adm .adm-settings .adm-template .adm-h3 {
+  margin: 0 0 4px;
+  overflow-wrap: anywhere;
+}
+.adm-template-body {
+  max-width: 40rem;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.adm-template-edit {
+  margin-top: 4px;
+}
+.adm-template-forms {
+  display: grid;
+  gap: 16px;
+  padding-top: 8px;
+}
+.adm-template-remove {
+  display: grid;
+  gap: 8px;
+  justify-items: start;
+}
+/* "Start from a template" on a lead's page: the list, then Use; side by side when wide. */
+.adm-template-pick {
+  display: grid;
+  gap: 8px;
+  justify-items: start;
+  margin-bottom: 12px;
+}
+.adm-template-pick .field {
+  width: 100%;
+}
+@media (min-width: 761px) {
+  .adm-template-pick {
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: start;
+  }
+  /* Level with the list, below its label (the hint sits under both). */
+  .adm-template-pick > .btn {
+    margin-top: calc(var(--text-small) * 1.5 + 6px);
+  }
+}
 .adm-policy {
   display: grid;
   gap: 8px;

@@ -1,15 +1,26 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { AuthenticatorOffForm, PasswordForm, PolicyForm } from "@/components/admin/settings-forms";
+import { AddTemplateForm, ChangeTemplateForms } from "@/components/admin/template-forms";
 import { buttonVariants } from "@/components/ui/button";
 import { fill } from "@/lib/admin/format";
 import { requireStaffPage } from "@/lib/admin/guard";
+import { readTemplates, TEMPLATES_MAX } from "@/lib/admin/templates";
 import { adminText } from "@/lib/admin/text";
 
 export const metadata: Metadata = { title: adminText.settings.title };
 
 const t = adminText.settings;
-const DONE = ["password", "mfa_off", "mfa_on", "policy"] as const;
+const tt = t.templates;
+const DONE = [
+  "password",
+  "mfa_off",
+  "mfa_on",
+  "policy",
+  "template_added",
+  "template_changed",
+  "template_removed",
+] as const;
 type Done = (typeof DONE)[number];
 
 /**
@@ -19,14 +30,18 @@ type Done = (typeof DONE)[number];
  *   (a current code, then the new one twice).
  * - The firm's sign-in rule, for owners only: the rule, the FTC Safeguards Rule warning, a
  *   required tick box, and a fresh code. Staff do not get this part at all (N-D8).
+ * - Note templates, for owners only (P2): the list, each one to change or remove, and a
+ *   new one. Staff use the list on a lead's page; they do not see this part.
  */
 export default async function SettingsPage({ searchParams }: PageProps<"/admin/settings">) {
-  const { role, hasFactor, policy, codeAt } = await requireStaffPage();
+  const { supabase, role, hasFactor, policy, codeAt } = await requireStaffPage();
   const params = await searchParams;
   const done = DONE.includes(params.done as Done) ? (params.done as Done) : null;
   const owner = role === "owner";
   const canTurnOff = !owner && policy === "optional" && hasFactor;
   const canTurnOn = !hasFactor;
+  // Read only for an owner; a failed read shows one line, the rest of the page stays.
+  const templates = owner ? readTemplates((await supabase.rpc("settings_note_templates")).data) : null;
 
   return (
     <>
@@ -84,6 +99,43 @@ export default async function SettingsPage({ searchParams }: PageProps<"/admin/s
           <p>{t.firm.intro}</p>
           <p className="adm-settings-state">{fill(t.firm.current, { rule: t.firm.rules[policy] })}</p>
           <PolicyForm policy={policy} codeAt={codeAt} />
+        </section>
+      )}
+
+      {owner && (
+        <section className="adm-panel adm-settings" aria-labelledby="adm-templates">
+          <h2 id="adm-templates" className="adm-h2">
+            {tt.title}
+          </h2>
+          <p>{tt.intro}</p>
+          <p className="adm-settings-state">{tt.no_client}</p>
+          {templates === null ? (
+            <p className="adm-alert" role="alert">
+              {tt.errors.unavailable}
+            </p>
+          ) : (
+            <>
+              <p className="adm-settings-note">{fill(tt.count, { n: templates.length, max: TEMPLATES_MAX })}</p>
+              {templates.length === 0 ? (
+                <p className="adm-none">{tt.empty}</p>
+              ) : (
+                <ul className="adm-templates">
+                  {templates.map((tpl) => (
+                    <li key={tpl.id} className="adm-template">
+                      <h3 className="adm-h3">{tpl.title}</h3>
+                      <p className="adm-template-body">{tpl.body}</p>
+                      <details className="adm-more adm-template-edit">
+                        <summary>{tt.edit}</summary>
+                        <ChangeTemplateForms template={tpl} />
+                      </details>
+                    </li>
+                  ))}
+                </ul>
+              )}
+              <h3 className="adm-h3 adm-settings-gap">{tt.add_title}</h3>
+              {templates.length >= TEMPLATES_MAX ? <p>{tt.full}</p> : <AddTemplateForm />}
+            </>
+          )}
         </section>
       )}
     </>

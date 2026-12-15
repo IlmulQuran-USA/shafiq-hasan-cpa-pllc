@@ -37,6 +37,7 @@ import {
   type LeadStatus,
   type Outcome,
 } from "@/lib/admin/format";
+import type { NoteTemplate } from "@/lib/admin/templates";
 import { adminText } from "@/lib/admin/text";
 
 /*
@@ -294,11 +295,54 @@ export function NextDayForm({ id, day, label }: { id: string; day: string; label
   );
 }
 
+/**
+ * "Start from a template" (P2): a list of the owner's templates and a Use button, which
+ * puts the chosen text into the box and moves the focus there. The box stays editable;
+ * what is saved is an ordinary note, with no link back to the template. Nothing here is
+ * sent with the form (the list has no name). Shown only when there are templates.
+ */
+function TemplatePicker({
+  idPrefix,
+  templates,
+  onUse,
+}: {
+  idPrefix: string;
+  templates: NoteTemplate[];
+  onUse: (body: string) => void;
+}) {
+  const [chosen, setChosen] = useState("");
+  if (templates.length === 0) return null;
+  const use = () => {
+    const tpl = templates.find((x) => x.id === chosen);
+    if (tpl) onUse(tpl.body);
+  };
+  return (
+    <div className="adm-template-pick">
+      <Field id={`${idPrefix}-template`} label={t.template.label} hint={t.template.hint}>
+        {(p) => (
+          <NativeSelect {...p} value={chosen} onChange={(e) => setChosen(e.target.value)}>
+            <option value="">{t.template.none}</option>
+            {templates.map((x) => (
+              <option key={x.id} value={x.id}>
+                {x.title}
+              </option>
+            ))}
+          </NativeSelect>
+        )}
+      </Field>
+      <Button type="button" variant="outline" onClick={use} disabled={!chosen}>
+        {t.template.use}
+      </Button>
+    </div>
+  );
+}
+
 /** The contact log: four one-click buttons, with an optional short note. */
-export function ContactForm({ id }: { id: string }) {
+export function ContactForm({ id, templates = [] }: { id: string; templates?: NoteTemplate[] }) {
   const work = useLeadAction(contactAction);
   const { state, alert, error } = work;
   const [note, setNote] = useState("");
+  const box = useRef<HTMLInputElement>(null);
   const length = note.replace(/\r\n?/g, "\n").trim().length;
   const over = length > CONTACT_NOTE_MAX;
   const noteError =
@@ -307,8 +351,26 @@ export function ContactForm({ id }: { id: string }) {
     <LeadForm work={work} className="adm-work-form" noValidate>
       <Alert refEl={alert} error={state?.error === "note_long" ? undefined : error} />
       <input type="hidden" name="id" value={id} />
+      <TemplatePicker
+        idPrefix="adm-contact"
+        templates={templates}
+        onUse={(body) => {
+          // The contact note is one line: the template's line breaks become spaces.
+          setNote(body.replace(/\s*\n\s*/g, " "));
+          box.current?.focus();
+        }}
+      />
       <Field id="adm-contact-note" label={t.contact_note} hint={t.contact_hint} error={noteError}>
-        {(p) => <Input {...p} name="note" value={note} onChange={(e) => setNote(e.target.value)} autoComplete="off" />}
+        {(p) => (
+          <Input
+            {...p}
+            ref={box}
+            name="note"
+            value={note}
+            onChange={(e) => setNote(e.target.value)}
+            autoComplete="off"
+          />
+        )}
       </Field>
       <p className={over ? "adm-counter adm-counter-over" : "adm-counter"} aria-live="polite">
         {fill(t.contact_count, { n: length, max: CONTACT_NOTE_MAX })}
@@ -325,10 +387,11 @@ export function ContactForm({ id }: { id: string }) {
 }
 
 /** A note on the timeline (add only: a correction is a new note). */
-export function NoteForm({ id }: { id: string }) {
+export function NoteForm({ id, templates = [] }: { id: string; templates?: NoteTemplate[] }) {
   const work = useLeadAction(noteAction);
   const { state, alert, error } = work;
   const [text, setText] = useState("");
+  const box = useRef<HTMLTextAreaElement>(null);
   const length = text.replace(/\r\n?/g, "\n").trim().length;
   const over = length > NOTE_MAX;
   const fieldError =
@@ -341,10 +404,19 @@ export function NoteForm({ id }: { id: string }) {
     <LeadForm work={work} className="adm-work-form" noValidate>
       <Alert refEl={alert} error={fieldError ? undefined : error} />
       <input type="hidden" name="id" value={id} />
+      <TemplatePicker
+        idPrefix="adm-note"
+        templates={templates}
+        onUse={(body) => {
+          setText(body);
+          box.current?.focus();
+        }}
+      />
       <Field id="adm-note" label={t.note_label} hint={t.note_hint} error={fieldError}>
         {(p) => (
           <Textarea
             {...p}
+            ref={box}
             name="body"
             rows={4}
             value={text}

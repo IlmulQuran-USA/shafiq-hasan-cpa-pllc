@@ -18,6 +18,7 @@ import { addDays, formatDay, nextBusinessDay } from "@/lib/admin/dates";
 import { fill, formatWhen, fullName, isUuid, type LeadStatus } from "@/lib/admin/format";
 import { requireStaffPage } from "@/lib/admin/guard";
 import { timeline, type LeadFull } from "@/lib/admin/leads-data";
+import { readTemplates } from "@/lib/admin/templates";
 import { adminText } from "@/lib/admin/text";
 
 export const metadata: Metadata = { title: adminText.lead.details };
@@ -51,7 +52,12 @@ export default async function LeadPage({ params, searchParams }: PageProps<"/adm
   const done = typeof query.done === "string" && query.done in doneText ? query.done : null;
   const missedCall = done === "contact" && (query.kind === "no_answer" || query.kind === "voicemail");
 
-  const got = await supabase.rpc("admin_lead", { p_id: id });
+  // The note templates (P2) come alongside; if they cannot be read, the page shows no picker.
+  const [got, templateList] = await Promise.all([
+    supabase.rpc("admin_lead", { p_id: id }),
+    supabase.rpc("settings_note_templates"),
+  ]);
+  const templates = readTemplates(templateList.data) ?? [];
   if (got.error) throw new AdminUnavailable(rpcCode(got.error));
   const found = got.data as LeadFull | null;
   if (!found) notFound();
@@ -216,14 +222,14 @@ export default async function LeadPage({ params, searchParams }: PageProps<"/adm
             <h2 id="adm-contact-h" className="adm-h2">
               {t.contact}
             </h2>
-            <ContactForm id={lead.id} />
+            <ContactForm id={lead.id} templates={templates} />
           </section>
 
           <section className="adm-panel" aria-labelledby="adm-note-h">
             <h2 id="adm-note-h" className="adm-h2">
               {t.add_note}
             </h2>
-            <NoteForm id={lead.id} />
+            <NoteForm id={lead.id} templates={templates} />
           </section>
 
           <section className="adm-panel" aria-labelledby="adm-timeline-h">

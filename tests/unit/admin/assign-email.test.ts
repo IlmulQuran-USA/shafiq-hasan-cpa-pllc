@@ -27,13 +27,21 @@ class Redirected extends Error {
     super(to);
   }
 }
+// The Server Action's request headers (next/headers); none unless a test sets them.
+let requestHeaders: Headers | null = null;
+vi.mock("next/headers", () => ({
+  headers: async () => {
+    if (!requestHeaders) throw new Error("outside a request");
+    return requestHeaders;
+  },
+}));
 vi.mock("next/navigation", () => ({
   redirect: (to: string) => {
     throw new Redirected(to);
   },
 }));
 
-const { assignEmail, readNotice } = await import("@/lib/admin/assign-email");
+const { assignEmail, linkBase, linkHosts, memberHost, readNotice } = await import("@/lib/admin/assign-email");
 const { assignAction, bulkAction } = await import("@/actions/admin-leads");
 const { adminText } = await import("@/lib/admin/text");
 
@@ -56,7 +64,9 @@ async function run(action: Action, fields: Record<string, string | string[]>) {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  vi.unstubAllEnvs();
   resendKeys.length = 0;
+  requestHeaders = null;
   vi.spyOn(console, "warn").mockImplementation(() => {});
   vi.stubEnv("RESEND_API_KEY", "stand-in-resend-key");
   vi.stubEnv("LEADS_FROM_EMAIL", "Website <leads@example.test>");
@@ -185,5 +195,69 @@ describe("before the owner pushes the migration (the new functions are missing)"
     staff.supabase.rpc.mockResolvedValue({ data: null, error: { code: "42501", message: "x" } });
     expect(await run(assignAction, { id: ID, person: OTHER })).toEqual({ state: { error: "unavailable", n: 2 } });
     expect(staff.supabase.rpc).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("the link's address: the member's own, only when it is one of the site's hosts", () => {
+  const SITE = "https://www.shafiqhasancpa.com";
+  const signedInAt = (origin: string, host = new URL(origin).host) =>
+    new Headers({ "sec-fetch-site": "same-origin", origin, host });
+
+  it("an accepted host: the site's own (with or without www), or the production host Vercel sets", () => {
+    expect(linkHosts()).toEqual(["www.shafiqhasancpa.com", "shafiqhasancpa.com"]);
+    expect(linkBase("shafiqhasancpa.com")).toBe("https://shafiqhasancpa.com");
+    expect(linkBase("WWW.ShafiqHasanCPA.com")).toBe("https://www.shafiqhasancpa.com");
+    vi.stubEnv("VERCEL_PROJECT_PRODUCTION_URL", "shafiq-hasan-cpa.vercel.app");
+    expect(linkHosts()).toEqual(["www.shafiqhasancpa.com", "shafiqhasancpa.com", "shafiq-hasan-cpa.vercel.app"]);
+    expect(linkBase(memberHost(signedInAt("https://shafiq-hasan-cpa.vercel.app")))).toBe(
+      "https://shafiq-hasan-cpa.vercel.app",
+    );
+    expect(assignEmail(notice(1, ID), linkBase("shafiq-hasan-cpa.vercel.app")).text).toContain(
+      `Open it: https://shafiq-hasan-cpa.vercel.app/admin/leads/${ID}`,
+    );
+  });
+
+  it("a host that is not accepted: the address from content/site.json", () => {
+    vi.stubEnv("VERCEL_PROJECT_PRODUCTION_URL", "https://not-a-host-name/");
+    for (const host of [
+      "evil.test",
+      "www.shafiqhasancpa.com.evil.test",
+      "www.shafiqhasancpa.com:8443",
+      "127.0.0.1:3443",
+      "not-a-host-name",
+      "preview-abc123.vercel.app",
+    ]) {
+      expect(linkBase(host), host).toBe(SITE);
+    }
+    // Headers that fail the origin check give no host at all, even an accepted one.
+    expect(memberHost(signedInAt("https://evil.test", "www.shafiqhasancpa.com"))).toBeNull();
+    expect(memberHost(new Headers({ origin: SITE, host: "www.shafiqhasancpa.com" }))).toBeNull();
+    expect(
+      memberHost(new Headers({ "sec-fetch-site": "cross-site", origin: SITE, host: "www.shafiqhasancpa.com" })),
+    ).toBeNull();
+  });
+
+  it("no host: the address from content/site.json", () => {
+    for (const host of [null, undefined, "", "  "]) expect(linkBase(host)).toBe(SITE);
+    expect(memberHost(new Headers())).toBeNull();
+    expect(assignEmail(notice(2)).text).toContain(`See them under My leads: ${SITE}/admin/leads?view=mine`);
+  });
+
+  it("the action: the member's accepted host in the email; any other host, or none, gives site.json's", async () => {
+    staff.supabase.rpc.mockResolvedValue({ data: { n: 1, notice: notice(1, ID) }, error: null });
+    const linkSent = () => String(send.mock.lastCall?.[0]?.text).match(/Open it: (\S+)/)?.[1];
+
+    requestHeaders = signedInAt("https://shafiqhasancpa.com");
+    await run(assignAction, { id: ID, person: OTHER });
+    expect(linkSent()).toBe(`https://shafiqhasancpa.com/admin/leads/${ID}`);
+
+    requestHeaders = signedInAt("https://evil.test");
+    await run(assignAction, { id: ID, person: OTHER });
+    expect(linkSent()).toBe(`${SITE}/admin/leads/${ID}`);
+
+    requestHeaders = null;
+    expect(await run(assignAction, { id: ID, person: OTHER })).toEqual({ to: `/admin/leads/${ID}?done=assigned` });
+    expect(linkSent()).toBe(`${SITE}/admin/leads/${ID}`);
+    expect(send).toHaveBeenCalledTimes(3);
   });
 });

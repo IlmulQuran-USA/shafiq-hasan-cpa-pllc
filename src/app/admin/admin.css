@@ -1764,6 +1764,10 @@
   padding: 12px 0;
   border-bottom: 1px solid var(--border-color);
 }
+/* The last row has no line of its own: "Add a template" below starts with one. */
+.adm-template:last-child {
+  border-bottom: 0;
+}
 .adm .adm-settings .adm-template .adm-h3 {
   margin: 0 0 4px;
   overflow-wrap: anywhere;

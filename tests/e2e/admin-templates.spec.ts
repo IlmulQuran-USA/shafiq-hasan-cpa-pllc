@@ -20,7 +20,7 @@ const who = (prefix: string) => `${prefix}-tpl-${run()}@example.test`;
 const TITLE = () => `Checklist sent ${run()}`;
 const BODY = "Sent the document checklist by email.\nAsked for last year's return.";
 const CHANGED = "Sent the document checklist by email.\nAsked for last year's return and the W-2.";
-/** A lead no other spec works on: Lead16 to Lead19, one for each browser and width. */
+/** A lead no other spec works on: Lead16 to Lead19, one for each browser and width (admin-assign-email.spec.ts has Lead21 to Lead24). */
 const lead = () =>
   16 + Math.max(0, ["chromium-375", "chromium-1440", "webkit-375", "webkit-1440"].indexOf(test.info().project.name));
 

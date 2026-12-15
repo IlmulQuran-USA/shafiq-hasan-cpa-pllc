@@ -1,5 +1,6 @@
 "use server";
 
+import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { array, maxLength, minLength, object, optional, overwrite, refine, string, union, literal } from "zod/mini";
 import {
@@ -13,7 +14,7 @@ import {
   type LeadStatus,
   type Outcome,
 } from "@/lib/admin/format";
-import { readNotice, sendAssignEmail } from "@/lib/admin/assign-email";
+import { linkBase, memberHost, readNotice, sendAssignEmail } from "@/lib/admin/assign-email";
 import { staffOrNull } from "@/lib/admin/guard";
 import { rpcCode } from "@/lib/admin/access";
 import { TIMED_OUT } from "@/lib/admin/http";
@@ -118,8 +119,15 @@ async function beforeOrAfterPush(now: () => Promise<unknown>, before: () => Prom
 async function notify(answer: unknown): Promise<"none" | "sent" | "failed"> {
   const notice = readNotice(answer);
   if (!notice) return "none";
+  // The link uses the address the member is signed in at, if it is one of the site's own.
+  let host: string | null = null;
   try {
-    return await sendAssignEmail(notice);
+    host = memberHost(await headers());
+  } catch {
+    // No request headers: the site's address from content/site.json.
+  }
+  try {
+    return await sendAssignEmail(notice, linkBase(host));
   } catch {
     console.warn("[admin] assignment email failed (exception)");
     return "failed";

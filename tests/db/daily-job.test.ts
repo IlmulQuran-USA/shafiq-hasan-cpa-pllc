@@ -43,10 +43,13 @@ afterAll(async () => {
 
 async function seed(tx: Tx, { token = true } = {}) {
   await tx.as({ role: "postgres" });
-  await tx.q(`insert into auth.users (id, email) select u, e from unnest($1::uuid[], $2::text[]) as t(u, e)`, [
-    [OWNER, STAFF],
-    ["owner@example.test", "staff@example.test"],
-  ]);
+  await tx.q(
+    `insert into auth.users (id, email) select u, e from unnest($1::uuid[], $2::text[]) as t(u, e)`,
+    [
+      [OWNER, STAFF],
+      ["owner@example.test", "staff@example.test"],
+    ],
+  );
   await tx.q(
     `insert into auth.sessions (id, user_id, created_at) select s, u, now() from unnest($1::uuid[], $2::uuid[]) as t(s, u)`,
     [[...session.values()], [...session.keys()]],
@@ -64,21 +67,30 @@ async function seed(tx: Tx, { token = true } = {}) {
   }
   // Each test starts from no codes, no salt, no token, no sent day (the Supabase image
   // may hold rows of other runs: each test rolls back).
-  for (const t of ["private.visitors_today", "private.visit_salt", "private.job_token", "private.chain_email_sent"]) {
+  for (const t of [
+    "private.visitors_today",
+    "private.visit_salt",
+    "private.job_token",
+    "private.chain_email_sent",
+  ]) {
     await tx.q(`delete from ${t}`);
   }
-  if (token) await tx.q("insert into private.job_token (token_hash) values (decode($1, 'hex'))", [sha256(TOKEN)]);
+  if (token)
+    await tx.q(
+      "insert into private.job_token (token_hash) values (decode($1, 'hex'))",
+      [sha256(TOKEN)],
+    );
   // Codes and salts of today, yesterday and the day before.
   for (const back of [0, 1, 2]) {
-    await tx.q(`insert into private.visit_salt (day, salt) values (${TODAY} - $1::int, decode($2, 'hex'))`, [
-      back,
-      randomBytes(32).toString("hex"),
-    ]);
+    await tx.q(
+      `insert into private.visit_salt (day, salt) values (${TODAY} - $1::int, decode($2, 'hex'))`,
+      [back, randomBytes(32).toString("hex")],
+    );
     for (let i = 0; i < 3; i++) {
-      await tx.q(`insert into private.visitors_today (day, hash) values (${TODAY} - $1::int, decode($2, 'hex'))`, [
-        back,
-        randomBytes(32).toString("hex"),
-      ]);
+      await tx.q(
+        `insert into private.visitors_today (day, hash) values (${TODAY} - $1::int, decode($2, 'hex'))`,
+        [back, randomBytes(32).toString("hex")],
+      );
     }
   }
 }
@@ -106,10 +118,17 @@ async function codes(tx: Tx) {
   );
 }
 type Head = { seq: number; head: string };
-type Answer = { day: string; deleted: { codes: number; salts: number }; email: { audit: Head; notes: Head } | null };
+type Answer = {
+  day: string;
+  deleted: { codes: number; salts: number };
+  email: { audit: Head; notes: Head } | null;
+};
 async function runJob(tx: Tx, token: string | null = TOKEN) {
   await tx.as({ role: "anon" });
-  const [{ a }] = await tx.q<{ a: Answer }>("select public.run_daily_job($1) as a", [token]);
+  const [{ a }] = await tx.q<{ a: Answer }>(
+    "select public.run_daily_job($1) as a",
+    [token],
+  );
   return a;
 }
 async function heads(tx: Tx) {
@@ -125,7 +144,9 @@ async function heads(tx: Tx) {
 }
 async function isMondayToday(tx: Tx) {
   await tx.as({ role: "postgres" });
-  const [{ monday }] = await tx.q<{ monday: boolean }>(`select extract(isodow from ${TODAY}) = 1 as monday`);
+  const [{ monday }] = await tx.q<{ monday: boolean }>(
+    `select extract(isodow from ${TODAY}) = 1 as monday`,
+  );
   return monday;
 }
 
@@ -136,8 +157,15 @@ describe(`the daily job refuses without its token (L7, ${ENGINE})`, () => {
       const before = await codes(tx);
       await tx.as({ role: "anon" });
       for (const t of [OTHER_TOKEN, "", TOKEN.slice(0, 31), `${TOKEN}x`]) {
-        expect(await tx.code("select public.run_daily_job($1)", [t]), t).toBe("42501");
-        expect(await tx.code(`select public.daily_job_email_sent($1, ${TODAY})`, [t]), t).toBe("42501");
+        expect(await tx.code("select public.run_daily_job($1)", [t]), t).toBe(
+          "42501",
+        );
+        expect(
+          await tx.code(`select public.daily_job_email_sent($1, ${TODAY})`, [
+            t,
+          ]),
+          t,
+        ).toBe("42501");
       }
       expect(await tx.code("select public.run_daily_job(null)")).toBe("42501");
       expect(await codes(tx)).toEqual(before);
@@ -148,7 +176,9 @@ describe(`the daily job refuses without its token (L7, ${ENGINE})`, () => {
     await inTx(db, async (tx) => {
       await seed(tx, { token: false });
       await tx.as({ role: "anon" });
-      expect(await tx.code("select public.run_daily_job($1)", [TOKEN])).toBe("42501");
+      expect(await tx.code("select public.run_daily_job($1)", [TOKEN])).toBe(
+        "42501",
+      );
     });
   });
 
@@ -156,11 +186,23 @@ describe(`the daily job refuses without its token (L7, ${ENGINE})`, () => {
     await inTx(db, async (tx) => {
       await seed(tx);
       const before = await codes(tx);
-      for (const who of [as(OWNER, "aal2"), as(STAFF, "aal2"), { role: "service_role" } as Identity]) {
+      for (const who of [
+        as(OWNER, "aal2"),
+        as(STAFF, "aal2"),
+        { role: "service_role" } as Identity,
+      ]) {
         await tx.as(who);
-        expect(await tx.code("select public.run_daily_job($1)", [TOKEN])).toBe("42501");
-        expect(await tx.code(`select public.daily_job_email_sent($1, ${TODAY})`, [TOKEN])).toBe("42501");
-        expect(await tx.code(`select private.daily_job_for(${TODAY})`)).toBe("42501");
+        expect(await tx.code("select public.run_daily_job($1)", [TOKEN])).toBe(
+          "42501",
+        );
+        expect(
+          await tx.code(`select public.daily_job_email_sent($1, ${TODAY})`, [
+            TOKEN,
+          ]),
+        ).toBe("42501");
+        expect(await tx.code(`select private.daily_job_for(${TODAY})`)).toBe(
+          "42501",
+        );
         expect(await tx.code("select private.chain_heads()")).toBe("42501");
       }
       expect(await codes(tx)).toEqual(before);
@@ -171,7 +213,9 @@ describe(`the daily job refuses without its token (L7, ${ENGINE})`, () => {
     await inTx(db, async (tx) => {
       await seed(tx);
       await tx.as({ role: "postgres" });
-      const [row] = await tx.q<{ hex: string }>("select encode(token_hash, 'hex') as hex from private.job_token");
+      const [row] = await tx.q<{ hex: string }>(
+        "select encode(token_hash, 'hex') as hex from private.job_token",
+      );
       expect(row.hex).toBe(sha256(TOKEN));
       const NEW = randomBytes(32).toString("base64url");
       await tx.q(
@@ -180,8 +224,12 @@ describe(`the daily job refuses without its token (L7, ${ENGINE})`, () => {
         [sha256(NEW)],
       );
       await tx.as({ role: "anon" });
-      expect(await tx.code("select public.run_daily_job($1)", [TOKEN])).toBe("42501");
-      expect(await tx.code("select public.run_daily_job($1)", [NEW])).toBe("ok");
+      expect(await tx.code("select public.run_daily_job($1)", [TOKEN])).toBe(
+        "42501",
+      );
+      expect(await tx.code("select public.run_daily_job($1)", [NEW])).toBe(
+        "ok",
+      );
     });
   });
 });
@@ -193,7 +241,9 @@ describe(`every day: the visitor codes and salts of earlier days go (G6, ${ENGIN
       const before = await untouched(tx);
       const first = await runJob(tx);
       await tx.as({ role: "postgres" });
-      const [{ today }] = await tx.q<{ today: string }>(`select ${TODAY}::text as today`);
+      const [{ today }] = await tx.q<{ today: string }>(
+        `select ${TODAY}::text as today`,
+      );
       expect(first.day).toBe(today);
       expect(first.deleted).toEqual({ codes: 6, salts: 2 });
       expect(await codes(tx)).toEqual([{ day: today, codes: 3, salts: 1 }]);
@@ -212,12 +262,19 @@ describe(`every day: the visitor codes and salts of earlier days go (G6, ${ENGIN
       if (first.email) {
         // The app marks the day once Resend accepted the email.
         await tx.as({ role: "anon" });
-        expect(await tx.q("select public.daily_job_email_sent($1, $2::date) as ok", [TOKEN, first.day])).toEqual([
-          { ok: true },
-        ]);
+        expect(
+          await tx.q("select public.daily_job_email_sent($1, $2::date) as ok", [
+            TOKEN,
+            first.day,
+          ]),
+        ).toEqual([{ ok: true }]);
       }
       const second = await runJob(tx);
-      expect(second).toEqual({ ...first, deleted: { codes: 0, salts: 0 }, email: null });
+      expect(second).toEqual({
+        ...first,
+        deleted: { codes: 0, salts: 0 },
+        email: null,
+      });
       expect(await untouched(tx)).toEqual(before);
     });
   });
@@ -229,10 +286,16 @@ describe(`on Monday: the two chains' newest fingerprints, once (L1, ${ENGINE})`,
       await seed(tx);
       const want = await heads(tx);
       expect(want.audit.head).toMatch(/^[0-9a-f]{64}$/);
-      const [{ a }] = await tx.q<{ a: Answer }>("select private.daily_job_for($1::date) as a", [MONDAY]);
+      const [{ a }] = await tx.q<{ a: Answer }>(
+        "select private.daily_job_for($1::date) as a",
+        [MONDAY],
+      );
       expect(a.day).toBe(MONDAY);
       expect(a.email).toEqual(want);
-      const [{ b }] = await tx.q<{ b: Answer }>("select private.daily_job_for($1::date) as b", [TUESDAY]);
+      const [{ b }] = await tx.q<{ b: Answer }>(
+        "select private.daily_job_for($1::date) as b",
+        [TUESDAY],
+      );
       expect(b.email).toBeNull();
       // Fingerprints and numbers only: nothing else leaves the database.
       expect(Object.keys(a).sort()).toEqual(["day", "deleted", "email"]);
@@ -243,20 +306,43 @@ describe(`on Monday: the two chains' newest fingerprints, once (L1, ${ENGINE})`,
   it("once the day is marked, that Monday asks for no email; only today can be marked, and marking twice changes nothing", async () => {
     await inTx(db, async (tx) => {
       await seed(tx);
-      await tx.q("insert into private.chain_email_sent (day) values ($1::date)", [MONDAY]);
-      const [{ a }] = await tx.q<{ a: Answer }>("select private.daily_job_for($1::date) as a", [MONDAY]);
+      await tx.q(
+        "insert into private.chain_email_sent (day) values ($1::date)",
+        [MONDAY],
+      );
+      const [{ a }] = await tx.q<{ a: Answer }>(
+        "select private.daily_job_for($1::date) as a",
+        [MONDAY],
+      );
       expect(a.email).toBeNull();
       await tx.as({ role: "anon" });
-      expect(await tx.code("select public.daily_job_email_sent($1, $2::date)", [TOKEN, MONDAY])).toBe("22023");
-      expect(await tx.code(`select public.daily_job_email_sent($1, ${TODAY} - 1)`, [TOKEN])).toBe("22023");
-      expect(await tx.code("select public.daily_job_email_sent($1, null)", [TOKEN])).toBe("22023");
+      expect(
+        await tx.code("select public.daily_job_email_sent($1, $2::date)", [
+          TOKEN,
+          MONDAY,
+        ]),
+      ).toBe("22023");
+      expect(
+        await tx.code(`select public.daily_job_email_sent($1, ${TODAY} - 1)`, [
+          TOKEN,
+        ]),
+      ).toBe("22023");
+      expect(
+        await tx.code("select public.daily_job_email_sent($1, null)", [TOKEN]),
+      ).toBe("22023");
       for (let i = 0; i < 2; i++) {
-        expect(await tx.q(`select public.daily_job_email_sent($1, ${TODAY}) as ok`, [TOKEN])).toEqual([{ ok: true }]);
+        expect(
+          await tx.q(`select public.daily_job_email_sent($1, ${TODAY}) as ok`, [
+            TOKEN,
+          ]),
+        ).toEqual([{ ok: true }]);
       }
       await tx.as({ role: "postgres" });
-      expect(await tx.q(`select count(*)::int as n from private.chain_email_sent where day = ${TODAY}`)).toEqual([
-        { n: 1 },
-      ]);
+      expect(
+        await tx.q(
+          `select count(*)::int as n from private.chain_email_sent where day = ${TODAY}`,
+        ),
+      ).toEqual([{ n: 1 }]);
       expect((await runJob(tx)).email).toBeNull();
     });
   });
@@ -265,7 +351,9 @@ describe(`on Monday: the two chains' newest fingerprints, once (L1, ${ENGINE})`,
     await inTx(db, async (tx) => {
       await tx.as({ role: "postgres" });
       expect(
-        await tx.q("select rolcanlogin, rolbypassrls, rolsuper from pg_roles where rolname = 'daily_job'"),
+        await tx.q(
+          "select rolcanlogin, rolbypassrls, rolsuper from pg_roles where rolname = 'daily_job'",
+        ),
       ).toEqual([{ rolcanlogin: false, rolbypassrls: false, rolsuper: false }]);
       const rights = await tx.q<{ t: string }>(
         `select n.nspname || '.' || c.relname as t
@@ -288,10 +376,20 @@ describe(`on Monday: the two chains' newest fingerprints, once (L1, ${ENGINE})`,
       expect(fns).toEqual([
         { fn: "private.daily_job_for", owner: "daily_job", secdef: true },
         // After v2 (P1): the Monday lead numbers' gate and its public entry.
-        { fn: "private.daily_job_numbers_for", owner: "daily_job", secdef: true },
+        {
+          fn: "private.daily_job_numbers_for",
+          owner: "daily_job",
+          secdef: true,
+        },
         { fn: "private.job_token_ok", owner: "daily_job", secdef: false },
         { fn: "public.daily_job_email_sent", owner: "daily_job", secdef: true },
-        { fn: "public.daily_job_lead_numbers", owner: "daily_job", secdef: true },
+        {
+          fn: "public.daily_job_lead_numbers",
+          owner: "daily_job",
+          secdef: true,
+        },
+        // After v2 (P4): the retention rule's public entry (the run itself is postgres-owned).
+        { fn: "public.daily_job_retention", owner: "daily_job", secdef: true },
         { fn: "public.run_daily_job", owner: "daily_job", secdef: true },
       ]);
       expect(
@@ -320,10 +418,10 @@ describe(`"Compare a fingerprint": admin_chain_entry (owner only, logged; L1, ${
         "insert into public.leads (id, form, first_name, email) values ($1, 'contact', 'Ann', 'ann@example.test')",
         [LEAD],
       );
-      await tx.q("insert into public.lead_notes (lead_id, kind, body, author_id) values ($1, 'note', 'Called.', $2)", [
-        LEAD,
-        OWNER,
-      ]);
+      await tx.q(
+        "insert into public.lead_notes (lead_id, kind, body, author_id) values ($1, 'note', 'Called.', $2)",
+        [LEAD, OWNER],
+      );
       const [note] = await tx.q<{ seq: string; hash: string }>(
         "select chain_seq::text as seq, encode(hash, 'hex') as hash from public.lead_notes where lead_id = $1",
         [LEAD],
@@ -333,10 +431,9 @@ describe(`"Compare a fingerprint": admin_chain_entry (owner only, logged; L1, ${
       );
       const ask = async (e: number | null, n: number | null) => {
         await tx.as(as(OWNER, "aal2"));
-        const [{ r }] = await tx.q<{ r: { entry: Head | null; note: Head | null } }>(
-          "select public.admin_chain_entry($1, $2) as r",
-          [e, n],
-        );
+        const [{ r }] = await tx.q<{
+          r: { entry: Head | null; note: Head | null };
+        }>("select public.admin_chain_entry($1, $2) as r", [e, n]);
         return r;
       };
       expect(await ask(Number(entry.seq), Number(note.seq))).toEqual({
@@ -368,10 +465,23 @@ describe(`"Compare a fingerprint": admin_chain_entry (owner only, logged; L1, ${
       await tx.q("select public.admin_chain_entry(4, 2)");
       await tx.as({ role: "postgres" });
       expect(
-        await tx.q("select user_id, action, lead_id, detail from public.audit_log where id > $1 order by id", [last]),
+        await tx.q(
+          "select user_id, action, lead_id, detail from public.audit_log where id > $1 order by id",
+          [last],
+        ),
       ).toEqual([
-        { user_id: OWNER, action: "view_audit", lead_id: null, detail: { fingerprint: { entry: 3 } } },
-        { user_id: OWNER, action: "view_audit", lead_id: null, detail: { fingerprint: { entry: 4, note: 2 } } },
+        {
+          user_id: OWNER,
+          action: "view_audit",
+          lead_id: null,
+          detail: { fingerprint: { entry: 3 } },
+        },
+        {
+          user_id: OWNER,
+          action: "view_audit",
+          lead_id: null,
+          detail: { fingerprint: { entry: 4, note: 2 } },
+        },
       ]);
     });
   });
@@ -382,9 +492,15 @@ describe(`"Compare a fingerprint": admin_chain_entry (owner only, logged; L1, ${
       const [{ last }] = await tx.q<{ last: string }>(
         "select coalesce(max(id), 0)::text as last from public.audit_log",
       );
-      for (const who of [as(STAFF, "aal2"), as(OWNER, "aal1"), { role: "anon" } as Identity]) {
+      for (const who of [
+        as(STAFF, "aal2"),
+        as(OWNER, "aal1"),
+        { role: "anon" } as Identity,
+      ]) {
         await tx.as(who);
-        expect(await tx.code("select public.admin_chain_entry(1, 1)")).toBe("42501");
+        expect(await tx.code("select public.admin_chain_entry(1, 1)")).toBe(
+          "42501",
+        );
       }
       await tx.as(as(OWNER, "aal2"));
       for (const sql of [
@@ -396,7 +512,12 @@ describe(`"Compare a fingerprint": admin_chain_entry (owner only, logged; L1, ${
         expect(await tx.code(sql), sql).toBe("22023");
       }
       await tx.as({ role: "postgres" });
-      expect(await tx.q("select count(*)::int as n from public.audit_log where id > $1", [last])).toEqual([{ n: 0 }]);
+      expect(
+        await tx.q(
+          "select count(*)::int as n from public.audit_log where id > $1",
+          [last],
+        ),
+      ).toEqual([{ n: 0 }]);
     });
   });
 });
@@ -441,7 +562,9 @@ async function seedLeads(tx: Tx) {
 }
 async function numbersFor(tx: Tx, day: string, cutoff = CUTOFF) {
   await tx.as({ role: "postgres" });
-  const [{ n }] = await tx.q<{ n: Numbers | null }>(`select private.daily_job_numbers_for(${day}, ${cutoff}) as n`);
+  const [{ n }] = await tx.q<{ n: Numbers | null }>(
+    `select private.daily_job_numbers_for(${day}, ${cutoff}) as n`,
+  );
   return n;
 }
 
@@ -481,9 +604,14 @@ describe(`on Monday: the lead numbers, counts only (P1, ${ENGINE})`, () => {
       await seed(tx);
       await seedLeads(tx);
       for (const back of [1, 2, 3, 4, 5, 6])
-        expect(await numbersFor(tx, `${THIS_MONDAY} + ${back}`), String(back)).toBeNull();
+        expect(
+          await numbersFor(tx, `${THIS_MONDAY} + ${back}`),
+          String(back),
+        ).toBeNull();
       expect(await numbersFor(tx, THIS_MONDAY)).not.toBeNull();
-      await tx.q(`insert into private.chain_email_sent (day) values (${THIS_MONDAY})`);
+      await tx.q(
+        `insert into private.chain_email_sent (day) values (${THIS_MONDAY})`,
+      );
       expect(await numbersFor(tx, THIS_MONDAY)).toBeNull();
     });
   });
@@ -492,10 +620,21 @@ describe(`on Monday: the lead numbers, counts only (P1, ${ENGINE})`, () => {
     await inTx(db, async (tx) => {
       await seed(tx);
       await tx.as({ role: "postgres" });
-      for (const bad of ["null", "now() + interval '1 hour'", "now() - interval '70 days'"]) {
-        expect(await tx.code(`select private.daily_job_numbers_for(${THIS_MONDAY}, ${bad})`), bad).toBe("22023");
+      for (const bad of [
+        "null",
+        "now() + interval '1 hour'",
+        "now() - interval '70 days'",
+      ]) {
+        expect(
+          await tx.code(
+            `select private.daily_job_numbers_for(${THIS_MONDAY}, ${bad})`,
+          ),
+          bad,
+        ).toBe("22023");
       }
-      expect(await tx.code(`select private.daily_job_numbers_for(null, ${CUTOFF})`)).toBe("22023");
+      expect(
+        await tx.code(`select private.daily_job_numbers_for(null, ${CUTOFF})`),
+      ).toBe("22023");
     });
   });
 
@@ -506,24 +645,55 @@ describe(`on Monday: the lead numbers, counts only (P1, ${ENGINE})`, () => {
       const want = await numbersFor(tx, TODAY);
       await tx.as({ role: "anon" });
       for (const t of [OTHER_TOKEN, "", TOKEN.slice(0, 31), `${TOKEN}x`]) {
-        expect(await tx.code(`select public.daily_job_lead_numbers($1, ${CUTOFF})`, [t]), t).toBe("42501");
+        expect(
+          await tx.code(`select public.daily_job_lead_numbers($1, ${CUTOFF})`, [
+            t,
+          ]),
+          t,
+        ).toBe("42501");
       }
-      expect(await tx.code(`select public.daily_job_lead_numbers(null, ${CUTOFF})`)).toBe("42501");
-      const [{ n }] = await tx.q<{ n: Numbers | null }>(`select public.daily_job_lead_numbers($1, ${CUTOFF}) as n`, [
-        TOKEN,
-      ]);
-      expect(n).toEqual(want);
-      expect(await tx.code("select public.daily_job_lead_numbers($1, now() + interval '1 hour')", [TOKEN])).toBe(
-        "22023",
+      expect(
+        await tx.code(`select public.daily_job_lead_numbers(null, ${CUTOFF})`),
+      ).toBe("42501");
+      const [{ n }] = await tx.q<{ n: Numbers | null }>(
+        `select public.daily_job_lead_numbers($1, ${CUTOFF}) as n`,
+        [TOKEN],
       );
-      for (const who of [as(OWNER, "aal2"), as(STAFF, "aal2"), { role: "service_role" } as Identity]) {
+      expect(n).toEqual(want);
+      expect(
+        await tx.code(
+          "select public.daily_job_lead_numbers($1, now() + interval '1 hour')",
+          [TOKEN],
+        ),
+      ).toBe("22023");
+      for (const who of [
+        as(OWNER, "aal2"),
+        as(STAFF, "aal2"),
+        { role: "service_role" } as Identity,
+      ]) {
         await tx.as(who);
-        expect(await tx.code(`select public.daily_job_lead_numbers($1, ${CUTOFF})`, [TOKEN])).toBe("42501");
-        expect(await tx.code(`select private.daily_job_numbers_for(${TODAY}, ${CUTOFF})`)).toBe("42501");
-        expect(await tx.code(`select private.weekly_lead_numbers(${TODAY}, ${CUTOFF})`)).toBe("42501");
+        expect(
+          await tx.code(`select public.daily_job_lead_numbers($1, ${CUTOFF})`, [
+            TOKEN,
+          ]),
+        ).toBe("42501");
+        expect(
+          await tx.code(
+            `select private.daily_job_numbers_for(${TODAY}, ${CUTOFF})`,
+          ),
+        ).toBe("42501");
+        expect(
+          await tx.code(
+            `select private.weekly_lead_numbers(${TODAY}, ${CUTOFF})`,
+          ),
+        ).toBe("42501");
       }
       await tx.as({ role: "anon" });
-      expect(await tx.code(`select private.weekly_lead_numbers(${TODAY}, ${CUTOFF})`)).toBe("42501");
+      expect(
+        await tx.code(
+          `select private.weekly_lead_numbers(${TODAY}, ${CUTOFF})`,
+        ),
+      ).toBe("42501");
     });
   });
 
@@ -537,7 +707,9 @@ describe(`on Monday: the lead numbers, counts only (P1, ${ENGINE})`, () => {
                   has_function_privilege('daily_job', 'private.weekly_lead_numbers(date, timestamptz)', 'execute') as counts,
                   pg_get_userbyid((select proowner from pg_proc where oid = 'private.weekly_lead_numbers(date, timestamptz)'::regprocedure)) as owner`,
         ),
-      ).toEqual([{ leads: false, notes: false, counts: true, owner: "postgres" }]);
+      ).toEqual([
+        { leads: false, notes: false, counts: true, owner: "postgres" },
+      ]);
     });
   });
 });

@@ -1,5 +1,13 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
-import { BEFORE_CONTRACT, contractSql, inTx, openDb, openDbInSteps, type Identity, type Tx } from "./harness";
+import {
+  BEFORE_CONTRACT,
+  contractSql,
+  inTx,
+  openDb,
+  openDbInSteps,
+  type Identity,
+  type Tx,
+} from "./harness";
 
 vi.mock("server-only", () => ({}));
 
@@ -17,7 +25,10 @@ vi.mock("server-only", () => ({}));
  *   is, and the export keeps its "staff_note" column from the carried-over note.
  */
 
-const ENGINE = process.env.DB_STEPS_URL || process.env.DB_TEST_URL ? "Supabase image" : "PGlite";
+const ENGINE =
+  process.env.DB_STEPS_URL || process.env.DB_TEST_URL
+    ? "Supabase image"
+    : "PGlite";
 
 /** The functions the contract drops: none is named anywhere in src (the pull request lists the search). */
 const DROPPED = [
@@ -51,6 +62,7 @@ const KEPT = [
   "admin_visits",
   "daily_job_email_sent",
   "daily_job_lead_numbers",
+  "daily_job_retention",
   "is_owner_mfa",
   "is_staff_mfa",
   "record_visit",
@@ -59,7 +71,9 @@ const KEPT = [
   "settings_change_template",
   "settings_note_templates",
   "settings_remove_template",
+  "settings_retention",
   "settings_set_mfa_policy",
+  "settings_set_retention",
   "team_add_member",
   "team_begin_invite",
   "team_list",
@@ -118,7 +132,10 @@ async function present(tx: Tx) {
 }
 
 /** Runs the contract migration as postgres inside the test's transaction (in a savepoint). */
-async function runContract(db: Db, tx: Tx): Promise<{ ok: true } | { ok: false; code: string; message: string }> {
+async function runContract(
+  db: Db,
+  tx: Tx,
+): Promise<{ ok: true } | { ok: false; code: string; message: string }> {
   await tx.as({ role: "postgres" });
   await db.exec("savepoint contract");
   try {
@@ -134,89 +151,109 @@ async function runContract(db: Db, tx: Tx): Promise<{ ok: true } | { ok: false; 
 
 const STEPS_ENGINE = process.env.DB_STEPS_URL ? "Supabase image" : "PGlite";
 
-describe.runIf(BEFORE_CONTRACT)(`the contract on rows like the live database (two steps, ${STEPS_ENGINE})`, () => {
-  let db: Awaited<ReturnType<typeof openDbInSteps>>;
-  beforeAll(async () => {
-    db = await openDbInSteps();
-  }, 120_000);
-  afterAll(async () => {
-    await db?.close();
-  });
-
-  it("every single note is in its timeline: it drops the six functions and the column, and no row changes; the chains stay intact", async () => {
-    await inTx(db, async (tx) => {
-      await tx.as({ role: "postgres" });
-      const notes = await tx.q<{ id: string; staff_note: string }>(
-        "select id, staff_note from public.leads where nullif(btrim(staff_note), '') is not null order by id",
-      );
-      // The live rows have single notes (Stage 3 carried them over).
-      expect(notes.length).toBeGreaterThan(0);
-      const before = await rows(tx);
-      expect(await chainsIntact(tx)).toEqual({ log: true, notes: true });
-      expect(await present(tx)).toEqual({ functions: 6, column: true, check: true });
-
-      expect(await runContract(db, tx)).toEqual({ ok: true });
-
-      expect(await present(tx)).toEqual({ functions: 0, column: false, check: false });
-      expect(await rows(tx)).toEqual(before);
-      expect(await chainsIntact(tx)).toEqual({ log: true, notes: true });
-      // Each single note's text is still there, as its lead's carried-over note.
-      for (const n of notes) {
-        expect(
-          await tx.q("select body from public.lead_notes where lead_id = $1 and kind = 'carried_over'", [n.id]),
-          n.id,
-        ).toEqual([{ body: n.staff_note }]);
-      }
-      // The trigger no longer reads the column; the export still gives it, from the note.
-      const [{ src }] = await tx.q<{ src: string }>(
-        "select prosrc as src from pg_proc where oid = 'private.log_lead_change()'::regprocedure",
-      );
-      expect(src).not.toContain("staff_note");
+describe.runIf(BEFORE_CONTRACT)(
+  `the contract on rows like the live database (two steps, ${STEPS_ENGINE})`,
+  () => {
+    let db: Awaited<ReturnType<typeof openDbInSteps>>;
+    beforeAll(async () => {
+      db = await openDbInSteps();
+    }, 120_000);
+    afterAll(async () => {
+      await db?.close();
     });
-  });
 
-  for (const [label, carried] of [
-    ["has no carried-over note", null],
-    ["has a carried-over note with other text", "A different text."],
-  ] as const) {
-    it(`a single note that ${label}: it stops with its message and changes nothing`, async () => {
+    it("every single note is in its timeline: it drops the six functions and the column, and no row changes; the chains stay intact", async () => {
       await inTx(db, async (tx) => {
         await tx.as({ role: "postgres" });
-        const [{ id }] = await tx.q<{ id: string }>(
-          `insert into public.leads (form, first_name, email, staff_note)
-           values ('contact', 'Quinn', 'quinn@example.test', 'Asked about payroll.') returning id`,
+        const notes = await tx.q<{ id: string; staff_note: string }>(
+          "select id, staff_note from public.leads where nullif(btrim(staff_note), '') is not null order by id",
         );
-        if (carried) {
-          await tx.q("insert into public.lead_notes (lead_id, kind, body) values ($1, 'carried_over', $2)", [
-            id,
-            carried,
-          ]);
-        }
+        // The live rows have single notes (Stage 3 carried them over).
+        expect(notes.length).toBeGreaterThan(0);
         const before = await rows(tx);
-        const [{ src: trigger }] = await tx.q<{ src: string }>(
-          "select prosrc as src from pg_proc where oid = 'private.log_lead_change()'::regprocedure",
-        );
+        expect(await chainsIntact(tx)).toEqual({ log: true, notes: true });
+        expect(await present(tx)).toEqual({
+          functions: 6,
+          column: true,
+          check: true,
+        });
 
-        const result = await runContract(db, tx);
-        expect(result).toMatchObject({ ok: false, code: "P0001" });
-        expect((result as { message: string }).message).toBe(
-          "Stage 8 stopped: 1 lead(s) have a single note that is not in their timeline. Nothing was changed.",
-        );
+        expect(await runContract(db, tx)).toEqual({ ok: true });
 
-        expect(await present(tx)).toEqual({ functions: 6, column: true, check: true });
+        expect(await present(tx)).toEqual({
+          functions: 0,
+          column: false,
+          check: false,
+        });
         expect(await rows(tx)).toEqual(before);
-        expect(await tx.q("select staff_note from public.leads where id = $1", [id])).toEqual([
-          { staff_note: "Asked about payroll." },
-        ]);
+        expect(await chainsIntact(tx)).toEqual({ log: true, notes: true });
+        // Each single note's text is still there, as its lead's carried-over note.
+        for (const n of notes) {
+          expect(
+            await tx.q(
+              "select body from public.lead_notes where lead_id = $1 and kind = 'carried_over'",
+              [n.id],
+            ),
+            n.id,
+          ).toEqual([{ body: n.staff_note }]);
+        }
+        // The trigger no longer reads the column; the export still gives it, from the note.
         const [{ src }] = await tx.q<{ src: string }>(
           "select prosrc as src from pg_proc where oid = 'private.log_lead_change()'::regprocedure",
         );
-        expect(src).toBe(trigger);
-        expect(await chainsIntact(tx)).toEqual({ log: true, notes: true });
+        expect(src).not.toContain("staff_note");
       });
     });
-  }
-});
+
+    for (const [label, carried] of [
+      ["has no carried-over note", null],
+      ["has a carried-over note with other text", "A different text."],
+    ] as const) {
+      it(`a single note that ${label}: it stops with its message and changes nothing`, async () => {
+        await inTx(db, async (tx) => {
+          await tx.as({ role: "postgres" });
+          const [{ id }] = await tx.q<{ id: string }>(
+            `insert into public.leads (form, first_name, email, staff_note)
+           values ('contact', 'Quinn', 'quinn@example.test', 'Asked about payroll.') returning id`,
+          );
+          if (carried) {
+            await tx.q(
+              "insert into public.lead_notes (lead_id, kind, body) values ($1, 'carried_over', $2)",
+              [id, carried],
+            );
+          }
+          const before = await rows(tx);
+          const [{ src: trigger }] = await tx.q<{ src: string }>(
+            "select prosrc as src from pg_proc where oid = 'private.log_lead_change()'::regprocedure",
+          );
+
+          const result = await runContract(db, tx);
+          expect(result).toMatchObject({ ok: false, code: "P0001" });
+          expect((result as { message: string }).message).toBe(
+            "Stage 8 stopped: 1 lead(s) have a single note that is not in their timeline. Nothing was changed.",
+          );
+
+          expect(await present(tx)).toEqual({
+            functions: 6,
+            column: true,
+            check: true,
+          });
+          expect(await rows(tx)).toEqual(before);
+          expect(
+            await tx.q("select staff_note from public.leads where id = $1", [
+              id,
+            ]),
+          ).toEqual([{ staff_note: "Asked about payroll." }]);
+          const [{ src }] = await tx.q<{ src: string }>(
+            "select prosrc as src from pg_proc where oid = 'private.log_lead_change()'::regprocedure",
+          );
+          expect(src).toBe(trigger);
+          expect(await chainsIntact(tx)).toEqual({ log: true, notes: true });
+        });
+      });
+    }
+  },
+);
 
 describe.runIf(!BEFORE_CONTRACT)(`after the contract (${ENGINE})`, () => {
   let db: Db;
@@ -229,8 +266,16 @@ describe.runIf(!BEFORE_CONTRACT)(`after the contract (${ENGINE})`, () => {
 
   it("the six Phase 5 functions and the single note are gone; calling one is 'no such function' for every role", async () => {
     await inTx(db, async (tx) => {
-      expect(await present(tx)).toEqual({ functions: 0, column: false, check: false });
-      for (const who of [{ role: "postgres" }, { role: "anon" }, { role: "service_role" }] as Identity[]) {
+      expect(await present(tx)).toEqual({
+        functions: 0,
+        column: false,
+        check: false,
+      });
+      for (const who of [
+        { role: "postgres" },
+        { role: "anon" },
+        { role: "service_role" },
+      ] as Identity[]) {
         await tx.as(who);
         expect(await tx.code("select public.admin_whoami()")).toBe("42883");
       }
@@ -267,9 +312,18 @@ describe.runIf(!BEFORE_CONTRACT)(`after the contract (${ENGINE})`, () => {
       const SESSION = crypto.randomUUID();
       await tx.as({ role: "postgres" });
       await tx.q("delete from public.leads");
-      await tx.q("insert into auth.users (id, email) values ($1, 'owner@example.test')", [OWNER]);
-      await tx.q("insert into auth.sessions (id, user_id, created_at) values ($1, $2, now())", [SESSION, OWNER]);
-      await tx.q("insert into public.staff (user_id, full_name, role) values ($1, 'Owner One', 'owner')", [OWNER]);
+      await tx.q(
+        "insert into auth.users (id, email) values ($1, 'owner@example.test')",
+        [OWNER],
+      );
+      await tx.q(
+        "insert into auth.sessions (id, user_id, created_at) values ($1, $2, now())",
+        [SESSION, OWNER],
+      );
+      await tx.q(
+        "insert into public.staff (user_id, full_name, role) values ($1, 'Owner One', 'owner')",
+        [OWNER],
+      );
       await tx.q(
         `insert into auth.mfa_factors (id, user_id, friendly_name, factor_type, status, created_at, updated_at)
          values ($1, $2, 'phone', 'totp', 'verified', now(), now())`,
@@ -281,13 +335,14 @@ describe.runIf(!BEFORE_CONTRACT)(`after the contract (${ENGINE})`, () => {
       const [{ b }] = await tx.q<{ b: string }>(
         "insert into public.leads (form, first_name, email) values ('home', 'Bo', 'bo@example.test') returning id as b",
       );
-      await tx.q("insert into public.lead_notes (lead_id, kind, body) values ($1, 'carried_over', 'Prefers email.')", [
-        a,
-      ]);
-      await tx.q("insert into public.lead_notes (lead_id, kind, body, author_id) values ($1, 'note', 'Called.', $2)", [
-        b,
-        OWNER,
-      ]);
+      await tx.q(
+        "insert into public.lead_notes (lead_id, kind, body) values ($1, 'carried_over', 'Prefers email.')",
+        [a],
+      );
+      await tx.q(
+        "insert into public.lead_notes (lead_id, kind, body, author_id) values ($1, 'note', 'Called.', $2)",
+        [b, OWNER],
+      );
       await tx.as({
         role: "authenticated",
         sub: OWNER,
@@ -295,9 +350,9 @@ describe.runIf(!BEFORE_CONTRACT)(`after the contract (${ENGINE})`, () => {
         aal: "aal2",
         codeAt: Math.floor(Date.now() / 1000) - 30,
       });
-      const [{ file }] = await tx.q<{ file: { id: string; staff_note: string | null }[] }>(
-        "select public.admin_export('Quarterly check of the list.') as file",
-      );
+      const [{ file }] = await tx.q<{
+        file: { id: string; staff_note: string | null }[];
+      }>("select public.admin_export('Quarterly check of the list.') as file");
       expect(file.map((r) => [r.id, r.staff_note])).toEqual([
         [b, null],
         [a, "Prefers email."],

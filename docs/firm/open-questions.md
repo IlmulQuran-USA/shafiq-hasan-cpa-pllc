@@ -92,3 +92,5 @@ The site cannot launch until these five are answered. The build refuses to run o
     *Goes in:* a note to the developer.
 33. If the firm wants its exact map position in the search-engine information, what latitude and longitude does it confirm? (It is not guessed from the address.)
     *Goes in:* the search-engine information (structured data), added by the developer.
+34. The firm keeps a form request for 1 year (D54). The staff admin can now delete older form requests automatically once an owner turns this on in Settings ("Keep form requests"). Should the Privacy Policy say how long form requests are kept? If yes, the firm writes the sentence in its own words. (The Privacy Policy is not changed until the firm answers.)
+    *Goes in:* `content/pages/privacy.json`.

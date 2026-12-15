@@ -15,6 +15,7 @@ Running it twice on one day changes nothing the second time and sends no second 
 - Vercel sends its own `CRON_SECRET` with the call (`Authorization: Bearer …`). The app never reads that variable: it passes the header to the database, which keeps only the token's **SHA-256** (`private.job_token`) and refuses any other token.
 - A call without the token, or with a wrong one, gets a bare 404 Not Found (Next.js's own answer for a route handler), the same answer every time; the job does not run.
 - The job uses the publishable key, never the secret key. Its database role (`daily_job`) cannot log in and can touch only the visitor codes, the salts, its token's hash and the list of days the email went out. For the lead numbers it has no right on any table: it may only run one function that counts (`private.weekly_lead_numbers`), reached through `public.daily_job_lead_numbers` with the same token check, and only on a Monday whose email has not gone out.
+- **The retention rule (after v2, P4).** The job's first call is `public.daily_job_retention`, with the same token. While an owner has turned the rule on (Settings, "Keep form requests"), it deletes the leads older than the period, at most 200 a day, and never on the day the rule was changed. Off (the default), it deletes nothing. The role may run only that one function; it has no right on `leads` or `lead_notes`. Each deletion leaves the usual `deleted` row in the Audit log (person "The retention rule", no client details). On a Monday, while the rule is on, the email has one more line: how many leads the rule will delete in the coming week (Tuesday to the next Monday), if the setting stays as it is.
 
 ## Setting it up (once)
 
@@ -60,6 +61,8 @@ Vercel → the project → **Logs**, filter `/cron/daily`. The job logs a short 
 | `[jobs] record email not configured (missing variable)` | `CHAIN_HEAD_EMAIL`, `RESEND_API_KEY` or `LEADS_FROM_EMAIL` is missing. A production build refuses to run without them (launch guard), so this means the variable was removed after the last build. | Set it, redeploy, run it again (same Monday). |
 | `[jobs] record email failed (resend:…)` | Resend refused the email. | Check the Resend dashboard; run it again the same Monday. |
 | `[jobs] record email sent, not marked (…)` | Sent, but the database did not record it. | Nothing: a second run the same day is stopped by Resend's idempotency key. |
+| `[jobs] retention not available (http:404)` | The migration `20261215111104_after_v2_retention.sql` is not applied yet. The rest of the job ran. | Push the migration; until then nothing is deleted. |
+| `[jobs] retention failed (http:… / timeout / network / answer)` | The retention rule did not run, or its answer could not be read. The rest of the job still ran (and the Monday email says the number could not be read); the job answers 500. | Run it again by hand later: a day that already ran deletes nothing more. If it repeats, check Supabase. |
 | `[jobs] lead numbers failed (http:… / timeout / network / answer)` | The email went out with the fingerprints, but "Leads last week" says the numbers could not be read. | Nothing urgent: the Dashboard shows the same numbers. If it repeats, check that the migration `20261213230218_after_v2_weekly_numbers.sql` is applied. |
 
 ## Changing the token

@@ -9,7 +9,13 @@ import { TIMED_OUT } from "@/lib/admin/http";
 import { sameOriginHeaders } from "@/lib/admin/origin";
 import { ADMIN_COOKIE } from "@/lib/admin/cookies";
 import { NUDGE_COOKIE } from "@/lib/admin/nudge";
-import { checkOwnerCode, ownerRpcProblem, SESSION_ENDED, type OwnerProblem } from "@/lib/admin/owner-step";
+import { isRetentionChoice } from "@/lib/admin/retention";
+import {
+  checkOwnerCode,
+  ownerRpcProblem,
+  SESSION_ENDED,
+  type OwnerProblem,
+} from "@/lib/admin/owner-step";
 
 /*
  * The Settings page (docs/admin-v2-plan.md C10, E2; checklist 7.1 to 7.5):
@@ -19,6 +25,8 @@ import { checkOwnerCode, ownerRpcProblem, SESSION_ENDED, type OwnerProblem } fro
  *   log them (password_changed, mfa_removed).
  * - The firm (owner): the MFA policy, with the warning ticked and a fresh code; the
  *   database refuses without either and logs the change by trigger (mfa_policy_changed).
+ * - The firm (owner): the retention rule (P4), with a fresh code; logged by trigger
+ *   (retention_changed).
  * Each starts with the same origin check as the team actions. Logs carry codes only.
  */
 
@@ -44,7 +52,9 @@ async function signedIn() {
 async function code(staff: Staff, form: FormData, required: boolean) {
   let problem;
   try {
-    problem = await checkOwnerCode(staff.supabase, form.get("code"), { required });
+    problem = await checkOwnerCode(staff.supabase, form.get("code"), {
+      required,
+    });
   } catch {
     problem = "unavailable" as const;
   }
@@ -53,7 +63,10 @@ async function code(staff: Staff, form: FormData, required: boolean) {
 }
 
 /** 7.1: a new password, twice, after a current code. */
-export async function passwordAction(prev: SettingsState, form: FormData): Promise<SettingsState> {
+export async function passwordAction(
+  prev: SettingsState,
+  form: FormData,
+): Promise<SettingsState> {
   const n = (prev?.n ?? 0) + 1;
   const staff = await signedIn();
   if (typeof staff === "string") return { error: staff, n };
@@ -62,7 +75,8 @@ export async function passwordAction(prev: SettingsState, form: FormData): Promi
   if (!staff.hasFactor) return { error: "refused", n };
   const password = form.get("password");
   const repeat = form.get("repeat");
-  if (typeof password !== "string" || password.length < PASSWORD_MIN) return { error: "password_short", n };
+  if (typeof password !== "string" || password.length < PASSWORD_MIN)
+    return { error: "password_short", n };
   if (password.length > PASSWORD_MAX) return { error: "password_long", n };
   if (password !== repeat) return { error: "password_mismatch", n };
 
@@ -82,11 +96,15 @@ export async function passwordAction(prev: SettingsState, form: FormData): Promi
 }
 
 /** 7.2: one's own authenticator off: staff only, policy Optional, a current code first. */
-export async function authenticatorOffAction(prev: SettingsState, form: FormData): Promise<SettingsState> {
+export async function authenticatorOffAction(
+  prev: SettingsState,
+  form: FormData,
+): Promise<SettingsState> {
   const n = (prev?.n ?? 0) + 1;
   const staff = await signedIn();
   if (typeof staff === "string") return { error: staff, n };
-  if (staff.role !== "staff" || staff.policy !== "optional" || !staff.hasFactor) return { error: "refused", n };
+  if (staff.role !== "staff" || staff.policy !== "optional" || !staff.hasFactor)
+    return { error: "refused", n };
 
   const problem = await code(staff, form, true);
   if (problem) return { error: problem, n };
@@ -99,9 +117,13 @@ export async function authenticatorOffAction(prev: SettingsState, form: FormData
   for (const factor of data.totp) {
     // Supabase Auth itself removes a verified factor only for an aal2 session: the code
     // just checked made this one aal2.
-    const { error: offError } = await staff.supabase.auth.mfa.unenroll({ factorId: factor.id });
+    const { error: offError } = await staff.supabase.auth.mfa.unenroll({
+      factorId: factor.id,
+    });
     if (offError) {
-      console.warn(`[settings] authenticator off failed (${authCode(offError)})`);
+      console.warn(
+        `[settings] authenticator off failed (${authCode(offError)})`,
+      );
       return { error: "unavailable", n };
     }
   }
@@ -109,13 +131,18 @@ export async function authenticatorOffAction(prev: SettingsState, form: FormData
 }
 
 /** 7.3 to 7.5: the firm's MFA policy (owner), with the warning ticked and a fresh code. */
-export async function policyAction(prev: SettingsState, form: FormData): Promise<SettingsState> {
+export async function policyAction(
+  prev: SettingsState,
+  form: FormData,
+): Promise<SettingsState> {
   const n = (prev?.n ?? 0) + 1;
   const staff = await signedIn();
   if (typeof staff === "string") return { error: staff, n };
-  if (staff.role !== "owner" || staff.aal !== "aal2") return { error: "refused", n };
+  if (staff.role !== "owner" || staff.aal !== "aal2")
+    return { error: "refused", n };
   const policy = form.get("policy");
-  if (policy !== "required" && policy !== "optional") return { error: "invalid", n };
+  if (policy !== "required" && policy !== "optional")
+    return { error: "invalid", n };
   const acknowledged = form.get("acknowledged") === "on";
   if (!acknowledged) return { error: "acknowledge", n };
 
@@ -135,6 +162,37 @@ export async function policyAction(prev: SettingsState, form: FormData): Promise
 }
 
 /**
+ * After v2 (P4): the firm's retention rule (owner), with a fresh code (as for the sign-in
+ * rule). The database refuses without either and logs the change by trigger
+ * (retention_changed, from and to); the same value again changes nothing.
+ */
+export async function retentionAction(
+  prev: SettingsState,
+  form: FormData,
+): Promise<SettingsState> {
+  const n = (prev?.n ?? 0) + 1;
+  const staff = await signedIn();
+  if (typeof staff === "string") return { error: staff, n };
+  if (staff.role !== "owner" || staff.aal !== "aal2")
+    return { error: "refused", n };
+  const choice = form.get("months");
+  if (!isRetentionChoice(choice)) return { error: "invalid", n };
+
+  const problem = await code(staff, form, false);
+  if (problem) return { error: problem, n };
+
+  const { error } = await staff.supabase.rpc("settings_set_retention", {
+    p_months: choice === "off" ? null : Number(choice),
+  });
+  if (error) {
+    const c = rpcCode(error);
+    console.warn(`[settings] retention failed (${c})`);
+    return { error: ownerRpcProblem(c), n };
+  }
+  redirect("/admin/settings?done=retention#adm-retention");
+}
+
+/**
  * L11: "Remind me next week" on the authenticator reminder. A cookie of the admin only
  * (path /admin, HttpOnly, Secure, SameSite Strict, like the session's), for 7 days. It
  * only hides the reminder; it changes no right and no setting.
@@ -142,5 +200,8 @@ export async function policyAction(prev: SettingsState, form: FormData): Promise
 export async function remindLaterAction(): Promise<void> {
   const staff = await signedIn();
   if (typeof staff === "string") return;
-  (await cookies()).set(NUDGE_COOKIE, "1", { ...ADMIN_COOKIE, maxAge: 7 * 24 * 60 * 60 });
+  (await cookies()).set(NUDGE_COOKIE, "1", {
+    ...ADMIN_COOKIE,
+    maxAge: 7 * 24 * 60 * 60,
+  });
 }

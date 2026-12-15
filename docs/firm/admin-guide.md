@@ -1,6 +1,6 @@
 # Staff admin guide
 
-Written on 2026-12-14 for the admin as built. If a screen changes, this guide is updated with it.
+Written on 2026-12-14 for the admin as built (the retention rule, section 13A, added 2026-12-15). If a screen changes, this guide is updated with it.
 
 This guide explains the firm's staff admin: the private part of the website where we see and work the requests sent through the website's forms. Part 1 is for everyone. Part 2 is for owners only. Part 3 covers a lost phone.
 
@@ -191,6 +191,8 @@ Office hours are Monday to Friday, 9 a.m. to 5 p.m. Central; the firm's closed d
 
 **Recent leads:** the 10 newest leads, spam not counted. Selecting a bar in "By form", "By service" or "How they heard" narrows this list; remove the filter to go back.
 
+**When the retention rule is on** (section 13A), leads older than the chosen period are deleted every day, so the numbers for past periods (for example "12 months" in the charts) fall over time. A deleted lead is no longer counted anywhere. The Audit log still shows each deletion.
+
 ## 8. Visitors
 
 Visits to the website, counted by the site itself, without cookies. Only counts are kept.
@@ -295,6 +297,29 @@ The list starts empty ("No templates yet.") and holds at most 20; a line such as
 
 Each add, change and removal is in the Audit log ("Added a note template", "Changed a note template", "Removed a note template"). The log records which template, not its title or text.
 
+## 13A. Settings: keep form requests (the retention rule)
+
+Below the sign-in rule, owners see **"Keep form requests"**: how long the website keeps a form request (a lead). Staff do not see this part. The page shows the rule **"In effect now"**, how many leads the next daily run would delete (and on which day), and when the oldest lead was received.
+
+The choices: **"Off (nothing is deleted automatically)"** (the starting rule), **"12 months"**, **"24 months"** or **"36 months"**. The firm's answer is 1 year (D54), so the owner is expected to choose 12 months after launch.
+
+When a period is set, the daily job deletes every lead received longer ago than that, **whatever its status**, oldest first:
+
+- at most 200 leads a day;
+- never on the day the rule is turned on or changed: the first deletion, if any, is in the next day's run;
+- each deleted lead is gone for good, with its notes, exactly as when an owner deletes it (section 14);
+- the Audit log keeps one row per lead: its form and received date, the reason "the firm's retention rule", and the person **"The retention rule"**. No name or contact details;
+- the Dashboard's numbers for past periods fall (section 7);
+- on Mondays, the record email has one more line: how many leads the rule will delete in the coming week.
+
+To change it:
+
+1. Choose the period, or Off.
+2. Read **"What happens"**.
+3. Enter a code if asked and click **"Save the rule"**. The page says the rule is saved and nothing is deleted today.
+
+Each change is in the Audit log ("Changed the retention rule", for example "Off to 12 months").
+
 ## 14. Deleting leads
 
 Owners only, for a duplicate, a test or spam. **It cannot be undone.**
@@ -355,6 +380,7 @@ The dialog says: "For your safety, enter the 6-digit code from your authenticato
 9. Restoring a person, and "Unblock sign-in".
 10. Resetting an authenticator.
 11. Changing the firm's sign-in rule.
+12. Changing the retention rule ("Keep form requests").
 
 If your last code is recent, no code box shows. If it is older, the box shows; left empty, you see "Your last code is more than 5 minutes old. Enter a new code from your authenticator app." Each new code starts a new 5 minutes.
 

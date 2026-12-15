@@ -96,7 +96,7 @@ Not used from the old site: the second phone 214-529-3544 and Suite 1020 (old ad
 | 2026-12-15 | The firm's second answers applied (PR "firm-answers-2"; every change with its D number in `handoff/03-Information-Checklist.md` and `handoff/04-Content-Review-Checklist.md`). Where the firm gave nothing, nothing was added |
 | 2026-12-15 | The Google profile link (D30) is shown as the text link "Google reviews" wherever the social links appear (footer, desktop top bar), after Facebook, so it can be in `sameAs` under the rule that every structured-data link is visible. The Privacy Policy's "Third-party services" paragraph (written by the developer, D40) is in place, and the Privacy Policy waits for the CPA's approval again |
 | 2026-12-14 (firm) | The CPA reviews the Privacy Policy and the Disclaimer (D38). No extra disclaimer wording (D39). No Google Analytics (D41). No accessibility statement and no Terms of Use page (D42). The firm does not need to review the form messages (D47). No industry highlights (D25) |
-| 2026-12-14 (firm) | A form request (lead) is kept for 1 year (D54). Automatic deletion is not built yet (`10-OPEN-ITEMS.md`, "Admin v2: later") |
+| 2026-12-14 (firm) | A form request (lead) is kept for 1 year (D54). Automatic deletion is built off (after v2, P4, 2026-12-15): an owner turns it on in Settings ("Keep form requests", 12 months) after its migration is pushed |
 | 2026-12-14 (firm) | The accounts move to info@shcpausa.com before launch (D57). The firm wants the site live on January 1, 2027 (D59) |
 | 2026-12-14 (firm) | Wanted, not built: a small tax resources area that needs little upkeep (D27), a monthly newsletter (D28), a booking link set up with info@shcpausa.com (D31). Listed in `10-OPEN-ITEMS.md` |
 

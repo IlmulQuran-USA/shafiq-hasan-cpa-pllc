@@ -65,28 +65,74 @@ const STAFF_PHRASE = "Correct-Horse-9!";
 const SECRET_KEY = "stub-secret";
 const GOOD_CODE = "123456";
 const DUMMY_TOKEN = "XXXX.DUMMY.TOKEN.XXXX";
-const { privateKey, publicKey } = generateKeyPairSync("ec", { namedCurve: "P-256" });
+const { privateKey, publicKey } = generateKeyPairSync("ec", {
+  namedCurve: "P-256",
+});
 const KID = "e2e-stub-key";
-const JWK = { ...publicKey.export({ format: "jwk" }), kid: KID, alg: "ES256", use: "sig" };
+const JWK = {
+  ...publicKey.export({ format: "jwk" }),
+  kid: KID,
+  alg: "ES256",
+  use: "sig",
+};
 
-const b64u = (v) => Buffer.from(typeof v === "string" ? v : JSON.stringify(v)).toString("base64url");
+const b64u = (v) =>
+  Buffer.from(typeof v === "string" ? v : JSON.stringify(v)).toString(
+    "base64url",
+  );
 const now = () => Math.floor(Date.now() / 1000);
 
 /* ── People, sessions, links ─────────────────────────────────────────────────── */
 const users = new Map(); // email -> user
-function addUser(email, { staff, factor, name, role = "staff", policy = null, confirmed = true }) {
+function addUser(
+  email,
+  { staff, factor, name, role = "staff", policy = null, confirmed = true },
+) {
   const id = randomUUID();
-  const user = { id, email, password: STAFF_PHRASE, staff, name, role, factors: [], policy, confirmed, banned: false };
-  if (factor) user.factors.push({ id: randomUUID(), status: "verified", friendly_name: "phone" });
+  const user = {
+    id,
+    email,
+    password: STAFF_PHRASE,
+    staff,
+    name,
+    role,
+    factors: [],
+    policy,
+    confirmed,
+    banned: false,
+  };
+  if (factor)
+    user.factors.push({
+      id: randomUUID(),
+      status: "verified",
+      friendly_name: "phone",
+    });
   users.set(email, user);
   return user;
 }
-addUser("staff@example.test", { staff: true, factor: true, name: "Staff One", role: "owner" });
-addUser("helper@example.test", { staff: true, factor: true, name: "Helper Two" });
+addUser("staff@example.test", {
+  staff: true,
+  factor: true,
+  name: "Staff One",
+  role: "owner",
+});
+addUser("helper@example.test", {
+  staff: true,
+  factor: true,
+  name: "Helper Two",
+});
 addUser("outsider@example.test", { staff: false, factor: true, name: null });
-addUser("leaky@example.test", { staff: true, factor: true, name: "Leaky Test" });
+addUser("leaky@example.test", {
+  staff: true,
+  factor: true,
+  name: "Leaky Test",
+});
 addUser("down@example.test", { staff: true, factor: true, name: "Down Test" });
-addUser("empty@example.test", { staff: true, factor: true, name: "Empty Test" });
+addUser("empty@example.test", {
+  staff: true,
+  factor: true,
+  name: "Empty Test",
+});
 const byId = (id) => [...users.values()].find((u) => u.id === id);
 
 const sessions = new Map(); // session id -> { userId, aal, since, codeAt }
@@ -97,12 +143,25 @@ function issue(user, sessionId, aal, url, { codeChecked = false } = {}) {
   // The sign-in time stays with the session (a refresh or the second factor keeps it).
   // old-*: a full sign-in (password and code) that started more than 8 hours ago.
   const before = sessions.get(sessionId);
-  const since = /^old-/.test(user.email) && aal === "aal2" ? now() - 8 * 3600 - 60 : (before?.since ?? now());
+  const since =
+    /^old-/.test(user.email) && aal === "aal2"
+      ? now() - 8 * 3600 - 60
+      : (before?.since ?? now());
   // The last code check: now when this call checks one, else what the session had.
   // stale-*: the sign-in's own check is dated 10 minutes back (a later check is now).
   let codeAt = before?.codeAt ?? null;
-  if (codeChecked) codeAt = /^stale-/.test(user.email) && before?.aal !== "aal2" ? now() - 600 : now();
-  sessions.set(sessionId, { userId: user.id, aal, since, codeAt, synced: before?.synced ?? false });
+  if (codeChecked)
+    codeAt =
+      /^stale-/.test(user.email) && before?.aal !== "aal2"
+        ? now() - 600
+        : now();
+  sessions.set(sessionId, {
+    userId: user.id,
+    aal,
+    since,
+    codeAt,
+    synced: before?.synced ?? false,
+  });
   // The database's copy: is_staff_mfa() checks that the session exists and its age.
   quietly(async (pg) => {
     await pg.query(
@@ -205,7 +264,10 @@ function caller(headers, { tokenOnly = false } = {}) {
 
 /** The secret key's calls (the Auth admin API): the key in `apikey` or as the bearer. */
 function secretKeyCall(headers) {
-  const bearer = (headers.get("authorization") ?? "").replace(/^Bearer\s+/i, "");
+  const bearer = (headers.get("authorization") ?? "").replace(
+    /^Bearer\s+/i,
+    "",
+  );
   return headers.get("apikey") === SECRET_KEY || bearer === SECRET_KEY;
 }
 
@@ -213,21 +275,31 @@ function secretKeyCall(headers) {
 const STATUSES = ["new", "contacted", "booked", "closed", "spam"];
 const leads = Array.from({ length: 30 }, (_, i) => ({
   id: `00000000-0000-4000-8000-${String(i + 1).padStart(12, "0")}`,
-  created_at: new Date(Date.UTC(2026, 11, 9, 15, 0) - i * 3_600_000).toISOString(),
+  created_at: new Date(
+    Date.UTC(2026, 11, 9, 15, 0) - i * 3_600_000,
+  ).toISOString(),
   form: ["contact", "home", "callback"][i % 3],
-  first_name: i === 1 ? '=HYPERLINK("http://evil.test","Click")' : `Lead${i + 1}`,
+  first_name:
+    i === 1 ? '=HYPERLINK("http://evil.test","Click")' : `Lead${i + 1}`,
   last_name: i % 3 === 0 ? `Person${i + 1}` : null,
   company: i % 4 === 0 ? `Company ${i + 1}, LLC` : null,
   // Lead30, the oldest, wrote from Lead1's address too: Lead1 has "contacted us before" (Stage 3).
-  email: i === 29 ? "LEAD1@example.test " : i % 3 === 2 ? null : `lead${i + 1}@example.test`,
-  phone: i === 1 ? "+1 214 555 0102" : `214-555-01${String(i).padStart(2, "0")}`,
+  email:
+    i === 29
+      ? "LEAD1@example.test "
+      : i % 3 === 2
+        ? null
+        : `lead${i + 1}@example.test`,
+  phone:
+    i === 1 ? "+1 214 555 0102" : `214-555-01${String(i).padStart(2, "0")}`,
   preferred_contact: i % 3 === 2 ? null : "Email",
   industry: i % 3 === 0 ? "Restaurants" : null,
   service: "Tax Preparation",
   best_time: i % 3 === 2 ? "Morning" : null,
   heard_from: null,
   wants_updates: i % 2 === 0,
-  message: i % 3 === 2 ? null : `Hello, "question" number ${i + 1}.\nSecond line.`,
+  message:
+    i % 3 === 2 ? null : `Hello, "question" number ${i + 1}.\nSecond line.`,
   status: i < 18 ? "new" : STATUSES[i % 5],
 }));
 /*
@@ -240,7 +312,9 @@ for (let j = 1; j <= 12; j++) {
   leads.push({
     ...leads[0],
     id: `00000000-0000-4000-8000-${String(100 + j).padStart(12, "0")}`,
-    created_at: new Date(Date.UTC(2026, 11, 9, 15, 0) - 19.5 * 3_600_000 - j * 60_000).toISOString(),
+    created_at: new Date(
+      Date.UTC(2026, 11, 9, 15, 0) - 19.5 * 3_600_000 - j * 60_000,
+    ).toISOString(),
     form: ["contact", "home", "callback"][j % 3],
     first_name: `Spare${j}`,
     last_name: null,
@@ -263,8 +337,31 @@ const LEAD_COLUMNS = Object.keys(leads[0]);
  * is HISTORY_OLDEST. Their names, addresses and phones match no other test's search
  * (no "Lead", "Spare" or "lead1@"). empty@example.test still sees none of them.
  */
-const FIRST = ["Amina", "Omar", "Grace", "Daniel", "Priya", "Carlos", "Fatima", "James", "Mei", "Yusuf"];
-const LAST = ["Rahman", "Nguyen", "Patel", "Garcia", "Khan", "Johnson", "Ali", "Lopez", "Chen", "Ortiz", "Hassan"];
+const FIRST = [
+  "Amina",
+  "Omar",
+  "Grace",
+  "Daniel",
+  "Priya",
+  "Carlos",
+  "Fatima",
+  "James",
+  "Mei",
+  "Yusuf",
+];
+const LAST = [
+  "Rahman",
+  "Nguyen",
+  "Patel",
+  "Garcia",
+  "Khan",
+  "Johnson",
+  "Ali",
+  "Lopez",
+  "Chen",
+  "Ortiz",
+  "Hassan",
+];
 const SERVICES = [
   "Accounting & Bookkeeping",
   "Tax Services",
@@ -274,13 +371,25 @@ const SERVICES = [
   "Other",
 ];
 const HEARD = ["Google", "Friend / Referral", "Facebook", "Community", "Other"];
-const HISTORY_STATUS = ["closed", "contacted", "booked", "closed", "spam", "closed", "booked", "contacted", "closed"];
+const HISTORY_STATUS = [
+  "closed",
+  "contacted",
+  "booked",
+  "closed",
+  "spam",
+  "closed",
+  "booked",
+  "contacted",
+  "closed",
+];
 const OUTCOMES = ["client", "not_fit", "client", "no_reply"];
 const HOUR = 3_600_000;
 const historyStart = Date.UTC(2026, 11, 7, 14, 0); // Mon Dec 7 2026, 8:00 Central
 const history = Array.from({ length: 200 }, (_, k) => {
-  const at = historyStart - (k < 3 ? k * 3 : 9 + (k - 3) * 40 + (k % 5) * 3) * HOUR;
-  const status = k % 23 === 5 ? "new" : HISTORY_STATUS[k % HISTORY_STATUS.length];
+  const at =
+    historyStart - (k < 3 ? k * 3 : 9 + (k - 3) * 40 + (k % 5) * 3) * HOUR;
+  const status =
+    k % 23 === 5 ? "new" : HISTORY_STATUS[k % HISTORY_STATUS.length];
   const open = !["closed", "spam"].includes(status);
   const first = FIRST[k % FIRST.length];
   const last = LAST[(k * 7) % LAST.length];
@@ -293,16 +402,28 @@ const history = Array.from({ length: 200 }, (_, k) => {
     email: `${first.toLowerCase()}.${last.toLowerCase()}.${k + 1}@example.test`,
     phone: `972-555-${String(1000 + k)}`,
     preferred_contact: k % 2 === 0 ? "Email" : "Phone",
-    service: k % 13 === 7 ? null : SERVICES[[0, 1, 1, 2, 3, 1, 4, 0, 5, 1][k % 10]],
+    service:
+      k % 13 === 7 ? null : SERVICES[[0, 1, 1, 2, 3, 1, 4, 0, 5, 1][k % 10]],
     heard_from: k % 7 === 3 ? null : HEARD[[0, 1, 0, 2, 3, 0, 1, 4][k % 8]],
     wants_updates: k % 3 === 0,
     message: `A question about ${k % 2 === 0 ? "our books" : "this year's return"}.`,
     status,
     outcome: status === "closed" ? OUTCOMES[k % OUTCOMES.length] : null,
-    closed_at: status === "closed" ? new Date(at + (48 + (k % 5) * 24) * HOUR).toISOString() : null,
+    closed_at:
+      status === "closed"
+        ? new Date(at + (48 + (k % 5) * 24) * HOUR).toISOString()
+        : null,
     // staff@ (the owner) and helper@ take turns; every fifth open lead is given to nobody.
-    assigned: open && k % 5 !== 4 ? (k % 2 === 0 ? "staff@example.test" : "helper@example.test") : null,
-    follow_up_on: open && k % 3 === 0 ? new Date(at + 7 * 24 * HOUR).toISOString().slice(0, 10) : null,
+    assigned:
+      open && k % 5 !== 4
+        ? k % 2 === 0
+          ? "staff@example.test"
+          : "helper@example.test"
+        : null,
+    follow_up_on:
+      open && k % 3 === 0
+        ? new Date(at + 7 * 24 * HOUR).toISOString().slice(0, 10)
+        : null,
   };
 });
 export const HISTORY_OLDEST = `${history.at(-1).first_name} ${history.at(-1).last_name}`;
@@ -310,10 +431,15 @@ const HISTORY_COLUMNS = Object.keys(history[0]).filter((c) => c !== "assigned");
 /** First contact: the leads of this week and last week (from Nov 30), some hours after they came in. */
 const CONTACT_KINDS = ["spoke", "emailed", "voicemail", "no_answer"];
 const historyNotes = history
-  .filter((l, k) => Date.parse(l.created_at) >= Date.UTC(2026, 10, 30, 6) && k % 4 !== 3)
+  .filter(
+    (l, k) =>
+      Date.parse(l.created_at) >= Date.UTC(2026, 10, 30, 6) && k % 4 !== 3,
+  )
   .map((l, j) => ({
     lead_id: l.id,
-    at: new Date(Date.parse(l.created_at) + (2 + (j % 6) * 5) * HOUR).toISOString(),
+    at: new Date(
+      Date.parse(l.created_at) + (2 + (j % 6) * 5) * HOUR,
+    ).toISOString(),
     kind: CONTACT_KINDS[j % CONTACT_KINDS.length],
     author: j % 2 === 0 ? "staff@example.test" : "helper@example.test",
   }));
@@ -340,21 +466,20 @@ async function seed(pg) {
     );
   }
   for (const note of historyNotes) {
-    await pg.query("insert into public.lead_notes (lead_id, at, kind, author_id) values ($1, $2, $3, $4)", [
-      note.lead_id,
-      note.at,
-      note.kind,
-      idOf(note.author),
-    ]);
+    await pg.query(
+      "insert into public.lead_notes (lead_id, at, kind, author_id) values ($1, $2, $3, $4)",
+      [note.lead_id, note.at, note.kind, idOf(note.author)],
+    );
   }
   await pg.exec(VISIT_COUNTS);
   // Stage 8: the daily job's token, as the owner stores it (its SHA-256 only). The e2e
   // server gets the stand-in token from tests/e2e/form-env.ts (STUB_JOB_TOKEN); the app
   // never reads it: only the tests send it, as Vercel's cron call would.
   if (process.env.STUB_JOB_TOKEN) {
-    await pg.query("insert into private.job_token (token_hash) values (sha256(convert_to($1, 'UTF8')))", [
-      process.env.STUB_JOB_TOKEN,
-    ]);
+    await pg.query(
+      "insert into private.job_token (token_hash) values (sha256(convert_to($1, 'UTF8')))",
+      [process.env.STUB_JOB_TOKEN],
+    );
   }
 }
 
@@ -418,11 +543,17 @@ const insertFactor = (pg, user, f) =>
  * team_reset_mfa) are gone here too, so Auth answers as Supabase would afterwards.
  */
 async function pullBack(pg) {
-  const factors = new Set((await pg.query("select id from auth.mfa_factors")).rows.map((r) => r.id));
+  const factors = new Set(
+    (await pg.query("select id from auth.mfa_factors")).rows.map((r) => r.id),
+  );
   for (const user of users.values()) {
-    user.factors = user.factors.filter((f) => f.status !== "verified" || factors.has(f.id));
+    user.factors = user.factors.filter(
+      (f) => f.status !== "verified" || factors.has(f.id),
+    );
   }
-  const alive = new Set((await pg.query("select id from auth.sessions")).rows.map((r) => r.id));
+  const alive = new Set(
+    (await pg.query("select id from auth.sessions")).rows.map((r) => r.id),
+  );
   for (const [id, session] of sessions) {
     if (session.synced && !alive.has(id)) sessions.delete(id);
   }
@@ -432,6 +563,16 @@ async function pullBack(pg) {
 async function setPolicy(pg, policy) {
   await pg.exec("set local session_replication_role = replica");
   await pg.query("update public.firm_settings set mfa_policy = $1", [policy]);
+  await pg.exec("set local session_replication_role = origin");
+}
+
+/** The retention rule for this call only (no log row: the settings trigger is not run). */
+async function setRetention(pg, { months, changedOn }) {
+  await pg.exec("set local session_replication_role = replica");
+  await pg.query(
+    "update public.firm_settings set retention_months = $1, retention_changed_on = $2",
+    [months, changedOn],
+  );
   await pg.exec("set local session_replication_role = origin");
 }
 
@@ -448,7 +589,9 @@ const db = (fn) =>
  * instead of an unhandled rejection stopping the e2e server.
  */
 function quietly(fn) {
-  db(fn).catch((err) => console.error(`[stub-db] session write failed (${err?.code ?? "error"})`));
+  db(fn).catch((err) =>
+    console.error(`[stub-db] session write failed (${err?.code ?? "error"})`),
+  );
 }
 
 /** Starts the database and copies the people into it (see outside-services.mjs). */
@@ -460,13 +603,19 @@ async function rpc(fn, args, who) {
   if (!who) return dbRpc(seed, fn, args, null);
   // The leads list's function (admin_leads; Phase 5's admin_list_leads was dropped in Stage 8),
   // and the Dashboard's (Stage 7), where sign-in now lands.
-  if (["admin_leads", "admin_dashboard"].includes(fn) && who.user.email === "down@example.test") {
+  if (
+    ["admin_leads", "admin_dashboard"].includes(fn) &&
+    who.user.email === "down@example.test"
+  ) {
     return [503, { code: "PGRST002", message: "stub: database unavailable" }];
   }
   await db(async () => {});
   // leaky: the database "forgets" its rules: it is told the session passed the second
   // factor. The app must still refuse, because the token itself says aal1.
-  const claims = who.user.email === "leaky@example.test" ? { ...who.claims, aal: "aal2" } : who.claims;
+  const claims =
+    who.user.email === "leaky@example.test"
+      ? { ...who.claims, aal: "aal2" }
+      : who.claims;
   // empty: the database has no leads for this person (launch day); nothing is kept.
   const options =
     who.user.email === "empty@example.test"
@@ -478,8 +627,28 @@ async function rpc(fn, args, who) {
   if (user.policy) {
     options.before = (pg) => setPolicy(pg, user.policy);
     options.after = async (pg) => {
-      user.policy = (await pg.query("select mfa_policy from public.firm_settings")).rows[0].mfa_policy;
+      user.policy = (
+        await pg.query("select mfa_policy from public.firm_settings")
+      ).rows[0].mfa_policy;
       await setPolicy(pg, "required");
+    };
+  }
+  // After v2 (P4): this person's own retention rule, the same way; off again for everyone else.
+  if (user.retention) {
+    const [before, after] = [options.before, options.after];
+    options.before = async (pg) => {
+      await before?.(pg);
+      await setRetention(pg, user.retention);
+    };
+    options.after = async (pg) => {
+      const [row] = (
+        await pg.query(
+          "select retention_months, retention_changed_on::text as changed from public.firm_settings",
+        )
+      ).rows;
+      user.retention = { months: row.retention_months, changedOn: row.changed };
+      await setRetention(pg, { months: null, changedOn: null });
+      await after?.(pg);
     };
   }
   const result = await dbRpc(seed, fn, args, claims, options);
@@ -489,20 +658,73 @@ async function rpc(fn, args, who) {
 
 /* ── Stage 5: people created on first sign-in, the Auth admin API ──────────────── */
 function newStage5Person(email) {
-  const m = /^(opt|optf|optown|policy|team|mate|asg)-[a-z0-9-]+@example\.test$/.exec(email);
+  const m =
+    /^(opt|optf|optown|policy|team|mate|asg|ret)-[a-z0-9-]+@example\.test$/.exec(
+      email,
+    );
   if (!m) return null;
   return {
-    opt: () => addUser(email, { staff: true, factor: false, name: "Optional Staff", policy: "optional" }),
-    optf: () => addUser(email, { staff: true, factor: true, name: "Optional Factor", policy: "optional" }),
+    opt: () =>
+      addUser(email, {
+        staff: true,
+        factor: false,
+        name: "Optional Staff",
+        policy: "optional",
+      }),
+    optf: () =>
+      addUser(email, {
+        staff: true,
+        factor: true,
+        name: "Optional Factor",
+        policy: "optional",
+      }),
     optown: () =>
-      addUser(email, { staff: true, factor: false, name: "Optional Owner", role: "owner", policy: "optional" }),
+      addUser(email, {
+        staff: true,
+        factor: false,
+        name: "Optional Owner",
+        role: "owner",
+        policy: "optional",
+      }),
     policy: () =>
-      addUser(email, { staff: true, factor: true, name: "Policy Owner", role: "owner", policy: "required" }),
-    team: () => addUser(email, { staff: true, factor: true, name: "Team Owner", role: "owner" }),
-    mate: () => addUser(email, { staff: true, factor: true, name: "Team Mate" }),
+      addUser(email, {
+        staff: true,
+        factor: true,
+        name: "Policy Owner",
+        role: "owner",
+        policy: "required",
+      }),
+    team: () =>
+      addUser(email, {
+        staff: true,
+        factor: true,
+        name: "Team Owner",
+        role: "owner",
+      }),
+    mate: () =>
+      addUser(email, { staff: true, factor: true, name: "Team Mate" }),
     // After v2 (P3): someone to give leads to, with a name of their own per browser and
     // width (the assignment email's 10-minute limit is per person).
-    asg: () => addUser(email, { staff: true, factor: true, name: `Assignee ${email.slice(4, email.indexOf("@"))}` }),
+    asg: () =>
+      addUser(email, {
+        staff: true,
+        factor: true,
+        name: `Assignee ${email.slice(4, email.indexOf("@"))}`,
+      }),
+    // After v2 (P4): an owner with a retention rule of their own (off to begin with), so
+    // the four browsers and widths never share the firm's one setting.
+    ret: () =>
+      Object.assign(
+        addUser(email, {
+          staff: true,
+          factor: true,
+          name: "Retention Owner",
+          role: "owner",
+        }),
+        {
+          retention: { months: null, changedOn: null },
+        },
+      ),
   }[m[1]]();
 }
 
@@ -520,24 +742,53 @@ function adminRoute(method, path, body, record) {
   if (method === "POST" && path === "/invite") {
     const email = String(body.email ?? "").toLowerCase();
     record({ email, aal: null, admin: "invite" });
-    if (/^noinvite-/.test(email)) return authError(500, "unexpected_failure", "stub: the email could not be sent");
+    if (/^noinvite-/.test(email))
+      return authError(
+        500,
+        "unexpected_failure",
+        "stub: the email could not be sent",
+      );
     let user = users.get(email);
     // Supabase: an address that accepted already cannot be invited (422); one that did not
     // gets the invitation again.
     if (user?.confirmed)
-      return authError(422, "email_exists", "A user with this email address has already been registered");
-    user ??= addUser(email, { staff: false, factor: false, name: null, confirmed: false });
+      return authError(
+        422,
+        "email_exists",
+        "A user with this email address has already been registered",
+      );
+    user ??= addUser(email, {
+      staff: false,
+      factor: false,
+      name: null,
+      confirmed: false,
+    });
     const tokenHash = `invt_${randomUUID().replaceAll("-", "")}`;
     links.set(tokenHash, { email, type: "invite", used: false });
-    record({ kind: "auth-email", type: "invite", email, token_hash: tokenHash });
+    record({
+      kind: "auth-email",
+      type: "invite",
+      email,
+      token_hash: tokenHash,
+    });
     return [200, publicUser(user)];
   }
   const m = /^\/admin\/users\/([0-9a-f-]{36})$/.exec(path);
   if (method === "PUT" && m) {
     const user = byId(m[1]);
-    record({ email: user?.email ?? null, aal: null, admin: "update-user", ban: body.ban_duration ?? null });
+    record({
+      email: user?.email ?? null,
+      aal: null,
+      admin: "update-user",
+      ban: body.ban_duration ?? null,
+    });
     if (!user) return authError(404, "user_not_found", "User not found");
-    if (/^noban-/.test(user.email)) return authError(500, "unexpected_failure", "stub: the change did not work");
+    if (/^noban-/.test(user.email))
+      return authError(
+        500,
+        "unexpected_failure",
+        "stub: the change did not work",
+      );
     if (typeof body.ban_duration === "string") {
       user.banned = body.ban_duration !== "none";
       quietly((pg) =>
@@ -553,7 +804,10 @@ function adminRoute(method, path, body, record) {
 }
 
 /* ── HTTP ────────────────────────────────────────────────────────────────────── */
-const authError = (status, code, msg = code) => [status, { code, msg, error_code: code, message: msg }];
+const authError = (status, code, msg = code) => [
+  status,
+  { code, msg, error_code: code, message: msg },
+];
 
 function strong(password) {
   return (
@@ -568,21 +822,40 @@ function strong(password) {
 function authRoute(method, path, query, body, headers, url, record) {
   const captchaOk = body?.gotrue_meta_security?.captcha_token === DUMMY_TOKEN;
 
-  if (method === "GET" && path === "/.well-known/jwks.json") return [200, { keys: [JWK] }];
+  if (method === "GET" && path === "/.well-known/jwks.json")
+    return [200, { keys: [JWK] }];
 
-  if (method === "POST" && path === "/token" && query.get("grant_type") === "password") {
+  if (
+    method === "POST" &&
+    path === "/token" &&
+    query.get("grant_type") === "password"
+  ) {
     const email = String(body.email ?? "").toLowerCase();
     record({ email, aal: null });
-    if (!captchaOk) return authError(400, "captcha_failed", "captcha protection: request disallowed");
+    if (!captchaOk)
+      return authError(
+        400,
+        "captcha_failed",
+        "captcha protection: request disallowed",
+      );
     if (email === "ratelimited@example.test")
-      return authError(429, "over_request_rate_limit", "Request rate limit reached");
+      return authError(
+        429,
+        "over_request_rate_limit",
+        "Request rate limit reached",
+      );
     let user = users.get(email);
     if (!user && /^enrol-[a-z0-9-]+@example\.test$/.test(email))
       user = addUser(email, { staff: true, factor: false, name: "New Staff" });
     if (!user && /^old-[a-z0-9-]+@example\.test$/.test(email))
       user = addUser(email, { staff: true, factor: true, name: "Old Session" });
     if (!user && /^stale-[a-z0-9-]+@example\.test$/.test(email))
-      user = addUser(email, { staff: true, factor: true, name: "Stale Owner", role: "owner" });
+      user = addUser(email, {
+        staff: true,
+        factor: true,
+        name: "Stale Owner",
+        role: "owner",
+      });
     user ??= newStage5Person(email);
     if (!user || user.password !== body.password)
       return authError(400, "invalid_credentials", "Invalid login credentials");
@@ -591,12 +864,18 @@ function authRoute(method, path, query, body, headers, url, record) {
     return [200, issue(user, randomUUID(), "aal1", url)];
   }
 
-  if (method === "POST" && path === "/token" && query.get("grant_type") === "refresh_token") {
+  if (
+    method === "POST" &&
+    path === "/token" &&
+    query.get("grant_type") === "refresh_token"
+  ) {
     const sid = refreshTokens.get(body.refresh_token);
     refreshTokens.delete(body.refresh_token);
     const session = sid && sessions.get(sid);
-    if (!session) return authError(400, "refresh_token_not_found", "Invalid Refresh Token");
-    if (byId(session.userId).banned) return authError(400, "user_banned", "User is banned");
+    if (!session)
+      return authError(400, "refresh_token_not_found", "Invalid Refresh Token");
+    if (byId(session.userId).banned)
+      return authError(400, "user_banned", "User is banned");
     return [200, issue(byId(session.userId), sid, session.aal, url)];
   }
 
@@ -610,7 +889,12 @@ function authRoute(method, path, query, body, headers, url, record) {
     if (users.has(email)) {
       const tokenHash = `rec_${randomUUID().replaceAll("-", "")}`;
       links.set(tokenHash, { email, type: "recovery", used: false });
-      record({ kind: "auth-email", type: "recovery", email, token_hash: tokenHash });
+      record({
+        kind: "auth-email",
+        type: "recovery",
+        email,
+        token_hash: tokenHash,
+      });
     }
     return [200, {}];
   }
@@ -621,14 +905,27 @@ function authRoute(method, path, query, body, headers, url, record) {
     let link = links.get(tokenHash);
     const invite = /^inv_([a-z0-9-]+)_[A-Za-z0-9-]{4,}$/.exec(tokenHash);
     if (!link && invite && body.type === "invite") {
-      link = { email: `${invite[1]}@example.test`, type: "invite", used: false };
+      link = {
+        email: `${invite[1]}@example.test`,
+        type: "invite",
+        used: false,
+      };
       links.set(tokenHash, link);
     }
     if (!link || link.used || link.type !== body.type)
-      return authError(403, "otp_expired", "Email link is invalid or has expired");
+      return authError(
+        403,
+        "otp_expired",
+        "Email link is invalid or has expired",
+      );
     link.used = true;
     let user = users.get(link.email);
-    if (!user) user = addUser(link.email, { staff: true, factor: false, name: "Invited Staff" });
+    if (!user)
+      user = addUser(link.email, {
+        staff: true,
+        factor: false,
+        name: "Invited Staff",
+      });
     if (user.banned) return authError(400, "user_banned", "User is banned");
     if (link.type === "invite") user.password = randomUUID(); // not usable until set
     // Accepting the link confirms the address and signs the person in (Supabase does both).
@@ -639,7 +936,12 @@ function authRoute(method, path, query, body, headers, url, record) {
 
   // The Auth admin API: only the secret key (D). Nothing else in the app has it.
   if (path === "/invite" || path.startsWith("/admin/")) {
-    if (!secretKeyCall(headers)) return authError(401, "no_authorization", "This endpoint requires a valid key");
+    if (!secretKeyCall(headers))
+      return authError(
+        401,
+        "no_authorization",
+        "This endpoint requires a valid key",
+      );
     return adminRoute(method, path, body, record);
   }
 
@@ -651,18 +953,33 @@ function authRoute(method, path, query, body, headers, url, record) {
 
   if (method === "PUT" && path === "/user") {
     if (typeof body.password === "string") {
-      if (who.user.factors.some((f) => f.status === "verified") && who.claims.aal !== "aal2") {
-        return authError(401, "insufficient_aal", "AAL2 session is required to update the password");
+      if (
+        who.user.factors.some((f) => f.status === "verified") &&
+        who.claims.aal !== "aal2"
+      ) {
+        return authError(
+          401,
+          "insufficient_aal",
+          "AAL2 session is required to update the password",
+        );
       }
       if (!strong(body.password))
-        return authError(422, "weak_password", "Password is known to be weak and easy to guess");
-      if (body.password === who.user.password) return authError(422, "same_password");
+        return authError(
+          422,
+          "weak_password",
+          "Password is known to be weak and easy to guess",
+        );
+      if (body.password === who.user.password)
+        return authError(422, "same_password");
       who.user.password = body.password;
       // The database's copy changes too, so the Auth trigger logs password_changed (C2).
       // Never the password itself: a made-up hash.
       const user = who.user;
       quietly((pg) =>
-        pg.query("update auth.users set encrypted_password = $2 where id = $1", [user.id, `$stub$${randomUUID()}`]),
+        pg.query(
+          "update auth.users set encrypted_password = $2 where id = $1",
+          [user.id, `$stub$${randomUUID()}`],
+        ),
       );
     }
     return [200, publicUser(who.user)];
@@ -670,12 +987,20 @@ function authRoute(method, path, query, body, headers, url, record) {
 
   if (method === "POST" && path === "/logout") {
     sessions.delete(who.claims.session_id);
-    quietly((pg) => pg.query("DELETE FROM auth.sessions WHERE id = $1", [who.claims.session_id]));
+    quietly((pg) =>
+      pg.query("DELETE FROM auth.sessions WHERE id = $1", [
+        who.claims.session_id,
+      ]),
+    );
     return [204, null];
   }
 
   if (method === "POST" && path === "/factors") {
-    const factor = { id: randomUUID(), status: "unverified", friendly_name: body.friendly_name };
+    const factor = {
+      id: randomUUID(),
+      status: "unverified",
+      friendly_name: body.friendly_name,
+    };
     who.user.factors.push(factor);
     const secret = createHash("sha256")
       .update(factor.id)
@@ -701,34 +1026,53 @@ function authRoute(method, path, query, body, headers, url, record) {
     ];
   }
 
-  const factorMatch = /^\/factors\/([0-9a-f-]+)(\/challenge|\/verify)?$/.exec(path);
+  const factorMatch = /^\/factors\/([0-9a-f-]+)(\/challenge|\/verify)?$/.exec(
+    path,
+  );
   if (factorMatch) {
     const factor = who.user.factors.find((f) => f.id === factorMatch[1]);
     if (!factor) return authError(404, "mfa_factor_not_found");
     if (method === "DELETE" && !factorMatch[2]) {
       // As Supabase: removing a verified authenticator needs a session that passed it (aal2).
       if (factor.status === "verified" && who.claims.aal !== "aal2") {
-        return authError(403, "insufficient_aal", "AAL2 required to unenroll verified factor");
+        return authError(
+          403,
+          "insufficient_aal",
+          "AAL2 required to unenroll verified factor",
+        );
       }
       who.user.factors = who.user.factors.filter((f) => f !== factor);
       // The database's copy; the Auth trigger logs mfa_removed for a verified one.
       if (factor.status === "verified")
-        quietly((pg) => pg.query("delete from auth.mfa_factors where id = $1", [factor.id]));
+        quietly((pg) =>
+          pg.query("delete from auth.mfa_factors where id = $1", [factor.id]),
+        );
       return [200, { id: factor.id }];
     }
     if (method === "POST" && factorMatch[2] === "/challenge") {
       return [200, { id: randomUUID(), type: "totp", expires_at: now() + 300 }];
     }
     if (method === "POST" && factorMatch[2] === "/verify") {
-      if (body.code === "999999") return authError(429, "over_request_rate_limit");
-      if (body.code !== GOOD_CODE) return authError(422, "mfa_verification_failed", "Invalid TOTP code entered");
+      if (body.code === "999999")
+        return authError(429, "over_request_rate_limit");
+      if (body.code !== GOOD_CODE)
+        return authError(
+          422,
+          "mfa_verification_failed",
+          "Invalid TOTP code entered",
+        );
       if (factor.status !== "verified") {
         factor.status = "verified";
         // A new authenticator: the database's copy, and the Auth trigger logs mfa_enrolled.
         const user = who.user;
         quietly((pg) => insertFactor(pg, user, factor));
       }
-      return [200, issue(who.user, who.claims.session_id, "aal2", url, { codeChecked: true })];
+      return [
+        200,
+        issue(who.user, who.claims.session_id, "aal2", url, {
+          codeChecked: true,
+        }),
+      ];
     }
   }
   return authError(404, "not_found", `stub: ${method} ${path}`);
@@ -738,18 +1082,35 @@ function authRoute(method, path, query, body, headers, url, record) {
  * Answers a request to the stub Supabase URL, or returns null when it is not one of
  * the admin's (the caller handles the lead form's insert).
  */
-export async function handleSupabaseAdmin(url, method, bodyText, headers, record) {
+export async function handleSupabaseAdmin(
+  url,
+  method,
+  bodyText,
+  headers,
+  record,
+) {
   const body = bodyText ? JSON.parse(bodyText) : {};
   let result = null;
   if (url.pathname.startsWith("/auth/v1/")) {
     const path = url.pathname.slice("/auth/v1".length);
-    result = authRoute(method, path, url.searchParams, body, headers, url, (e) =>
-      record({ kind: "supabase-auth", path, ...e }),
+    result = authRoute(
+      method,
+      path,
+      url.searchParams,
+      body,
+      headers,
+      url,
+      (e) => record({ kind: "supabase-auth", path, ...e }),
     );
   } else if (method === "POST" && url.pathname.startsWith("/rest/v1/rpc/")) {
     const fn = url.pathname.slice("/rest/v1/rpc/".length);
     const who = caller(headers, { tokenOnly: true });
-    record({ kind: "supabase-rpc", fn, email: who?.user.email ?? null, aal: who?.claims.aal ?? null });
+    record({
+      kind: "supabase-rpc",
+      fn,
+      email: who?.user.email ?? null,
+      aal: who?.claims.aal ?? null,
+    });
     result = await rpc(fn, body, who);
   }
   if (!result) return null;
@@ -757,5 +1118,8 @@ export async function handleSupabaseAdmin(url, method, bodyText, headers, record
   record({ kind: "supabase-answer", path: url.pathname, status });
   return payload === null
     ? new Response(null, { status })
-    : new Response(JSON.stringify(payload), { status, headers: { "content-type": "application/json" } });
+    : new Response(JSON.stringify(payload), {
+        status,
+        headers: { "content-type": "application/json" },
+      });
 }

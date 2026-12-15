@@ -80,7 +80,7 @@ The firm answered a second document, "information we need from the firm" (59 ite
 | D47 | Review of the form messages | Not needed | Recorded (`docs/01-PROJECT.md`) |
 | D48 | Career, no openings | "Please check back for future career opportunities." | Career: "No openings right now. Please check back for future career opportunities." |
 | D50 | Equal-opportunity line | The firm's text | Career: a third paragraph after the resume line |
-| D54 | How long a lead is kept | 1 year | Recorded (`docs/01-PROJECT.md`). Automatic deletion is not built yet |
+| D54 | How long a lead is kept | 1 year | Recorded (`docs/01-PROJECT.md`). Automatic deletion built off (P4, `docs/admin-v2-plan.md`); an owner turns it on at 12 months |
 | D56 | Who hosts the firm's email | Answered with an email address | Still open |
 | D57 | The accounts | Move to info@shcpausa.com before launch | Recorded (`docs/01-PROJECT.md`) |
 | D59 | Launch date | January 1, 2027 | Recorded (`docs/01-PROJECT.md`) |

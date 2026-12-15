@@ -1,4 +1,10 @@
-export type Json = string | number | boolean | null | { [key: string]: Json | undefined } | Json[];
+export type Json =
+  | string
+  | number
+  | boolean
+  | null
+  | { [key: string]: Json | undefined }
+  | Json[];
 
 export type Database = {
   // Allows to automatically instantiate createClient with right options
@@ -272,61 +278,129 @@ export type Database = {
         Returns: Json;
       };
       admin_audit_export: {
-        Args: { p_person?: string; p_action?: string; p_lead?: string; p_from?: string; p_to?: string };
+        Args: {
+          p_person?: string;
+          p_action?: string;
+          p_lead?: string;
+          p_from?: string;
+          p_to?: string;
+        };
         Returns: Json;
       };
       // Stage 5 (supabase/migrations/20261211120000_admin_v2_team_settings.sql).
       admin_me: { Args: Record<PropertyKey, never>; Returns: Json };
       team_list: { Args: Record<PropertyKey, never>; Returns: Json };
       team_begin_invite: {
-        Args: { p_email: string; p_name: string; p_role: Database["public"]["Enums"]["staff_role"] };
+        Args: {
+          p_email: string;
+          p_name: string;
+          p_role: Database["public"]["Enums"]["staff_role"];
+        };
         Returns: Json;
       };
       team_add_member: {
-        Args: { p_user: string; p_email: string; p_name: string; p_role: Database["public"]["Enums"]["staff_role"] };
+        Args: {
+          p_user: string;
+          p_email: string;
+          p_name: string;
+          p_role: Database["public"]["Enums"]["staff_role"];
+        };
         Returns: undefined;
       };
       team_set_role: {
-        Args: { p_user: string; p_role: Database["public"]["Enums"]["staff_role"] };
+        Args: {
+          p_user: string;
+          p_role: Database["public"]["Enums"]["staff_role"];
+        };
         Returns: undefined;
       };
-      team_remove: { Args: { p_user: string; p_reason: string }; Returns: Json };
+      team_remove: {
+        Args: { p_user: string; p_reason: string };
+        Returns: Json;
+      };
       team_withdraw_invite: { Args: { p_user: string }; Returns: Json };
       team_resend_invite: { Args: { p_user: string }; Returns: string };
       team_restore: {
-        Args: { p_user: string; p_role: Database["public"]["Enums"]["staff_role"] };
+        Args: {
+          p_user: string;
+          p_role: Database["public"]["Enums"]["staff_role"];
+        };
         Returns: Json;
       };
       team_log_sign_in: {
-        Args: { p_user: string; p_blocked: boolean; p_ok: boolean; p_code?: string };
+        Args: {
+          p_user: string;
+          p_blocked: boolean;
+          p_ok: boolean;
+          p_code?: string;
+        };
         Returns: undefined;
       };
       team_reset_mfa: { Args: { p_user: string }; Returns: number };
-      settings_set_mfa_policy: { Args: { p_policy: string; p_acknowledged: boolean }; Returns: string };
+      settings_set_mfa_policy: {
+        Args: { p_policy: string; p_acknowledged: boolean };
+        Returns: string;
+      };
       // Stage 6 (supabase/migrations/20261211164739_admin_v2_visits.sql). record_visit is
       // called by the /v route with fetch (src/lib/visits/record.ts), never through this client.
       admin_visits: { Args: { p_from: string; p_to: string }; Returns: Json };
       record_visit: {
-        Args: { p_token: string; p_path: string; p_source: string; p_entry: boolean; p_visitor?: string | null };
+        Args: {
+          p_token: string;
+          p_path: string;
+          p_source: string;
+          p_entry: boolean;
+          p_visitor?: string | null;
+        };
         Returns: undefined;
       };
       // Stage 8 (supabase/migrations/20261213050319_admin_v2_daily_job.sql). The daily job's
       // two functions are called by /cron/daily with fetch (src/lib/jobs/daily.ts), never
       // through this client.
-      admin_chain_entry: { Args: { p_entry?: number | null; p_note?: number | null }; Returns: Json };
+      admin_chain_entry: {
+        Args: { p_entry?: number | null; p_note?: number | null };
+        Returns: Json;
+      };
       run_daily_job: { Args: { p_token: string }; Returns: Json };
-      daily_job_email_sent: { Args: { p_token: string; p_day: string }; Returns: boolean };
+      daily_job_email_sent: {
+        Args: { p_token: string; p_day: string };
+        Returns: boolean;
+      };
       // After v2, P1 (supabase/migrations/20261213230218_after_v2_weekly_numbers.sql): the Monday
       // email's lead numbers, also called by /cron/daily with fetch.
-      daily_job_lead_numbers: { Args: { p_token: string; p_new_before: string }; Returns: Json };
+      daily_job_lead_numbers: {
+        Args: { p_token: string; p_new_before: string };
+        Returns: Json;
+      };
       // After v2, P2 (supabase/migrations/20261213233606_after_v2_note_templates.sql).
-      settings_note_templates: { Args: Record<PropertyKey, never>; Returns: Json };
-      settings_add_template: { Args: { p_title: string; p_body: string }; Returns: string };
-      settings_change_template: { Args: { p_id: string; p_title: string; p_body: string }; Returns: string };
+      settings_note_templates: {
+        Args: Record<PropertyKey, never>;
+        Returns: Json;
+      };
+      settings_add_template: {
+        Args: { p_title: string; p_body: string };
+        Returns: string;
+      };
+      settings_change_template: {
+        Args: { p_id: string; p_title: string; p_body: string };
+        Returns: string;
+      };
       settings_remove_template: { Args: { p_id: string }; Returns: string };
+      // After v2, P4 (supabase/migrations/20261215111104_after_v2_retention.sql): the retention
+      // rule (owner). daily_job_retention is called by /cron/daily with fetch, never through
+      // this client.
+      settings_retention: { Args: Record<PropertyKey, never>; Returns: Json };
+      settings_set_retention: {
+        Args: { p_months: number | null };
+        Returns: number | null;
+      };
+      daily_job_retention: { Args: { p_token: string }; Returns: Json };
       // After v2, P3 (supabase/migrations/20261214003214_after_v2_assignment_email.sql): the
       // assignment with the email's notice ({ n, notice }); the notice stays on the server.
-      admin_assign_notify: { Args: { p_ids: string[]; p_person: string | null }; Returns: Json };
+      admin_assign_notify: {
+        Args: { p_ids: string[]; p_person: string | null };
+        Returns: Json;
+      };
       admin_bulk_notify: {
         Args: {
           p_ids: string[];
@@ -342,7 +416,13 @@ export type Database = {
       lead_status: "new" | "contacted" | "booked" | "closed" | "spam";
       staff_role: "owner" | "staff";
       lead_outcome: "client" | "not_fit" | "no_reply" | "not_recorded";
-      note_kind: "note" | "no_answer" | "voicemail" | "emailed" | "spoke" | "carried_over";
+      note_kind:
+        | "note"
+        | "no_answer"
+        | "voicemail"
+        | "emailed"
+        | "spoke"
+        | "carried_over";
     };
     CompositeTypes: {
       [_ in never]: never;
@@ -352,11 +432,15 @@ export type Database = {
 
 type DatabaseWithoutInternals = Omit<Database, "__InternalSupabase">;
 
-type DefaultSchema = DatabaseWithoutInternals[Extract<keyof Database, "public">];
+type DefaultSchema = DatabaseWithoutInternals[Extract<
+  keyof Database,
+  "public"
+>];
 
 export type Tables<
   DefaultSchemaTableNameOrOptions extends
-    keyof (DefaultSchema["Tables"] & DefaultSchema["Views"]) | { schema: keyof DatabaseWithoutInternals },
+    | keyof (DefaultSchema["Tables"] & DefaultSchema["Views"])
+    | { schema: keyof DatabaseWithoutInternals },
   TableName extends (DefaultSchemaTableNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals;
   }
@@ -372,8 +456,10 @@ export type Tables<
     }
     ? R
     : never
-  : DefaultSchemaTableNameOrOptions extends keyof (DefaultSchema["Tables"] & DefaultSchema["Views"])
-    ? (DefaultSchema["Tables"] & DefaultSchema["Views"])[DefaultSchemaTableNameOrOptions] extends {
+  : DefaultSchemaTableNameOrOptions extends keyof (DefaultSchema["Tables"] &
+        DefaultSchema["Views"])
+    ? (DefaultSchema["Tables"] &
+        DefaultSchema["Views"])[DefaultSchemaTableNameOrOptions] extends {
         Row: infer R;
       }
       ? R
@@ -381,7 +467,8 @@ export type Tables<
     : never;
 
 export type TablesInsert<
-  DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"] | { schema: keyof DatabaseWithoutInternals },
+  DefaultSchemaTableNameOrOptions extends
+    keyof DefaultSchema["Tables"] | { schema: keyof DatabaseWithoutInternals },
   TableName extends (DefaultSchemaTableNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals;
   }
@@ -404,7 +491,8 @@ export type TablesInsert<
     : never;
 
 export type TablesUpdate<
-  DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"] | { schema: keyof DatabaseWithoutInternals },
+  DefaultSchemaTableNameOrOptions extends
+    keyof DefaultSchema["Tables"] | { schema: keyof DatabaseWithoutInternals },
   TableName extends (DefaultSchemaTableNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals;
   }
@@ -427,7 +515,8 @@ export type TablesUpdate<
     : never;
 
 export type Enums<
-  DefaultSchemaEnumNameOrOptions extends keyof DefaultSchema["Enums"] | { schema: keyof DatabaseWithoutInternals },
+  DefaultSchemaEnumNameOrOptions extends
+    keyof DefaultSchema["Enums"] | { schema: keyof DatabaseWithoutInternals },
   EnumName extends (DefaultSchemaEnumNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals;
   }
@@ -443,7 +532,8 @@ export type Enums<
 
 export type CompositeTypes<
   PublicCompositeTypeNameOrOptions extends
-    keyof DefaultSchema["CompositeTypes"] | { schema: keyof DatabaseWithoutInternals },
+    | keyof DefaultSchema["CompositeTypes"]
+    | { schema: keyof DatabaseWithoutInternals },
   CompositeTypeName extends (PublicCompositeTypeNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals;
   }

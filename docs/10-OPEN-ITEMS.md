@@ -10,6 +10,14 @@ The firm's own full checklist (51 items when the package was made) is `docs/hand
 
 **2026-12-15:** the firm answered a second document (59 items, D1 to D59; each answer with its D number: `handoff/03-Information-Checklist.md`). The items it closes are removed below; the decisions are recorded in `01-PROJECT.md`.
 
+**Launch on January 1, 2027 (D59):** the steps in order, with proposed latest dates: `runbooks/launch.md`. What the firm still has to send, most urgent first: `firm/before-launch.md`. The proposed dates need the firm's answers to the five approvals, the paid plans and the account questions by December 18, 2026.
+
+## Found while writing the launch runbook (2026-12-15)
+
+- **The visit counter's firewall limit on Pro** is given twice in `admin-v2-plan.md`: 30 a minute (N-D11) and 60 a minute with a 1-minute deny (G5). The owner picks one when setting the rule; it matters only once the visit counter is on
+- **Supabase Site URL:** `09-LAUNCH-CHECKLIST.md` and `08-SETUP.md` said the bare domain; the site's address is `https://www.shafiqhasancpa.com` (`site.domain`). The checklist and the runbook now say `www`; `08-SETUP.md` points to them
+- **What dev.shafiqhasancpa.com shows after launch** is not decided (proposed in the runbook: a redirect to `www`)
+
 ## Waiting for Shafiq Hasan himself
 
 - The items of the second document whose answer was only his name: D3, D8, D11 to D15, the answers to D26, D33, D43, D44, D49, D52, D53, D55 and D58

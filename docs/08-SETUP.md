@@ -244,8 +244,8 @@ The owner does these, in this order. Claude never runs a command against the rem
 - **Authentication → Multi-Factor:** TOTP (App Authenticator) **Enabled**. Phone: **off**.
 - **Project Settings → JWT Keys:** the current signing key must be **ECC (P-256)**, so `getClaims()` checks tokens locally. If it is still the legacy HS256 secret, stop and tell the developer.
 - **Authentication → URL Configuration:**
-  - Site URL: `https://dev.shafiqhasancpa.com` (change to `https://shafiqhasancpa.com` on launch day).
-  - Redirect URLs: `https://dev.shafiqhasancpa.com/admin/**` and `https://shafiqhasancpa.com/admin/**`.
+  - Site URL: `https://dev.shafiqhasancpa.com` (change to `https://www.shafiqhasancpa.com` on launch day, the site's address in `site.domain`; `docs/runbooks/launch.md` step E4).
+  - Redirect URLs: `https://dev.shafiqhasancpa.com/admin/**` and `https://shafiqhasancpa.com/admin/**`; add `https://www.shafiqhasancpa.com/admin/**` on launch day.
 - **Authentication → Emails → Templates** (after the SMTP step below; a Free project on the built-in email cannot edit templates):
   - **Invite user**, subject `You're invited to the Shafiq Hasan CPA staff admin`, body:
     ```html

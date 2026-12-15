@@ -4,6 +4,8 @@ Made on 2026-12-14 from `docs/10-OPEN-ITEMS.md` and the content check (`npm run 
 
 Please answer in writing (email is fine). When you approve a section, say so in writing too: only the firm approves its text.
 
+The short list of what is needed before the launch on January 1, 2027, most urgent first: `docs/firm/before-launch.md`.
+
 Still waiting for Shafiq Hasan himself: the items of the second document whose answer was only his name (D3, D8, D11 to D15, the answers to D26, D33, D43, D44, D49, D52, D53, D55 and D58), and D56 (which company hosts the firm's email; the answer was an email address).
 
 ## Part 1. Needed before the site can go live (5)

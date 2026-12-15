@@ -223,13 +223,22 @@ test.describe("Map (the component of the Contact page, on /dev/components with a
 });
 
 test.describe("Free Consultation", () => {
-  test("no booking section and no banner line (Q25, Q26): no frame, no yellow marker", async ({ page }) => {
+  test("no booking section (Q26, D31): no frame; the banner line (D34) and What to expect, no yellow marker", async ({
+    page,
+  }) => {
     await open(page, "/free-consultation");
     await expect(page.locator('[data-section="booking"]')).toHaveCount(0);
     await expect(page.locator("main iframe")).toHaveCount(0);
     const banner = page.locator('[data-section="banner"]');
-    await expect(banner.locator(".banner-text")).toHaveCount(0);
+    await expect(banner.locator(".banner-text")).toHaveText(
+      "Free consultations are approximately 30 minutes with the CPA and are available both in person and online, by appointment.",
+    );
     await expect(banner.locator("mark.todo")).toHaveCount(0);
+    const text = page.locator('[data-section="text"]');
+    await expect(text.getByRole("heading", { name: "What to expect" })).toBeVisible();
+    await expect(text.getByRole("link", { name: "945-230-8904" })).toHaveAttribute("href", "tel:+19452308904");
+    await expect(text.getByRole("link", { name: "info@shcpausa.com" })).toHaveAttribute("href", "mailto:info@shcpausa.com");
+    await expect(text.locator("mark.todo")).toHaveCount(0);
   });
 
   test("the call-back form: name, phone, service, best time to call (Any time), Request a Call", async ({ page }) => {
@@ -270,12 +279,15 @@ test.describe("sitemap.xml and robots.txt (preview build)", () => {
 });
 
 test.describe("owner decisions on the Phase 3b review", () => {
-  test("F12: no service page shows a pricing note now (Q13 to Q17)", async ({ page }) => {
-    // The unit tests keep the section's Free Consultation button for when the firm gives prices.
+  test("F12: every service page shows the pricing note again (D17), with its Free Consultation button", async ({ page }) => {
     const slugs = ["accounting-bookkeeping", "tax", "payroll", "irs-representation", "business-formation-consulting"];
     for (const slug of slugs) {
       await open(page, `/services/${slug}`);
-      await expect(page.locator('[data-section="pricing_note"]'), slug).toHaveCount(0);
+      const pricing = page.locator('[data-section="pricing_note"]');
+      await expect(pricing, slug).toHaveCount(1);
+      await expect(pricing.getByRole("heading", { name: "Pricing" }), slug).toBeVisible();
+      await expect(pricing, slug).toContainText("Our fees are competitively determined based on a careful assessment of your needs and the specific services required. We discuss and agree on the pricing with each client individually.");
+      await expect(pricing.getByRole("link", { name: "Free Consultation" }), slug).toHaveAttribute("href", "/free-consultation");
     }
   });
 

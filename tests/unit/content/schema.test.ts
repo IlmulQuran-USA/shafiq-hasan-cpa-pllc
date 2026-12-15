@@ -35,7 +35,8 @@ describe("the real content files", () => {
       "index: features Why choose us", // Q35
       "index: states Serving clients across the U.S.", // Q40
       "contact: states Areas we serve", // Q40
-      "privacy: prose", // Q42
+      // The Privacy Policy was approved on 2026-12-13 (Q42) and waits again since its
+      // "Third-party services" paragraph was added (D40, 2026-12-15): the CPA reviews it (D38).
       "disclaimer: prose", // Q42
       ...SERVICE_SLUGS.flatMap((slug) => [
         `services/${slug}: checklist What's included`, // Q31

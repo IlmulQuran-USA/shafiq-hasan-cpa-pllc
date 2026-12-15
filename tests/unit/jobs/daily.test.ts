@@ -178,7 +178,7 @@ describe("Monday: the record email", () => {
     const [email] = to("https://api.resend.com/");
     expect(email.headers.get("idempotency-key")).toBe(`chain-heads-${MONDAY}`);
     expect(email.body.to).toEqual([OWNER]);
-    expect(email.body.subject).toBe("Shafiq Hasan CPA PLLC: the admin's record on Monday, December 14, 2026");
+    expect(email.body.subject).toBe("Shafiq Hasan CPA P.L.L.C.: the admin's record on Monday, December 14, 2026");
     const text = String(email.body.text);
     expect(text).toContain(`Audit log, entry 1,234: ${AUDIT_HEAD}`);
     expect(text).toContain(`Notes, note 56: ${NOTES_HEAD}`);

@@ -56,6 +56,11 @@
       ]
     },
     {
+      "type": "pricing_note",
+      "heading": "Pricing",
+      "text": "Our fees are competitively determined based on a careful assessment of your needs and the specific services required. We discuss and agree on the pricing with each client individually."
+    },
+    {
       "type": "faq",
       "heading": "Questions",
       "items": [

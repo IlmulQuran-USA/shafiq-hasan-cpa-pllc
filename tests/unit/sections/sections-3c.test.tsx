@@ -3,12 +3,14 @@ import { cleanup, render, screen, within } from "@testing-library/react";
 import type { ComponentProps } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import realAbout from "../../../content/pages/about.json";
+import realCareer from "../../../content/pages/career.json";
 import realContact from "../../../content/pages/contact.json";
 import realDisclaimer from "../../../content/pages/disclaimer.json";
 import realFreeConsultation from "../../../content/pages/free-consultation.json";
 import realIndustries from "../../../content/pages/industries.json";
 import realPrivacy from "../../../content/pages/privacy.json";
 import realTax from "../../../content/pages/services/tax.json";
+import realThankYou from "../../../content/pages/thank-you.json";
 import realSiteJson from "../../../content/site.json";
 import { PageSchema, SiteSchema, type PageKey, type Section, type Site } from "@/lib/content/schema";
 import { prepareGlobal, preparePage, type ContentMode } from "@/lib/content/rules";
@@ -69,13 +71,17 @@ describe("prose (Privacy Policy, Disclaimer)", () => {
     ["privacy", realPrivacy],
     ["disclaimer", realDisclaimer],
   ] as const) {
-    it(`${key}: every block of the JSON, in order, as H2 and paragraphs; approved (Q42), no review note`, () => {
+    it(`${key}: every block of the JSON, in order, as H2 and paragraphs; the review note only while it waits`, () => {
       const { container } = renderReal(key, json);
       const prose = section(container, "prose");
       const blocks = json.sections.find((s) => s.type === "prose")!.blocks as [string, string][];
       const rendered = [...prose.querySelectorAll(".prose-legal > *")].map((el) => el.tagName.toLowerCase());
       expect(rendered).toEqual(blocks.map(([tag]) => tag));
-      expect(within(prose).queryByText(/^Needs review before publishing:/)).toBeNull();
+      // The Disclaimer stays approved (Q42). The Privacy Policy waits for the CPA again (D38):
+      // its "Third-party services" paragraph is new legal text (D40, 2026-12-15).
+      const note = within(prose).queryByText(/^Needs review before publishing:/);
+      if (key === "privacy") expect(note).not.toBeNull();
+      else expect(note).toBeNull();
       // One H1 on the page (the banner); prose headings are H2.
       expect(container.querySelectorAll("h1")).toHaveLength(1);
     });
@@ -84,9 +90,12 @@ describe("prose (Privacy Policy, Disclaimer)", () => {
   it("missing information inside the legal text shows as yellow markers, variables are filled", () => {
     const { container } = renderReal("privacy", realPrivacy);
     const prose = section(container, "prose");
-    // One left: the Third-party services sentence, which the firm still has to approve.
+    // None left: the Third-party services paragraph is in place (D40); it waits for review.
     // The "Last updated" line is gone (Q28).
-    expect(prose.querySelectorAll("mark.todo").length).toBe(1);
+    expect(prose.querySelectorAll("mark.todo").length).toBe(0);
+    const thirdParty = [...prose.querySelectorAll("p")].find((p) => p.textContent?.startsWith("We use a small number"));
+    expect(thirdParty?.textContent).toContain("when a form comes into view on your screen or you start to use it");
+    expect(thirdParty?.textContent).toContain("Google Maps, Google reviews, Facebook and our client portal");
     expect(prose.textContent).not.toMatch(/Last updated/);
     // Variables are filled; the firm's email and phone are tap links inside the sentence (critique F5).
     const contact = [...prose.querySelectorAll("p")].find((p) => p.textContent?.includes("info@shcpausa.com or 214-256-4111"));
@@ -102,10 +111,26 @@ describe("prose (Privacy Policy, Disclaimer)", () => {
 });
 
 describe("booking (/free-consultation)", () => {
-  it("Free Consultation: no booking section, no banner line (Q25, Q26); the call-back form stays", () => {
+  it("Free Consultation: no booking section (Q26, D31); the banner line (D34), What to expect, then the call-back form", () => {
     const { container } = renderReal("free-consultation", realFreeConsultation);
     expect(section(container, "booking")).toBeNull();
-    expect(section(container, "banner").querySelector(".banner-text")).toBeNull();
+    expect(section(container, "banner").querySelector(".banner-text")?.textContent).toBe(
+      "Free consultations are approximately 30 minutes with the CPA and are available both in person and online, by appointment.",
+    );
+    expect([...container.querySelectorAll("[data-section]")].map((s) => s.getAttribute("data-section"))).toEqual([
+      "banner",
+      "text",
+      "contact_form",
+    ]);
+    // The booking number (D31) and the firm's email are tap links; the main number is not in this text.
+    const whatToExpect = section(container, "text");
+    expect(within(whatToExpect).getByRole("heading", { name: "What to expect" })).toBeTruthy();
+    expect(within(whatToExpect).getByRole("link", { name: "945-230-8904" }).getAttribute("href")).toBe("tel:+19452308904");
+    expect(within(whatToExpect).getByRole("link", { name: "info@shcpausa.com" }).getAttribute("href")).toBe(
+      "mailto:info@shcpausa.com",
+    );
+    expect(whatToExpect.querySelectorAll("p")).toHaveLength(3);
+    expect(whatToExpect.textContent).not.toContain("214-256-4111");
     // The form marks its own missing variable (no Turnstile key in the test environment): not content.
     const marks = [...container.querySelectorAll("mark.todo")];
     expect(marks.filter((m) => !m.closest('[data-section="contact_form"]'))).toEqual([]);
@@ -158,6 +183,52 @@ describe("booking (/free-consultation)", () => {
   it("production with a real link: no preview marker", () => {
     const { container } = renderPage([{ type: "booking", heading: "Pick a time" }], "production");
     expect(section(container, "booking").querySelector("mark.todo")).toBeNull();
+  });
+});
+
+describe("the firm's answers of 2026-12-14 (D36, D37, D48, D50, D45, D23)", () => {
+  it("Contact: the reply time before the documents line (D36); Visiting our office after the form (D37)", () => {
+    const { container } = renderReal("contact", realContact);
+    expect(section(container, "contact_form").textContent).toContain(
+      "We reply within one business day. Please don't send tax documents through this form.",
+    );
+    expect([...container.querySelectorAll("[data-section]")].map((s) => s.getAttribute("data-section"))).toEqual([
+      "banner",
+      "contact_form",
+      "text",
+      "states",
+    ]);
+    const visit = section(container, "text");
+    expect(within(visit).getByRole("heading", { name: "Visiting our office" })).toBeTruthy();
+    expect(visit.querySelectorAll("p")).toHaveLength(1);
+    expect(visit.textContent).toContain("directions to the building entrance and Suite 914.");
+  });
+
+  it("Thank You: a reply within one business day (D36)", () => {
+    const { container } = renderReal("thank-you", realThankYou);
+    expect(section(container, "banner").querySelector(".banner-text")?.textContent).toBe(
+      "We received your message and will reply within one business day.",
+    );
+  });
+
+  it("Career: no openings, then the resume line with a tap link, then the equal-opportunity line (D48, D50)", () => {
+    const { container } = renderReal("career", realCareer);
+    const work = section(container, "text");
+    const lines = [...work.querySelectorAll("p")].map((p) => p.textContent);
+    expect(lines).toEqual([
+      "No openings right now. Please check back for future career opportunities.",
+      "To apply, send your resume to info@shcpausa.com.",
+      expect.stringMatching(/^We are an equal-opportunity employer and welcome applicants from all backgrounds\./),
+    ]);
+    expect(within(work).getByRole("link", { name: "info@shcpausa.com" }).getAttribute("href")).toBe("mailto:info@shcpausa.com");
+  });
+
+  it("Tax: the first step is Free consultation (D45); the extension question is back (D23)", () => {
+    const { container } = renderReal("services/tax", realTax);
+    expect(section(container, "steps").querySelector("h3")?.textContent).toBe("Free consultation");
+    const faq = section(container, "faq");
+    expect(within(faq).getByText("Can you file an extension?")).toBeTruthy();
+    expect(faq.textContent).toContain("Yes. We file extensions for our clients, and there is no fee for an extension.");
   });
 });
 
@@ -392,8 +463,10 @@ describe("owner decisions on the Phase 3b review", () => {
   });
 
   it("F12: the pricing note carries the Free Consultation button, the section's one primary", () => {
-    // No service page has one now (Q13 to Q17); the section type stays for when the firm gives prices.
-    expect(section(renderReal("services/tax", realTax).container, "pricing_note")).toBeNull();
+    // Every service page has it again, with the firm's fee sentence (D17).
+    const real = section(renderReal("services/tax", realTax).container, "pricing_note");
+    expect(within(real).getByRole("heading", { name: "Pricing" })).toBeTruthy();
+    expect(within(real).getByRole("link", { name: "Free Consultation" }).getAttribute("href")).toBe("/free-consultation");
     cleanup();
     const { container } = renderPage([{ type: "pricing_note", heading: "Pricing", text: "Fixed fee." }], "preview");
     const pricing = section(container, "pricing_note");

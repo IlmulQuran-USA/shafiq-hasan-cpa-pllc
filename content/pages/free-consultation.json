@@ -6,7 +6,17 @@
     {
       "type": "banner",
       "eyebrow": "Free consultation",
-      "heading": "Book Your Free Consultation"
+      "heading": "Book Your Free Consultation",
+      "text": "Free consultations are approximately 30 minutes with the CPA and are available both in person and online, by appointment."
+    },
+    {
+      "type": "text",
+      "heading": "What to expect",
+      "paragraphs": [
+        "During the free consultation, we discuss your financial needs, review the services you require, and explain how we can assist you. Please bring any relevant financial documents, records, or questions so we can better understand your situation and recommend the best solutions.",
+        "Free consultations are available by appointment. Days and times are arranged based on availability and client schedules.",
+        "To book your free consultation, call {{business.booking_phone}} or email {{business.email}}."
+      ]
     },
     {
       "type": "contact_form",

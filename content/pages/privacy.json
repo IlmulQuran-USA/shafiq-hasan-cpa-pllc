@@ -1,6 +1,6 @@
 {
-  "title": "Privacy Policy | Shafiq Hasan CPA PLLC",
-  "description": "How Shafiq Hasan CPA PLLC handles information collected on this website.",
+  "title": "Privacy Policy | Shafiq Hasan CPA P.L.L.C.",
+  "description": "How Shafiq Hasan CPA P.L.L.C. handles information collected on this website.",
   "sections": [
     {
       "type": "banner",
@@ -12,7 +12,7 @@
       "blocks": [
         [
           "p",
-          "This policy explains how SHAFIQ HASAN CPA PLLC (\"we\") handles information collected through this website."
+          "This policy explains how Shafiq Hasan CPA P.L.L.C. (\"we\") handles information collected through this website."
         ],
         [
           "h2",
@@ -80,7 +80,7 @@
         ],
         [
           "p",
-          "{{TODO: List the services actually used (e.g. booking tool, form service, Google Analytics, client portal) and link to their privacy policies}}"
+          "We use a small number of outside companies to run this website. Vercel hosts the website and, like any web host, receives your IP address and browser details when you open a page. Cloudflare Turnstile checks that our forms are used by a person and not by a spam program; when a form comes into view on your screen or you start to use it, Cloudflare receives your IP address and browser details. When you send a form, the details you typed are sent to us by email through Resend and stored in our database at Supabase, so that our staff can reply. Links to Google Maps, Google reviews, Facebook and our client portal open those services only when you click them; each has its own privacy policy. We do not use Google Analytics, advertising trackers or visitor cookies."
         ],
         [
           "h2",
@@ -90,8 +90,7 @@
           "p",
           "Questions about this policy: {{business.email}} or {{business.phone}}."
         ]
-      ],
-      "reviewed": true
+      ]
     }
   ]
 }

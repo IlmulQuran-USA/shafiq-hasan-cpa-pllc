@@ -118,7 +118,12 @@ function lookup(site: Site, path: string): string {
 export function resolveVars(input: string, site: Site): string {
   let out = input;
   for (let level = 0; level < MAX_VAR_DEPTH && VAR_TEST.test(out); level++) {
-    out = out.replace(new RegExp(VAR_SOURCE, "g"), (_, path: string) => lookup(site, path));
+    // A value that ends in a full stop ("… P.L.L.C.") followed by one in the text
+    // ("{{business.name}}. All rights reserved.") gives one full stop, not two.
+    out = out.replace(new RegExp(VAR_SOURCE, "g"), (match: string, path: string, at: number, all: string) => {
+      const value = lookup(site, path);
+      return value.endsWith(".") && all[at + match.length] === "." ? value.slice(0, -1) : value;
+    });
   }
   if (VAR_TEST.test(out)) {
     throw new ContentError(
@@ -224,6 +229,8 @@ export interface GlobalContent {
     | "owner_title"
     | "phone"
     | "phone_link"
+    | "booking_phone"
+    | "booking_phone_link"
     | "fax"
     | "email"
     | "street"
@@ -480,6 +487,8 @@ export function prepareGlobal(site: Site, ctx: RuleContext): PreparedGlobal {
       owner_title: b.owner_title,
       phone: b.phone,
       phone_link: b.phone_link,
+      booking_phone: b.booking_phone,
+      booking_phone_link: b.booking_phone_link,
       fax: b.fax,
       email: b.email,
       street: b.street,

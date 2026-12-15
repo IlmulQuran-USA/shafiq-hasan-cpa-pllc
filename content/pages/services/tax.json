@@ -51,7 +51,7 @@
       "heading": "How it works",
       "items": [
         {
-          "title": "Free review",
+          "title": "Free consultation",
           "text": "We look at your situation and last year's return."
         },
         {
@@ -65,12 +65,21 @@
       ]
     },
     {
+      "type": "pricing_note",
+      "heading": "Pricing",
+      "text": "Our fees are competitively determined based on a careful assessment of your needs and the specific services required. We discuss and agree on the pricing with each client individually."
+    },
+    {
       "type": "faq",
       "heading": "Questions",
       "items": [
         {
           "q": "When should I send my documents?",
           "a": "As soon as you have them. We will send you a checklist."
+        },
+        {
+          "q": "Can you file an extension?",
+          "a": "Yes. We file extensions for our clients, and there is no fee for an extension."
         },
         {
           "q": "Do you offer tax planning during the year?",

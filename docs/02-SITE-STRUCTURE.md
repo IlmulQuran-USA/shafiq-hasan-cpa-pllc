@@ -72,10 +72,10 @@ Read from the content files. `[R]` = needs the firm's review. `[H]` = `hide_if_t
 | Home | hero · stats · text[R] · split[R] · cards · icon_grid · steps[R] · features[R] · states[R] · faq[R] · contact_form (short) (no reviews: the firm has none, Q11) |
 | About | banner · profile · text · split[R] · features (profile before the firm story: owner decision F6; no team section, Q8; the profile has no photo slot until REAL-01 arrives, Q7) |
 | Services | banner · text[R] · cards · steps · text |
-| Each service page | banner (with breadcrumbs and credentials) · quotes · checklist[R] · steps · "Other services" links · faq[R] (no pricing note: the firm gave no prices, Q13–Q17; when it does, the `pricing_note` section carries the Free Consultation button, owner decision F12) |
+| Each service page | banner (with breadcrumbs and credentials) · quotes · checklist[R] · steps · pricing_note · "Other services" links · faq[R] (the pricing note is the firm's fee sentence, the same on all five pages, D17; it carries the Free Consultation button, owner decision F12) |
 | Industries | banner · icon_grid · text (no highlights: Q24) |
-| Contact | banner · contact_form (full, with contact details) · states[R] |
-| Free Consultation | banner · contact_form (callback) (no booking section: the firm has no booking link, Q26) |
+| Contact | banner · contact_form (full, with contact details) · text ("Visiting our office", D37) · states[R] |
+| Free Consultation | banner · text ("What to expect": D35, D32 and the booking line with `business.booking_phone`, D31) · contact_form (callback) (no booking section: the firm has no booking link yet, D31) |
 | Career | banner · text |
 | Privacy Policy | banner · prose[R] |
 | Disclaimer | banner · prose[R] |

@@ -1,13 +1,15 @@
 {
   "_help": "Business details and site-wide settings. Edit values here, then run: python3 src/build.py  (see docs/02-Deployment-and-Maintenance-Guide.md). Any value written as {{TODO: ...}} is missing information: it shows YELLOW in the preview and blocks the production build until replaced.",
   "business": {
-    "name": "Shafiq Hasan CPA PLLC",
-    "name_display": "SHAFIQ HASAN CPA PLLC",
+    "name": "Shafiq Hasan CPA P.L.L.C.",
+    "name_display": "Shafiq Hasan CPA P.L.L.C.",
     "tagline": "Certified Public Accountant",
     "owner": "Shafiq Hasan, CPA",
     "owner_title": "President",
     "phone": "214-256-4111",
     "phone_link": "+12142564111",
+    "booking_phone": "945-230-8904",
+    "booking_phone_link": "+19452308904",
     "fax": "214-279-0011",
     "whatsapp_number": "NONE",
     "email": "info@shcpausa.com",
@@ -34,7 +36,8 @@
     "license_line": "NONE",
     "credentials": [
       "Member of AICPA",
-      "Intuit Certified ProAdvisor (QuickBooks)"
+      "Intuit Certified ProAdvisor (QuickBooks)",
+      "Authorized IRS e-file Provider"
     ],
     "years_experience": "23",
     "clients_served": "2000",

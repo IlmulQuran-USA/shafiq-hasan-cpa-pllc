@@ -17,6 +17,8 @@ export function makeSite(patch: (s: Site) => void = () => {}): Site {
       owner_title: "President",
       phone: "555-0100",
       phone_link: "+15550100",
+      booking_phone: "555-0102",
+      booking_phone_link: "+15550102",
       fax: "555-0101",
       whatsapp_number: "NONE",
       email: "info@example.com",

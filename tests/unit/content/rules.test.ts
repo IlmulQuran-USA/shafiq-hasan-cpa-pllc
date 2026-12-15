@@ -13,7 +13,8 @@ import {
   stripTodos,
   todoTexts,
 } from "@/lib/content/rules";
-import type { Section } from "@/lib/content/schema";
+import { SiteSchema, type Section } from "@/lib/content/schema";
+import realSiteJson from "../../../content/site.json";
 import { TODO, makeCtx, makePage, makeSite } from "./fixtures";
 
 describe("TODO markers", () => {
@@ -56,6 +57,22 @@ describe("variables", () => {
   it("replaces a path with its site.json value", () => {
     expect(resolveVars("Call {{business.phone}}", site)).toBe("Call 555-0100");
     expect(resolveVars("{{ business.phone }}", site)).toBe("555-0100");
+  });
+
+  it("a value ending in a full stop before a full stop in the text gives one full stop (D1)", () => {
+    const dotted = makeSite((s) => (s.business.name = "Test CPA P.L.L.C."));
+    expect(resolveVars("© 2026 {{business.name}}. All rights reserved.", dotted)).toBe(
+      "© 2026 Test CPA P.L.L.C. All rights reserved.",
+    );
+    expect(resolveVars("At {{business.name}}, we help.", dotted)).toBe("At Test CPA P.L.L.C., we help.");
+    expect(resolveVars("{{business.name}}", dotted)).toBe("Test CPA P.L.L.C.");
+    // Any other value keeps the text's own full stop.
+    expect(resolveVars("Call {{business.phone}}.", dotted)).toBe("Call 555-0100.");
+    // The real copyright line, with the real name.
+    const realSite = SiteSchema.parse(realSiteJson);
+    expect(resolveVars(realSite.ui.copyright, realSite)).toMatch(
+      /^© \d{4} Shafiq Hasan CPA P\.L\.L\.C\. All rights reserved\.$/,
+    );
   });
 
   it("resolves nested variables up to 5 levels", () => {

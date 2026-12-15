@@ -292,6 +292,9 @@ export const SiteSchema = z.strictObject({
     owner_title: Text,
     phone: Text,
     phone_link: z.string(),
+    /** The number for booking a free consultation (D31): written on the Free Consultation page only. */
+    booking_phone: Text,
+    booking_phone_link: z.string(),
     fax: Text,
     whatsapp_number: z.string(),
     email: Text,

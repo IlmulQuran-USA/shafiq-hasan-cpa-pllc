@@ -8,9 +8,22 @@ The firm's own full checklist (51 items when the package was made) is `docs/hand
 
 **2026-12-13:** the firm answered the review questions (each answer with its question number: `handoff/03-Information-Checklist.md`). The items they close are removed below. Where the firm gave nothing (bio, year licensed, team, reviews, prices, consultation length, booking link, industry highlights, the extension answer), the item was removed from the site, not guessed; it comes back only if the firm sends it.
 
+**2026-12-15:** the firm answered a second document (59 items, D1 to D59; each answer with its D number: `handoff/03-Information-Checklist.md`). The items it closes are removed below; the decisions are recorded in `01-PROJECT.md`.
+
+## Waiting for Shafiq Hasan himself
+
+- The items of the second document whose answer was only his name: D3, D8, D11 to D15, the answers to D26, D33, D43, D44, D49, D52, D53, D55 and D58
+- D56, which company hosts the firm's email (for SPF, DKIM, DMARC): the answer was an email address, not the host
+
+## Wanted by the firm, not built (2026-12-14)
+
+- **A booking link (D31).** The firm has none and wants one set up with info@shcpausa.com. Until then the Free Consultation page says to call 945-230-8904 (`business.booking_phone`) or email; with a link, `links.booking_url` gets it and the booking section comes back (its CSP note: "Phase 6 (security): open")
+- **A small tax resources area (D27)** that needs little upkeep. Which items it holds is still open (`firm/open-questions.md`); nothing is invented
+- **A monthly newsletter (D28).** The current one is generic content from CPA Site Solutions and its sign-up runs on their service, so it ends when ProSites is cancelled. How it continues is still open
+
 ## Waiting on a link or account
 
-- Google Business Profile share link → `links.google_profile` (used by the schema only, since the Reviews section was removed)
+- **Google Business Profile link: sent by the firm (D30), not filled in.** The link is https://search.google.com/local/reviews?placeid=ChIJQXpVfnEfTIYRSLom3kt3QoI. In `links.google_profile` it would go into the search-engine information (`sameAs`), but the site's rule is that every profile link there is also a visible link on the page (`tests/e2e/seo.spec.ts`), and nothing on the site links to the Google profile. The owner decides: a visible link to it (for example on the Google rating, which is a design change), or the Google profile in `sameAs` without a visible link (the test's rule changed for this one link). Until then `links.google_profile` stays a TODO that blocks nothing
 - Google Maps embed link for the Contact page map (Google Maps › Share › Embed a map › the `src` address) → `links.map_embed_url`. Optional: until it is filled the map is simply left out, and the site can launch without it (owner decision, 2026-12-08)
 
 ## Shafiq Hasan and the team
@@ -24,21 +37,19 @@ The firm's own full checklist (51 items when the package was made) is `docs/hand
 
 - An FAQ for the Services overview page: 3–5 questions and answers, reviewed by the CPA. The wireframe has one; the content does not (standards check, 2026-12-08)
 - Industries: whether the firm wants a page per industry later (standards check, 2026-12-08; the firm skipped the industry descriptions, Q24)
-- Services overview intro (`pages/services.json`, "What we do"): the heading says accounting and tax, but the paragraph only talks about tax. The firm may want to reword it when it reviews the section (standards check, 2026-12-08)
+- Services overview intro (`pages/services.json`, "What we do"): reworded to cover all five services, as the firm asked (D46, 2026-12-15); the new wording waits for the firm's approval
 
 ## Pages built in Phase 3c: what a leading CPA firm site has that we cannot fill yet
 
 Standards check of 2026-12-08 (Contact, Free Consultation, Career, Privacy Policy, Disclaimer, Thank You, 404). Nothing here was invented. The owner decided the open points on 2026-12-09 (marked **Decided**); the rest waits for the firm's information.
 
-- **Contact:** how quickly the firm replies to a message or call (for example "We reply within one business day"), shown near the form.
-- **Contact:** visiting details: parking, building entrance, suite access. The wireframe has a "Visit us" block (address, hours, parking, Google Map); address, hours, directions and the optional map are built, parking is not.
+- **Closed 2026-12-15, Contact:** the reply time (D36) is in the form's text; "Visiting our office" (D37) follows the form.
 - **Decided (2026-12-09), Contact and Free Consultation:** no Zoom wording is added. Zoom stays a "Preferred contact" option in the forms only.
-- **Free Consultation:** what happens in the consultation and what to bring or prepare (in addition to its length and format, already open above).
-- **Free Consultation:** the consultation days and times (no booking link for now, Q26).
-- **Thank You:** what happens next (who replies, how soon) and a link to the client portal for existing clients.
+- **Closed 2026-12-15, Free Consultation:** the length and format (D34) in the banner; "What to expect" (D35, D32) with the booking number (D31).
+- **Thank You:** a link to the client portal for existing clients. (Who replies and how soon: "within one business day", D36.)
 - **Decided and built (2026-12-09), 404:** text links to Services and Contact under the button, with the menu's own labels. No search box on the page: the header has one.
-- **Career:** how the firm hires (an equal-opportunity line, if the firm uses one). Waiting for the firm. **Decided (2026-12-09):** the page keeps the email-your-resume line; no career form.
-- **Decided (2026-12-09), Privacy Policy and Disclaimer:** no accessibility statement and no Terms of Use page are built, because legal text must come from the firm. If the firm supplies either text later, it becomes a new page.
+- **Closed 2026-12-15, Career:** the equal-opportunity line (D50) and "Please check back for future career opportunities." (D48). **Decided (2026-12-09):** the page keeps the email-your-resume line; no career form.
+- **Decided (2026-12-09), Privacy Policy and Disclaimer:** no accessibility statement and no Terms of Use page are built, because legal text must come from the firm. The firm wants neither (D42, 2026-12-14).
 
 ## Phase 3 critique of 2026-12-09: findings not built
 
@@ -48,7 +59,7 @@ The design critique of Contact, Free Consultation, Career, Privacy Policy, Discl
   - **F4, Contact form:** Industry and "How did you hear about us?" open on a blank first option; "Service needed" has "Select a service". A placeholder for each would need two new strings.
   - **F15, all forms:** nothing explains the red `*`. A short key such as "* required" above the fields would be a new string.
   - **F16, phone bottom bar:** its landmark is named "Contact", like the footer heading and the Contact page. A distinct name (for example "Quick contact") would be a new string.
-  - **F13, Thank You:** one sentence and a Home button. Already open above ("what happens next"); also, after a call-back request the page says "We received your message".
+  - **F13, Thank You:** one sentence and a Home button. The reply time is in it since D36; after a call-back request the page still says "We received your message".
 - **Owner's decision:**
   - **F6, Contact:** a "Client Login" link (existing label, `links.client_portal`) under the form intro, for existing clients.
   - **F14, Career:** the closing band says "Book your free consultation", which is aimed at clients, not job seekers. `"no_cta": true` would remove it.
@@ -65,9 +76,9 @@ The owner decided not to change any wording for findings F16 to F26 (2026-12-08)
 
 - **F17, service pages:** the breadcrumb, the eyebrow "SERVICES" and the heading say the same thing three times at the top. The firm may prefer no eyebrow on the service pages.
 - **F18, eyebrows:** the small label above a heading is used on some sections and not others (below the banners, About has one only on "Who we are", "Company overview"; Services only on its intro, "What we do"). The firm may want one rule, for example an eyebrow on the banner and on the photo sections only.
-- **F20, process wording:** the Services page says "Free consultation", "We do the work", "Review and file" (4 steps); the Tax page says "Free review", "Prepare and file" (3 steps); the phone bar says "Free Consult". "Free review" and "Free consultation" may read as two different offers. One set of words, matching the "Free Consultation" button, would be clearer.
+- **F20, process wording** (the Tax page says "Free consultation" since D45, 2026-12-15; the rest stands): the Services page says "Free consultation", "We do the work", "Review and file" (4 steps); the Tax page says "Free review", "Prepare and file" (3 steps); the phone bar says "Free Consult". "Free review" and "Free consultation" may read as two different offers. One set of words, matching the "Free Consultation" button, would be clearer.
 - **F21, Services intro ("What we do"):** it covers tax only, while the page covers five services, and "minimize your tax burden" reads as an outcome promise (already open above; awaiting review).
-- **F22, firm name:** written three ways: "SHAFIQ HASAN CPA PLLC" (About heading and text, Services text), "Shafiq Hasan CPA PLLC" (footer, page titles) and "P.L.L.C." in the logo. The all-capitals heading "About SHAFIQ HASAN CPA PLLC" reads as shouting. Related to the open question on the name above.
+- **F22, firm name:** closed 2026-12-15: "Shafiq Hasan CPA P.L.L.C." everywhere (D1). It was written three ways: "SHAFIQ HASAN CPA PLLC" (About heading and text, Services text), "Shafiq Hasan CPA PLLC" (footer, page titles) and "P.L.L.C." in the logo. The all-capitals heading "About SHAFIQ HASAN CPA PLLC" reads as shouting. Related to the open question on the name above.
 - **F23, Services closing section ("Staying current for you"):** two general sentences in a full section just before the closing band. The firm may merge them into the intro, or replace them once it approves a trust line.
 - **F24, Industries group "Other":** closed 2026-12-13: the firm's new list (Q23) has no "Other" group.
 - **F26, photo descriptions:** closed 2026-12-13: every picture in place has its own short description of what it shows (PR #29); no picture is described as "Industry photo" any more.
@@ -81,15 +92,16 @@ Design findings of the same review (not wording, so not for the firm), decided b
 ## To confirm with the firm
 
 - **Industry count.** Closed 2026-12-13: the firm's new list has 41 industries and the text says "40+" (Q23, Q37).
-- The firm's Google profile shows the name as "Shafiq Hasan, CPA P.L.L.C."; the legal name is "SHAFIQ HASAN CPA PLLC". Which form should the site and schema use? (Currently `business.name` = "Shafiq Hasan CPA PLLC".)
+- **The firm's name.** Closed 2026-12-15: "Shafiq Hasan CPA P.L.L.C." on the site and in the schema (D1).
 - The old site's Employment page asked for a licensed CPA. Closed 2026-12-13: "No openings right now." (Q27).
-- **Tax resources.** Leading CPA firm sites usually offer a small resources area (tax deadline calendar, links to IRS and Texas forms, short guides). Does the firm want one? If yes: which items, and who keeps them current. Not built and not invented until the firm answers (standards check, Home page, 2026-12-08)
+- **Tax resources.** The firm wants a small area that needs little upkeep (D27); which items, under "Wanted by the firm, not built" above
 
 ## Approval and legal
 
 - 4 review sections still wait for the firm's written approval: Home "How it works" (Q34) and "Frequently asked questions", About "Who we are" and the Services intro (Q33). The other 17 were approved on 2026-12-13, including the Privacy Policy and the Disclaimer (Q42)
-- The Privacy Policy's "Third-party services" sentence: the list of services it must name (the site uses outside services; the firm writes and approves the wording). The facts, taken from the code on 2026-12-14 (Vercel, Cloudflare Turnstile, Resend, Supabase; Google Maps, the client portal and Facebook only on a click; no trackers): `firm/third-party-services.md`
-- The new form messages in `content/site.json` (`forms.labels.errors`, `error_summary`, `sending`, `verify_failed`, `send_failed`, and `forms.email`) were written for Phase 4 and wait for the firm's review
+- The Privacy Policy's "Third-party services" sentence: the firm left the wording to the developer (D40) and the CPA reviews the Privacy Policy and the Disclaimer (D38). A paragraph was drafted on 2026-12-15 and held back, because one statement in it is not true of the site as built: it says Cloudflare receives a visitor's details "when you use a form", but the spam check also loads when a form scrolls into view (`src/components/forms/lead-form.tsx`). The facts: `firm/third-party-services.md`. Once in place, the Privacy Policy goes back to waiting for the CPA's approval
+- The Disclaimer needs no further wording (D39)
+- The form messages in `content/site.json` need no review by the firm (D47, 2026-12-14)
 
 ## For Phase 5 (admin): found in the Phase 4 security review (done in Phase 5)
 
@@ -138,7 +150,7 @@ Found while testing every page on 2026-12-10. No wording was changed; these are 
 
 Agreed to build after Admin v2 (`docs/admin-v2-plan.md`), not in it:
 
-- Automatic deletion of leads after the retention period (the period itself is still open, under "Decisions for this project": how many months a lead is kept)
+- Automatic deletion of leads after the retention period (1 year, D54, 2026-12-14)
 - Letting staff export (in Admin v2 only the owner exports)
 
 Built after v2 (`docs/admin-v2-plan.md` P), so no longer "later":
@@ -157,14 +169,11 @@ Added when Admin v2 closed (Stage 8, 2026-12-13):
 
 ## Decisions for this project
 
-- Accounts in the firm's name: GitHub organization, Vercel (Pro), Supabase, Resend, Cloudflare
-- Access to the domain registrar / DNS, and which provider hosts the firm's email (for SPF, DKIM, DMARC)
+- Accounts in the firm's name: GitHub organization, Vercel (Pro), Supabase, Resend, Cloudflare. The firm's answer: they move to info@shcpausa.com before launch (D57)
+- Access to the domain registrar / DNS, and which provider hosts the firm's email (for SPF, DKIM, DMARC; D56 is still open)
 - When the ProSites contract ends
 - Who logs in to the admin (names and emails)
 - The address of the Monday record email (`CHAIN_HEAD_EMAIL`, admin v2 Stage 8): ideally one the owner keeps outside this website's systems
-- How many months a lead is kept
-- Google Analytics: yes or no (if yes, the Privacy Policy changes)
 - The visit counter (admin v2 Stage 6) is built and off. Before it is turned on (`analytics.visit_counter` in `content/site.json`: `"off"` or `"on"`, takes effect with the next deployment), the firm adds a paragraph to the Privacy Policy, in its own words, covering the facts in `docs/runbooks/visit-counter-on.md` (section 1; since Stage 8 the daily visitor codes are deleted by 9 am Central the next day). The setting has no help note in the file itself: `content/site.json` reaches every visitor's browser, so each word there costs every page
 - Days the office is closed (admin v2 Stage 7, L9): `business.holidays` in `content/site.json`, a list of dates such as `"2026-12-25"`, empty today. The admin's "New for more than one business day", time to first contact and the next-business-day follow-up skip them. The firm keeps the list (each year's closed days); it takes effect with the next deployment
-- Monthly newsletter: the current one is generic content from CPA Site Solutions and its sign-up runs on their service, so it ends when ProSites is cancelled. Keep one or not?
 - Client portal: stays on the existing portal for now. Final decision at the end, when the firm's admin gives the details

@@ -1,5 +1,5 @@
 {
-  "title": "Careers | Shafiq Hasan CPA PLLC",
+  "title": "Careers | Shafiq Hasan CPA P.L.L.C.",
   "description": "Join our accounting and tax team in Richardson, TX.",
   "sections": [
     {
@@ -12,8 +12,9 @@
       "type": "text",
       "heading": "Work with us",
       "paragraphs": [
-        "No openings right now.",
-        "To apply, send your resume to {{business.email}}."
+        "No openings right now. Please check back for future career opportunities.",
+        "To apply, send your resume to {{business.email}}.",
+        "We are an equal-opportunity employer and welcome applicants from all backgrounds. Employment decisions are based on qualifications, experience, and business needs, without discrimination."
       ]
     }
   ]

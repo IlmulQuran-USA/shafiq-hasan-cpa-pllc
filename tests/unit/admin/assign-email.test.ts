@@ -95,7 +95,7 @@ describe("the notice and the email's words", () => {
   it("one lead: its page; several: My leads; the giver's name, the count, no lead details", () => {
     const one = assignEmail(notice(1, ID));
     expect(one.subject).toBe(adminText.assign_email.subject_one);
-    expect(one.text).toContain(`Staff Two gave you a lead in the Shafiq Hasan CPA PLLC admin.`);
+    expect(one.text).toContain(`Staff Two gave you a lead in the Shafiq Hasan CPA P.L.L.C. admin.`);
     expect(one.text).toContain(`Open it: https://www.shafiqhasancpa.com/admin/leads/${ID}`);
     const many = assignEmail(notice(12));
     expect(many.subject).toBe("12 leads were given to you");
@@ -108,7 +108,7 @@ describe("the notice and the email's words", () => {
     }
     // A name with a line break stays on one line.
     expect(assignEmail({ ...notice(1, ID), by: "Staff\r\nBcc: x" }).text.split("\n")[0]).toBe(
-      "Staff Bcc: x gave you a lead in the Shafiq Hasan CPA PLLC admin.",
+      "Staff Bcc: x gave you a lead in the Shafiq Hasan CPA P.L.L.C. admin.",
     );
   });
 });

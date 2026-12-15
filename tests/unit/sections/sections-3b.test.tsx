@@ -93,14 +93,17 @@ describe("About (real content, preview)", () => {
     expect(text.querySelector(".eyebrow")).toBeNull();
   });
 
-  it("profile without the photo (Q7): no photo slot at all, no bio (Q6); facts, credentials and quote", () => {
+  it("profile without the photo (Q7): no photo slot at all; the firm's sentence (D6), facts, credentials and quote", () => {
     const { container } = renderReal("about", realAbout);
     const profile = container.querySelector('[data-section="profile"]') as HTMLElement;
     // Not required any more: no yellow marker, no placeholder box, no image column.
     expect(profile.querySelector(".profile-media, .section-media, .image-missing, .image-placeholder, img")).toBeNull();
     expect(profile.querySelector(".profile-grid")?.classList.contains("profile-no-photo")).toBe(true);
     expect(profile.querySelector('link[rel="preload"]')).toBeNull();
-    expect(profile.querySelector(".prose-block")).toBeNull();
+    // The firm's own sentence in place of a bio (D6), and nothing else.
+    expect([...profile.querySelectorAll(".prose-block p")].map((p) => p.textContent)).toEqual([
+      "Firm established in 2010. Shafiq Hasan has over 23 years of experience.",
+    ]);
     // "Licensed CPA since" is gone (Q5); the three others stay, with the firm's values.
     expect([...profile.querySelectorAll(".profile-fact dt")].map((d) => d.textContent)).toEqual([
       "Years experience",
@@ -202,12 +205,14 @@ describe("Tax Services (real content, preview, with the service extras)", () => 
     expect(quotes.textContent).not.toMatch(/★|stars?/i);
   });
 
-  it("checklist: every item, three columns on desktops for a long list; no pricing note (Q13 to Q17)", () => {
+  it("checklist: every item, three columns on desktops for a long list; the pricing note is back (D17)", () => {
     const { container } = renderReal("services/tax", realTax, true);
     const list = container.querySelector('[data-section="checklist"] ul') as HTMLElement;
     expect(list.children).toHaveLength(12);
     expect(list.className).toContain("checklist-long");
-    expect(container.querySelector('[data-section="pricing_note"]')).toBeNull();
+    expect(container.querySelector('[data-section="pricing_note"]')?.textContent).toContain(
+      "We discuss and agree on the pricing with each client individually.",
+    );
     expect(container.querySelector("mark.todo")).toBeNull();
   });
 

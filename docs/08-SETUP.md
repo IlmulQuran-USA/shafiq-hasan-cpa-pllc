@@ -249,7 +249,7 @@ The owner does these, in this order. Claude never runs a command against the rem
 - **Authentication → Emails → Templates** (after the SMTP step below; a Free project on the built-in email cannot edit templates):
   - **Invite user**, subject `You're invited to the Shafiq Hasan CPA staff admin`, body:
     ```html
-    <p>You have been invited to the staff admin of the Shafiq Hasan CPA PLLC website.</p>
+    <p>You have been invited to the staff admin of the Shafiq Hasan CPA P.L.L.C. website.</p>
     <p><a href="{{ .SiteURL }}/admin/auth/confirm?token_hash={{ .TokenHash }}&type=invite">Accept the invitation and choose a password</a></p>
     <p>The link works once. If you did not expect this email, you can ignore it.</p>
     ```
@@ -259,7 +259,7 @@ The owner does these, in this order. Claude never runs a command against the rem
     <p><a href="{{ .SiteURL }}/admin/auth/confirm?token_hash={{ .TokenHash }}&type=recovery">Choose a new password</a></p>
     <p>The link works once. If you did not ask for this, you can ignore this email; your password stays the same.</p>
     ```
-  - The email wording waits for the firm's review, like the admin's screen text (`content/admin.json`).
+  - The email wording waits for the firm's review, like the admin's screen text (`content/admin.json`). The firm's name in the invitation is written "Shafiq Hasan CPA P.L.L.C." since 2026-12-15 (D1); if the template was already pasted into Supabase, paste it again.
 - **On launch day, with Pro: Authentication → Sessions:** "Time-box user sessions" **8 hours** (owner decision D5; the site and the database already enforce it), "Inactivity timeout" **1 hour**.
 
 ### 2. The second Turnstile widget (owner decision D2)

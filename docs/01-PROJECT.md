@@ -34,9 +34,10 @@ Every value below is already in `content/site.json`.
 
 | Fact | Value | Source |
 |---|---|---|
-| Legal name | SHAFIQ HASAN CPA PLLC | Owner, 2026-12-07 |
+| Name (on the site, in the schema and the admin) | Shafiq Hasan CPA P.L.L.C. | The firm, 2026-12-14 (D1), confirmed by message 2026-12-15; before, "SHAFIQ HASAN CPA PLLC" (owner, 2026-12-07) |
 | Address | 100 North Central Expressway, Suite 914, Richardson, TX 75080 | Owner, 2026-12-07 (Suite 914 is current; the old Suite 1020 is dropped) |
 | Phone | 214-256-4111 (+12142564111) | Owner; old site |
+| Booking phone (Free Consultation page only) | 945-230-8904 (+19452308904) | The firm, 2026-12-14 (D31) |
 | Fax | 214-279-0011 | Old site; owner confirmed it stays |
 | Email (shown, and receives form messages) | info@shcpausa.com | The firm, 2026-12-13 (Q1, Q48); before, info@shafiqhasancpa.com from the old site |
 | Office hours | Mon–Fri 9:00 AM–5:00 PM, closed Sat and Sun | Firm's Google Business Profile, 2026-12-07 |
@@ -47,13 +48,15 @@ Every value below is already in `content/site.json`.
 | Instagram | NONE | The firm, 2026-12-13 (Q47: Facebook only) |
 | LinkedIn | NONE | Owner, 2026-12-07 |
 | WhatsApp | NONE | Owner, 2026-12-07 |
-| Credentials | Member of AICPA; Intuit Certified ProAdvisor (QuickBooks) | Old site; owner confirmed both are genuine |
+| Credentials | Member of AICPA; Intuit Certified ProAdvisor (QuickBooks); Authorized IRS e-file Provider | Old site; owner confirmed the first two are genuine. The third: the firm, 2026-12-14 (D7: still current, may be shown) |
 | States served | Texas, Florida, Arkansas, New York, Kansas, Alabama, California, Mississippi, Delaware | Handoff package (from the firm's demo file); confirmed by the firm 2026-12-13 |
 | Years of experience | 23 (shown as "23+") | The firm, 2026-12-13 (Q2) |
-| Clients served | 2000 (shown as "2000+") | The firm, 2026-12-13 (Q3) |
+| Clients served | 2000 (shown as "2000+") | The firm, 2026-12-13 (Q3); more than 2000, confirmed by message 2026-12-15 (D9) |
 | Languages | English, Bengali | The firm, 2026-12-13 (Q9) |
-| License line | NONE: not shown | The firm, 2026-12-13 (Q4: "No need to add") |
-| Booking link | NONE: no booking section | The firm gave none, 2026-12-13 (Q26) |
+| License line | NONE: not shown | The firm, 2026-12-13 (Q4: "No need to add"); 2026-12-14 (D2): "Licensed Texas CPA", no number, which the footer already says |
+| Booking link | NONE: no booking section | The firm gave none, 2026-12-13 (Q26); none yet, one to be set up with info@shcpausa.com (D31, 2026-12-14) |
+| Firm established | 2010 | The firm, 2026-12-14 (D6) |
+| Launch date | January 1, 2027 | The firm, 2026-12-14 (D59) |
 | Industries | Six groups, 41 industries, shown as "40+" | The firm, 2026-12-13 (Q23, Q37) |
 
 Not used from the old site: the second phone 214-529-3544 and Suite 1020 (old address block), its tax-library text, its prices, guarantees and settlement claims.
@@ -89,6 +92,11 @@ Not used from the old site: the second phone 214-529-3544 and Suite 1020 (old ad
 | 2026-12-09 | No accessibility statement and no Terms of Use page: legal text must come from the firm. Career keeps the email-your-resume line, no form. No Zoom wording on Contact or Free Consultation |
 | 2026-12-13 | The firm's answers to the review questions applied (PR "firm-answers"; every change with its question number in `handoff/03-Information-Checklist.md` and `handoff/04-Content-Review-Checklist.md`). Where the firm gave nothing, the item was removed, not guessed |
 | 2026-12-13 | `CHAIN_HEAD_EMAIL` joins the launch guard: a production build refuses to run without it |
+| 2026-12-15 | The firm's second answers applied (PR "firm-answers-2"; every change with its D number in `handoff/03-Information-Checklist.md` and `handoff/04-Content-Review-Checklist.md`). Where the firm gave nothing, nothing was added |
+| 2026-12-14 (firm) | The CPA reviews the Privacy Policy and the Disclaimer (D38). No extra disclaimer wording (D39). No Google Analytics (D41). No accessibility statement and no Terms of Use page (D42). The firm does not need to review the form messages (D47). No industry highlights (D25) |
+| 2026-12-14 (firm) | A form request (lead) is kept for 1 year (D54). Automatic deletion is not built yet (`10-OPEN-ITEMS.md`, "Admin v2: later") |
+| 2026-12-14 (firm) | The accounts move to info@shcpausa.com before launch (D57). The firm wants the site live on January 1, 2027 (D59) |
+| 2026-12-14 (firm) | Wanted, not built: a small tax resources area that needs little upkeep (D27), a monthly newsletter (D28), a booking link set up with info@shcpausa.com (D31). Listed in `10-OPEN-ITEMS.md` |
 
 ## Changes made to the handoff content
 
@@ -110,5 +118,7 @@ The `content/` folder is the handoff package's content with these changes only:
 - `pages/about.json`: sections reordered to banner, profile, mission, "Who we are", values, team (2026-12-08, owner decision F6). No wording changed.
 
 - The firm's answers of 2026-12-13 (all files; list with question numbers in `handoff/03-Information-Checklist.md`): the email address, years, clients, languages and industries filled in; the license line, booking link and Instagram set to `NONE`; the bio, "Licensed CPA since", the team, the reviews, the five pricing notes, the industry highlights, the booking section, the Free Consultation banner line, the extension question, the Privacy Policy's "Last updated" line and the Disclaimer's last paragraph removed; the Home "Why choose us" item 2, four FAQ answers and the Career line set from the firm's answers; 17 sections approved (`"reviewed": true`). The Home grid lists the same ten industries by their new names. The "Counting is our passion" and "Who we are" pictures are now generated pictures (AI-03, AI-11b).
+
+- The firm's second answers of 2026-12-14 (list with D numbers in `handoff/03-Information-Checklist.md`): the name written "Shafiq Hasan CPA P.L.L.C." everywhere; "Authorized IRS e-file Provider" added to the credentials; the booking phone added; back on the site with the firm's text: the About profile sentence, the five pricing notes, the Free Consultation banner line, the extension question; new: the Free Consultation "What to expect" and the Contact "Visiting our office" sections; the Home fees answer, the Services intro, the Tax step "Free consultation", the Contact form text, the Thank You line and the Career lines set from the firm's answers. No section approved or un-approved.
 
 Everything else is unchanged from the package.

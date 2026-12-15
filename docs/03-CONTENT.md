@@ -55,10 +55,10 @@ The mode comes from the environment variable `CONTENT_MODE`: `preview` (default)
 - The gate and the page renderer must use the same resolve / hide rules, from one shared module in `src/lib/content/`, so they cannot disagree.
 - Never add a "force" switch.
 
-## State of the content (2026-12-13, after the firm's answers)
+## State of the content (2026-12-15, after the firm's second answers)
 
-- `site.json`: 2 values still TODO, neither blocks launch: `links.google_profile` (schema only) and `links.map_embed_url` (optional: while it is a TODO the Contact page map is left out in both modes). `business.license_line`, `links.booking_url`, `links.instagram` and `links.linkedin` are `"NONE"`.
-- Page files: 1 TODO marker, and it blocks launch: the Privacy Policy's "Third-party services" sentence (the firm has to approve it).
+- `site.json`: 2 values still TODO, neither blocks launch: `links.google_profile` (schema only; the firm sent the link on 2026-12-14, D30, but it waits for a decision: `docs/10-OPEN-ITEMS.md` → "Waiting on a link or account") and `links.map_embed_url` (optional: while it is a TODO the Contact page map is left out in both modes). `business.license_line`, `links.booking_url`, `links.instagram` and `links.linkedin` are `"NONE"`.
+- Page files: 1 TODO marker, and it blocks launch: the Privacy Policy's "Third-party services" sentence (the developer writes it, D40; the CPA approves it, D38).
 - 4 sections await the firm's review (Home "How it works" and "Frequently asked questions", About "Who we are", the Services intro); 17 are approved (`docs/handoff/04-Content-Review-Checklist.md`).
 - No required photo: the photo of Shafiq Hasan is optional since the firm's answer Q7. 11 optional photos are not added yet (`docs/generated/IMAGE-REPORT.md`).
 - The content gate in production mode: 5 items block launch (it was 46 before the answers).

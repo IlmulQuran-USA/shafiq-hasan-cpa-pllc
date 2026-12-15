@@ -80,7 +80,7 @@ test.describe("the daily job (/cron/daily)", () => {
     for (const email of emails) {
       expect(email.idempotencyKey).toMatch(/^chain-heads-\d{4}-\d{2}-\d{2}$/);
       expect(email.to).toEqual(["owner@example.test"]);
-      expect(email.subject).toMatch(/^Shafiq Hasan CPA PLLC: the admin's record on Monday, /);
+      expect(email.subject).toMatch(/^Shafiq Hasan CPA P\.L\.L\.C\.: the admin's record on Monday, /);
     }
   });
 });

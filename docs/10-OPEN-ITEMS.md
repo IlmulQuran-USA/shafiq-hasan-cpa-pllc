@@ -4,6 +4,8 @@ Information and decisions still missing on 2026-12-07. The site can be built wit
 
 The firm's own full checklist (51 items when the package was made) is `docs/handoff/03-Information-Checklist.md` and `Information_Checklist.xlsx`. Its questions about email, suite number, office hours, domain, WhatsApp, fax, Facebook, LinkedIn, Instagram, client portal link, Google rating and the four industries are answered (see `01-PROJECT.md`).
 
+**For the firm:** the questions below that the firm must answer are collected, in plain English and with where each answer goes, in `firm/open-questions.md` (2026-12-14). Keep both in step when an item closes.
+
 **2026-12-13:** the firm answered the review questions (each answer with its question number: `handoff/03-Information-Checklist.md`). The items they close are removed below. Where the firm gave nothing (bio, year licensed, team, reviews, prices, consultation length, booking link, industry highlights, the extension answer), the item was removed from the site, not guessed; it comes back only if the firm sends it.
 
 ## Waiting on a link or account
@@ -15,7 +17,7 @@ The firm's own full checklist (51 items when the package was made) is `docs/hand
 
 - **Real photo of Shafiq Hasan** → `public/images/photos/shafiq-hasan-cpa.jpg`. Not sent (Q7) and no longer required: About shows the profile without a photo slot; when the file is added it shows with no code change
 - **Generated pictures: which tool made them** (owner). The nine generated pictures are in place (2026-12-13, record in `handoff/05-Images-and-Licensing.md`); the name of the AI tool and account that made them, and that its terms allow commercial use, are not recorded yet
-- White (reversed) version of the logo, and vector (SVG) files of both versions. The colour PNG is in place.
+- Vector (SVG) files of both versions of the logo. The colour PNG and the white PNG are in place (the white one, sent by the owner on 2026-12-14, is `public/images/brand/shafiq-hasan-cpa-logo-white-v2.png`).
 - Official AICPA and Intuit ProAdvisor badge files, if the firm wants logos instead of text
 
 ## Services, prices, content
@@ -68,7 +70,7 @@ The owner decided not to change any wording for findings F16 to F26 (2026-12-08)
 - **F22, firm name:** written three ways: "SHAFIQ HASAN CPA PLLC" (About heading and text, Services text), "Shafiq Hasan CPA PLLC" (footer, page titles) and "P.L.L.C." in the logo. The all-capitals heading "About SHAFIQ HASAN CPA PLLC" reads as shouting. Related to the open question on the name above.
 - **F23, Services closing section ("Staying current for you"):** two general sentences in a full section just before the closing band. The firm may merge them into the intro, or replace them once it approves a trust line.
 - **F24, Industries group "Other":** closed 2026-12-13: the firm's new list (Q23) has no "Other" group.
-- **F26, photo descriptions:** the service banner photos are described only by the service name ("Tax Services") and the industry photos as "Industry photo". When the photos arrive, each needs a short description of what it shows.
+- **F26, photo descriptions:** closed 2026-12-13: every picture in place has its own short description of what it shows (PR #29); no picture is described as "Industry photo" any more.
 
 Design findings of the same review (not wording, so not for the firm), decided by the owner on 2026-12-09:
 
@@ -86,8 +88,7 @@ Design findings of the same review (not wording, so not for the firm), decided b
 ## Approval and legal
 
 - 4 review sections still wait for the firm's written approval: Home "How it works" (Q34) and "Frequently asked questions", About "Who we are" and the Services intro (Q33). The other 17 were approved on 2026-12-13, including the Privacy Policy and the Disclaimer (Q42)
-- The Privacy Policy's "Third-party services" sentence: the list of services it must name (the site uses outside services; the firm approves the wording)
-- The lead forms (Phase 4) use Cloudflare Turnstile (spam check: Cloudflare sees the visitor's IP address and browser details when the form is used), Resend (sends the request to the firm by email) and Supabase (stores it). The Privacy Policy should name them; the wording comes from the firm
+- The Privacy Policy's "Third-party services" sentence: the list of services it must name (the site uses outside services; the firm writes and approves the wording). The facts, taken from the code on 2026-12-14 (Vercel, Cloudflare Turnstile, Resend, Supabase; Google Maps, the client portal and Facebook only on a click; no trackers): `firm/third-party-services.md`
 - The new form messages in `content/site.json` (`forms.labels.errors`, `error_summary`, `sending`, `verify_failed`, `send_failed`, and `forms.email`) were written for Phase 4 and wait for the firm's review
 
 ## For Phase 5 (admin): found in the Phase 4 security review (done in Phase 5)
@@ -97,7 +98,7 @@ Design findings of the same review (not wording, so not for the firm), decided b
 ## Phase 5 (admin): open
 
 - **The firm reviews the admin's text:** every screen text is in `content/admin.json` (written for Phase 5, outside the public content gate), plus the invite and reset email templates in `08-SETUP.md`
-- **Who logs in to the admin** (names and emails), and who may invite staff and reset a lost phone (`docs/runbooks/lost-phone.md`)
+- **Who logs in to the admin** (names and emails), and which of them are owners. Since Admin v2 Stage 5 owners invite people and reset a lost phone on the admin's Team page (`docs/runbooks/lost-phone.md`, `firm/admin-guide.md`)
 - **Supabase Pro on launch day:** "Time-box user sessions" 8 hours and inactivity timeout 1 hour (`08-SETUP.md`)
 
 ## Phase 6 (security): closed 2026-12-10

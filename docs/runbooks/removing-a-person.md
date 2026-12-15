@@ -19,7 +19,7 @@ An invitation that was never accepted is withdrawn instead: **Withdraw the invit
 ## 2. What else to do the same day
 
 - If they knew a shared password (for example the firm's email), change it: the admin cannot do that for you.
-- Leads that were theirs keep their person. On **Leads**, filter by that person and give each open lead to someone else (or choose several and use the bulk change).
+- Leads that were theirs keep their person. The **Person** filter on **Leads** lists current team members only, so a removed person is no longer in it. Easiest: before removing them, choose them in the Person filter and give each open lead to someone else (or choose several and use the bulk change). After the removal, sort the list by **Person** to find their leads.
 - On the **Audit log**, filter by the person and look at their last 14 days. Anything unexpected (an export, many views) is a possible incident: follow the firm's written information security plan (`06-SECURITY.md` → "The firm's own duty").
 
 ## 3. If they come back

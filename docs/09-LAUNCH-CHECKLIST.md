@@ -5,7 +5,7 @@ The old ProSites site stays online until the new site has been tested. Before ch
 ## Before launch
 
 - [ ] `CONTENT_MODE=production npm run content:check` passes: no TODO left, all 21 review sections approved by the firm in writing, the required photo is in place
-- [ ] The Google rating in `site.json` matches the firm's Google Business Profile on that day
+- [ ] The Google rating in `site.json` (`business.google_rating`) matches the firm's Google Business Profile on that day
 - [ ] No yellow marker, review note or preview bar on any page in production mode
 - [ ] Every page opens on desktop, tablet and phone; menu and dropdown work
 - [ ] Phone and email links work; the bottom bar shows on phones; no WhatsApp anywhere
@@ -22,19 +22,19 @@ The old ProSites site stays online until the new site has been tested. Before ch
 - [ ] The public CSP and headers on the production domain: `curl -sI https://shafiqhasancpa.com/` shows the `content-security-policy` of `06-SECURITY.md`, no `x-powered-by`, no `set-cookie`, and `x-vercel-cache: HIT` on a second request
 - [x] The Vercel Toolbar is off for Preview and Production (Project → Settings → General → Vercel Toolbar): the public CSP blocks its scripts. Done 2026-12-10
 - [ ] The accepted `npm audit` findings looked at again (`06-SECURITY.md` → "Dependencies", re-check date 2027-03-10)
-- [ ] Supabase moved to Pro; each staff member has MFA set up and a row in `staff`
+- [ ] Supabase moved to Pro; each team member shows on the admin's **Team** page as "Active" with Authenticator "Set up" (or the owner chose the "Optional for staff" rule in Settings)
 - [ ] Supabase Pro: Authentication → Attack Protection → **leaked-password protection on** (owner decision D6; `06-SECURITY.md` → "Admin", remaining risk). The firm knows to watch the Auth logs for many failed code checks on one account
-- [ ] Admin: the only staff account today is the developer's test account. Before handover, invite the firm's staff (`08-SETUP.md` → "Admin: Supabase settings and owner steps"), then remove the developer's `staff` row and ban that user (`docs/runbooks/lost-phone.md` → "Someone leaves the firm")
+- [ ] Admin: the only account today is the developer's test account. Before handover, an owner invites the firm's people on the **Team** page ("Invite a person"; `docs/firm/admin-guide.md` section 11), then removes the developer's account there ("Remove": access ends and the sign-in is blocked; `docs/runbooks/removing-a-person.md`)
 - [ ] Admin: the two admin variables are set in Vercel Production (`NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `NEXT_PUBLIC_TURNSTILE_ADMIN_SITE_KEY`, the admin widget's real sitekey) and `NEXT_PUBLIC_SUPABASE_URL` is `https://<project ref>.supabase.co`; the production build refuses otherwise (launch guard)
 - [ ] Admin: every Supabase setting of `08-SETUP.md` → "Admin: Supabase settings and owner steps" checked again; Authentication → Sessions time-box 8 hours and inactivity 1 hour (Pro)
 - [ ] Admin: Site URL in Supabase changed to `https://shafiqhasancpa.com`; the admin Turnstile widget's hostname list holds the production domain (it holds `shafiqhasancpa.com` and `www.shafiqhasancpa.com` since 2026-12-10)
 - [ ] Vercel Firewall (`06-SECURITY.md` → "Rate limit"): until Pro, the one Hobby rule "POST limit per IP" (every POST, 20 per 60 s per IP) is published and answers 429, not just logs. **Open:** published in log mode on 2026-12-10; switch it to 429 after one or two days of logs
 - [ ] Vercel Pro: the Hobby rule replaced by two rules: "Admin sign-in POSTs" (POST to a path starting `/admin/session/`, or `/admin/logout`, `/admin/leads/export`; 10 per 60 s per IP; deny, kept for 15 minutes) above "Other POSTs" (every other POST; 20 per 60 s per IP; 429). Each first in log mode for a day
-- [ ] Admin: the firm has reviewed the admin's text (`content/admin.json`) and the invite and reset email templates
+- [ ] Admin: the firm has reviewed the admin's text (`content/admin.json`) and the invite and reset email templates. The staff guide for the firm: `docs/firm/admin-guide.md`
 - [ ] Admin: the live test of the pull request (invite, set password, authenticator, a lead, status, note, export, audit rows, sign-out, three refused attempts) passes on the production domain
 - [ ] Every public page meets the performance budget (`00-PERFORMANCE.md` §4) in Lighthouse mobile mode; axe run on every page
-- [ ] `npm run build` lists every public route as static
-- [ ] `/dev/components` removed or blocked
+- [x] `npm run build` lists every public route as static. Proof: `src/app/(site)/layout.tsx` exports `ensureStatic = "navigation"`, so the build fails if any public page is not static; CI's `check` job builds on every pull request (green on PR #29, run 49171669111). Check the production build's route list once more on launch day
+- [x] `/dev/components` blocked: both developer pages (`/dev/components`, `/dev/components/transition`) answer 404 on the live site. Proof: `src/app/(site)/dev/dev-only.ts` calls `notFound()` when `CONTENT_MODE=production`, and the `/dev` layout and both pages call it first; they are also never indexed (`tests/e2e/seo.spec.ts`)
 - [ ] **Secret scanning once the repo is private (decide here):** secret scanning and push protection are free only on a public repository (on since 2026-12-10, with Dependabot security updates; `core.hooksPath` set the same day). For a private organization repository they need GitHub Team ($4 per user a month) plus the paid Secret Protection add-on (price to confirm on github.com/pricing). Without it, the two commit hooks and the gitleaks job in CI remain (`06-SECURITY.md` → "Secrets")
 - [ ] **GitHub repo made private** (it is public during development so the free Vercel plan can deploy it): `gh repo edit IlmulQuran-USA/shafiq-hasan-cpa-pllc --visibility private --accept-visibility-change-consequences`, then confirm deploys still work (Vercel Pro)
 - [ ] GitHub repo, Vercel project and Supabase project transferred to the firm's own accounts, together with the Resend and Cloudflare Turnstile accounts (not in the firm's name yet)

@@ -157,6 +157,7 @@ What follows from this:
 | `private.chain_email_sent` | one row per Monday whose record email Resend accepted (the day and the time, nothing else) |
 | `public.run_daily_job(token)` | refused (42501) without the token. Deletes the visitor codes and salts of every day before today (Central time); on a Monday without a "sent" row, answers with the newest entry number and fingerprint of both chains (`private.chain_heads()`) |
 | `public.daily_job_email_sent(token, day)` | marks today (only today) once the email went out; a second mark changes nothing |
+| `public.daily_job_lead_numbers(token, new_before)` | after v2 (P1). Refused (42501) without the token. On a Monday (Central) whose email has not gone out, the counts for "Leads last week": received last week (spam not counted), of those still New, New before the app's office-time cutoff, follow-ups overdue, no person. Null on other days. Counts and two dates only; the cutoff must be within the last 61 days and not in the future (22023). The counting function `private.weekly_lead_numbers` is postgres-owned; `daily_job` may only run it |
 | `private.daily_job_for(day)` | the work for a given day (the tests run it for a fixed Monday) |
 | role `daily_job` | owns those functions; cannot log in, does not bypass RLS; rights on `job_token`, `chain_email_sent`, `visit_salt`, `visitors_today` only, and `execute` on `private.chain_heads()` |
 

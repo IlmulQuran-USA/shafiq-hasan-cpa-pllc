@@ -862,3 +862,31 @@ Every rule in C is proved by `tests/db/` as each role, on PGlite and on the Supa
 - **At the move to Pro:** the firewall rules (G5, N-D11), daily backups (`docs/runbooks/restoring.md`), and Supabase's leaked-password protection (launch checklist).
 - **The firm's documents:** the Privacy Policy paragraph, the WISP entries for Vercel, Supabase, Resend and Cloudflare, and the review of every admin text in `content/admin.json`.
 - **Later, not now:** `docs/10-OPEN-ITEMS.md` → "Admin v2: later, not now".
+
+---
+
+## P. After v2
+
+Three items of "Admin v2: later" (`docs/10-OPEN-ITEMS.md`), each its own pull request, merged in order. Not built in this run: the automatic deletion of leads (the retention period is not decided) and staff export (it changes an owner-only rule).
+
+### P1. Lead numbers in the Monday email (branch `after-v2-weekly-numbers`)
+
+Decided (owner, 2026-12-14): no new email and no new recipient. The Monday record email of the daily job gains a short part, "Leads last week". On other days nothing changes.
+
+- **Database** (`20261213230218_after_v2_weekly_numbers.sql`, expand only):
+  - `private.weekly_lead_numbers(day, new_before)`: postgres-owned, security definer, counts only. Received last week (Monday 00:00 to Sunday 24:00 Central of the week before; spam not counted, as the "All leads" card); of those still New; New for more than one business day (status New and received before the cutoff, as the Dashboard); follow-ups overdue (a date before today, not closed or spam, as the Leads list and the Dashboard); no person (not closed or spam, as "Unassigned").
+  - `private.daily_job_numbers_for(day, new_before)`, owned by `daily_job`: null unless the day is a Monday whose email has not gone out; the cutoff must be within the last 61 days and not in the future (22023).
+  - `public.daily_job_lead_numbers(token, new_before)`, owned by `daily_job`, executable by `anon` only: the same token check as `run_daily_job` (`private.job_token_ok`, unchanged); today is the database's own Central date.
+  - The job's role gets no right on any table: only `execute` on the one counting function.
+- **App:** `src/lib/jobs/daily.ts` asks for the numbers only when `run_daily_job` says the email is due, with the office-time cutoff computed as for the Dashboard (C11: `officeTimeBefore`, 8 office hours, the firm's hours and closed days). The email puts "Leads last week" after the fingerprints. If the numbers cannot be read, the email still goes with one line saying so, and the failure is logged with a code: the fingerprints come first. Every word is in `content/admin.json` → `chain_email`.
+- **Screens:** none.
+- **Tests:** database (`tests/db/daily-job.test.ts`): the counts on a seeded week with each definition at its edge (Sunday 23:59 Central, spam, the week before, a lead after the cutoff), numbers only, nothing written; null on the other six days and once the day is marked; the cutoff bounds; refused without the token and for every other role; the job's role has no right on leads or notes. The function lists in `access.test.ts` and `contract.test.ts` widen by one. Unit (`tests/unit/jobs/daily.test.ts`): the call (publishable key, token, cutoff), the email's part, and the five ways the numbers can fail.
+- **Owner steps:** push the migration (`npx supabase db push`), then check in the SQL Editor:
+  ```sql
+  select has_function_privilege('anon', 'public.daily_job_lead_numbers(text, timestamptz)', 'execute') as anon_runs,
+         has_function_privilege('authenticated', 'public.daily_job_lead_numbers(text, timestamptz)', 'execute') as staff_runs,
+         has_table_privilege('daily_job', 'public.leads', 'select') as job_reads_leads,
+         pg_get_userbyid(p.proowner) as owner
+  from pg_proc p where p.oid = 'public.daily_job_lead_numbers(text, timestamptz)'::regprocedure;
+  ```
+  Expected: one row, `true | false | false | daily_job`. The next Monday's email then has "Leads last week".

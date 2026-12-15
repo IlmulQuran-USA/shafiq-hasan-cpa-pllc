@@ -6,6 +6,7 @@ What it does:
 
 - **Every day:** deletes the visitor codes and salts of earlier days (Central time). Only the day's numbers stay.
 - **On Monday (Central time):** emails the newest entry number and fingerprint of the Audit log's chain and of the notes' chain to `CHAIN_HEAD_EMAIL`, through Resend. Fingerprints and numbers only: no lead data, no names, no addresses.
+- **In the same Monday email, "Leads last week"** (after v2, `docs/admin-v2-plan.md` P1): how many leads came in last week (Monday to Sunday, Central; spam not counted) and how many of those are still New; and, at the moment the job runs, how many are New for more than one business day, how many follow-ups are overdue and how many leads have no person. The same definitions as the Dashboard. Counts only: never a name, address, phone number, company or any text of a lead or a note. If the numbers cannot be read, the email still goes, with one line saying so.
 
 Running it twice on one day changes nothing the second time and sends no second email.
 
@@ -13,7 +14,7 @@ Running it twice on one day changes nothing the second time and sends no second 
 
 - Vercel sends its own `CRON_SECRET` with the call (`Authorization: Bearer …`). The app never reads that variable: it passes the header to the database, which keeps only the token's **SHA-256** (`private.job_token`) and refuses any other token.
 - A call without the token, or with a wrong one, gets a bare 404 Not Found (Next.js's own answer for a route handler), the same answer every time; the job does not run.
-- The job uses the publishable key, never the secret key. Its database role (`daily_job`) cannot log in and can touch only the visitor codes, the salts, its token's hash and the list of days the email went out.
+- The job uses the publishable key, never the secret key. Its database role (`daily_job`) cannot log in and can touch only the visitor codes, the salts, its token's hash and the list of days the email went out. For the lead numbers it has no right on any table: it may only run one function that counts (`private.weekly_lead_numbers`), reached through `public.daily_job_lead_numbers` with the same token check, and only on a Monday whose email has not gone out.
 
 ## Setting it up (once)
 
@@ -59,6 +60,7 @@ Vercel → the project → **Logs**, filter `/cron/daily`. The job logs a short 
 | `[jobs] record email not configured (missing variable)` | `CHAIN_HEAD_EMAIL`, `RESEND_API_KEY` or `LEADS_FROM_EMAIL` is missing. A production build refuses to run without them (launch guard), so this means the variable was removed after the last build. | Set it, redeploy, run it again (same Monday). |
 | `[jobs] record email failed (resend:…)` | Resend refused the email. | Check the Resend dashboard; run it again the same Monday. |
 | `[jobs] record email sent, not marked (…)` | Sent, but the database did not record it. | Nothing: a second run the same day is stopped by Resend's idempotency key. |
+| `[jobs] lead numbers failed (http:… / timeout / network / answer)` | The email went out with the fingerprints, but "Leads last week" says the numbers could not be read. | Nothing urgent: the Dashboard shows the same numbers. If it repeats, check that the migration `20261213230218_after_v2_weekly_numbers.sql` is applied. |
 
 ## Changing the token
 

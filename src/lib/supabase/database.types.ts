@@ -316,6 +316,9 @@ export type Database = {
       admin_chain_entry: { Args: { p_entry?: number | null; p_note?: number | null }; Returns: Json };
       run_daily_job: { Args: { p_token: string }; Returns: Json };
       daily_job_email_sent: { Args: { p_token: string; p_day: string }; Returns: boolean };
+      // After v2, P1 (supabase/migrations/20261213230218_after_v2_weekly_numbers.sql): the Monday
+      // email's lead numbers, also called by /cron/daily with fetch.
+      daily_job_lead_numbers: { Args: { p_token: string; p_new_before: string }; Returns: Json };
     };
     Enums: {
       lead_status: "new" | "contacted" | "booked" | "closed" | "spam";

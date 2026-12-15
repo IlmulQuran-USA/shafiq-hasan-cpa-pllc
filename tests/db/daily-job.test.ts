@@ -287,8 +287,11 @@ describe(`on Monday: the two chains' newest fingerprints, once (L1, ${ENGINE})`,
       );
       expect(fns).toEqual([
         { fn: "private.daily_job_for", owner: "daily_job", secdef: true },
+        // After v2 (P1): the Monday lead numbers' gate and its public entry.
+        { fn: "private.daily_job_numbers_for", owner: "daily_job", secdef: true },
         { fn: "private.job_token_ok", owner: "daily_job", secdef: false },
         { fn: "public.daily_job_email_sent", owner: "daily_job", secdef: true },
+        { fn: "public.daily_job_lead_numbers", owner: "daily_job", secdef: true },
         { fn: "public.run_daily_job", owner: "daily_job", secdef: true },
       ]);
       expect(
@@ -394,6 +397,147 @@ describe(`"Compare a fingerprint": admin_chain_entry (owner only, logged; L1, ${
       }
       await tx.as({ role: "postgres" });
       expect(await tx.q("select count(*)::int as n from public.audit_log where id > $1", [last])).toEqual([{ n: 0 }]);
+    });
+  });
+});
+
+/*
+ * After v2, item 1: the lead numbers of the Monday email
+ * (supabase/migrations/20261213230218_after_v2_weekly_numbers.sql, docs/admin-v2-plan.md P1).
+ */
+type Numbers = {
+  week: { from: string; to: string };
+  received: number;
+  still_new: number;
+  new_late: number;
+  overdue: number;
+  unassigned: number;
+};
+/** The Monday of this week (Central), so last week is in the past and every cutoff is real. */
+const THIS_MONDAY = `(${TODAY} - (extract(isodow from ${TODAY})::int - 1))`;
+const CUTOFF = "now() - interval '1 hour'";
+
+/** Leads of last week, of the week before, and older: each counted where the Dashboard counts it. */
+async function seedLeads(tx: Tx) {
+  await tx.as({ role: "postgres" });
+  await tx.q("delete from public.leads");
+  const L = `(${THIS_MONDAY} - 7)::timestamp at time zone 'America/Chicago'`;
+  await tx.q(
+    `insert into public.leads (created_at, form, first_name, email, phone, company, message, status, outcome, assigned_to, follow_up_on)
+     values
+       -- last week: 5 received (spam not counted), 2 of them still New
+       (${L} + interval '1 minute',  'contact', 'Avery', 'a@example.test', null, 'Acme LLC', 'Hello', 'new',       null,     null, null),
+       (${L} + interval '3 days',    'home',    'Blake', 'b@example.test', null, null,       null,    'new',       null,     $1,   null),
+       (${L} + interval '4 days',    'contact', 'Casey', 'c@example.test', null, null,       null,    'contacted', null,     $1,   ${THIS_MONDAY} - 1),
+       (${L} + interval '5 days',    'contact', 'Devon', 'd@example.test', null, null,       null,    'booked',    null,     null, ${THIS_MONDAY}),
+       (${L} + interval '6 days 23 hours 59 minutes', 'callback', 'Ellis', null, '214-555-0100', null, null,    'closed',    'client', $1,   ${THIS_MONDAY} - 3),
+       (${L} + interval '2 days',    'contact', 'Spam',  's@example.test', null, null,       null,    'spam',      null,     null, ${THIS_MONDAY} - 5),
+       -- the week before (not "received last week"), still New and late, overdue, nobody
+       (${L} - interval '1 minute',  'contact', 'Frank', 'f@example.test', null, null,       null,    'new',       null,     null, ${THIS_MONDAY} - 2),
+       -- this week (from Monday 00:00 Central): not last week; New but received after the cutoff
+       (greatest(now() - interval '10 minutes', ${THIS_MONDAY}::timestamp at time zone 'America/Chicago'), 'home',  'Gale',  'g@example.test', null, null,       null,    'new',       null,     null, null)`,
+    [OWNER],
+  );
+}
+async function numbersFor(tx: Tx, day: string, cutoff = CUTOFF) {
+  await tx.as({ role: "postgres" });
+  const [{ n }] = await tx.q<{ n: Numbers | null }>(`select private.daily_job_numbers_for(${day}, ${cutoff}) as n`);
+  return n;
+}
+
+describe(`on Monday: the lead numbers, counts only (P1, ${ENGINE})`, () => {
+  it("last week's leads and today's three lists, with the Dashboard's definitions", async () => {
+    await inTx(db, async (tx) => {
+      await seed(tx);
+      await seedLeads(tx);
+      const before = await untouched(tx);
+      const n = await numbersFor(tx, THIS_MONDAY);
+      await tx.as({ role: "postgres" });
+      const [{ from, to }] = await tx.q<{ from: string; to: string }>(
+        `select (${THIS_MONDAY} - 7)::text as from, (${THIS_MONDAY} - 1)::text as to`,
+      );
+      expect(n).toEqual({
+        week: { from, to },
+        // Avery, Blake, Casey, Devon, Ellis (Sunday 23:59 Central); not the spam, not Frank, not Gale.
+        received: 5,
+        // Avery and Blake.
+        still_new: 2,
+        // New and received before the cutoff: Avery, Blake, Frank (not Gale, 10 minutes old).
+        new_late: 3,
+        // A follow-up date before that Monday, not closed or spam: Casey, Frank (not Ellis, not the spam, not Devon's that day).
+        overdue: 2,
+        // Nobody, not closed or spam: Avery, Devon, Frank, Gale.
+        unassigned: 4,
+      });
+      // Numbers and two dates only: no name, address, company or message leaves the database.
+      expect(JSON.stringify(n)).not.toMatch(/Avery|Blake|Acme|Hello|@/);
+      // It counts; it writes nothing (no log row, no note, no chain change).
+      expect(await untouched(tx)).toEqual(before);
+    });
+  });
+
+  it("nothing on other days, nothing once the Monday's email went out", async () => {
+    await inTx(db, async (tx) => {
+      await seed(tx);
+      await seedLeads(tx);
+      for (const back of [1, 2, 3, 4, 5, 6])
+        expect(await numbersFor(tx, `${THIS_MONDAY} + ${back}`), String(back)).toBeNull();
+      expect(await numbersFor(tx, THIS_MONDAY)).not.toBeNull();
+      await tx.q(`insert into private.chain_email_sent (day) values (${THIS_MONDAY})`);
+      expect(await numbersFor(tx, THIS_MONDAY)).toBeNull();
+    });
+  });
+
+  it("the New cutoff must be a real instant of the last 61 days (22023 otherwise)", async () => {
+    await inTx(db, async (tx) => {
+      await seed(tx);
+      await tx.as({ role: "postgres" });
+      for (const bad of ["null", "now() + interval '1 hour'", "now() - interval '70 days'"]) {
+        expect(await tx.code(`select private.daily_job_numbers_for(${THIS_MONDAY}, ${bad})`), bad).toBe("22023");
+      }
+      expect(await tx.code(`select private.daily_job_numbers_for(null, ${CUTOFF})`)).toBe("22023");
+    });
+  });
+
+  it("only with the job's token, through the API role; today is the database's own date", async () => {
+    await inTx(db, async (tx) => {
+      await seed(tx);
+      await seedLeads(tx);
+      const want = await numbersFor(tx, TODAY);
+      await tx.as({ role: "anon" });
+      for (const t of [OTHER_TOKEN, "", TOKEN.slice(0, 31), `${TOKEN}x`]) {
+        expect(await tx.code(`select public.daily_job_lead_numbers($1, ${CUTOFF})`, [t]), t).toBe("42501");
+      }
+      expect(await tx.code(`select public.daily_job_lead_numbers(null, ${CUTOFF})`)).toBe("42501");
+      const [{ n }] = await tx.q<{ n: Numbers | null }>(`select public.daily_job_lead_numbers($1, ${CUTOFF}) as n`, [
+        TOKEN,
+      ]);
+      expect(n).toEqual(want);
+      expect(await tx.code("select public.daily_job_lead_numbers($1, now() + interval '1 hour')", [TOKEN])).toBe(
+        "22023",
+      );
+      for (const who of [as(OWNER, "aal2"), as(STAFF, "aal2"), { role: "service_role" } as Identity]) {
+        await tx.as(who);
+        expect(await tx.code(`select public.daily_job_lead_numbers($1, ${CUTOFF})`, [TOKEN])).toBe("42501");
+        expect(await tx.code(`select private.daily_job_numbers_for(${TODAY}, ${CUTOFF})`)).toBe("42501");
+        expect(await tx.code(`select private.weekly_lead_numbers(${TODAY}, ${CUTOFF})`)).toBe("42501");
+      }
+      await tx.as({ role: "anon" });
+      expect(await tx.code(`select private.weekly_lead_numbers(${TODAY}, ${CUTOFF})`)).toBe("42501");
+    });
+  });
+
+  it("the job's role still has no right on leads: it may only run the function that counts", async () => {
+    await inTx(db, async (tx) => {
+      await tx.as({ role: "postgres" });
+      expect(
+        await tx.q(
+          `select has_table_privilege('daily_job', 'public.leads', 'select,insert,update,delete') as leads,
+                  has_table_privilege('daily_job', 'public.lead_notes', 'select,insert,update,delete') as notes,
+                  has_function_privilege('daily_job', 'private.weekly_lead_numbers(date, timestamptz)', 'execute') as counts,
+                  pg_get_userbyid((select proowner from pg_proc where oid = 'private.weekly_lead_numbers(date, timestamptz)'::regprocedure)) as owner`,
+        ),
+      ).toEqual([{ leads: false, notes: false, counts: true, owner: "postgres" }]);
     });
   });
 });

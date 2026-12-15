@@ -61,7 +61,7 @@ The admin's text is in `content/admin.json`, outside the public content gate; th
 | CTA band | `site.json` → `cta_band`: heading, text, Free Consultation button, Call button. Skipped on pages with `"no_cta": true` (Contact, Free Consultation, Thank You, 404) |
 | Footer | `footer.about`, `business.license_line`, `business.credentials`, service links, `footer.quick_links` + Client Login, address, phone, fax, email, hours, "Get directions" (`business.map_link`), copyright with `site.copyright_year`, social links |
 
-The header logo is public/images/brand/shafiq-hasan-cpa-logo.png (alt = business.name). In the footer (dark background) the firm's white logo, public/images/brand/shafiq-hasan-cpa-logo-white.png, lazy (DESIGN.md §2). The firm name stays visible as text in the copyright line.
+The header logo is public/images/brand/shafiq-hasan-cpa-logo.png (alt = business.name). In the footer (dark background) the firm's white logo, public/images/brand/shafiq-hasan-cpa-logo-white-v2.png, lazy (DESIGN.md §2). The firm name stays visible as text in the copyright line.
 
 ## Sections per page
 
@@ -101,7 +101,7 @@ One component per `type`, in `src/components/sections/`. A page renders its `sec
 | `text` | `TextBlock` | eyebrow, heading, paragraphs, link, center |
 | `split` | `Split` | eyebrow, heading, paragraphs, quote, image, flip |
 | `cards` | `CardGrid` | eyebrow, heading, intro, items |
-| `icon_grid` | `IconGrid` | eyebrow, heading, intro, link, grouped, only (industries come from `site.json`) |
+| `icon_grid` | `IconGrid` | eyebrow, heading, intro, link, grouped, only (industries come from `site.json`: an item is a name, shown with its group's icon, or `{ "name", "icon" }` for an industry with its own icon) |
 | `steps` | `Steps` | heading, items |
 | `features` | `Features` | heading, items, cols |
 | `reviews` | `Reviews` | heading, items, link |

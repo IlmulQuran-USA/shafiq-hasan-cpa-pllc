@@ -211,7 +211,8 @@ describe("contact form, full variant (/contact)", () => {
   it("industry: empty first, then Individual / Family, every industry A–Z, then Other", () => {
     renderReal("contact", realContact);
     const options = [...(screen.getByRole("combobox", { name: "Industry" }) as HTMLSelectElement).options].map((o) => o.text);
-    const all = realSite.industries.flatMap((g) => g.items).sort((a, b) => a.localeCompare(b, "en"));
+    const names = realSite.industries.flatMap((g) => g.items.map((i) => (typeof i === "string" ? i : i.name)));
+    const all = names.sort((a, b) => a.localeCompare(b, "en"));
     expect(options).toEqual(["", "Individual / Family", ...all, "Other"]);
   });
 
@@ -232,6 +233,13 @@ describe("contact form, full variant (/contact)", () => {
     const directions = within(details).getByRole("link", { name: /Get directions/ });
     expect(directions.getAttribute("href")).toBe(realSite.business.map_link);
     expect(directions.getAttribute("target")).toBe("_blank");
+    // "Get directions" is a row of the address list like the others, with its own icon.
+    const row = directions.closest(".contact-details-row") as HTMLElement;
+    expect(row).not.toBeNull();
+    expect(row.parentElement).toBe(details.querySelector("address.contact-details-list"));
+    expect(row.classList.contains("contact-details-row-center")).toBe(true);
+    expect(row.querySelector(".contact-details-icon[aria-hidden='true'] svg.lucide-navigation")).not.toBeNull();
+    expect(details.querySelector(".contact-details-directions")).toBeNull();
     expect(container.querySelector(".contact-with-aside")).not.toBeNull();
   });
 
@@ -357,6 +365,30 @@ describe("owner decisions on the Phase 3b review", () => {
     const grid = section(container, "icon_grid");
     expect(grid.querySelectorAll(".industry-group-title .industry-group-icon")).toHaveLength(realSite.industries.length);
     expect(grid.querySelectorAll(".industry-grid-grouped")).toHaveLength(realSite.industries.length);
+  });
+
+  it("an industry with its own icon shows it; the others, and the group heading, keep the group's", () => {
+    const { container } = renderReal("industries", realIndustries);
+    const group = [...section(container, "icon_grid").querySelectorAll(".industry-group")].find((g) =>
+      g.querySelector(".industry-group-title")?.textContent?.includes("Real Estate, Construction & Transportation"),
+    ) as HTMLElement;
+    expect(group.querySelector(".industry-group-title svg")?.classList.contains("lucide-truck")).toBe(true);
+    const icons = Object.fromEntries(
+      [...group.querySelectorAll(".industry-tile")].map((t) => [
+        t.textContent,
+        t.querySelector("svg")?.classList.contains("lucide-building-2") ? "building" : t.querySelector("svg")?.classList.contains("lucide-truck") ? "truck" : "?",
+      ]),
+    );
+    expect(icons).toEqual({
+      "Real Estate Agents": "building",
+      "Rental Properties": "building",
+      "Property Management": "building",
+      Construction: "building",
+      "Trucking & Transportation": "truck",
+      Logistics: "truck",
+      "Shipping & Delivery": "truck",
+      "Auto Services": "truck",
+    });
   });
 
   it("F12: the pricing note carries the Free Consultation button, the section's one primary", () => {

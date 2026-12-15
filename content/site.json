@@ -317,10 +317,22 @@
       "group": "Real Estate, Construction & Transportation",
       "icon": "truck",
       "items": [
-        "Real Estate Agents",
-        "Rental Properties",
-        "Property Management",
-        "Construction",
+        {
+          "name": "Real Estate Agents",
+          "icon": "building"
+        },
+        {
+          "name": "Rental Properties",
+          "icon": "building"
+        },
+        {
+          "name": "Property Management",
+          "icon": "building"
+        },
+        {
+          "name": "Construction",
+          "icon": "building"
+        },
         "Trucking & Transportation",
         "Logistics",
         "Shipping & Delivery",

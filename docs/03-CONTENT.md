@@ -69,4 +69,4 @@ Full list of what the firm must still provide: `10-OPEN-ITEMS.md`.
 
 - Change text only in `content/`. Keep the quotes around values; validate the JSON after editing.
 - A new fact needs a source (the owner, a file from the firm). Record it in `01-PROJECT.md`.
-- Photos go in `public/images/photos/` with the exact file names from the content files: JPG, at most 2000px wide (hero 2400×1200), under 300 KB. Licensing rules: `docs/handoff/05-Images-and-Licensing.md`.
+- Photos go in `public/images/photos/` with the exact file names from the content files: JPG or WebP, at most 2000px wide (hero 2400×1200), under 300 KB. Licensing rules: `docs/handoff/05-Images-and-Licensing.md`.

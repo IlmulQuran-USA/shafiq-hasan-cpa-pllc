@@ -1331,11 +1331,11 @@ html:has(.menu-sheet:popover-open, .search-sheet:popover-open) {
     font-weight: 700;
     text-decoration: none;
   }
-  /* Its own shape (1567×403) and height, so its box is reserved before the file arrives. */
+  /* Its own shape (341×88) and height, so its box is reserved before the file arrives. */
   .footer-logo img {
     height: var(--logo-h);
     width: auto;
-    aspect-ratio: 1567 / 403;
+    aspect-ratio: 341 / 88;
   }
   .footer-link {
     display: inline-flex;
@@ -2462,6 +2462,14 @@ html:has(.menu-sheet:popover-open, .search-sheet:popover-open) {
     padding-top: 2px;
     color: var(--color-primary);
   }
+  /* A row that is one link ("Get directions"): the icon is centered on the link */
+  .contact-details-row-center {
+    align-items: center;
+  }
+  .contact-details-row-center .contact-details-icon {
+    display: flex;
+    padding-top: 0;
+  }
   .contact-details-icon svg {
     width: 20px;
     height: 20px;
@@ -2483,9 +2491,6 @@ html:has(.menu-sheet:popover-open, .search-sheet:popover-open) {
   }
   .contact-details-link:hover {
     color: var(--hover-color);
-  }
-  .contact-details-directions {
-    margin-top: 12px;
   }
 
   /* Map: closed until asked for; its box is reserved, so opening shifts nothing below */

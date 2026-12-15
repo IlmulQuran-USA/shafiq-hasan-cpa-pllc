@@ -455,8 +455,18 @@ export const SiteSchema = z.strictObject({
     map_frame_title: Text,
     social: z.strictObject({ facebook: Text, instagram: Text, linkedin: Text }),
   }),
+  /**
+   * Industry groups. An item is a name, shown with its group's icon, or `{ name, icon }`
+   * when that one industry needs its own icon (read both through `src/lib/content/industries.ts`).
+   */
   industries: z
-    .array(z.strictObject({ group: Text, icon: Icon, items: z.array(Text).min(1) }))
+    .array(
+      z.strictObject({
+        group: Text,
+        icon: Icon,
+        items: z.array(z.union([Text, z.strictObject({ name: Text, icon: Icon })])).min(1),
+      }),
+    )
     .min(1),
   /** Legacy confirmation flag from the handoff checklist. Not used. */
   industries_to_confirm: z.string().optional(),

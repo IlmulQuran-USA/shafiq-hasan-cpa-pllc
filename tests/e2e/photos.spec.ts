@@ -2,11 +2,12 @@ import { expect, test, type Page } from "@playwright/test";
 import { isPhone, settled } from "./helpers";
 
 /*
- * The image path with photos in place (Phase 7). The firm's photos are not here yet,
- * so the `photos` job of CI writes stand-ins of a real photo's size and weight under
- * the content's file names (scripts/stand-in-photos.mjs), builds, and runs this spec
- * and Lighthouse on these three pages. Without the stand-ins it is skipped: every
- * other spec expects the photos to be missing.
+ * The image path with every photo in place (Phase 7). The generated pictures are
+ * committed (2026-12-13); Shafiq Hasan's photo (REAL-01) is not here yet, so the
+ * `photos` job of CI writes a stand-in of a real photo's size and weight for that slot
+ * only (scripts/stand-in-photos.mjs), builds, and runs this spec and Lighthouse on
+ * these three pages. Without the stand-in it is skipped: every other spec expects
+ * About without the photo.
  *
  * What it proves (docs/00-PERFORMANCE.md §3):
  * - every photo goes through the image optimizer with width, height, sizes and a srcset;
@@ -28,24 +29,28 @@ test.skip(!process.env.STAND_IN_PHOTOS, "needs the stand-in photos (scripts/stan
 const PAGES = [
   {
     url: "/",
-    first: "hero-cpa-client-meeting-dallas.jpg",
+    first: "hero-cpa-client-meeting-dallas.webp",
     firstLoading: null,
     preloadMedia: null,
-    photos: ["hero-cpa-client-meeting-dallas.jpg", "client-meeting-financial-plan.jpg", "contact-client-support.jpg"],
+    photos: [
+      "hero-cpa-client-meeting-dallas.webp",
+      "client-meeting-financial-plan.webp",
+      "contact-client-support.webp",
+    ],
   },
   {
     url: "/about",
     first: "shafiq-hasan-cpa.jpg",
     firstLoading: "lazy",
     preloadMedia: "(min-width: 761px)",
-    photos: ["shafiq-hasan-cpa.jpg", "accounting-desk-documents.jpg"],
+    photos: ["shafiq-hasan-cpa.jpg", "accounting-desk-documents.webp"],
   },
   {
     url: "/services/tax",
-    first: "tax-preparation-services.jpg",
+    first: "tax-preparation-services.webp",
     firstLoading: null,
     preloadMedia: "(min-width: 761px)",
-    photos: ["tax-preparation-services.jpg"],
+    photos: ["tax-preparation-services.webp"],
   },
 ] as const;
 
@@ -185,12 +190,12 @@ test("Home: the contact photo far down the page is not downloaded until the visi
   await page.goto("/");
   await page.waitForLoadState("networkidle");
   const photosAtLoad = () => [...seen.values()].map((v) => v.photo);
-  expect(photosAtLoad()).toContain("hero-cpa-client-meeting-dallas.jpg");
-  expect(photosAtLoad()).not.toContain("contact-client-support.jpg");
+  expect(photosAtLoad()).toContain("hero-cpa-client-meeting-dallas.webp");
+  expect(photosAtLoad()).not.toContain("contact-client-support.webp");
   await page
-    .locator('img[alt="Accountant answering client messages"]')
+    .locator('img[alt="An accountant typing on a laptop at a desk"]')
     .evaluate((el) => el.scrollIntoView({ block: "center", behavior: "instant" }));
-  await expect.poll(photosAtLoad).toContain("contact-client-support.jpg");
+  await expect.poll(photosAtLoad).toContain("contact-client-support.webp");
 });
 
 test("service page on a phone: the banner photo is not downloaded at all", async ({ page }) => {
@@ -256,7 +261,7 @@ test("a page downloads only its own photos, never those of the pages its links p
   // Services downloaded the About photo and the service banners (Phase 7). The preloads are
   // now <link> elements, rendered on their own page only.
   const own: Record<string, string[]> = {
-    "/": ["hero-cpa-client-meeting-dallas.jpg", "client-meeting-financial-plan.jpg", "contact-client-support.jpg"],
+    "/": ["hero-cpa-client-meeting-dallas.webp", "client-meeting-financial-plan.webp", "contact-client-support.webp"],
     "/contact": [],
     "/services": [],
   };

@@ -61,7 +61,7 @@ Add a remote cache only if one of these becomes true: a public page must show da
   - Preload only where it was measured to help. About: on tablets and desktops the photo of Shafiq Hasan is the largest paint and is preloaded; on phones it is a 104px square beside the heading, lazy-loaded, because an early fetch there held back the text that is the largest paint (measurements in `src/components/sections/profile.tsx`).
   - A preload limited to some screens (`media`) is a `<link rel="preload">` element rendered on its page, with no `href`, as the service banner and About do. Never react-dom `preload()` in a Server Component, and never such a `<link>` with an `href`: both travel in the prefetch data of every page that links there, and desktop visitors then download photos of pages they never open (found in Phase 7: Home, Contact and Services downloaded the About photo and the banners). `tests/e2e/photos.spec.ts` checks that a page downloads only its own photos.
 - A photo must not be the largest thing on a phone's first screen unless it was measured to stay inside the budget: Lighthouse's simulation then counts every script that finished loading before the first paint (About with a full-width portrait: LCP 3.0–3.2 s, Phase 7).
-- Source files: JPG, at most 2000px wide, under 300 KB; the shape and size of each photo are in `docs/handoff/07-Photo-Requirements.md`.
+- Source files: JPG or WebP, at most 2000px wide, under 300 KB; the shape and size of each photo are in `docs/handoff/07-Photo-Requirements.md`.
 - A replaced photo keeps showing for returning visitors for up to 31 days. For an immediate change, give the new photo a new file name and update the content file.
 - Icons are inline SVG from Lucide, imported one by one. No icon font.
 

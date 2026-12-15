@@ -13,7 +13,7 @@ Mostly white, some blue, very little orange. Calm, clear and trustworthy: a CPA 
 | File | Use |
 |---|---|
 | `public/images/brand/shafiq-hasan-cpa-logo.png` (1021×268, transparent) | Header logo. Full logo: mark + "SHAFIQ HASAN CPA P.L.L.C." |
-| `public/images/brand/shafiq-hasan-cpa-logo-white.png` (1567×403, transparent) | The firm's logo for dark backgrounds (footer). The firm's own file with only its empty transparent margin trimmed; the firm keeps the original |
+| `public/images/brand/shafiq-hasan-cpa-logo-white-v2.png` (341×88, transparent) | The firm's logo for dark backgrounds (footer). The firm's own file of 2026-12-14 with only its empty transparent margin trimmed; the firm keeps the original. It replaced `…-logo-white.png` under a new name, because images are cached for 31 days |
 | `public/images/brand/shafiq-hasan-cpa-mark.png` (264×264, transparent) | The mark alone, where the full logo does not fit |
 | `src/app/icon.png`, `src/app/apple-icon.png` | Browser tab icon and phone home-screen icon (Next.js reads them automatically) |
 | `src/app/opengraph-image.png` (1200×630) | Image shown when a link to the site is shared |
@@ -22,7 +22,7 @@ Rules:
 
 - Show the logo through `next/image`, 48px tall in the header (40px on phones), width automatic. `alt` = `business.name`. It links to `/`.
 - **The colour logo only on white or `--bg-secondary`.** Its dark blue lettering disappears on `--bg-dark` and on `--color-primary`.
-- **On `--bg-dark` (the footer) use the white logo:** through `next/image`, the same height as the header logo (48px tall, 40px on phones), width from its shape (1567 : 403), `loading="lazy"`, `alt` = `business.name`, linking to `/`. Its box is reserved in CSS (`.footer-logo img`), so it never shifts the page. On `--color-primary` (the CTA band) neither logo is used: write the firm name as white text if it is needed there.
+- **On `--bg-dark` (the footer) use the white logo:** through `next/image`, the same height as the header logo (48px tall, 40px on phones), width from its shape (341 : 88), `loading="lazy"`, `alt` = `business.name`, linking to `/`. Its box is reserved in CSS (`.footer-logo img`), so it never shifts the page. On `--color-primary` (the CTA band) neither logo is used: write the firm name as white text if it is needed there.
 - **In the admin** (on white and `--bg-secondary`): the colour logo, 40px tall, in the side menu, the phone top bar and the sign-in card, from one component (`src/components/admin/logo.tsx`). It is a plain `<img>` with the image optimizer's props, because the admin's nonce CSP refuses the inline style `next/image` adds. Its box is reserved by its width and height and by `.adm-logo img`.
 - Keep clear space around it of at least half the height of the mark. Never stretch, recolor, rotate, crop, or add a shadow or outline.
 - Do not redraw the logo as SVG or CSS. Use the files.

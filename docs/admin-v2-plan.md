@@ -692,6 +692,8 @@ Buttons follow DESIGN.md §7 (48 px). Every pending action shows the `<Spinner /
 
 ### J1. The footer logo (measured on 2026-12-10)
 
+> **Update 2026-12-14:** the owner sent a new white logo. It is committed, trimmed the same way (364×112 → 341×88), as `public/images/brand/shafiq-hasan-cpa-logo-white-v2.png`, and `…-logo-white.png` is gone from the repo (a new name, because images are cached for 31 days). The lines below are the record of the first file.
+
 - The file is `public/images/brand/shafiq-hasan-cpa-logo-white.png` (the expected name; it is not committed yet).
 - It is 1,672 × 941 px and 340 KB. The real logo inside it is 1,565 × 399 px: **about 58% of its height is empty transparent space.** The shape of the logo itself (3.9 : 1) matches the colour logo (3.8 : 1).
 - **The plan:**

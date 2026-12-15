@@ -92,8 +92,10 @@ export default async function LeadsPage({ searchParams }: PageProps<"/admin/lead
       </div>
 
       {bulkDone !== null && Number.isInteger(bulkDone) && (
-        <p className="adm-done" role="status">
+        <p className={params.mail === "failed" ? "adm-done adm-done-warning" : "adm-done"} role="status">
           {bulkDone === 1 ? bulkText.done_one : fill(bulkText.done_many, { n: bulkDone })}
+          {/* P3: the leads are saved; the email telling the person was not sent. */}
+          {params.mail === "failed" && ` ${bulkText.mail_failed}`}
         </p>
       )}
       {deleted !== null && Number.isInteger(deleted) && deleted > 0 && (

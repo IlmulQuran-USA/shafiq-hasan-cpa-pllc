@@ -121,7 +121,7 @@ Open **Leads**. Each row is one request. Columns: **Received**, **Name**, **Cont
 2. A bar appears, for example "3 leads selected".
 3. **"New status"**: choose one, or leave **"Keep the status"** to leave each lead's status unchanged. If you choose Closed, also choose an **"Outcome"**: "Became a client", "Not a fit" or "No reply".
 4. **"New person"**: choose **"Me"**, **"No one"** or a team member, or leave **"Keep the person"** to leave each lead's person unchanged.
-5. Click **"Apply"**. You see, for example, "3 leads changed."
+5. Click **"Apply"**. You see, for example, "3 leads changed." Leads given to a team member other than you send them one email for the whole change (section 6, "The email to the person").
 
 You must change the status, the person or both. At most 30 leads at a time. It is all or nothing: if one lead cannot be changed, nothing changes and the bar says why. **"Clear the selection"** unticks everything.
 
@@ -135,7 +135,9 @@ The heading shows "Lead from" and the name, when it was received and who it is a
 
 **Contacted us before:** other requests with the same email or phone number, with form, date and status. Click one to open it.
 
-**Person.** **"I'll take it"** gives the lead to you in one click (hidden if it is already yours). Or choose someone in **"Person"** ("No one" for nobody) and click **"Save person"**.
+**Person.** **"I'll take it"** gives the lead to you in one click (hidden if it is already yours). Or choose someone in **"Person"** ("No one" for nobody) and click **"Save person"**. Giving a lead to someone else sends them a short email (below).
+
+**The email to the person.** When you give leads to someone else (not to yourself, and not to "No one"), the admin sends them one email at their sign-in address, from the website's address. Subject: "A lead was given to you" (or, for several, for example "3 leads were given to you"). It says who gave them, how many, and links to the lead (or, for several, to **My leads**). It holds no details of the lead: "This email holds no details of the lead. Sign in to see them." Each person gets at most one of these emails in 10 minutes; leads given to them in that time show only in the admin. If the email cannot be sent, the change is still saved and the page says so in one line: "The person is saved, but the email telling them could not be sent. Please tell them yourself." (for several leads: "The leads are saved, but…").
 
 **Status.**
 

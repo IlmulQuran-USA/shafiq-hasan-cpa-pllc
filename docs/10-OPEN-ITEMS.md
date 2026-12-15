@@ -158,7 +158,6 @@ Found while testing every page on 2026-12-10. No wording was changed; these are 
 
 Agreed to build after Admin v2 (`docs/admin-v2-plan.md`), not in it:
 
-- Automatic deletion of leads after the retention period (1 year, D54, 2026-12-14)
 - Letting staff export (in Admin v2 only the owner exports)
 
 Built after v2 (`docs/admin-v2-plan.md` P), so no longer "later":
@@ -166,6 +165,7 @@ Built after v2 (`docs/admin-v2-plan.md` P), so no longer "later":
 - A weekly summary of the leads: "Leads last week" in the Monday record email (P1, 2026-12-14; numbers only, no new email or recipient)
 - Note templates (ready-made texts for common notes): the owner keeps up to 20 in Settings; any member starts a note or a contact note from one (P2, 2026-12-14)
 - An email to a person when a lead is assigned to them: one per action, only when another member gives them leads, at most one per person in 10 minutes, no lead details (P3, 2026-12-14)
+- Automatic deletion of leads after the retention period (P4, 2026-12-15): built **off**. After its migration is pushed, an owner turns it on in Settings ("Keep form requests", 12 months for the firm's 1 year, D54). Whether the Privacy Policy should state the period is in `docs/firm/open-questions.md`
 
 Added when Admin v2 closed (Stage 8, 2026-12-13):
 

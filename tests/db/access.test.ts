@@ -1,5 +1,11 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
-import { BEFORE_CONTRACT, inTx, openDb, type Identity, type Tx } from "./harness";
+import {
+  BEFORE_CONTRACT,
+  inTx,
+  openDb,
+  type Identity,
+  type Tx,
+} from "./harness";
 
 vi.mock("server-only", () => ({}));
 
@@ -38,14 +44,54 @@ const LEAD = crypto.randomUUID();
 const S_OLD = crypto.randomUUID(); // started more than 8 hours ago (D5)
 const S_NOSTART = crypto.randomUUID(); // no start time: treated as too old
 
-const staffMfa: Identity = { role: "authenticated", sub: STAFF, session: S_LIVE, aal: "aal2" };
-const staffNoMfa: Identity = { role: "authenticated", sub: STAFF, session: S_LIVE, aal: "aal1" };
-const outsiderMfa: Identity = { role: "authenticated", sub: OUTSIDER, session: S_OUTSIDER, aal: "aal2" };
-const staffSignedOut: Identity = { role: "authenticated", sub: STAFF, session: S_GONE, aal: "aal2" };
-const staffExpired: Identity = { role: "authenticated", sub: STAFF, session: S_EXPIRED, aal: "aal2" };
-const staffOld: Identity = { role: "authenticated", sub: STAFF, session: S_OLD, aal: "aal2" };
-const staffNoStart: Identity = { role: "authenticated", sub: STAFF, session: S_NOSTART, aal: "aal2" };
-const otherSession: Identity = { role: "authenticated", sub: STAFF, session: S_OTHER, aal: "aal2" };
+const staffMfa: Identity = {
+  role: "authenticated",
+  sub: STAFF,
+  session: S_LIVE,
+  aal: "aal2",
+};
+const staffNoMfa: Identity = {
+  role: "authenticated",
+  sub: STAFF,
+  session: S_LIVE,
+  aal: "aal1",
+};
+const outsiderMfa: Identity = {
+  role: "authenticated",
+  sub: OUTSIDER,
+  session: S_OUTSIDER,
+  aal: "aal2",
+};
+const staffSignedOut: Identity = {
+  role: "authenticated",
+  sub: STAFF,
+  session: S_GONE,
+  aal: "aal2",
+};
+const staffExpired: Identity = {
+  role: "authenticated",
+  sub: STAFF,
+  session: S_EXPIRED,
+  aal: "aal2",
+};
+const staffOld: Identity = {
+  role: "authenticated",
+  sub: STAFF,
+  session: S_OLD,
+  aal: "aal2",
+};
+const staffNoStart: Identity = {
+  role: "authenticated",
+  sub: STAFF,
+  session: S_NOSTART,
+  aal: "aal2",
+};
+const otherSession: Identity = {
+  role: "authenticated",
+  sub: STAFF,
+  session: S_OTHER,
+  aal: "aal2",
+};
 
 let db: Awaited<ReturnType<typeof openDb>>;
 beforeAll(async () => {
@@ -58,7 +104,10 @@ afterAll(async () => {
 /** The last log row before the test's own actions: the log only grows (Stage 2, C3). */
 let logBefore = 0;
 
-async function seed(tx: Tx, { staffRole = "staff" }: { staffRole?: "staff" | "owner" } = {}) {
+async function seed(
+  tx: Tx,
+  { staffRole = "staff" }: { staffRole?: "staff" | "owner" } = {},
+) {
   await tx.as({ role: "postgres" });
   // A clean slate inside this test's transaction (rolled back afterwards): on the CI
   // stack other test files may have left committed rows. The log cannot be emptied
@@ -79,7 +128,10 @@ async function seed(tx: Tx, { staffRole = "staff" }: { staffRole?: "staff" | "ow
     `insert into auth.sessions (id, user_id, created_at) values ($1, $2, now() - interval '8 hours 1 minute')`,
     [S_OLD, STAFF],
   );
-  await tx.q(`insert into auth.sessions (id, user_id) values ($1, $2)`, [S_NOSTART, STAFF]);
+  await tx.q(`insert into auth.sessions (id, user_id) values ($1, $2)`, [
+    S_NOSTART,
+    STAFF,
+  ]);
   await tx.q(
     `insert into public.staff (user_id, full_name, role) values ($1, 'Staff One', $3), ($2, 'Staff Two', 'staff')`,
     [STAFF, OTHER_STAFF, staffRole],
@@ -93,13 +145,20 @@ async function seed(tx: Tx, { staffRole = "staff" }: { staffRole?: "staff" | "ow
      from generate_series(0, 29) as i`,
     [LEAD],
   );
-  const [{ last }] = await tx.q<{ last: string | number }>("select coalesce(max(id), 0) as last from public.audit_log");
+  const [{ last }] = await tx.q<{ last: string | number }>(
+    "select coalesce(max(id), 0) as last from public.audit_log",
+  );
   logBefore = Number(last);
 }
 
 async function auditRows(tx: Tx) {
   await tx.as({ role: "postgres" });
-  return tx.q<{ user_id: string | null; action: string; lead_id: string | null; detail: Record<string, unknown> }>(
+  return tx.q<{
+    user_id: string | null;
+    action: string;
+    lead_id: string | null;
+    detail: Record<string, unknown>;
+  }>(
     "select user_id, action, lead_id, detail from public.audit_log where id > $1 order by id",
     [logBefore],
   );
@@ -109,27 +168,63 @@ async function auditRows(tx: Tx) {
 const READS: [string, string, unknown[]][] = [
   ...((BEFORE_CONTRACT
     ? [
-        ["admin_list_leads", "select * from public.admin_list_leads(null, 1)", []],
+        [
+          "admin_list_leads",
+          "select * from public.admin_list_leads(null, 1)",
+          [],
+        ],
         ["admin_get_lead", "select * from public.admin_get_lead($1)", [LEAD]],
-        ["admin_update_lead", "select public.admin_update_lead($1, 'closed', 'note')", [LEAD]],
-        ["admin_export_leads", "select * from public.admin_export_leads(null)", []],
+        [
+          "admin_update_lead",
+          "select public.admin_update_lead($1, 'closed', 'note')",
+          [LEAD],
+        ],
+        [
+          "admin_export_leads",
+          "select * from public.admin_export_leads(null)",
+          [],
+        ],
         ["admin_audit", "select * from public.admin_audit(1)", []],
       ]
     : []) as [string, string, unknown[]][]),
   // Stage 4 (C7) and Stage 8 (L1): the owner's export and the fingerprint lookup.
-  ["admin_export", "select public.admin_export('A reason of ten characters')", []],
+  [
+    "admin_export",
+    "select public.admin_export('A reason of ten characters')",
+    [],
+  ],
   ["admin_chain_entry", "select public.admin_chain_entry(1, 1)", []],
   ["admin_audit_log", "select public.admin_audit_log(1)", []],
   ["admin_my_activity", "select public.admin_my_activity(1)", []],
   // Stage 3 (C4)
   ["admin_leads", "select public.admin_leads()", []],
   ["admin_lead", "select public.admin_lead($1)", [LEAD]],
-  ["admin_assign", "select public.admin_assign(array[$1]::uuid[], null)", [LEAD]],
-  ["admin_log_contact", "select public.admin_log_contact($1, 'spoke', null)", [LEAD]],
+  [
+    "admin_assign",
+    "select public.admin_assign(array[$1]::uuid[], null)",
+    [LEAD],
+  ],
+  [
+    "admin_log_contact",
+    "select public.admin_log_contact($1, 'spoke', null)",
+    [LEAD],
+  ],
   ["admin_add_note", "select public.admin_add_note($1, 'note')", [LEAD]],
-  ["admin_set_follow_up", "select public.admin_set_follow_up($1, null)", [LEAD]],
-  ["admin_set_status", "select public.admin_set_status(array[$1]::uuid[], 'booked')", [LEAD]],
-  ["admin_bulk", "select public.admin_bulk(array[$1]::uuid[], 'booked')", [LEAD]],
+  [
+    "admin_set_follow_up",
+    "select public.admin_set_follow_up($1, null)",
+    [LEAD],
+  ],
+  [
+    "admin_set_status",
+    "select public.admin_set_status(array[$1]::uuid[], 'booked')",
+    [LEAD],
+  ],
+  [
+    "admin_bulk",
+    "select public.admin_bulk(array[$1]::uuid[], 'booked')",
+    [LEAD],
+  ],
   ["select leads", "select * from public.leads", []],
   ["select audit_log", "select * from public.audit_log", []],
   ["select lead_notes", "select * from public.lead_notes", []],
@@ -150,19 +245,27 @@ describe(`no lead without MFA (${process.env.DB_TEST_URL ? "Supabase image" : "P
       await inTx(db, async (tx) => {
         await seed(tx);
         await tx.as(who);
-        for (const [name, sql, params] of READS) expect(await tx.code(sql, params), name).toBe("42501");
+        for (const [name, sql, params] of READS)
+          expect(await tx.code(sql, params), name).toBe("42501");
         expect(await auditRows(tx)).toEqual([]);
         if (BEFORE_CONTRACT) {
-          const [lead] = await tx.q<{ status: string; staff_note: string | null }>(
-            "select status, staff_note from public.leads where id = $1",
-            [LEAD],
-          );
+          const [lead] = await tx.q<{
+            status: string;
+            staff_note: string | null;
+          }>("select status, staff_note from public.leads where id = $1", [
+            LEAD,
+          ]);
           expect(lead).toEqual({ status: "new", staff_note: null });
         }
-        expect(await tx.q("select status from public.leads where id = $1", [LEAD])).toEqual([{ status: "new" }]);
-        expect(await tx.q("select count(*)::int as n from public.lead_notes where lead_id = $1", [LEAD])).toEqual([
-          { n: 0 },
-        ]);
+        expect(
+          await tx.q("select status from public.leads where id = $1", [LEAD]),
+        ).toEqual([{ status: "new" }]);
+        expect(
+          await tx.q(
+            "select count(*)::int as n from public.lead_notes where lead_id = $1",
+            [LEAD],
+          ),
+        ).toEqual([{ n: 0 }]);
       });
     });
   }
@@ -179,46 +282,55 @@ describe(`no lead without MFA (${process.env.DB_TEST_URL ? "Supabase image" : "P
 });
 
 describe("staff with MFA: every read writes its own log row", () => {
-  it.runIf(BEFORE_CONTRACT)("list: 25 newest per page, filter, total; one view_list row", async () => {
-    await inTx(db, async (tx) => {
-      await seed(tx);
-      await tx.as(staffMfa);
-      const page1 = await tx.q<{ id: string; status: string; total: unknown }>(
-        "select * from public.admin_list_leads(null, 1)",
-      );
-      expect(page1).toHaveLength(25);
-      expect(page1[0].id).toBe(LEAD);
-      expect(Number(page1[0].total)).toBe(30);
-      expect(await tx.q("select * from public.admin_list_leads(null, 2)")).toHaveLength(5);
-      const contacted = await tx.q<{ status: string; total: unknown }>(
-        "select * from public.admin_list_leads('contacted', 1)",
-      );
-      expect(contacted).toHaveLength(10);
-      expect(new Set(contacted.map((r) => r.status))).toEqual(new Set(["contacted"]));
-      // Only the columns the list shows: no message, no staff note.
-      expect(Object.keys(page1[0]).sort()).toEqual(
-        [
-          "company",
-          "created_at",
-          "email",
-          "first_name",
-          "form",
-          "id",
-          "last_name",
-          "phone",
-          "service",
-          "status",
-          "total",
-        ].sort(),
-      );
-      const log = await auditRows(tx);
-      expect(log.map((r) => [r.user_id, r.action, r.detail])).toEqual([
-        [STAFF, "view_list", { status: null, page: 1, rows: 25 }],
-        [STAFF, "view_list", { status: null, page: 2, rows: 5 }],
-        [STAFF, "view_list", { status: "contacted", page: 1, rows: 10 }],
-      ]);
-    });
-  });
+  it.runIf(BEFORE_CONTRACT)(
+    "list: 25 newest per page, filter, total; one view_list row",
+    async () => {
+      await inTx(db, async (tx) => {
+        await seed(tx);
+        await tx.as(staffMfa);
+        const page1 = await tx.q<{
+          id: string;
+          status: string;
+          total: unknown;
+        }>("select * from public.admin_list_leads(null, 1)");
+        expect(page1).toHaveLength(25);
+        expect(page1[0].id).toBe(LEAD);
+        expect(Number(page1[0].total)).toBe(30);
+        expect(
+          await tx.q("select * from public.admin_list_leads(null, 2)"),
+        ).toHaveLength(5);
+        const contacted = await tx.q<{ status: string; total: unknown }>(
+          "select * from public.admin_list_leads('contacted', 1)",
+        );
+        expect(contacted).toHaveLength(10);
+        expect(new Set(contacted.map((r) => r.status))).toEqual(
+          new Set(["contacted"]),
+        );
+        // Only the columns the list shows: no message, no staff note.
+        expect(Object.keys(page1[0]).sort()).toEqual(
+          [
+            "company",
+            "created_at",
+            "email",
+            "first_name",
+            "form",
+            "id",
+            "last_name",
+            "phone",
+            "service",
+            "status",
+            "total",
+          ].sort(),
+        );
+        const log = await auditRows(tx);
+        expect(log.map((r) => [r.user_id, r.action, r.detail])).toEqual([
+          [STAFF, "view_list", { status: null, page: 1, rows: 25 }],
+          [STAFF, "view_list", { status: null, page: 2, rows: 5 }],
+          [STAFF, "view_list", { status: "contacted", page: 1, rows: 10 }],
+        ]);
+      });
+    },
+  );
 
   it.runIf(BEFORE_CONTRACT)(
     "one lead with its history: one view_lead row; an unknown id returns null and logs nothing",
@@ -226,19 +338,25 @@ describe("staff with MFA: every read writes its own log row", () => {
       await inTx(db, async (tx) => {
         await seed(tx);
         await tx.as(staffMfa);
-        type Got = { lead: { id: string; email: string }; history: { action: string; staff_name: string }[] } | null;
-        const [{ admin_get_lead: got }] = await tx.q<{ admin_get_lead: Got }>("select public.admin_get_lead($1)", [
-          LEAD,
-        ]);
+        type Got = {
+          lead: { id: string; email: string };
+          history: { action: string; staff_name: string }[];
+        } | null;
+        const [{ admin_get_lead: got }] = await tx.q<{ admin_get_lead: Got }>(
+          "select public.admin_get_lead($1)",
+          [LEAD],
+        );
         expect(got?.lead.email).toBe("lead0@example.test");
         // The history comes with it, including this view.
-        expect(got?.history.map((h) => [h.action, h.staff_name])).toEqual([["view_lead", "Staff One"]]);
-        expect(await tx.q("select public.admin_get_lead($1)", [crypto.randomUUID()])).toEqual([
-          { admin_get_lead: null },
+        expect(got?.history.map((h) => [h.action, h.staff_name])).toEqual([
+          ["view_lead", "Staff One"],
         ]);
-        expect((await auditRows(tx)).map((r) => [r.user_id, r.action, r.lead_id])).toEqual([
-          [STAFF, "view_lead", LEAD],
-        ]);
+        expect(
+          await tx.q("select public.admin_get_lead($1)", [crypto.randomUUID()]),
+        ).toEqual([{ admin_get_lead: null }]);
+        expect(
+          (await auditRows(tx)).map((r) => [r.user_id, r.action, r.lead_id]),
+        ).toEqual([[STAFF, "view_lead", LEAD]]);
       });
     },
   );
@@ -250,16 +368,22 @@ describe("staff with MFA: every read writes its own log row", () => {
       await inTx(db, async (tx) => {
         await seed(tx);
         await tx.as(staffMfa);
-        expect(await tx.code("select * from public.admin_export_leads('new')")).toBe("42501");
+        expect(
+          await tx.code("select * from public.admin_export_leads('new')"),
+        ).toBe("42501");
         expect(await auditRows(tx)).toEqual([]);
       });
       await inTx(db, async (tx) => {
         await seed(tx, { staffRole: "owner" });
         await tx.as(staffMfa);
-        expect(await tx.q("select * from public.admin_export_leads('new')")).toHaveLength(20);
-        expect((await auditRows(tx)).filter((r) => r.action === "export").map((r) => [r.user_id, r.detail])).toEqual([
-          [STAFF, { status: "new", rows: 20 }],
-        ]);
+        expect(
+          await tx.q("select * from public.admin_export_leads('new')"),
+        ).toHaveLength(20);
+        expect(
+          (await auditRows(tx))
+            .filter((r) => r.action === "export")
+            .map((r) => [r.user_id, r.detail]),
+        ).toEqual([[STAFF, { status: "new", rows: 20 }]]);
       });
     },
   );
@@ -267,24 +391,31 @@ describe("staff with MFA: every read writes its own log row", () => {
   // Stage 2 (N-D1): the full log is for the owner; the same assertions, as an owner.
   // The log keeps the seed's rows (team changes), so the page starts with this test's
   // two rows and the total counts the rows that were there before.
-  it.runIf(BEFORE_CONTRACT)("audit page (owner): 50 rows a page with staff names; reading it is logged", async () => {
-    await inTx(db, async (tx) => {
-      await seed(tx, { staffRole: "owner" });
-      await tx.as({ role: "postgres" });
-      const [{ n: before }] = await tx.q<{ n: number }>("select count(*)::int as n from public.audit_log");
-      await tx.as(staffMfa);
-      await tx.q("select * from public.admin_get_lead($1)", [LEAD]);
-      const rows = await tx.q<{ action: string; staff_name: string; total: unknown }>(
-        "select * from public.admin_audit(1)",
-      );
-      expect(rows.slice(0, 2).map((r) => [r.action, r.staff_name])).toEqual([
-        ["view_audit", "Staff One"],
-        ["view_lead", "Staff One"],
-      ]);
-      expect(rows).toHaveLength(Math.min(before + 2, 50));
-      expect(Number(rows[0].total)).toBe(before + 2);
-    });
-  });
+  it.runIf(BEFORE_CONTRACT)(
+    "audit page (owner): 50 rows a page with staff names; reading it is logged",
+    async () => {
+      await inTx(db, async (tx) => {
+        await seed(tx, { staffRole: "owner" });
+        await tx.as({ role: "postgres" });
+        const [{ n: before }] = await tx.q<{ n: number }>(
+          "select count(*)::int as n from public.audit_log",
+        );
+        await tx.as(staffMfa);
+        await tx.q("select * from public.admin_get_lead($1)", [LEAD]);
+        const rows = await tx.q<{
+          action: string;
+          staff_name: string;
+          total: unknown;
+        }>("select * from public.admin_audit(1)");
+        expect(rows.slice(0, 2).map((r) => [r.action, r.staff_name])).toEqual([
+          ["view_audit", "Staff One"],
+          ["view_lead", "Staff One"],
+        ]);
+        expect(rows).toHaveLength(Math.min(before + 2, 50));
+        expect(Number(rows[0].total)).toBe(before + 2);
+      });
+    },
+  );
 
   it.runIf(BEFORE_CONTRACT)(
     "audit page: a staff member (not the owner) is refused, and nothing is logged",
@@ -292,7 +423,9 @@ describe("staff with MFA: every read writes its own log row", () => {
       await inTx(db, async (tx) => {
         await seed(tx);
         await tx.as(staffMfa);
-        expect(await tx.code("select * from public.admin_audit(1)")).toBe("42501");
+        expect(await tx.code("select * from public.admin_audit(1)")).toBe(
+          "42501",
+        );
         expect(await auditRows(tx)).toEqual([]);
       });
     },
@@ -310,27 +443,54 @@ describe("changes: only the allowed columns, each logged by a trigger", () => {
       await inTx(db, async (tx) => {
         await seed(tx);
         await tx.as(staffMfa);
-        const [{ admin_update_lead: ok }] = await tx.q<{ admin_update_lead: boolean }>(
+        const [{ admin_update_lead: ok }] = await tx.q<{
+          admin_update_lead: boolean;
+        }>(
           "select public.admin_update_lead($1, 'booked', '  Called back, booked for Monday.  ')",
           [LEAD],
         );
         expect(ok).toBe(true);
         // Same values again: nothing changes, nothing is logged.
-        await tx.q("select public.admin_update_lead($1, 'booked', 'Called back, booked for Monday.')", [LEAD]);
+        await tx.q(
+          "select public.admin_update_lead($1, 'booked', 'Called back, booked for Monday.')",
+          [LEAD],
+        );
         const log = await auditRows(tx);
-        expect(log.map((r) => [r.user_id, r.action, r.lead_id, r.detail])).toEqual([
+        expect(
+          log.map((r) => [r.user_id, r.action, r.lead_id, r.detail]),
+        ).toEqual([
           [STAFF, "status_changed", LEAD, { from: "new", to: "booked" }],
-          [STAFF, "note_added", LEAD, { kind: "note", note: expect.any(Number) }],
+          [
+            STAFF,
+            "note_added",
+            LEAD,
+            { kind: "note", note: expect.any(Number) },
+          ],
         ]);
-        const [lead] = await tx.q("select status, staff_note from public.leads where id = $1", [LEAD]);
+        const [lead] = await tx.q(
+          "select status, staff_note from public.leads where id = $1",
+          [LEAD],
+        );
         expect(lead).toEqual({ status: "booked", staff_note: null });
         expect(
-          await tx.q("select author_id, kind::text as kind, body from public.lead_notes where lead_id = $1", [LEAD]),
-        ).toEqual([{ author_id: STAFF, kind: "note", body: "Called back, booked for Monday." }]);
+          await tx.q(
+            "select author_id, kind::text as kind, body from public.lead_notes where lead_id = $1",
+            [LEAD],
+          ),
+        ).toEqual([
+          {
+            author_id: STAFF,
+            kind: "note",
+            body: "Called back, booked for Monday.",
+          },
+        ]);
         // The old screen shows the newest note where the single note was, and the history.
         await tx.as(staffMfa);
         const [{ admin_get_lead: got }] = await tx.q<{
-          admin_get_lead: { lead: { staff_note: string | null }; history: { action: string; staff_name: string }[] };
+          admin_get_lead: {
+            lead: { staff_note: string | null };
+            history: { action: string; staff_name: string }[];
+          };
         }>("select public.admin_get_lead($1)", [LEAD]);
         expect(got.lead.staff_note).toBe("Called back, booked for Monday.");
         expect(got.history.map((h) => [h.action, h.staff_name])).toEqual([
@@ -342,26 +502,51 @@ describe("changes: only the allowed columns, each logged by a trigger", () => {
     },
   );
 
-  it.runIf(BEFORE_CONTRACT)("an empty note is stored as no note; a note over 2,000 characters is refused", async () => {
-    await inTx(db, async (tx) => {
-      await seed(tx);
-      await tx.as(staffMfa);
-      await tx.q("select public.admin_update_lead($1, 'new', '   ')", [LEAD]);
-      expect(await tx.code("select public.admin_update_lead($1, 'new', $2)", [LEAD, "x".repeat(2001)])).toBe("23514");
-      await tx.as({ role: "postgres" });
-      expect(await tx.q("select staff_note from public.leads where id = $1", [LEAD])).toEqual([{ staff_note: null }]);
-    });
-  });
+  it.runIf(BEFORE_CONTRACT)(
+    "an empty note is stored as no note; a note over 2,000 characters is refused",
+    async () => {
+      await inTx(db, async (tx) => {
+        await seed(tx);
+        await tx.as(staffMfa);
+        await tx.q("select public.admin_update_lead($1, 'new', '   ')", [LEAD]);
+        expect(
+          await tx.code("select public.admin_update_lead($1, 'new', $2)", [
+            LEAD,
+            "x".repeat(2001),
+          ]),
+        ).toBe("23514");
+        await tx.as({ role: "postgres" });
+        expect(
+          await tx.q("select staff_note from public.leads where id = $1", [
+            LEAD,
+          ]),
+        ).toEqual([{ staff_note: null }]);
+      });
+    },
+  );
 
   it("staff cannot change any other column, or delete a lead", async () => {
     await inTx(db, async (tx) => {
       await seed(tx);
       await tx.as(staffMfa);
-      expect(await tx.code("update public.leads set email = 'x@example.test' where id = $1", [LEAD])).toBe("42501");
-      expect(await tx.code("update public.leads set status = 'spam' where id = $1", [LEAD])).toBe("42501");
-      expect(await tx.code("delete from public.leads where id = $1", [LEAD])).toBe("42501");
       expect(
-        await tx.code("insert into public.leads (form, first_name, email) values ('contact', 'X', 'x@example.test')"),
+        await tx.code(
+          "update public.leads set email = 'x@example.test' where id = $1",
+          [LEAD],
+        ),
+      ).toBe("42501");
+      expect(
+        await tx.code("update public.leads set status = 'spam' where id = $1", [
+          LEAD,
+        ]),
+      ).toBe("42501");
+      expect(
+        await tx.code("delete from public.leads where id = $1", [LEAD]),
+      ).toBe("42501");
+      expect(
+        await tx.code(
+          "insert into public.leads (form, first_name, email) values ('contact', 'X', 'x@example.test')",
+        ),
       ).toBe("42501");
     });
   });
@@ -372,16 +557,35 @@ describe("changes: only the allowed columns, each logged by a trigger", () => {
       await seed(tx);
       await tx.as(staffMfa);
       await tx.q("set local role lead_admin");
-      const cols = ["email", "message", "first_name", "created_at", "form", "closed_at"];
+      const cols = [
+        "email",
+        "message",
+        "first_name",
+        "created_at",
+        "form",
+        "closed_at",
+      ];
       // Until Stage 8 the single note was a column too (dropped by the contract).
       for (const col of BEFORE_CONTRACT ? [...cols, "staff_note"] : cols) {
-        expect(await tx.code(`update public.leads set ${col} = ${col} where id = $1`, [LEAD]), col).toBe("42501");
+        expect(
+          await tx.code(
+            `update public.leads set ${col} = ${col} where id = $1`,
+            [LEAD],
+          ),
+          col,
+        ).toBe("42501");
       }
       // Stage 4 (C6): lead_admin may delete, but only an owner's request passes the delete
       // policy. For a staff member the lead is not there to delete: nothing happens.
-      expect(await tx.q("delete from public.leads where id = $1 returning id", [LEAD])).toEqual([]);
+      expect(
+        await tx.q("delete from public.leads where id = $1 returning id", [
+          LEAD,
+        ]),
+      ).toEqual([]);
       await tx.as({ role: "postgres" });
-      expect(await tx.q("select 1 from public.leads where id = $1", [LEAD])).toHaveLength(1);
+      expect(
+        await tx.q("select 1 from public.leads where id = $1", [LEAD]),
+      ).toHaveLength(1);
     });
   });
 
@@ -389,9 +593,13 @@ describe("changes: only the allowed columns, each logged by a trigger", () => {
     await inTx(db, async (tx) => {
       await seed(tx);
       await tx.as({ role: "postgres" });
-      await tx.q("update public.leads set status = 'spam' where id = $1", [LEAD]);
+      await tx.q("update public.leads set status = 'spam' where id = $1", [
+        LEAD,
+      ]);
       await tx.q("delete from public.leads where id = $1", [LEAD]);
-      expect((await auditRows(tx)).map((r) => [r.user_id, r.action, r.lead_id])).toEqual([
+      expect(
+        (await auditRows(tx)).map((r) => [r.user_id, r.action, r.lead_id]),
+      ).toEqual([
         [null, "status_changed", LEAD],
         [null, "deleted", LEAD],
       ]);
@@ -426,7 +634,9 @@ describe("the log cannot be forged, changed or skipped", () => {
       await tx.as({ role: "postgres" });
       // STAFF signed in on a second device whose session belongs to someone else: refused.
       await tx.as(otherSession);
-      expect(await tx.code(`select * from public.${LEAD_READ}($1)`, [LEAD])).toBe("42501");
+      expect(
+        await tx.code(`select * from public.${LEAD_READ}($1)`, [LEAD]),
+      ).toBe("42501");
       expect(await auditRows(tx)).toEqual([]);
     });
   });
@@ -464,19 +674,25 @@ describe("the form's server key (service_role)", () => {
         ),
       ).toBe("42501");
       expect(await tx.code("select * from public.leads")).toBe("42501");
-      expect(await tx.code("update public.leads set status = 'spam'")).toBe("42501");
+      expect(await tx.code("update public.leads set status = 'spam'")).toBe(
+        "42501",
+      );
       expect(await tx.code("delete from public.leads")).toBe("42501");
       expect(await tx.code("select * from public.audit_log")).toBe("42501");
       expect(await tx.code("select * from public.staff")).toBe("42501");
       expect(
         await tx.code(
-          BEFORE_CONTRACT ? "select * from public.admin_list_leads(null, 1)" : "select public.admin_leads()",
+          BEFORE_CONTRACT
+            ? "select * from public.admin_list_leads(null, 1)"
+            : "select public.admin_leads()",
         ),
       ).toBe("42501");
       await tx.as({ role: "postgres" });
-      expect(await tx.q("select count(*)::int as n from public.leads where email = 'ann@example.test'")).toEqual([
-        { n: 1 },
-      ]);
+      expect(
+        await tx.q(
+          "select count(*)::int as n from public.leads where email = 'ann@example.test'",
+        ),
+      ).toEqual([{ n: 1 }]);
     });
   });
 });
@@ -518,7 +734,9 @@ describe("rights", () => {
     await inTx(db, async (tx) => {
       await seed(tx);
       await tx.as(staffNoMfa);
-      expect(await tx.q("select user_id from public.staff")).toEqual([{ user_id: STAFF }]);
+      expect(await tx.q("select user_id from public.staff")).toEqual([
+        { user_id: STAFF },
+      ]);
       await tx.as(outsiderMfa);
       expect(await tx.q("select user_id from public.staff")).toEqual([]);
       await tx.as({ role: "anon" });
@@ -529,14 +747,26 @@ describe("rights", () => {
   it("the API roles hold exactly these table rights", async () => {
     await inTx(db, async (tx) => {
       await tx.as({ role: "postgres" });
-      const rows = await tx.q<{ grantee: string; table_name: string; privilege_type: string }>(
+      const rows = await tx.q<{
+        grantee: string;
+        table_name: string;
+        privilege_type: string;
+      }>(
         `select grantee, table_name, privilege_type from information_schema.role_table_grants
          where table_schema = 'public' and grantee in ('anon', 'authenticated', 'service_role')
          order by 1, 2, 3`,
       );
       expect(rows).toEqual([
-        { grantee: "authenticated", table_name: "staff", privilege_type: "SELECT" },
-        { grantee: "service_role", table_name: "leads", privilege_type: "INSERT" },
+        {
+          grantee: "authenticated",
+          table_name: "staff",
+          privilege_type: "SELECT",
+        },
+        {
+          grantee: "service_role",
+          table_name: "leads",
+          privilege_type: "INSERT",
+        },
       ]);
     });
   });
@@ -574,7 +804,10 @@ describe("rights", () => {
         "settings_change_template",
         "settings_note_templates",
         "settings_remove_template",
+        // After v2 (P4): the retention rule (the owner reads and changes it).
+        "settings_retention",
         "settings_set_mfa_policy",
+        "settings_set_retention",
         "team_add_member",
         "team_begin_invite",
         "team_list",
@@ -592,6 +825,8 @@ describe("rights", () => {
         { role: "anon", fn: "public.daily_job_email_sent" },
         // After v2 (P1): the Monday lead numbers, with the same token check.
         { role: "anon", fn: "public.daily_job_lead_numbers" },
+        // After v2 (P4): the retention rule's daily run, with the same token check.
+        { role: "anon", fn: "public.daily_job_retention" },
         // Stage 6: the visit counter's writer, called by the server's /v route with the
         // publishable key; it refuses without the server's token (L7).
         { role: "anon", fn: "public.record_visit" },
@@ -606,15 +841,23 @@ describe("rights", () => {
   it("the admin functions are owned by lead_admin, which cannot log in or bypass RLS", async () => {
     await inTx(db, async (tx) => {
       await tx.as({ role: "postgres" });
-      const owners = await tx.q<{ proname: string; owner: string; secdef: boolean }>(
+      const owners = await tx.q<{
+        proname: string;
+        owner: string;
+        secdef: boolean;
+      }>(
         `select p.proname, pg_get_userbyid(p.proowner) as owner, p.prosecdef as secdef
          from pg_proc p join pg_namespace n on n.oid = p.pronamespace
          where n.nspname = 'public' and p.proname like 'admin\\_%' order by 1`,
       );
       expect(owners.map((o) => o.proname)).toEqual(ADMIN_FUNCTIONS);
-      expect(new Set(owners.map((o) => `${o.owner}/${o.secdef}`))).toEqual(new Set(["lead_admin/true"]));
+      expect(new Set(owners.map((o) => `${o.owner}/${o.secdef}`))).toEqual(
+        new Set(["lead_admin/true"]),
+      );
       expect(
-        await tx.q("select rolcanlogin, rolbypassrls, rolsuper from pg_roles where rolname = 'lead_admin'"),
+        await tx.q(
+          "select rolcanlogin, rolbypassrls, rolsuper from pg_roles where rolname = 'lead_admin'",
+        ),
       ).toEqual([{ rolcanlogin: false, rolbypassrls: false, rolsuper: false }]);
       // CREATE on public was lent only for the change of owner.
       expect(
@@ -628,7 +871,11 @@ describe("rights", () => {
   it("the team's functions are owned by firm_admin, which cannot log in or bypass RLS, and has no right on leads or notes", async () => {
     await inTx(db, async (tx) => {
       await tx.as({ role: "postgres" });
-      const owners = await tx.q<{ proname: string; owner: string; secdef: boolean }>(
+      const owners = await tx.q<{
+        proname: string;
+        owner: string;
+        secdef: boolean;
+      }>(
         `select p.proname, pg_get_userbyid(p.proowner) as owner, p.prosecdef as secdef
          from pg_proc p join pg_namespace n on n.oid = p.pronamespace
          where n.nspname = 'public' and (p.proname like 'team\_%' or p.proname like 'settings\_%') order by 1`,
@@ -639,7 +886,10 @@ describe("rights", () => {
         "settings_change_template",
         "settings_note_templates",
         "settings_remove_template",
+        // After v2 (P4): the retention rule (the owner reads and changes it).
+        "settings_retention",
         "settings_set_mfa_policy",
+        "settings_set_retention",
         "team_add_member",
         "team_begin_invite",
         "team_list",
@@ -651,9 +901,13 @@ describe("rights", () => {
         "team_set_role",
         "team_withdraw_invite",
       ]);
-      expect(new Set(owners.map((o) => `${o.owner}/${o.secdef}`))).toEqual(new Set(["firm_admin/true"]));
+      expect(new Set(owners.map((o) => `${o.owner}/${o.secdef}`))).toEqual(
+        new Set(["firm_admin/true"]),
+      );
       expect(
-        await tx.q("select rolcanlogin, rolbypassrls, rolsuper from pg_roles where rolname = 'firm_admin'"),
+        await tx.q(
+          "select rolcanlogin, rolbypassrls, rolsuper from pg_roles where rolname = 'firm_admin'",
+        ),
       ).toEqual([{ rolcanlogin: false, rolbypassrls: false, rolsuper: false }]);
       expect(
         await tx.q(
@@ -670,7 +924,9 @@ describe("rights", () => {
                 or has_table_privilege(r.who, c.oid, 'UPDATE') or has_table_privilege(r.who, c.oid, 'DELETE'))
          order by 1, 2`,
       );
-      expect(rights.filter((r) => r.who === "firm_admin").map((r) => r.t)).toEqual([
+      expect(
+        rights.filter((r) => r.who === "firm_admin").map((r) => r.t),
+      ).toEqual([
         "audit_log",
         "firm_settings",
         // After v2 (P2): the note templates, through the four settings functions only.
@@ -678,7 +934,9 @@ describe("rights", () => {
         "people",
         "staff",
       ]);
-      expect(rights.filter((r) => r.who === "lead_admin").map((r) => r.t)).toEqual([
+      expect(
+        rights.filter((r) => r.who === "lead_admin").map((r) => r.t),
+      ).toEqual([
         "audit_log",
         "lead_notes",
         "leads",

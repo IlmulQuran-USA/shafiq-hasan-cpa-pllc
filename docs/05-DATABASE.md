@@ -56,15 +56,17 @@ At least one owner always remains: a trigger (`private.keep_an_owner`) locks the
 
 `user_id` (primary key, references `auth.users` **on delete restrict**), `full_name`, `email_at_invite`, `first_added_at`. Never deleted, so a person who leaves keeps their name in every lead's history and in the log. A trigger adds the row when a `staff` row is added. Because of the restrict, the Auth account of anyone who was ever a member cannot be deleted; a member is removed by deleting their `staff` row (and ending their sessions). RLS is on; no API role has any right on it.
 
-### `public.firm_settings` — the firm's sign-in rule (admin v2 Stage 5)
+### `public.firm_settings` — the firm's sign-in rule and retention rule (admin v2 Stage 5; after v2 P4)
 
 One row only (`id` is always true; inserting a second row, deleting or truncating is refused). `mfa_policy` is `required` (the default) or `optional`; `updated_at`, `updated_by`. A trigger logs every change as `mfa_policy_changed {from, to}`, from any path. Only an owner with a fresh code changes it, through `settings_set_mfa_policy` (C10).
+
+After v2 (P4, migration `20261215111104_after_v2_retention.sql`): `retention_months` (null = off, the default; or 12, 24 or 36) and `retention_changed_on` (the Central date of the last change). Only an owner with a fresh code changes them, through `settings_set_retention`; the same trigger logs `retention_changed {from, to}` (months, null for off). See "The retention rule" below.
 
 ### `public.audit_log` — who saw or changed what
 
 `id` (identity), `at`, `user_id` (the staff member; null for a change made outside the admin, for example in the SQL editor), `action`, `lead_id`, `detail` (jsonb: the filter and row count of a list or export, the old and new status of a change; never a note's text or a lead's contents).
 
-`action` is one of `view_list`, `view_lead`, `export`, `view_audit`, `status_changed`, `note_changed` (Phase 5's single note; no longer written since Stage 3), `deleted`, and since admin v2 Stage 2 the C1 list in `docs/admin-v2-plan.md` (among them `view_activity`, `member_added`, `member_removed`, `role_changed`, `mfa_enrolled`, `mfa_removed`, `password_changed`), since Stage 4 `audit_downloaded` (the owner downloaded the Audit log as a file; an export of leads stays `export`), and since Stage 5 `view_team`, `member_invited`, `member_restored`, `mfa_reset`, `mfa_policy_changed`, `sign_in_blocked` and `sign_in_unblocked`.
+`action` is one of `view_list`, `view_lead`, `export`, `view_audit`, `status_changed`, `note_changed` (Phase 5's single note; no longer written since Stage 3), `deleted`, and since admin v2 Stage 2 the C1 list in `docs/admin-v2-plan.md` (among them `view_activity`, `member_added`, `member_removed`, `role_changed`, `mfa_enrolled`, `mfa_removed`, `password_changed`), since Stage 4 `audit_downloaded` (the owner downloaded the Audit log as a file; an export of leads stays `export`), and since Stage 5 `view_team`, `member_invited`, `member_restored`, `mfa_reset`, `mfa_policy_changed`, `sign_in_blocked` and `sign_in_unblocked`. After v2 adds `template_added`, `template_changed`, `template_removed` (P2) and `retention_changed` (P4).
 
 **Add-only (admin v2).** Triggers refuse every `update`, `delete` and `truncate` on `audit_log`, for every role, `postgres` included. A correction is a new row.
 
@@ -133,7 +135,7 @@ What follows from this:
 1. **The public can read and write nothing.** Lead rows are inserted only by the server action, with `SUPABASE_SECRET_KEY`. The browser key cannot touch `leads`.
 2. **No lead is read without MFA, and no read without a log row.** Without `aal2` every function refuses; there is no other way to read.
 3. **No change beyond status, person, follow-up date and outcome**, and notes that can only be added. Even a bug in a function cannot change an email, a message or a date: `lead_admin` has no right to.
-4. **Only an owner deletes, one to 30 leads at a time, with a reason and a fresh code** (Stage 4). Staff cannot delete, through any path. Every delete, from any path, leaves a `deleted` row that says which lead it was (form, received date), who, when and why (a delete outside the admin has no reason and no person). Old leads are still to be removed by a scheduled job after the retention period the firm chooses (open item).
+4. **Only an owner deletes, one to 30 leads at a time, with a reason and a fresh code** (Stage 4). Staff cannot delete, through any path. Every delete, from any path, leaves a `deleted` row that says which lead it was (form, received date), who, when and why (a delete outside the admin has no reason and no person). The one other path is the firm's retention rule (after v2, P4): while an owner has turned it on, the daily job deletes leads older than the period, at most 200 a day, through one function; its `deleted` rows have no person and the reason `retention`. Off by default.
 
 **A fresh code (Stage 4, L2).** `private.fresh_code()` is true when the signed token's `amr` list has a `totp` check from the last 5 minutes (and not more than a minute ahead of the database's clock). Supabase Auth writes that time at each code check, the sign-in's and the owner's new one in the export or delete dialog, and keeps it through a token refresh. `private.require_owner_fresh_code()` raises 42501 for anyone but an owner with MFA and **AD001** when the code is older; the app then asks for a new code.
 
@@ -183,6 +185,24 @@ All four are owned by `firm_admin` (security definer); RLS on the table still ap
 | `private.assign_email_sent` | one row per person: when the last notice was given (person, sent_at). No right for any API role |
 
 The notice goes only to the server (the Server Action sends the email through Resend); it never reaches the browser.
+
+**The retention rule** (after v2, `docs/admin-v2-plan.md` P4; migration `20261215111104_after_v2_retention.sql`). Off until an owner turns it on in Settings. While it is on, the daily job deletes every lead received (Central date) more than the chosen number of months ago, whatever its status, oldest first, at most 200 a day, never on the day the rule was turned on or changed:
+
+| Object | What it is |
+|---|---|
+| `public.firm_settings.retention_months`, `.retention_changed_on` | the rule (null = off; 12, 24 or 36) and the Central date of its last change |
+| `private.retention_run` | one row per Central day on which the rule ran (day, deleted, run_at). RLS on; no right for any API role. A second run the same day deletes nothing |
+| `private.retention_cutoff(day, months)` | 00:00 Central on `day - months`: a lead received before it is deleted on `day` |
+| `private.retention_ahead(from_day, days)` | postgres-owned, a count only: how many the runs of those days would delete under today's setting (the cap, the day-of-change rule) |
+| `private.retention_preview(day)` | postgres-owned, counts only: `{months, changed_on, next_day, next_run, oldest_received}`. Only `firm_admin` may run it |
+| `private.retention_run_for(day)` | postgres-owned, security definer. Deletes the day's leads with `app.delete_reason = 'retention'`, so the usual lead trigger writes the `deleted` row (no person; form, received time, reason, number of notes); notes go by the cascade and keep their place in the notes' chain. Returns `{on, months, deleted, week}` (counts only). Only `daily_job` may run it |
+| `public.daily_job_retention(token)` | owned by `daily_job`, executable by `anon` only (the job's call). Refused (42501) without the token. Runs the rule for today (Central) |
+| `public.settings_set_retention(months)` | owned by `firm_admin`. An owner with a fresh code (42501, AD001); 22023 for any value but null, 12, 24, 36; the same value again changes and logs nothing |
+| `public.settings_retention()` | owned by `firm_admin`, for an owner at aal2: the preview for today. Not logged (it holds no client information) |
+
+`daily_job` still has no right on `leads` or `lead_notes`, and `firm_admin` none on `leads`: each reaches them only through the one postgres-owned function it may run. Staff cannot run any of these. Every deletion still leaves its row in the add-only, chained Audit log, so "Check the record" passes after a run (`tests/db/retention.test.ts`).
+
+**The Dashboard's past numbers fall** when the rule deletes: a deleted lead is no longer counted in any period. The Audit log's `deleted` rows still show how many went and when.
 
 It reads the two chains' heads and writes nothing to the log, the notes or the chains. A visitor's daily code therefore lives at most until the next morning's run (by 9 am Central), or less if someone visits after midnight Central.
 

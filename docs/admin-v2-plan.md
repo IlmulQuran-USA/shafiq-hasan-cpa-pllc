@@ -867,7 +867,7 @@ Every rule in C is proved by `tests/db/` as each role, on PGlite and on the Supa
 
 ## P. After v2
 
-Three items of "Admin v2: later" (`docs/10-OPEN-ITEMS.md`), each its own pull request, merged in order. Not built in this run: the automatic deletion of leads (the retention period is not decided) and staff export (it changes an owner-only rule).
+Items of "Admin v2: later" (`docs/10-OPEN-ITEMS.md`), each its own pull request, merged in order. P1 to P3 were built on 2026-12-14; P4 (the automatic deletion of leads, once the firm gave its retention period, D54) on 2026-12-15. Not built: staff export (it changes an owner-only rule).
 
 ### P1. Lead numbers in the Monday email (branch `after-v2-weekly-numbers`)
 
@@ -937,3 +937,127 @@ Decided (owner, 2026-12-14): one email per action; nothing for "I'll take it" or
   from pg_proc p where p.proname in ('admin_assign_notify', 'admin_bulk_notify', 'assign_notice');
   ```
   Expected: one row, `lead_admin:admin_assign_notify,lead_admin:admin_bulk_notify,postgres:assign_notice | false | true | false`.
+
+### P4. Leads deleted after the retention period (branch `after-v2-retention`)
+
+Decided (owner, 2026-12-15; the firm keeps a form request for 1 year, D54):
+
+- **Off by default.** Nothing is ever deleted automatically until an owner turns the rule on. That is the state after the migration.
+- **The setting.** "Keep form requests for": off, 12, 24 or 36 months. A firm setting in Settings, for owners only, changed only with a fresh 6-digit code (from the last 5 minutes, as for the sign-in rule). Every change is logged with the old and the new value.
+- **What is deleted.** When the rule is on, every lead received more than that many months ago is deleted, whatever its status. "Received" means the received date in Central time.
+- **Who runs it.** The daily job, once a day, through its own token path, at most 200 leads per run. The job's role gets only the right to run the one function.
+- **How it is deleted.** The same way as an owner's manual delete:
+  - the notes are handled the same way;
+  - the log row is the same kind, with no personal data, reason "retention" and no person as the actor.
+  - Both chains stay intact, and "Check the record" still passes.
+- **Timing.** Never on the day the rule is turned on or changed. The first deletion is in the first daily run on a later Central date.
+- **What owners see.** Settings shows how many leads the next run would delete, and the received date of the oldest lead.
+- **Monday email.** While the rule is on, it gains one line: how many leads the rule will delete in the coming week (a number only).
+- **Dashboard.** Numbers for past periods will fall. Said here and in the admin guide; not hidden.
+- **Privacy Policy.** Not changed. The question goes to `docs/firm/open-questions.md`.
+
+Choices made here (not in the decision above), each the safer reading:
+
+- **At most 200 a day.** The cap is per Central day as well as per run: a second run on the same day deletes nothing more. Running the job twice by hand therefore never deletes 400. This follows the daily job's rule that a second run the same day changes nothing.
+- **"More than that many months ago".** For a run on Central date D with M months, a lead is deleted when its received date (Central) is before D minus M months (`(D - M months)::date`, month ends clamped by Postgres).
+  - Example: on 2027-12-16 with 12 months, a lead received 2026-12-15 (23:59 Central) is deleted; one received 2026-12-16 (00:00 Central) is kept.
+  - Oldest first: by received time, then id.
+- **"The next run".** The next daily run that may delete:
+  - today, if no run has deleted yet today and the rule was not changed today;
+  - otherwise tomorrow.
+  - The number shown is what that run would delete under today's setting, at most 200.
+- **"The coming week" in the Monday email.** The seven daily runs after the Monday's own run (Tuesday to the next Monday), counted with the 200-a-day cap. It assumes the setting stays as it is; the email says so.
+- **No tick box.** Unlike the sign-in rule, there is no warning to tick: the fresh code is the deliberate step. The form explains what happens: leads are deleted for good, the first deletion is the day after, the Dashboard's past numbers fall.
+- **If the numbers cannot be read**, the Monday email has one line saying so, as "Leads last week" does.
+- **The Audit log** shows a retention delete as:
+  - person: "The retention rule" (the row's person is empty);
+  - detail: "{form}, received {date}. Reason: the firm's retention rule".
+
+**Database** (`20261215111104_after_v2_retention.sql`, expand only):
+
+- `public.firm_settings` gains two columns, both null after the migration:
+  - `retention_months` (null = off, or 12, 24 or 36, checked);
+  - `retention_changed_on` (the Central date of the last change).
+- The settings trigger (`private.log_settings_change`) also logs `retention_changed` with `{from, to}` (months, or null for off). The action list is replaced whole, with every earlier action.
+- `private.retention_run` (day, deleted, run_at): one row per Central day on which the rule ran. RLS on, no right for any API role.
+- `private.retention_cutoff(day, months)`: the instant before which a lead is deleted (00:00 Central on `day - months`).
+- `private.retention_ahead(from_day, days)`, postgres-owned: a count only. It gives how many leads the runs of those days would delete, with the cap and the day-of-change rule, under today's setting.
+- `private.retention_run_for(day)`, postgres-owned, security definer:
+  - It reads the setting and returns `{on, deleted, week}` (counts only).
+  - Off, a day not after the last change, or a day that has already run: it deletes nothing.
+  - Otherwise it takes the oldest leads received before the cutoff, at most 200, locked. It deletes them with `app.delete_reason = 'retention'` set for the transaction, so the existing lead trigger writes the usual `deleted` row:
+    - the person is empty (the job has no user);
+    - the detail holds the form, the received time, the reason "retention" and the number of notes;
+    - the notes go by the cascade, and their places stay in the notes' chain (`lead_note_gone`).
+  - It then records the day and returns the coming week (`retention_ahead` from day + 1, 7 days).
+  - The tests pass their own day, as for `daily_job_for`.
+- `public.daily_job_retention(token)`, owned by `daily_job`, executable by `anon` only. It makes the same token check as `run_daily_job` (`private.job_token_ok`, unchanged), and today is the database's own Central date. `daily_job` gets `execute` on `private.retention_run_for(date)` and no right on any table.
+- `public.settings_set_retention(months)`, owned by `firm_admin`. It needs an owner with a fresh code (`private.require_owner_fresh_code`); otherwise 42501 or AD001. A value other than null, 12, 24 or 36 is 22023. The same value again changes and logs nothing. A change sets `retention_changed_on` to today (Central). `firm_admin` gets update on the two columns only.
+- `public.settings_retention()`, owned by `firm_admin`, for an owner at aal2 (`is_owner_mfa`). It returns `{months, changed_on, next_day, next_run, oldest_received}` through a postgres-owned counting function (`private.retention_preview`). `firm_admin` still has no right on leads. Not logged: a setting's state holds no client information, like the templates' list.
+
+**App:**
+
+- `src/lib/jobs/daily.ts` calls `daily_job_retention` first, then `run_daily_job`, so a Monday's emailed fingerprints already include that day's deletions.
+  - A refused token is refused as before.
+  - PostgREST's 404 (the migration not pushed yet) skips the rule quietly, with one log code.
+  - Any other failure is logged with a code. The rest of the job still runs, and the job then answers 500.
+- On a Monday, while the rule is on, the email gains the line; if the rule's numbers could not be read, one line says so.
+- `src/actions/settings.ts`: `retentionAction`, with the origin check, an owner at aal2, the value and the code (as `policyAction`), then `settings_set_retention`. Success reloads with `?done=retention`.
+
+**Screens:**
+
+- Settings, for owners only: "Keep form requests", after the sign-in rule. It shows:
+  - the rule in effect;
+  - the next run's number and the oldest lead's received date (or one line when they cannot be read);
+  - the four choices as radio buttons, the explanation ("What happens"), the code field when the last code is older than 5 minutes, and "Save the rule".
+- The existing settings form styles. Every text is in `content/admin.json` (`settings.retention`, `settings.done.retention`, `actions.retention_changed`, `audit.retention_*`, `chain_email.retention_*`).
+- The Audit log: the retention delete and the setting change, described as above.
+
+**Tests:**
+
+- Database (`tests/db/retention.test.ts`, PGlite and the Supabase image):
+  - off deletes nothing, even with old leads;
+  - the boundary day in Central time (23:59 and 00:00, and a UTC time on the other side of midnight);
+  - 250 old leads: 200 the first day, 50 the next, and nothing more on a second run the same day;
+  - the day-of-change rule (the day of the change deletes nothing; the next day does);
+  - a wrong, short or missing token is refused (42501), with nothing deleted;
+  - `anon` cannot run the private function, and staff and owners cannot run the public one;
+  - both chains intact after a run, with notes on the deleted leads;
+  - the log row: no person, the reason "retention", exactly the keys form, received_at, reason and notes, and none of the lead's name, email, phone, company or message;
+  - the setting: owner only, with a fresh code, values checked, logged once with from and to, the same value not logged;
+  - the preview numbers and the coming week with the cap;
+  - owners and rights: the job's role has no right on leads or notes.
+- Unit:
+  - the email's line (on, off, unreadable);
+  - the job's order and its handling of 404 and of failures;
+  - the Audit log's wording;
+  - the Settings action (owner at aal2, the four values, the code, refusals) and the reading of the preview (`tests/unit/admin/retention.test.ts`). The form's states on screen are covered by the e2e test.
+- e2e (`tests/e2e/admin-retention.spec.ts`): an owner turns the rule on with a fresh code. The save is waited for on the `?done=retention` address and the saved message, which cannot appear before the save. Then:
+  - the rule in effect reads "12 months";
+  - the Audit log shows the change;
+  - the rule is turned off again;
+  - staff do not see the part.
+  
+  Each browser uses its own person with its own setting in the stand-in (as for the sign-in rule), so the four browsers never share it. `cron.spec.ts` runs unchanged: the rule is off.
+
+**Docs:** `docs/05-DATABASE.md`, `docs/06-SECURITY.md`, `docs/runbooks/daily-job.md`, `docs/firm/admin-guide.md` (Settings, the Dashboard's falling numbers), `docs/10-OPEN-ITEMS.md`, `docs/firm/open-questions.md` (the Privacy Policy question).
+
+**Conflicts with the repo's rules, checked before building:**
+
+- `05-DATABASE.md` says only an owner deletes, and `daily-job.md` says the job's role touches no lead. The owner's decision above settles both: the job deletes through one function, and staff still cannot delete by any path.
+- `06-SECURITY.md` says the Privacy Policy states the retention period. The decision settles it: the policy is not changed, and the question goes to the firm.
+- No policy for `anon` is added (CLAUDE.md §5): `anon` may run one function, as for the daily job.
+
+**Owner steps:** push the migration (`npx supabase db push`), then check in the SQL Editor:
+
+```sql
+select f.retention_months, f.retention_changed_on,
+       has_function_privilege('anon', 'public.daily_job_retention(text)', 'execute') as anon_runs,
+       has_function_privilege('authenticated', 'public.daily_job_retention(text)', 'execute') as staff_runs,
+       has_function_privilege('daily_job', 'private.retention_run_for(date)', 'execute') as job_runs_delete,
+       has_table_privilege('daily_job', 'public.leads', 'delete') as job_deletes_leads,
+       (select pg_get_userbyid(p.proowner) from pg_proc p where p.oid = 'public.daily_job_retention(text)'::regprocedure) as owner
+from public.firm_settings f;
+```
+
+Expected: one row, `null | null | true | false | true | false | daily_job`. The rule stays off until an owner turns it on in Settings.

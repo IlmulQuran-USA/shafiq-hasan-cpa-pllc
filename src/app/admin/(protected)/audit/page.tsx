@@ -8,8 +8,16 @@ import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { NativeSelect } from "@/components/ui/native-select";
 import { AdminUnavailable, rpcCode } from "@/lib/admin/access";
-import { auditDetail, type AuditDetail } from "@/lib/admin/audit-detail";
-import { AUDIT_ACTIONS, auditHref as href, readAuditFilters } from "@/lib/admin/audit-query";
+import {
+  auditDetail,
+  isRetentionDelete,
+  type AuditDetail,
+} from "@/lib/admin/audit-detail";
+import {
+  AUDIT_ACTIONS,
+  auditHref as href,
+  readAuditFilters,
+} from "@/lib/admin/audit-query";
 import { AUDIT_PAGE, fill, formatWhen, pageParam } from "@/lib/admin/format";
 import { requireOwnerPage } from "@/lib/admin/guard";
 import { adminText } from "@/lib/admin/text";
@@ -19,8 +27,20 @@ export const metadata: Metadata = { title: adminText.audit.title };
 const t = adminText.audit;
 const actionText = adminText.actions as Record<string, string>;
 
-type Row = { at: string; action: string; detail: AuditDetail; lead_id: string | null; staff_name: string | null };
-type Chain = { rows: number; first_broken: number | null; intact: boolean; seq: number; head: string };
+type Row = {
+  at: string;
+  action: string;
+  detail: AuditDetail;
+  lead_id: string | null;
+  staff_name: string | null;
+};
+type Chain = {
+  rows: number;
+  first_broken: number | null;
+  intact: boolean;
+  seq: number;
+  head: string;
+};
 type Answer = {
   rows: Row[];
   total: number;
@@ -50,7 +70,9 @@ function chainNumber(v: string | string[] | undefined): number | null {
  * by number (admin_chain_entry, logged as a view of the log), to compare with the ones
  * the Monday record email gave. Fingerprints only, never an entry's content.
  */
-export default async function AuditPage({ searchParams }: PageProps<"/admin/audit">) {
+export default async function AuditPage({
+  searchParams,
+}: PageProps<"/admin/audit">) {
   const { supabase, codeAt } = await requireOwnerPage();
   const params = await searchParams;
   const page = Math.min(pageParam(params.page), 100_000);
@@ -87,11 +109,15 @@ export default async function AuditPage({ searchParams }: PageProps<"/admin/audi
   const compareBad = Number.isNaN(entryNo) || Number.isNaN(noteNo);
   let compared: Compared | null = null;
   if (asked && !compareBad && (entryNo !== null || noteNo !== null)) {
-    const { data, error } = await supabase.rpc("admin_chain_entry", { p_entry: entryNo, p_note: noteNo });
+    const { data, error } = await supabase.rpc("admin_chain_entry", {
+      p_entry: entryNo,
+      p_note: noteNo,
+    });
     if (error) throw new AdminUnavailable(rpcCode(error));
     compared = data as unknown as Compared;
   }
-  const compareNone = asked && !compareBad && entryNo === null && noteNo === null;
+  const compareNone =
+    asked && !compareBad && entryNo === null && noteNo === null;
 
   return (
     <>
@@ -101,7 +127,12 @@ export default async function AuditPage({ searchParams }: PageProps<"/admin/audi
           <p className="adm-intro">{t.intro}</p>
         </div>
         {/* L10: the entries the filters show, as a file (a fresh code; the download is logged). */}
-        <DownloadDialog kind="audit" fields={f} codeAt={codeAt} disabled={badDates || total === 0} />
+        <DownloadDialog
+          kind="audit"
+          fields={f}
+          codeAt={codeAt}
+          disabled={badDates || total === 0}
+        />
       </div>
 
       {chain ? (
@@ -111,12 +142,17 @@ export default async function AuditPage({ searchParams }: PageProps<"/admin/audi
             {/* The head, for the owner to note outside the database (scan finding: a rebuilt chain is
                 only visible against a head kept elsewhere; the weekly email does this from Stage 8). */}
             <p className="adm-hash">
-              {fill(t.chain_head, { seq: chain.seq.toLocaleString("en-US"), head: chain.head })}
+              {fill(t.chain_head, {
+                seq: chain.seq.toLocaleString("en-US"),
+                head: chain.head,
+              })}
             </p>
           </div>
         ) : (
           <p className="adm-chain adm-chain-broken" role="alert">
-            {chain.first_broken !== null ? fill(t.chain_broken, { seq: chain.first_broken }) : t.chain_head_broken}
+            {chain.first_broken !== null
+              ? fill(t.chain_broken, { seq: chain.first_broken })
+              : t.chain_head_broken}
           </p>
         )
       ) : null}
@@ -127,13 +163,18 @@ export default async function AuditPage({ searchParams }: PageProps<"/admin/audi
             <p>{fill(t.notes_ok, { n: notes.rows.toLocaleString("en-US") })}</p>
             {notes.seq > 0 && (
               <p className="adm-hash">
-                {fill(t.notes_head, { seq: notes.seq.toLocaleString("en-US"), head: notes.head })}
+                {fill(t.notes_head, {
+                  seq: notes.seq.toLocaleString("en-US"),
+                  head: notes.head,
+                })}
               </p>
             )}
           </div>
         ) : (
           <p className="adm-chain adm-chain-broken" role="alert">
-            {notes.first_broken !== null ? fill(t.notes_broken, { seq: notes.first_broken }) : t.notes_head_broken}
+            {notes.first_broken !== null
+              ? fill(t.notes_broken, { seq: notes.first_broken })
+              : t.notes_head_broken}
           </p>
         ))}
       {chain
@@ -157,7 +198,13 @@ export default async function AuditPage({ searchParams }: PageProps<"/admin/audi
           <Field
             id="adm-c-entry"
             label={t.compare_entry}
-            error={Number.isNaN(entryNo) ? t.compare_bad : compareNone ? t.compare_none : undefined}
+            error={
+              Number.isNaN(entryNo)
+                ? t.compare_bad
+                : compareNone
+                  ? t.compare_none
+                  : undefined
+            }
           >
             {(p) => (
               <Input
@@ -166,11 +213,17 @@ export default async function AuditPage({ searchParams }: PageProps<"/admin/audi
                 inputMode="numeric"
                 autoComplete="off"
                 maxLength={15}
-                defaultValue={typeof params.entry === "string" ? params.entry : ""}
+                defaultValue={
+                  typeof params.entry === "string" ? params.entry : ""
+                }
               />
             )}
           </Field>
-          <Field id="adm-c-note" label={t.compare_note} error={Number.isNaN(noteNo) ? t.compare_bad : undefined}>
+          <Field
+            id="adm-c-note"
+            label={t.compare_note}
+            error={Number.isNaN(noteNo) ? t.compare_bad : undefined}
+          >
             {(p) => (
               <Input
                 {...p}
@@ -178,7 +231,9 @@ export default async function AuditPage({ searchParams }: PageProps<"/admin/audi
                 inputMode="numeric"
                 autoComplete="off"
                 maxLength={15}
-                defaultValue={typeof params.note === "string" ? params.note : ""}
+                defaultValue={
+                  typeof params.note === "string" ? params.note : ""
+                }
               />
             )}
           </Field>
@@ -197,7 +252,9 @@ export default async function AuditPage({ searchParams }: PageProps<"/admin/audi
                       seq: compared.entry.seq.toLocaleString("en-US"),
                       head: compared.entry.head,
                     })
-                  : fill(t.compare_entry_missing, { seq: compared.entry.seq.toLocaleString("en-US") })}
+                  : fill(t.compare_entry_missing, {
+                      seq: compared.entry.seq.toLocaleString("en-US"),
+                    })}
               </p>
             )}
             {compared.note && (
@@ -207,14 +264,21 @@ export default async function AuditPage({ searchParams }: PageProps<"/admin/audi
                       seq: compared.note.seq.toLocaleString("en-US"),
                       head: compared.note.head,
                     })
-                  : fill(t.compare_note_missing, { seq: compared.note.seq.toLocaleString("en-US") })}
+                  : fill(t.compare_note_missing, {
+                      seq: compared.note.seq.toLocaleString("en-US"),
+                    })}
               </p>
             )}
           </div>
         )}
       </Card>
 
-      <form method="get" action="/admin/audit" className="adm-panel adm-filters" aria-label={t.filters}>
+      <form
+        method="get"
+        action="/admin/audit"
+        className="adm-panel adm-filters"
+        aria-label={t.filters}
+      >
         {f.lead && <input type="hidden" name="lead" value={f.lead} />}
         <Field id="adm-f-person" label={t.person}>
           {(p) => (
@@ -240,11 +304,25 @@ export default async function AuditPage({ searchParams }: PageProps<"/admin/audi
             </NativeSelect>
           )}
         </Field>
-        <Field id="adm-f-from" label={t.from} error={badDates ? t.bad_dates : undefined}>
-          {(p) => <Input {...p} name="from" type="date" defaultValue={f.from ?? ""} />}
+        <Field
+          id="adm-f-from"
+          label={t.from}
+          error={badDates ? t.bad_dates : undefined}
+        >
+          {(p) => (
+            <Input {...p} name="from" type="date" defaultValue={f.from ?? ""} />
+          )}
         </Field>
         <Field id="adm-f-to" label={t.to}>
-          {(p) => <Input {...p} name="to" type="date" defaultValue={f.to ?? ""} aria-invalid={badDates || undefined} />}
+          {(p) => (
+            <Input
+              {...p}
+              name="to"
+              type="date"
+              defaultValue={f.to ?? ""}
+              aria-invalid={badDates || undefined}
+            />
+          )}
         </Field>
         <div className="adm-filters-actions">
           <Button type="submit">{t.apply}</Button>
@@ -273,7 +351,9 @@ export default async function AuditPage({ searchParams }: PageProps<"/admin/audi
         ) : (
           <>
             <p className="adm-count" role="status">
-              {total === 1 ? t.count_one : fill(t.count_many, { n: total.toLocaleString("en-US") })}
+              {total === 1
+                ? t.count_one
+                : fill(t.count_many, { n: total.toLocaleString("en-US") })}
             </p>
             <div className="adm-panel adm-table-wrap">
               <table className="adm-table">
@@ -293,20 +373,34 @@ export default async function AuditPage({ searchParams }: PageProps<"/admin/audi
                         <time dateTime={r.at}>{formatWhen(r.at)}</time>
                       </td>
                       <td data-label={t.columns.staff}>
-                        {r.staff_name ?? <span className="adm-none">{t.unknown}</span>}
+                        {r.staff_name ?? (
+                          <span className="adm-none">
+                            {isRetentionDelete(r.action, r.detail)
+                              ? t.retention_person
+                              : t.unknown}
+                          </span>
+                        )}
                       </td>
                       <th scope="row" data-label={t.columns.action}>
                         {actionText[r.action] ?? r.action}
                       </th>
-                      <td data-label={t.columns.detail}>{auditDetail(r.action, r.detail, names)}</td>
+                      <td data-label={t.columns.detail}>
+                        {auditDetail(r.action, r.detail, names)}
+                      </td>
                       <td data-label={t.columns.lead}>
                         {r.lead_id ? (
                           <span className="adm-lead-links">
-                            <Link href={`/admin/leads/${r.lead_id}`} prefetch={false}>
+                            <Link
+                              href={`/admin/leads/${r.lead_id}`}
+                              prefetch={false}
+                            >
                               {t.open_lead}
                             </Link>
                             {r.lead_id !== f.lead && (
-                              <Link href={href({ ...f, lead: r.lead_id })} prefetch={false}>
+                              <Link
+                                href={href({ ...f, lead: r.lead_id })}
+                                prefetch={false}
+                              >
                                 {t.this_lead}
                               </Link>
                             )}

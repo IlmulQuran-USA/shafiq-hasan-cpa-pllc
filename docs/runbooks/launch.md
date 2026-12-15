@@ -228,4 +228,4 @@ Written 2026-12-15. The firm wants the site live on **January 1, 2027** (D59). T
 - dev.shafiqhasancpa.com: decide what it shows after launch (look in Vercel → **Domains** which deployment it serves). Proposed: a redirect to `www.shafiqhasancpa.com` on the same screen (undo: remove the redirect). Keep it in the Turnstile and Supabase lists until then.
 - Cancel ProSites only after the new site, the email and the client portal all work. **Waits for:** question 29 (contract end).
 - The old accounts (developer's) closed once the firm holds every account and one backup.
-- The retention rule (after v2, `docs/admin-v2-plan.md`): off until an owner turns it on in Settings.
+- The retention rule (after v2, `docs/admin-v2-plan.md` P4): off until an owner turns it on. Once its migration (`20261215111104_after_v2_retention.sql`) is pushed and checked (the plan's owner steps), an owner chooses "12 months" in Settings → "Keep form requests" (the firm's 1 year, D54). Nothing is deleted on that day; the next morning's run deletes at most 200 of the leads older than 12 months. **Waits for:** the retention pull request merged and its migration pushed.

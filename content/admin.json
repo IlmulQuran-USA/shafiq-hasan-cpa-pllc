@@ -377,6 +377,7 @@
     "mfa_removed": "Removed an authenticator",
     "password_changed": "Changed the password",
     "mfa_policy_changed": "Changed the sign-in rule",
+    "retention_changed": "Changed the retention rule",
     "sign_in_blocked": "Blocked a person's sign-in",
     "sign_in_unblocked": "Unblocked a person's sign-in",
     "template_added": "Added a note template",
@@ -424,6 +425,7 @@
     "list_detail": "page {page}",
     "empty": "No entries yet.",
     "unknown": "outside the admin",
+    "retention_person": "The retention rule",
     "filters": "Filter the log",
     "person": "Person",
     "action": "Action",
@@ -464,6 +466,7 @@
     "notes_head": "Fingerprint of note {seq}: {head}.",
     "delete_detail": "{form}, received {received}. Reason: {reason}",
     "delete_detail_outside": "{form}, received {received}. No reason (outside the admin)",
+    "delete_detail_retention": "{form}, received {received}. Reason: the firm's retention rule",
     "delete_notes_one": "1 note removed",
     "delete_notes_many": "{n} notes removed",
     "export_reason": "Reason: {reason}",
@@ -477,6 +480,8 @@
     "sign_in_ok_detail": "{person}",
     "sign_in_failed_detail": "{person}: did not work ({code}). Try again from the Team page.",
     "policy_detail": "{from} to {to}",
+    "retention_detail": "{from} to {to}",
+    "retention_off": "Off",
     "visitors_detail": "{from} to {to}",
     "compare_title": "Compare a fingerprint",
     "compare_hint": "Enter the entry number and the note number from a Monday record email. Each fingerprint shown here must be the same as the one in the email; if one is different, tell your IT contact today.",
@@ -970,6 +975,27 @@
       "submit": "Save the rule",
       "sending": "Saving"
     },
+    "retention": {
+      "title": "Keep form requests",
+      "intro": "How long the website keeps a form request (a lead). When a period is set, the daily job deletes every lead received longer ago than that, whatever its status. Only owners can change this.",
+      "current": "In effect now: {rule}.",
+      "rules": {
+        "12": "12 months",
+        "24": "24 months",
+        "36": "36 months",
+        "off": "Off (nothing is deleted automatically)"
+      },
+      "next_run": "Leads the next daily run ({date}) would delete: {n}",
+      "next_off": "While the rule is off, the daily job deletes nothing.",
+      "oldest": "Oldest lead: received {date}.",
+      "oldest_none": "There are no leads.",
+      "unavailable": "The rule's numbers could not be read. Reload the page to try again.",
+      "legend": "Keep form requests for",
+      "note_title": "What happens",
+      "note": "Each deleted lead is gone for good, with its notes. The Audit log keeps one row for it, with its form and received date and no client details. At most 200 leads are deleted a day. The first deletion is in the daily run on the day after a change, never on the same day. The Dashboard's numbers for past periods fall as old leads are deleted.",
+      "submit": "Save the rule",
+      "sending": "Saving"
+    },
     "errors": {
       "password_short": "Use at least 12 characters.",
       "password_long": "Use at most 72 characters.",
@@ -986,7 +1012,8 @@
       "policy": "The firm's sign-in rule is saved. It applies from the next page anyone opens.",
       "template_added": "The template is added.",
       "template_changed": "The template is changed. Notes already written are not changed.",
-      "template_removed": "The template is removed. Notes already written are not changed."
+      "template_removed": "The template is removed. Notes already written are not changed.",
+      "retention": "The retention rule is saved. Nothing is deleted today; the first deletion, if any, is in tomorrow's daily run."
     },
     "templates": {
       "_about": "Note templates (docs/admin-v2-plan.md P2): owners only change the list; every member can use it on a lead's page.",
@@ -1051,6 +1078,8 @@
     "leads_overdue": "- Follow-ups overdue: {n}",
     "leads_unassigned": "- Not given to anyone: {n}",
     "leads_unavailable": "Leads last week: the numbers could not be read today. The Dashboard shows them.",
+    "retention_week": "Retention rule, leads to be deleted in the coming week: {n} (if the setting stays as it is).",
+    "retention_unavailable": "Retention rule: the number could not be read today. Settings shows it.",
     "sent_by": "Sent by the website's daily job. Nobody needs to reply."
   },
   "assign_email": {

@@ -92,11 +92,13 @@ test("sign-in and forgot: examples from content; the password field's show/hide 
     await password.focus();
     await page.keyboard.press("Tab");
     await expect(toggle).toBeFocused();
-    const ring = await toggle.evaluate((e) => {
-      const s = getComputedStyle(e);
-      return { style: s.outlineStyle, width: s.outlineWidth, color: s.outlineColor };
-    });
-    expect(ring).toEqual({ style: "solid", width: "2px", color: "rgb(0, 92, 161)" });
+    // The ring fades in (DESIGN.md §9), so wait for the fade rather than read it mid-way.
+    const ring = () =>
+      toggle.evaluate((e) => {
+        const s = getComputedStyle(e);
+        return { style: s.outlineStyle, width: s.outlineWidth, color: s.outlineColor };
+      });
+    await expect.poll(ring).toEqual({ style: "solid", width: "2px", color: "rgb(0, 92, 161)" });
     await page.keyboard.press("Space");
     await expect(password).toHaveAttribute("type", "text");
     await expect(toggle).toHaveAttribute("aria-pressed", "true");

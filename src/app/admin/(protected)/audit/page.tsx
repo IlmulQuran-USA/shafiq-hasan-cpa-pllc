@@ -213,6 +213,7 @@ export default async function AuditPage({
                 inputMode="numeric"
                 autoComplete="off"
                 maxLength={15}
+                placeholder={t.compare_entry_placeholder}
                 defaultValue={
                   typeof params.entry === "string" ? params.entry : ""
                 }
@@ -231,6 +232,7 @@ export default async function AuditPage({
                 inputMode="numeric"
                 autoComplete="off"
                 maxLength={15}
+                placeholder={t.compare_note_placeholder}
                 defaultValue={
                   typeof params.note === "string" ? params.note : ""
                 }

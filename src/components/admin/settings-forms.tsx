@@ -25,7 +25,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Field, FieldError } from "@/components/ui/field";
-import { Input } from "@/components/ui/input";
+import { PasswordInput } from "@/components/admin/password-input";
 import { adminText } from "@/lib/admin/text";
 import type { OwnerProblem } from "@/lib/admin/owner-step";
 import { RETENTION_CHOICES, type RetentionChoice } from "@/lib/admin/retention";
@@ -123,12 +123,12 @@ export function PasswordForm() {
         error={errorFor("password")}
       >
         {(p) => (
-          <Input
+          <PasswordInput
             {...p}
             name="password"
-            type="password"
             autoComplete="new-password"
             maxLength={200}
+            placeholder={t.password.new_placeholder}
           />
         )}
       </Field>
@@ -139,12 +139,12 @@ export function PasswordForm() {
         error={errorFor("repeat")}
       >
         {(p) => (
-          <Input
+          <PasswordInput
             {...p}
             name="repeat"
-            type="password"
             autoComplete="new-password"
             maxLength={200}
+            placeholder={t.password.repeat_placeholder}
           />
         )}
       </Field>

@@ -220,6 +220,16 @@
   font-variant-numeric: tabular-nums;
   line-height: 1;
 }
+/* An empty box shows a faint 0, so the field reads as six digits before anything is typed. */
+.adm-otp-box:empty::before {
+  color: var(--text-muted);
+  font-weight: 400;
+  content: "0";
+}
+/* The box where the next digit goes shows the caret bar instead. */
+.adm-otp:focus-within .adm-otp-box[data-next]:empty::before {
+  content: none;
+}
 .adm-otp:hover .adm-otp-box {
   border-color: var(--text-heading);
 }
@@ -254,6 +264,45 @@
   .adm-otp:focus-within .adm-otp-box[data-next]:empty::after {
     background-color: CanvasText;
   }
+}
+
+/* Password field with its show/hide button (DESIGN.md §7). */
+.adm-password {
+  position: relative;
+}
+.adm .adm-password-input {
+  padding-right: 52px;
+}
+/* Edge draws its own eye; one button is enough. */
+.adm-password-input::-ms-reveal {
+  display: none;
+}
+.adm-password-toggle {
+  position: absolute;
+  top: 50%;
+  right: 2px;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  transform: translateY(-50%);
+  border: 0;
+  border-radius: var(--radius-field);
+  background-color: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+}
+.adm-password-toggle:hover,
+.adm-password-toggle[aria-pressed="true"] {
+  color: var(--text-heading);
+}
+.adm-password-toggle:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: -2px;
+}
+.adm-password-toggle svg {
+  width: 20px;
+  height: 20px;
 }
 
 /* First-time set-up */

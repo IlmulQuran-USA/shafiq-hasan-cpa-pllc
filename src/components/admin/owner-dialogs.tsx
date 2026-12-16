@@ -111,7 +111,19 @@ export function Dialog({
 }
 
 /** Why: 10 to 300 characters, with a count; never names or contact details (the hint says so). */
-export function ReasonField({ id, label, hint, error }: { id: string; label: string; hint: string; error?: string }) {
+export function ReasonField({
+  id,
+  label,
+  hint,
+  placeholder,
+  error,
+}: {
+  id: string;
+  label: string;
+  hint: string;
+  placeholder: string;
+  error?: string;
+}) {
   const [length, setLength] = useState(0);
   return (
     <Field id={id} label={label} hint={hint} required error={error}>
@@ -122,6 +134,7 @@ export function ReasonField({ id, label, hint, error }: { id: string; label: str
             name="reason"
             rows={3}
             maxLength={REASON_MAX}
+            placeholder={placeholder}
             className="adm-reason"
             onChange={(e) => setLength(e.target.value.trim().length)}
           />
@@ -264,6 +277,7 @@ export function DeleteDialog({
             id={`adm-del-reason-${round}`}
             label={t.delete.reason_label}
             hint={t.delete.reason_hint}
+            placeholder={t.delete.reason_placeholder}
             error={place === "reason" ? errorText.reason : undefined}
           />
           <Field
@@ -278,6 +292,7 @@ export function DeleteDialog({
                 name="confirm"
                 autoComplete="off"
                 autoCapitalize="characters"
+                placeholder={t.delete.confirm_placeholder}
                 spellCheck={false}
                 value={word}
                 onChange={(e) => setWord(e.target.value)}
@@ -458,6 +473,7 @@ export function DownloadDialog({
               id={`adm-exp-reason-${round}`}
               label={t.export.reason_label}
               hint={t.export.reason_hint}
+              placeholder={t.export.reason_placeholder}
               error={place === "reason" ? errorText.reason : undefined}
             />
           )}

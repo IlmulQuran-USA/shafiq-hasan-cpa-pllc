@@ -50,6 +50,8 @@ export interface LeadFormProps {
   options: LeadOptions;
   /** The empty first option of "Service needed" (an <option> holds plain text only). */
   servicePlaceholder: string;
+  /** Example text in the empty fields (placeholder attributes hold plain text only). */
+  placeholders: LeadPlaceholders;
   text: LeadFormText;
   privacy?: { href: string; label: ReactNode };
   /** `tel:` link of the firm's phone. */
@@ -58,6 +60,19 @@ export interface LeadFormProps {
   siteKey: string;
   /** Preview only: shown beside the spam check while the site key is missing. */
   siteKeyNote?: ReactNode;
+}
+
+/** Example text in the empty fields, from content/site.json (forms.labels.placeholders). */
+export interface LeadPlaceholders {
+  name: string;
+  first_name: string;
+  last_name: string;
+  company: string;
+  email: string;
+  phone: string;
+  message: string;
+  industry: string;
+  heard_about: string;
 }
 
 type Values = Record<string, string | boolean>;
@@ -105,7 +120,7 @@ const TOKEN_WAIT_MS = 20_000;
  * sending failed, with the phone number); success (the redirect).
  */
 export function LeadForm(props: LeadFormProps) {
-  const { variant, headingId, options, servicePlaceholder, text, privacy, phoneHref, siteKey, siteKeyNote } = props;
+  const { variant, headingId, options, servicePlaceholder, placeholders, text, privacy, phoneHref, siteKey, siteKeyNote } = props;
   const schema = useMemo(() => leadSchema(options), [options]);
   const { register, handleSubmit, setError, setFocus, formState } = useForm<Values>({
     resolver: leadResolver<Values>(schema),
@@ -256,7 +271,7 @@ export function LeadForm(props: LeadFormProps) {
   };
   const busy = pending || waiting;
 
-  const f: FieldsProps = { variant, id, register, errorOf, text, options, servicePlaceholder };
+  const f: FieldsProps = { variant, id, register, errorOf, text, options, servicePlaceholder, placeholders };
 
   return (
     <form
@@ -350,13 +365,14 @@ interface FieldsProps {
   text: LeadFormText;
   options: LeadOptions;
   servicePlaceholder: string;
+  placeholders: LeadPlaceholders;
 }
 
 /** The fields of one variant, in the order of docs/02-SITE-STRUCTURE.md "Forms". */
-function Fields({ variant, id, register, errorOf, text, options, servicePlaceholder }: FieldsProps) {
+function Fields({ variant, id, register, errorOf, text, options, servicePlaceholder, placeholders: ph }: FieldsProps) {
   const name = (
     <Field id={id("name")} label={text.name} required error={errorOf("name")}>
-      {(p) => <Input {...p} {...register("name")} autoComplete="name" maxLength={FIELD_LIMITS.name} />}
+      {(p) => <Input {...p} {...register("name")} autoComplete="name" maxLength={FIELD_LIMITS.name} placeholder={ph.name} />}
     </Field>
   );
   const email = (
@@ -369,6 +385,7 @@ function Fields({ variant, id, register, errorOf, text, options, servicePlacehol
           autoComplete="email"
           spellCheck={false}
           maxLength={FIELD_LIMITS.email}
+          placeholder={ph.email}
         />
       )}
     </Field>
@@ -376,7 +393,7 @@ function Fields({ variant, id, register, errorOf, text, options, servicePlacehol
   const phone = (
     <Field id={id("phone")} label={text.phone} required error={errorOf("phone")}>
       {(p) => (
-        <Input {...p} {...register("phone")} type="tel" autoComplete="tel" inputMode="tel" maxLength={FIELD_LIMITS.phone} />
+        <Input {...p} {...register("phone")} type="tel" autoComplete="tel" inputMode="tel" maxLength={FIELD_LIMITS.phone} placeholder={ph.phone} />
       )}
     </Field>
   );
@@ -430,7 +447,7 @@ function Fields({ variant, id, register, errorOf, text, options, servicePlacehol
   );
   const message = (
     <Field id={id("message")} label={text.message} error={errorOf("message")}>
-      {(p) => <Textarea {...p} {...register("message")} maxLength={FIELD_LIMITS.message} />}
+      {(p) => <Textarea {...p} {...register("message")} maxLength={FIELD_LIMITS.message} placeholder={ph.message} />}
     </Field>
   );
 
@@ -470,14 +487,14 @@ function Fields({ variant, id, register, errorOf, text, options, servicePlacehol
     <>
       <Pair>
         <Field id={id("first_name")} label={text.first_name} required error={errorOf("first_name")}>
-          {(p) => <Input {...p} {...register("first_name")} autoComplete="given-name" maxLength={FIELD_LIMITS.name} />}
+          {(p) => <Input {...p} {...register("first_name")} autoComplete="given-name" maxLength={FIELD_LIMITS.name} placeholder={ph.first_name} />}
         </Field>
         <Field id={id("last_name")} label={text.last_name} required error={errorOf("last_name")}>
-          {(p) => <Input {...p} {...register("last_name")} autoComplete="family-name" maxLength={FIELD_LIMITS.name} />}
+          {(p) => <Input {...p} {...register("last_name")} autoComplete="family-name" maxLength={FIELD_LIMITS.name} placeholder={ph.last_name} />}
         </Field>
       </Pair>
       <Field id={id("company")} label={text.company} error={errorOf("company")}>
-        {(p) => <Input {...p} {...register("company")} autoComplete="organization" maxLength={FIELD_LIMITS.company} />}
+        {(p) => <Input {...p} {...register("company")} autoComplete="organization" maxLength={FIELD_LIMITS.company} placeholder={ph.company} />}
       </Field>
       <Pair>
         {email}
@@ -488,7 +505,7 @@ function Fields({ variant, id, register, errorOf, text, options, servicePlacehol
       <Field id={id("industry")} label={text.industry} error={errorOf("industry")}>
         {(p) => (
           <NativeSelect {...p} {...register("industry")}>
-            <option value="" />
+            <option value="">{ph.industry}</option>
             <Options values={options.industry} />
           </NativeSelect>
         )}
@@ -497,7 +514,7 @@ function Fields({ variant, id, register, errorOf, text, options, servicePlacehol
       <Field id={id("heard_about")} label={text.heard_about} error={errorOf("heard_about")}>
         {(p) => (
           <NativeSelect {...p} {...register("heard_about")}>
-            <option value="" />
+            <option value="">{ph.heard_about}</option>
             <Options values={options.heard} />
           </NativeSelect>
         )}

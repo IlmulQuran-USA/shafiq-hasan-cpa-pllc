@@ -278,18 +278,25 @@ describe("contact form, full variant (/contact)", () => {
     expect((screen.getByRole("button", { name: "Send Message" }) as HTMLButtonElement).disabled).toBe(false);
   });
 
-  it("industry: empty first, then Individual / Family, every industry A–Z, then Other", () => {
+  it("industry: the empty first option (its example text), then Individual / Family, every industry A–Z, then Other", () => {
     renderReal("contact", realContact);
-    const options = [...(screen.getByRole("combobox", { name: "Industry" }) as HTMLSelectElement).options].map((o) => o.text);
+    const select = screen.getByRole("combobox", { name: "Industry" }) as HTMLSelectElement;
+    const options = [...select.options].map((o) => o.text);
     const names = realSite.industries.flatMap((g) => g.items.map((i) => (typeof i === "string" ? i : i.name)));
     const all = names.sort((a, b) => a.localeCompare(b, "en"));
-    expect(options).toEqual(["", "Individual / Family", ...all, "Other"]);
+    expect(options).toEqual([realSite.forms.labels.placeholders.industry, "Individual / Family", ...all, "Other"]);
+    // Still empty: nothing is chosen until the visitor picks an industry.
+    expect(select.options[0].value).toBe("");
+    expect(select.value).toBe("");
   });
 
-  it("how did you hear about us: empty first, then the options of site.json", () => {
+  it("how did you hear about us: the empty first option (its example text), then the options of site.json", () => {
     renderReal("contact", realContact);
-    const options = [...(screen.getByRole("combobox", { name: "How did you hear about us?" }) as HTMLSelectElement).options];
-    expect(options.map((o) => o.text)).toEqual(["", ...realSite.forms.labels.heard_about_options]);
+    const select = screen.getByRole("combobox", { name: "How did you hear about us?" }) as HTMLSelectElement;
+    const options = [...select.options];
+    expect(options.map((o) => o.text)).toEqual([realSite.forms.labels.placeholders.heard_about, ...realSite.forms.labels.heard_about_options]);
+    expect(options[0].value).toBe("");
+    expect(select.value).toBe("");
   });
 
   it("contact details beside the form: address, phone, fax, email, hours, directions in a new tab", () => {

@@ -113,6 +113,49 @@ test("typing: each digit in its own box, the next box marked, letters refused, s
   expect(await shown(page)).toEqual(["7", "", "", "", "", ""]);
 });
 
+test("an empty box shows a faint 0; the box for the next digit shows the caret instead; none once six digits are typed", async ({
+  page,
+}) => {
+  /** What each box draws before its digit: '"0"' for the faint 0, "none" for nothing. */
+  const zeros = () => boxes(page).evaluateAll((els) => els.map((e) => getComputedStyle(e, "::before").content));
+  const ZERO = '"0"';
+  await codeScreen(page);
+
+  // Nothing typed, the field not focused: six faint 0s, muted and not bold. They are
+  // drawing only: the boxes stay hidden from screen readers and the input has no placeholder.
+  await field(page).evaluate((el) => (el as HTMLInputElement).blur());
+  await expect.poll(zeros).toEqual([ZERO, ZERO, ZERO, ZERO, ZERO, ZERO]);
+  const look = await boxes(page)
+    .first()
+    .evaluate((e) => {
+      const s = getComputedStyle(e, "::before");
+      return { color: s.color, weight: s.fontWeight };
+    });
+  expect(look).toEqual({ color: "rgb(100, 116, 139)", weight: "400" });
+  await expect(field(page)).not.toHaveAttribute("placeholder");
+  await expect(page.locator(".adm-otp-boxes")).toHaveAttribute("aria-hidden", "true");
+  expect(await shown(page)).toEqual(["", "", "", "", "", ""]);
+  await page.locator(".adm-otp").screenshot({ path: test.info().outputPath(`code-empty-${test.info().project.name}.png`) });
+
+  // Focused: the first box shows the caret bar, the other five their 0.
+  await field(page).click();
+  await expect.poll(zeros).toEqual(["none", ZERO, ZERO, ZERO, ZERO, ZERO]);
+
+  // Half filled: three digits, the caret in the fourth box, 0s in the last two.
+  await page.keyboard.type("123");
+  await expect(field(page)).toHaveValue("123");
+  await expect.poll(zeros).toEqual(["none", "none", "none", "none", ZERO, ZERO]);
+  await expect.poll(() => field(page).evaluate((el) => getComputedStyle(el).outlineColor)).not.toBe("rgba(0, 0, 0, 0)");
+  await page.locator(".adm-otp").screenshot({ path: test.info().outputPath(`code-half-${test.info().project.name}.png`) });
+
+  // All six digits: no 0 anywhere, focused or not.
+  await page.keyboard.type("456");
+  await expect(field(page)).toHaveValue("123456");
+  await expect.poll(zeros).toEqual(["none", "none", "none", "none", "none", "none"]);
+  await field(page).evaluate((el) => (el as HTMLInputElement).blur());
+  await expect.poll(zeros).toEqual(["none", "none", "none", "none", "none", "none"]);
+});
+
 test("a paste or an auto-fill with a space fills all six boxes", async ({ page, browserName }) => {
   await codeScreen(page);
   await field(page).click();

@@ -214,10 +214,12 @@ export function InviteDialog({ codeAt }: { codeAt: number | null }) {
             required
             error={errorFor("name")}
           >
-            {(p) => <Input {...p} name="name" autoComplete="off" maxLength={100} />}
+            {(p) => <Input {...p} name="name" autoComplete="off" maxLength={100} placeholder={t.invite.name_placeholder} />}
           </Field>
           <Field id={`adm-inv-email-${round}`} label={t.invite.email_label} required error={errorFor("email")}>
-            {(p) => <Input {...p} name="email" type="email" autoComplete="off" spellCheck={false} maxLength={254} />}
+            {(p) => (
+              <Input {...p} name="email" type="email" autoComplete="off" spellCheck={false} maxLength={254} placeholder={t.invite.email_placeholder} />
+            )}
           </Field>
           <RoleField id={`adm-inv-role-${round}`} />
         </>
@@ -243,6 +245,7 @@ export function RowActions({ row, me, codeAt }: { row: TeamRow; me: string; code
       id={`adm-rm-reason-${round}`}
       label={t.remove.reason_label}
       hint={t.remove.reason_hint}
+      placeholder={t.remove.reason_placeholder}
       error={errorFor("reason")}
     />
   );

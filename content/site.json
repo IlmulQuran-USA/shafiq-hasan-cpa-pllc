@@ -75,6 +75,18 @@
       "preferred_contact": "Preferred contact",
       "service": "Service needed",
       "service_placeholder": "Select a service",
+      "placeholders": {
+        "_help": "Example text shown in the empty fields of the lead forms. Plain text only.",
+        "name": "John Smith",
+        "first_name": "John",
+        "last_name": "Smith",
+        "company": "Smith Consulting LLC",
+        "email": "john@example.com",
+        "phone": "(214) 555-0123",
+        "message": "Briefly tell us how we can help. Please do not include Social Security numbers.",
+        "industry": "Select an industry",
+        "heard_about": "Select one"
+      },
       "industry": "Industry",
       "message": "Message",
       "heard_about": "How did you hear about us?",

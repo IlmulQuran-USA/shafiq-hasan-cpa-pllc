@@ -160,13 +160,14 @@ function asHost(host: string, url: string, method = "GET") {
         },
         (res) => {
           res.resume();
-          // A redirect on the same host is compared as a path (absolute or not); another host in full.
+          // A redirect on the same host is compared as a path (absolute or not); another host as the
+          // full address, written the way URL writes it ("https://www.shcpausa.com" is "…com/").
           const raw = res.headers.location ?? null;
           const parsed = raw === null ? null : new URL(raw, `http://${host}`);
           const location =
             parsed && parsed.origin === `http://${host}`
               ? parsed.pathname + parsed.search
-              : raw;
+              : (parsed?.href ?? null);
           resolve({ status: res.statusCode ?? 0, location });
         },
       );

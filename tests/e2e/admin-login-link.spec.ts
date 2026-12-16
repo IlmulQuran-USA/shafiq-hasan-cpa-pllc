@@ -12,10 +12,13 @@ import { isPhone, open, settled } from "./helpers";
 
 const label = site.ui.admin_login;
 
-/** Every build file a page's HTML names: its scripts and stylesheets, in tags or in the page data. */
+/**
+ * Every build file a page's HTML names: its scripts and stylesheets, in tags or in the page data.
+ * The build puts both under /_next/static/chunks/ (tests/e2e/admin-scope.spec.ts reads them the same way).
+ */
 const buildFiles = (html: string) =>
   new Set(
-    [...html.matchAll(/\/_next\/static\/(?:chunks|css)\/[^"'\\\s)]+/g)].map(
+    [...html.matchAll(/\/_next\/static\/[\w/.-]+\.(?:js|css)/g)].map(
       (m) => m[0],
     ),
   );
@@ -119,11 +122,11 @@ test("a public page loads nothing of the admin because of the link: not on load,
   const homeFiles = buildFiles(await (await page.request.get("/")).text());
   const adminOnly = [...adminFiles].filter((f) => !homeFiles.has(f));
   expect(
-    adminOnly.some((f) => f.startsWith("/_next/static/css/")),
+    adminOnly.some((f) => f.endsWith(".css")),
     "the admin has a stylesheet of its own",
   ).toBe(true);
   expect(
-    adminOnly.some((f) => f.startsWith("/_next/static/chunks/")),
+    adminOnly.some((f) => f.endsWith(".js")),
     "the admin has scripts of its own",
   ).toBe(true);
 

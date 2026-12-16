@@ -430,6 +430,7 @@ export const SiteSchema = z.strictObject({
     search_none: Text,
     search_error: Text,
     client_login: Text,
+    admin_login: Text,
     bar_call: Text,
     bar_email: Text,
     bar_consult: Text,

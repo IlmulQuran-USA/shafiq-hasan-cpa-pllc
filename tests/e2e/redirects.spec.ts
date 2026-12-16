@@ -1,4 +1,5 @@
 import { readFileSync } from "node:fs";
+import http from "node:http";
 import path from "node:path";
 import { expect, test, type APIRequestContext } from "@playwright/test";
 import nextConfig from "../../next.config";
@@ -50,7 +51,10 @@ const oldSiteText = ["batch-1-site-wide-facts.md", "batch-2-firm-pages.md", "bat
   .join("\n");
 const fromOldSite = new Set([...oldSiteText.matchAll(/shafiqhasancpa\.com\/([A-Za-z0-9_.-]+\.php)/gi)].map((m) => m[1].toLowerCase()));
 
-type Redirect = { source: string; destination: string; statusCode?: number; permanent?: boolean };
+type Redirect = { source: string; destination: string; statusCode?: number; permanent?: boolean; has?: unknown[] };
+
+/** The new domain (content/site.json site.domain, the owner's decision of 2026-12-16). */
+const NEW = "https://www.shcpausa.com";
 
 async function configRedirects(): Promise<Redirect[]> {
   return ((await nextConfig.redirects?.()) ?? []) as Redirect[];
@@ -80,11 +84,12 @@ test.describe("old-site redirects", () => {
     expect(fromOldSite.size).toBeGreaterThanOrEqual(66);
     const missing = addresses.filter((file) => !expectedTarget(file));
     expect(missing, "old addresses with no expected target").toEqual([]);
-    // Every literal rule of next.config.ts is a 301 to the Apache file's target.
+    // Every literal rule of next.config.ts is a 301 to the Apache file's target; on the old
+    // domain, to the same page on the new domain.
     for (const r of await configRedirects()) {
       expect(r.statusCode, r.source).toBe(301);
       const file = /^\/([a-z0-9_-]+\.php)$/.exec(r.source)?.[1];
-      if (file) expect(r.destination, file).toBe(expectedTarget(file));
+      if (file) expect(r.destination, file).toBe(r.has ? `${NEW}${expectedTarget(file)}` : expectedTarget(file));
     }
   });
 
@@ -132,5 +137,129 @@ test.describe("old-site redirects", () => {
     expect(await hop(request, "/about/")).toEqual({ status: 308, location: "/about" });
     expect(await hop(request, "/services/tax/")).toEqual({ status: 308, location: "/services/tax" });
     for (const url of ["/About", "/SERVICES", "/services/Tax"]) expect((await request.get(url, { maxRedirects: 0 })).status(), url).toBe(404);
+  });
+});
+
+/*
+ * The old domain (docs/runbooks/launch.md): the running server, asked with the Host header
+ * of shafiqhasancpa.com or www.shafiqhasancpa.com, sends every address to the same address
+ * on the new domain with one 301; an old .php address goes straight to its new page.
+ * Playwright's request sets its own Host, so these requests go through node:http.
+ */
+function asHost(host: string, url: string, method = "GET") {
+  const base = new URL(test.info().project.use.baseURL!);
+  return new Promise<{ status: number; location: string | null }>(
+    (resolve, reject) => {
+      const req = http.request(
+        {
+          hostname: base.hostname,
+          port: base.port,
+          path: url,
+          method,
+          headers: { host },
+        },
+        (res) => {
+          res.resume();
+          // A redirect on the same host is compared as a path (absolute or not); another host as the
+          // full address, written the way URL writes it ("https://www.shcpausa.com" is "…com/").
+          const raw = res.headers.location ?? null;
+          const parsed = raw === null ? null : new URL(raw, `http://${host}`);
+          const location =
+            parsed && parsed.origin === `http://${host}`
+              ? parsed.pathname + parsed.search
+              : (parsed?.href ?? null);
+          resolve({ status: res.statusCode ?? 0, location });
+        },
+      );
+      req.on("error", reject);
+      req.end();
+    },
+  );
+}
+
+test.describe("the old domain", () => {
+  test.beforeEach(() => {
+    test.skip(
+      test.info().project.name !== "chromium-1440",
+      "server redirects: one browser is enough",
+    );
+  });
+
+  const OLD = ["shafiqhasancpa.com", "www.shafiqhasancpa.com"];
+
+  test("every old .php address, in any letter case: one 301 straight to its page on the new domain", async () => {
+    for (const host of OLD) {
+      for (const file of [...fromOldSite].sort()) {
+        const target = `${NEW}${expectedTarget(file)}`;
+        const capital = file.replace(
+          /(^|[-_])([a-z])/g,
+          (_, sep: string, c: string) => sep + c.toUpperCase(),
+        );
+        for (const variant of [file, capital, file.toUpperCase()]) {
+          expect
+            .soft(await asHost(host, `/${variant}`), `${host}/${variant}`)
+            .toEqual({ status: 301, location: target });
+        }
+      }
+      expect(await asHost(host, "/about.php?utm_source=old")).toEqual({
+        status: 301,
+        location: `${NEW}/about?utm_source=old`,
+      });
+    }
+  });
+
+  test("every other address: the same path and query on the new domain; no page, form or admin is served", async () => {
+    for (const host of OLD) {
+      for (const url of [
+        "/",
+        "/about",
+        "/services/tax?utm_source=card",
+        "/free-consultation",
+        "/admin",
+        "/admin/sign-in",
+        "/v?p=%2F&r=direct&e=1",
+        "/cron/daily",
+        "/robots.txt",
+        "/sitemap.xml",
+        "/feedbackmail.php",
+      ]) {
+        expect
+          .soft(await asHost(host, url), `${host}${url}`)
+          .toEqual({ status: 301, location: `${NEW}${url}` });
+      }
+      // A form sent to the old domain is not taken in: it is redirected too.
+      expect(await asHost(host, "/free-consultation", "POST")).toEqual({
+        status: 301,
+        location: `${NEW}/free-consultation`,
+      });
+    }
+  });
+
+  test("with a trailing slash: the slash is dropped on the old domain first (308), then one 301", async () => {
+    expect(await asHost("www.shafiqhasancpa.com", "/about.php/")).toEqual({
+      status: 308,
+      location: "/about.php",
+    });
+    expect(await asHost("www.shafiqhasancpa.com", "/about/")).toEqual({
+      status: 308,
+      location: "/about",
+    });
+  });
+
+  test("the test address and the new domain are left alone", async () => {
+    for (const host of [
+      "dev.shafiqhasancpa.com",
+      "www.shcpausa.com",
+      "shcpausa.com",
+    ]) {
+      expect(await asHost(host, "/about"), host).toEqual({
+        status: 200,
+        location: null,
+      });
+      expect(await asHost(host, "/about.php"), host).toEqual({
+        status: 301,
+        location: "/about",
+      });
+    }
   });
 });

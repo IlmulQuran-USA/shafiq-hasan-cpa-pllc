@@ -1,6 +1,6 @@
 # Facts for the Privacy Policy: outside services the website uses
 
-For the firm, to write the Privacy Policy's "Third-party services" paragraph in its own words. These are facts about the site as built, taken from the code on 2026-12-14 (Google reviews added 2026-12-15). They are not the policy text. The Privacy Policy's "Third-party services" paragraph was written from them on 2026-12-15 (the firm left the wording to the developer, D40) and waits for the CPA's approval (D38). If the site changes (for example a booking link, a map or Google Analytics is added), this list must be checked again.
+For the firm, to write the Privacy Policy's "Third-party services" paragraph in its own words. These are facts about the site as built, taken from the code on 2026-12-14 (Google reviews added 2026-12-15). They are not the policy text. The Privacy Policy's "Third-party services" paragraph was written from them on 2026-12-15 (the firm left the wording to the developer, D40) and waits for the CPA's approval (D38). If the site changes (for example a booking link, a map or Google Analytics is added), this list must be checked again. Checked again on 2026-12-16 for the move to www.shcpausa.com, the accounts in the firm's name and the new "Admin Login" link (a plain link to the site's own staff admin): no outside service was added or removed.
 
 ## 1. Services that receive information
 

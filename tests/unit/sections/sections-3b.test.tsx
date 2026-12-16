@@ -221,9 +221,9 @@ describe("Tax Services (real content, preview, with the service extras)", () => 
     const global = prepareGlobal(realSite, ctx).value;
     const data = breadcrumbJsonLd(global, serviceExtras(global, "services/tax").breadcrumbs!);
     expect(data.itemListElement.map((i) => i.item)).toEqual([
-      "https://www.shafiqhasancpa.com",
-      "https://www.shafiqhasancpa.com/services",
-      "https://www.shafiqhasancpa.com/services/tax",
+      "https://www.shcpausa.com",
+      "https://www.shcpausa.com/services",
+      "https://www.shcpausa.com/services/tax",
     ]);
     expect(data.itemListElement.map((i) => i.position)).toEqual([1, 2, 3]);
   });

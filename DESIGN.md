@@ -129,7 +129,7 @@ Disabled: 50% opacity, no hover. Loading: spinner in the text color, text stays.
 
 **Other parts**
 
-- **Top bar (desktop):** `--color-primary`, white text. Phone and email on the left; real social links and Client Login on the right. No orange here.
+- **Top bar (desktop):** `--color-primary`, white text. Phone and email on the left; real social links, Client Login and Admin Login (same style as Client Login, 2026-12-16) on the right. No orange here.
 - **Header:** white. Logo left, menu right, search icon, then the Free Consultation button (Primary).
 - **Hero and banners:** `--bg-secondary`. Eyebrow, H1 in `--text-heading`, text in `--text-body`, Primary button + Outline button. Do not color part of a heading unless the content file marks it.
 - **Cards:** white, 12px corners, 1px `--border-color`, `--shadow`; hover as in section 9. Icon tile 44×44, 8px corners, `--bg-secondary` with a `--color-primary` icon. Title in `--color-primary`.

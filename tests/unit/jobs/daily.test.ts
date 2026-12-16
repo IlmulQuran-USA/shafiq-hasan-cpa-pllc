@@ -94,7 +94,7 @@ async function route() {
   return import("@/app/cron/daily/route");
 }
 const cron = (authorization?: string, method = "GET") =>
-  new Request("https://www.shafiqhasancpa.com/cron/daily", {
+  new Request("https://www.shcpausa.com/cron/daily", {
     method,
     headers:
       authorization === undefined

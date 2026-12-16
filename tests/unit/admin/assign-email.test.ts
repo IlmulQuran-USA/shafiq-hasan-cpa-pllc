@@ -96,11 +96,11 @@ describe("the notice and the email's words", () => {
     const one = assignEmail(notice(1, ID));
     expect(one.subject).toBe(adminText.assign_email.subject_one);
     expect(one.text).toContain(`Staff Two gave you a lead in the Shafiq Hasan CPA P.L.L.C. admin.`);
-    expect(one.text).toContain(`Open it: https://www.shafiqhasancpa.com/admin/leads/${ID}`);
+    expect(one.text).toContain(`Open it: https://www.shcpausa.com/admin/leads/${ID}`);
     const many = assignEmail(notice(12));
     expect(many.subject).toBe("12 leads were given to you");
     expect(many.text).toContain("Staff Two gave you 12 leads");
-    expect(many.text).toContain("See them under My leads: https://www.shafiqhasancpa.com/admin/leads?view=mine");
+    expect(many.text).toContain("See them under My leads: https://www.shcpausa.com/admin/leads?view=mine");
     for (const m of [one, many]) {
       expect(m.text).toContain(adminText.assign_email.privacy);
       // No address (of the person or anyone) in the email's words.
@@ -199,16 +199,16 @@ describe("before the owner pushes the migration (the new functions are missing)"
 });
 
 describe("the link's address: the member's own, only when it is one of the site's hosts", () => {
-  const SITE = "https://www.shafiqhasancpa.com";
+  const SITE = "https://www.shcpausa.com";
   const signedInAt = (origin: string, host = new URL(origin).host) =>
     new Headers({ "sec-fetch-site": "same-origin", origin, host });
 
   it("an accepted host: the site's own (with or without www), or the production host Vercel sets", () => {
-    expect(linkHosts()).toEqual(["www.shafiqhasancpa.com", "shafiqhasancpa.com"]);
-    expect(linkBase("shafiqhasancpa.com")).toBe("https://shafiqhasancpa.com");
-    expect(linkBase("WWW.ShafiqHasanCPA.com")).toBe("https://www.shafiqhasancpa.com");
+    expect(linkHosts()).toEqual(["www.shcpausa.com", "shcpausa.com"]);
+    expect(linkBase("shcpausa.com")).toBe("https://shcpausa.com");
+    expect(linkBase("WWW.ShcpaUSA.com")).toBe("https://www.shcpausa.com");
     vi.stubEnv("VERCEL_PROJECT_PRODUCTION_URL", "shafiq-hasan-cpa.vercel.app");
-    expect(linkHosts()).toEqual(["www.shafiqhasancpa.com", "shafiqhasancpa.com", "shafiq-hasan-cpa.vercel.app"]);
+    expect(linkHosts()).toEqual(["www.shcpausa.com", "shcpausa.com", "shafiq-hasan-cpa.vercel.app"]);
     expect(linkBase(memberHost(signedInAt("https://shafiq-hasan-cpa.vercel.app")))).toBe(
       "https://shafiq-hasan-cpa.vercel.app",
     );
@@ -221,8 +221,8 @@ describe("the link's address: the member's own, only when it is one of the site'
     vi.stubEnv("VERCEL_PROJECT_PRODUCTION_URL", "https://not-a-host-name/");
     for (const host of [
       "evil.test",
-      "www.shafiqhasancpa.com.evil.test",
-      "www.shafiqhasancpa.com:8443",
+      "www.shcpausa.com.evil.test",
+      "www.shcpausa.com:8443",
       "127.0.0.1:3443",
       "not-a-host-name",
       "preview-abc123.vercel.app",
@@ -230,10 +230,10 @@ describe("the link's address: the member's own, only when it is one of the site'
       expect(linkBase(host), host).toBe(SITE);
     }
     // Headers that fail the origin check give no host at all, even an accepted one.
-    expect(memberHost(signedInAt("https://evil.test", "www.shafiqhasancpa.com"))).toBeNull();
-    expect(memberHost(new Headers({ origin: SITE, host: "www.shafiqhasancpa.com" }))).toBeNull();
+    expect(memberHost(signedInAt("https://evil.test", "www.shcpausa.com"))).toBeNull();
+    expect(memberHost(new Headers({ origin: SITE, host: "www.shcpausa.com" }))).toBeNull();
     expect(
-      memberHost(new Headers({ "sec-fetch-site": "cross-site", origin: SITE, host: "www.shafiqhasancpa.com" })),
+      memberHost(new Headers({ "sec-fetch-site": "cross-site", origin: SITE, host: "www.shcpausa.com" })),
     ).toBeNull();
   });
 
@@ -247,9 +247,9 @@ describe("the link's address: the member's own, only when it is one of the site'
     staff.supabase.rpc.mockResolvedValue({ data: { n: 1, notice: notice(1, ID) }, error: null });
     const linkSent = () => String(send.mock.lastCall?.[0]?.text).match(/Open it: (\S+)/)?.[1];
 
-    requestHeaders = signedInAt("https://shafiqhasancpa.com");
+    requestHeaders = signedInAt("https://shcpausa.com");
     await run(assignAction, { id: ID, person: OTHER });
-    expect(linkSent()).toBe(`https://shafiqhasancpa.com/admin/leads/${ID}`);
+    expect(linkSent()).toBe(`https://shcpausa.com/admin/leads/${ID}`);
 
     requestHeaders = signedInAt("https://evil.test");
     await run(assignAction, { id: ID, person: OTHER });

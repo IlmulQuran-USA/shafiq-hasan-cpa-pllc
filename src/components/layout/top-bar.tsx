@@ -4,7 +4,7 @@ import { ContentText } from "@/components/preview/content-text";
 import { ExternalLink } from "./external-link";
 import { SocialLinks } from "./social-links";
 
-/** Desktop only (≥1081px): phone and email on the left; social links and Client Login on the right. */
+/** Desktop only (≥1081px): phone and email on the left; social links, Client Login and Admin Login on the right. */
 export function TopBar({ site }: { site: GlobalContent }) {
   const b = site.business;
   return (
@@ -29,6 +29,9 @@ export function TopBar({ site }: { site: GlobalContent }) {
           <ExternalLink href={site.links.client_portal} newTabNote={site.ui.new_tab} className="top-bar-link">
             <ContentText text={site.ui.client_login} />
           </ExternalLink>
+          <a href="/admin" rel="nofollow" className="top-bar-link">
+            <ContentText text={site.ui.admin_login} />
+          </a>
         </div>
       </div>
     </div>

@@ -8,20 +8,9 @@ The short list of what is needed before the launch on January 1, 2027, most urge
 
 Still waiting for Shafiq Hasan himself: the items of the second document whose answer was only his name (D3, D8, D11 to D15, the answers to D26, D33, D43, D44, D49, D52, D53, D55 and D58), and D56 (which company hosts the firm's email; the answer was an email address).
 
-## Part 1. Needed before the site can go live (5)
+## Part 1. Needed before the site can go live: answered 2026-12-16
 
-The site cannot launch until these five are answered. The build refuses to run on the live site while any of them is open.
-
-1. **Privacy Policy.** The firm left the "Third-party services" wording to the developer (D40); the paragraph is now on the page (dev.shafiqhasancpa.com/privacy). The CPA reviews the Privacy Policy (D38): please approve the whole policy again in writing, with this paragraph, or send the changes. The facts behind it are in `docs/firm/third-party-services.md`.
-   *Goes in:* `content/pages/privacy.json`.
-2. **Home page, "How it works".** Do these steps match how the firm really works with a new client (for example the client portal and e-signing)? Please approve the section in writing, or send the changes.
-   *Goes in:* `content/pages/index.json`, the "How it works" section.
-3. **Home page, "Frequently asked questions".** Are all the answers correct for the firm? The answer to "How do your fees work?" is now the firm's own text (D18). Please approve the section in writing, or send the changes.
-   *Goes in:* `content/pages/index.json`, the "Frequently asked questions" section.
-4. **About page, "Who we are".** Does the firm offer the advisory services this section describes? Please approve it in writing, or send the changes.
-   *Goes in:* `content/pages/about.json`, the "Who we are" section.
-5. **Services page, "One firm for your accounting and tax needs".** The paragraph is reworded to cover all five services, as the firm asked (D46): "At Shafiq Hasan CPA P.L.L.C., we offer accounting and bookkeeping, tax services, payroll services, IRS representation, and business formation and consulting. Whether you're an individual, a small business owner, or a corporation, we provide accurate, timely, and personalized service to meet your needs." Please approve this wording in writing, or send the changes.
-   *Goes in:* `content/pages/services.json`, the "One firm for your accounting and tax needs" section.
+Questions 1 to 5 (the Privacy Policy with its "Third-party services" paragraph, Home "How it works", Home "Frequently asked questions", About "Who we are", Services "One firm for your accounting and tax needs") are answered: on 2026-12-16 the owner stated that the firm has reviewed the whole site and every text stays where it is and as it is. The five sections are approved, with no wording changed. The numbers 1 to 5 are kept so the other documents still point to the right question.
 
 ## Part 2. Optional: the site can go live without these
 
@@ -84,9 +73,9 @@ The site cannot launch until these five are answered. The build refuses to run o
     *Goes in:* `content/site.json` → `links.client_portal`.
 29. When does the contract for the old site (ProSites) end?
     *Goes in:* `docs/01-PROJECT.md` and `docs/09-LAUNCH-CHECKLIST.md`.
-30. Who has access to the domain registrar and DNS, and which company hosts the firm's email? (The accounts move to info@shcpausa.com before launch, D57; the answer to D56 was an email address, not the email host.)
+30. Who has access to the domain registrar and DNS of shcpausa.com and of shafiqhasancpa.com (both at GoDaddy), and which company hosts the firm's email? (The accounts are in the firm's name since 2026-12-16; the answer to D56 was an email address, not the email host.)
     *Goes in:* `docs/01-PROJECT.md` and `docs/09-LAUNCH-CHECKLIST.md`.
-31. Which subdomains of shafiqhasancpa.com does the firm use (for example for email or the portal)?
+31. Which subdomains of shcpausa.com and of shafiqhasancpa.com does the firm use (for example for email or the portal)? The site lives at www.shcpausa.com since the decision of 2026-12-16, and the old domain's redirects carry the same headers, so both lists matter.
     *Goes in:* `docs/09-LAUNCH-CHECKLIST.md` (the HSTS step).
 32. Does the firm know of anything that still sends messages to the old address `feedbackmail.php`?
     *Goes in:* a note to the developer.

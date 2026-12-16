@@ -5,11 +5,11 @@ const { acceptVisit, BOT } = await import("@/lib/visits/request");
 
 /* Which requests to /v count (docs/admin-v2-plan.md G4, G7). Everything else: nothing written. */
 
-const HOSTS = ["www.shafiqhasancpa.com", "shafiqhasancpa.com"];
+const HOSTS = ["www.shcpausa.com", "shcpausa.com"];
 const SAFARI =
   "Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Mobile/15E148 Safari/604.1";
 
-/** What the beacon's fetch sends from https://www.shafiqhasancpa.com/services/tax. */
+/** What the beacon's fetch sends from https://www.shcpausa.com/services/tax. */
 function req({
   method = "GET",
   query = "?p=%2Fservices%2Ftax&r=google&e=1",
@@ -17,18 +17,18 @@ function req({
   drop = [],
 }: { method?: string; query?: string; headers?: Record<string, string>; drop?: string[] } = {}) {
   const base: Record<string, string> = {
-    host: "www.shafiqhasancpa.com",
+    host: "www.shcpausa.com",
     "sec-fetch-site": "same-origin",
     "sec-fetch-mode": "cors",
     "sec-fetch-dest": "empty",
     "x-visit": "1",
-    referer: "https://www.shafiqhasancpa.com/services/tax",
+    referer: "https://www.shcpausa.com/services/tax",
     "user-agent": SAFARI,
     "x-real-ip": "203.0.113.7",
     ...headers,
   };
   for (const d of drop) delete base[d];
-  return new Request(`https://www.shafiqhasancpa.com/v${query}`, { method, headers: base });
+  return new Request(`https://www.shcpausa.com/v${query}`, { method, headers: base });
 }
 
 describe("acceptVisit", () => {
@@ -46,7 +46,7 @@ describe("acceptVisit", () => {
       entry: false,
     });
     expect(
-      acceptVisit(req({ headers: { host: "shafiqhasancpa.com", referer: "https://shafiqhasancpa.com/" } }), HOSTS),
+      acceptVisit(req({ headers: { host: "shcpausa.com", referer: "https://shcpausa.com/" } }), HOSTS),
     ).not.toBeNull();
   });
 
@@ -71,7 +71,7 @@ describe("acceptVisit", () => {
     ],
     ["no X-Visit header", { drop: ["x-visit"] }],
     ["a Referer from another site", { headers: { referer: "https://evil.example/" } }],
-    ["a Referer over http", { headers: { referer: "http://www.shafiqhasancpa.com/" } }],
+    ["a Referer over http", { headers: { referer: "http://www.shcpausa.com/" } }],
     ["no Referer", { drop: ["referer"] }],
     ["a cookie", { headers: { cookie: "a=1" } }],
     ["no browser string", { drop: ["user-agent"] }],

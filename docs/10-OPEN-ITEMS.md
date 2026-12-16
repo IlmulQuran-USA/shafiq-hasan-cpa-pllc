@@ -10,13 +10,25 @@ The firm's own full checklist (51 items when the package was made) is `docs/hand
 
 **2026-12-15:** the firm answered a second document (59 items, D1 to D59; each answer with its D number: `handoff/03-Information-Checklist.md`). The items it closes are removed below; the decisions are recorded in `01-PROJECT.md`.
 
-**Launch on January 1, 2027 (D59):** the steps in order, with proposed latest dates: `runbooks/launch.md`. What the firm still has to send, most urgent first: `firm/before-launch.md`. The proposed dates need the firm's answers to the five approvals, the paid plans and the account questions by December 18, 2026.
+**Launch on January 1, 2027 (D59):** the steps in order, with proposed latest dates: `runbooks/launch.md`. What the firm still has to send, most urgent first: `firm/before-launch.md`. The proposed dates need the firm's answers to the paid-plan and account questions by December 18, 2026.
+
+## The owner's decisions of 2026-12-16
+
+- **The firm's review is complete.** The owner states that the whole site has been reviewed and every text stays where it is and as it is. The five sections that still waited (Home "How it works" and "Frequently asked questions", About "Who we are", Services "One firm for your accounting and tax needs", the Privacy Policy with its "Third-party services" paragraph, D40) carry `"reviewed": true`; no wording changed. `CONTENT_MODE=production npm run content:check` reports 0 items that block launch for content. The questions only Shafiq Hasan can answer (the D-numbered items below) stay open: they are questions, not page sections
+- **The new domain:** the site goes live at https://www.shcpausa.com (`site.domain`). shafiqhasancpa.com and www.shafiqhasancpa.com redirect every address to it from launch day on (`next.config.ts`, one hop; `runbooks/launch.md`). dev.shafiqhasancpa.com stays the test address until launch
+- **Vercel stays on the Hobby plan at launch.** Vercel's Fair Use Guidelines require Pro for commercial use; the owner knows it, and the fallback is one month of Pro. The firewall keeps its one rule, "POST limit per IP"; the rules written for Pro (`06-SECURITY.md`) apply only if the project moves to Pro. A consequence to watch: without the Pro rule "Admin work POSTs" (`admin-v2-plan.md`, N-D11), every admin click counts against that one rule, 20 POSTs a minute per IP shared by everyone behind the office's address; if staff are refused (429) in normal work, read the rule's log before raising anything
+- **Waiting for the owner's decision:** Supabase Pro (backups, the session time-box and inactivity timeout, leaked-password protection; the project is on the Free plan) and paid secret scanning once the repository is private. Their steps stay in `runbooks/launch.md` and `09-LAUNCH-CHECKLIST.md`, marked so
+- **Accounts in the firm's name (done 2026-12-16):** GitHub (the personal account shcpausa, not an organization: Vercel's Hobby plan does not deploy a private repository owned by an organization; the organization Shafiq-Hasan-PLLC exists and stays empty), Vercel (team shcpausa-2077, Hobby), Supabase ("shcpausa's Org", Free), Resend (team "Shafiq Hasan CPA"), Cloudflare Turnstile (two new widgets). Opened with the firm's Gmail address, not info@shcpausa.com as D57 said. Details: `runbooks/launch.md` B1
+- **Open: the live test of the new Turnstile widgets** (one form and one staff sign-in on dev.shafiqhasancpa.com), reported set up by the owner but not yet confirmed
+- **Open: the daily job after the move.** Vercel lists cron jobs under Schedules now and calls Cron Jobs a legacy feature; after the transfer the list was empty. The next production deployment registers `vercel.json`'s job again; check that `/cron/daily` is listed (`runbooks/launch.md` B2)
+- **Open: the sending domain.** Resend still sends from `notify.shafiqhasancpa.com` (unchanged on purpose). Moving it to the new domain (new DNS records in shcpausa.com, `LEADS_FROM_EMAIL` and the Supabase SMTP sender changed) is not planned for launch
+- **Removed:** the folder `web-tmp` (16 files left over from the first scaffold; Vercel's import screen read it as a second app). `08-SETUP.md` keeps the record of how the scaffold was made
 
 ## Found while writing the launch runbook (2026-12-15)
 
-- **The visit counter's firewall limit on Pro** is given twice in `admin-v2-plan.md`: 30 a minute (N-D11) and 60 a minute with a 1-minute deny (G5). The owner picks one when setting the rule; it matters only once the visit counter is on
-- **Supabase Site URL:** `09-LAUNCH-CHECKLIST.md` and `08-SETUP.md` said the bare domain; the site's address is `https://www.shafiqhasancpa.com` (`site.domain`). The checklist and the runbook now say `www`; `08-SETUP.md` points to them
-- **What dev.shafiqhasancpa.com shows after launch** is not decided (proposed in the runbook: a redirect to `www`)
+- **The visit counter's firewall limit on Pro** is given twice in `admin-v2-plan.md`: 30 a minute (N-D11) and 60 a minute with a 1-minute deny (G5). It matters only if the project moves to Pro (it stays on Hobby at launch, 2026-12-16) and the visit counter is on
+- **Supabase Site URL:** `https://www.shcpausa.com` since the decision of 2026-12-16 (`site.domain`; before, `www.shafiqhasancpa.com`, and before 2026-12-15 the bare domain). Set before launch day, once the new domain answers (`runbooks/launch.md` B6)
+- **What dev.shafiqhasancpa.com shows after launch** is not decided (proposed in the runbook: a redirect to `www.shcpausa.com`)
 
 ## Waiting for Shafiq Hasan himself
 
@@ -107,7 +119,7 @@ Design findings of the same review (not wording, so not for the firm), decided b
 ## Approval and legal
 
 - 5 review sections wait for the firm's written approval: Home "How it works" (Q34) and "Frequently asked questions", About "Who we are", the Services intro (Q33, reworded D46) and the Privacy Policy (approved 2026-12-13, open again for its new paragraph, D40). The other 16 are approved, including the Disclaimer (Q42)
-- The Privacy Policy's "Third-party services" paragraph is in place (2026-12-15): the firm left the wording to the developer (D40), and it was checked against the code and `firm/third-party-services.md`. The Privacy Policy waits for the CPA's approval again (D38). If the site changes (a map, a booking link, analytics, the visit counter), the paragraph must be checked again
+- The Privacy Policy's "Third-party services" paragraph is in place (2026-12-15): the firm left the wording to the developer (D40), and it was checked against the code and `firm/third-party-services.md`. Approved with the whole Privacy Policy on 2026-12-16 (the owner: the firm's review is complete). If the site changes (a map, a booking link, analytics, the visit counter), the paragraph must be checked again
 - The Disclaimer needs no further wording (D39)
 - The form messages in `content/site.json` need no review by the firm (D47, 2026-12-14)
 
@@ -119,7 +131,7 @@ Design findings of the same review (not wording, so not for the firm), decided b
 
 - **The firm reviews the admin's text:** every screen text is in `content/admin.json` (written for Phase 5, outside the public content gate), plus the invite and reset email templates in `08-SETUP.md`
 - **Who logs in to the admin** (names and emails), and which of them are owners. Since Admin v2 Stage 5 owners invite people and reset a lost phone on the admin's Team page (`docs/runbooks/lost-phone.md`, `firm/admin-guide.md`)
-- **Supabase Pro on launch day:** "Time-box user sessions" 8 hours and inactivity timeout 1 hour (`08-SETUP.md`)
+- **Supabase Pro (waiting for the owner's decision, 2026-12-16):** "Time-box user sessions" 8 hours and inactivity timeout 1 hour (`08-SETUP.md`)
 
 ## Phase 6 (security): closed 2026-12-10
 
@@ -130,7 +142,7 @@ Design findings of the same review (not wording, so not for the firm), decided b
 
 - **Cross-Origin-Opener-Policy:** approved (D10) but left out, because the WebKit test browser does not load a cross-site link into a page that sends it (`06-SECURITY.md` → "Headers"). The owner decides whether to look again, for example with a manual check in real Safari
 - **HSTS `includeSubDomains`:** at the DNS step, once the firm's subdomains are known (`09-LAUNCH-CHECKLIST.md`)
-- **Secret scanning after the repo goes private:** GitHub Team plus Secret Protection, or the hooks and the CI scan only; decided at launch (`09-LAUNCH-CHECKLIST.md`)
+- **Secret scanning after the repo goes private (waiting for the owner's decision):** the repository is in a personal account (shcpausa) since 2026-12-16; paid secret scanning, if GitHub offers it there, or the hooks and the CI scan only (`09-LAUNCH-CHECKLIST.md`)
 - **The booking link:** if the firm adds `links.booking_url` later (it is `NONE` since Q26), its origin is added to the CSP's `frame-src` by the build, and the CSP e2e spec fails on any page that the booking frame breaks
 
 ## Phase 7: owner decisions (decided and built 2026-12-10)
@@ -177,8 +189,8 @@ Added when Admin v2 closed (Stage 8, 2026-12-13):
 
 ## Decisions for this project
 
-- Accounts in the firm's name: GitHub organization, Vercel (Pro), Supabase, Resend, Cloudflare. The firm's answer: they move to info@shcpausa.com before launch (D57)
-- Access to the domain registrar / DNS, and which provider hosts the firm's email (for SPF, DKIM, DMARC; D56 is still open)
+- Accounts in the firm's name: done 2026-12-16 (see "The owner's decisions of 2026-12-16" above; D57 said info@shcpausa.com, the accounts use the firm's Gmail address)
+- Access to the domain registrar / DNS for shcpausa.com and shafiqhasancpa.com (both at GoDaddy), and which provider hosts the firm's email (for SPF, DKIM, DMARC; D56 is still open)
 - When the ProSites contract ends
 - Who logs in to the admin (names and emails)
 - The address of the Monday record email (`CHAIN_HEAD_EMAIL`, admin v2 Stage 8): ideally one the owner keeps outside this website's systems

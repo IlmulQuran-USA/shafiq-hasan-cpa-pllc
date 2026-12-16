@@ -14,7 +14,7 @@ const { verifyTurnstile, TURNSTILE_HOSTNAMES } = await import("@/lib/forms/turns
 const fetchMock = vi.fn();
 const answer = (body: Record<string, unknown>, status = 200) =>
   fetchMock.mockResolvedValue(new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } }));
-const ok = { success: true, hostname: "shafiqhasancpa.com", action: "lead-contact", "error-codes": [] };
+const ok = { success: true, hostname: "shcpausa.com", action: "lead-contact", "error-codes": [] };
 
 beforeEach(() => {
   env.turnstileSecret = "test-secret";
@@ -25,7 +25,7 @@ afterEach(() => vi.unstubAllGlobals());
 
 describe("verifyTurnstile", () => {
   it("the hostname list is exactly the live site's three hostnames", () => {
-    expect(TURNSTILE_HOSTNAMES).toEqual(["shafiqhasancpa.com", "www.shafiqhasancpa.com", "dev.shafiqhasancpa.com"]);
+    expect(TURNSTILE_HOSTNAMES).toEqual(["shcpausa.com", "www.shcpausa.com", "dev.shafiqhasancpa.com"]);
   });
 
   it("accepts a good token from each of those hostnames, for its own form", async () => {
@@ -44,10 +44,10 @@ describe("verifyTurnstile", () => {
   it.each([
     ["Cloudflare's testing keys (example.com, no action)", { success: true, hostname: "example.com" }],
     ["another site's hostname", { ...ok, hostname: "evil.example" }],
-    ["a look-alike hostname", { ...ok, hostname: "shafiqhasancpa.com.evil.example" }],
+    ["a look-alike hostname", { ...ok, hostname: "shcpausa.com.evil.example" }],
     ["a vercel.app preview hostname", { ...ok, hostname: "shafiq-hasan-cpa-pllc.vercel.app" }],
     ["no hostname", { success: true, action: "lead-contact" }],
-    ["no action", { success: true, hostname: "shafiqhasancpa.com" }],
+    ["no action", { success: true, hostname: "shcpausa.com" }],
     ["another form's action", { ...ok, action: "lead-home" }],
     ["an action in other case", { ...ok, action: "LEAD-CONTACT" }],
     ["success false", { ...ok, success: false, "error-codes": ["invalid-input-response"] }],

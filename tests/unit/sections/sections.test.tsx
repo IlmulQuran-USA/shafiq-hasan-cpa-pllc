@@ -81,13 +81,22 @@ describe("SectionRenderer with the real Home content (preview)", () => {
     }
   });
 
-  it("a review note on each section still awaiting review, none on the approved ones; no Reviews (Q11)", () => {
+  it("no review note: every section with a review marker is approved (the owner, 2026-12-16); no Reviews (Q11)", () => {
     const { container } = render(<SectionRenderer extras={withForm} sections={page.sections} site={global} mode="preview" />);
     const awaiting = realHome.sections.filter((s) => "review" in s && !("reviewed" in s && s.reviewed === true));
-    expect(awaiting.map((s) => s.heading)).toEqual(["How it works", "Frequently asked questions"]);
-    expect(screen.getAllByText(/^Needs review before publishing:/)).toHaveLength(awaiting.length);
+    expect(awaiting).toEqual([]);
+    expect(realHome.sections.filter((s) => "review" in s).length).toBeGreaterThan(0);
+    expect(screen.queryAllByText(/^Needs review before publishing:/)).toHaveLength(0);
     expect(screen.queryByText(/hidden on the live site/)).toBeNull();
     expect(container.querySelector('[data-section="reviews"]')).toBeNull();
+  });
+
+  it("a section of the real Home content without its approval shows the review note in preview", () => {
+    const copy = structuredClone(realHome) as { sections: { type: string; reviewed?: boolean }[] };
+    delete copy.sections.find((s) => s.type === "faq")!.reviewed;
+    const one = preparePage("index", PageSchema.parse(copy), ctx);
+    render(<SectionRenderer extras={withForm} sections={one.sections} site={global} mode="preview" />);
+    expect(screen.getAllByText(/^Needs review before publishing:/)).toHaveLength(1);
   });
 
   it("hero: one primary button, the phone as a tel: link, trust line and credentials", () => {

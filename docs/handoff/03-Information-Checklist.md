@@ -86,7 +86,7 @@ The firm answered a second document, "information we need from the firm" (59 ite
 | D59 | Launch date | January 1, 2027 | Recorded (`docs/01-PROJECT.md`) |
 | D3, D8, D11–D15, D26, D33, D43, D44, D49, D52, D53, D55, D58 | (various) | "Shafiq Hasan" only: waiting for him | Nothing |
 
-Still open after these answers: five sections awaiting review (the Privacy Policy among them, for its new paragraph) and the new texts of this round for the firm to check (`04-Content-Review-Checklist.md`).
+Still open after these answers: five sections awaiting review (the Privacy Policy among them, for its new paragraph) and the new texts of this round for the firm to check (`04-Content-Review-Checklist.md`). **2026-12-16:** both closed by the owner's statement that the firm's review of the whole site is complete (`04-Content-Review-Checklist.md`). D57: the accounts were opened with the firm's Gmail address, not info@shcpausa.com (owner, 2026-12-16, `10-OPEN-ITEMS.md`).
 
 
 ## Contact & business details

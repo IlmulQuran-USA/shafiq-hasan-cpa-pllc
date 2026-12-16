@@ -54,7 +54,7 @@ The admin's text is in `content/admin.json`, outside the public content gate; th
 
 | Part | Content |
 |---|---|
-| Top bar (desktop) | Left: phone (`tel:` link) and email (`mailto:` link). Right: social links that are real URLs (`links.facebook`, `links.instagram`; `NONE` or TODO shows nothing in production) and Client Login (`links.client_portal`, new tab) |
+| Top bar (desktop) | Left: phone (`tel:` link) and email (`mailto:` link). Right: social links that are real URLs (`links.facebook`, `links.instagram`; `NONE` or TODO shows nothing in production) Client Login (`links.client_portal`, new tab), then Admin Login (`ui.admin_login`, a plain link to `/admin` in the same tab with `rel="nofollow"`, owner 2026-12-16; not in the footer or the phone menu; it prefetches and loads nothing of the admin, `tests/e2e/admin-login-link.spec.ts`) |
 | Header | Logo, menu, search, Free Consultation button. Sticky |
 | Mobile menu | Menu button opens a full-screen menu with large tap areas |
 | Mobile bottom bar | Fixed, phones only: **Call · Email · Free Consult** |
@@ -169,3 +169,5 @@ Every address of the old site (`*.php`) redirects with a 301 to the closest new 
 - **Query string:** kept (`/about.php?utm_source=x` → `/about?utm_source=x`).
 - **The Apache file missed two old pages,** `footerpages.php` and `securitymeasures.php`; `next.config.ts` sends them home like the other utility pages.
 - **`feedbackmail.php`** was only the old contact form's POST target, never a page: it stays a 404.
+
+**The old domain (owner, 2026-12-16).** The site lives at https://www.shcpausa.com. On the hosts `shafiqhasancpa.com` and `www.shafiqhasancpa.com` (a Host rule, anchored, in `next.config.ts`), every old `.php` address goes with **one** 301 straight to its new page on https://www.shcpausa.com, and every other address, path and query kept, with one 301 to the same address there: no page, form or admin is served on the old domain. The rules do nothing until the old domain is added to the Vercel project on launch day (`runbooks/launch.md` E2, without Vercel's own redirect setting, which would add a hop), and never match `dev.shafiqhasancpa.com`. Next.js never redirects `/_next/` (hashed build files). `http://` and a trailing slash each add one hop first. Tests: `tests/unit/site/old-domain.test.ts` (Next.js's own config helper) and the "old domain" block of `tests/e2e/redirects.spec.ts` (the running server, with the old Host header).

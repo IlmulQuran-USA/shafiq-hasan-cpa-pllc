@@ -3,7 +3,7 @@ import { isEntry, SOURCES, sourceOf } from "@/lib/visits/source";
 
 /* The source categories and the first page of a visit, worked out in the browser (docs/admin-v2-plan.md G2). */
 
-const SITE = "https://www.shafiqhasancpa.com";
+const SITE = "https://www.shcpausa.com";
 
 describe("sourceOf: only a category, never the address", () => {
   it.each([

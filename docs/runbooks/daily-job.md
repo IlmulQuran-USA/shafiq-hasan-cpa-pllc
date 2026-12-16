@@ -40,10 +40,10 @@ Running it twice on one day changes nothing the second time and sends no second 
 
 Either:
 
-- **Vercel dashboard:** the project → **Settings → Cron Jobs** → `/cron/daily` → **Run**. Vercel sends its own secret; nothing to type.
+- **Vercel dashboard:** the project → **Settings → Cron Jobs** (Vercel now lists them under **Schedules**) → `/cron/daily` → **Run**. Vercel sends its own secret; nothing to type.
 - **Terminal** (the token never appears on screen), Git Bash or macOS/Linux:
   ```
-  curl -s -o /dev/null -w "%{http_code}\n" -H "Authorization: Bearer $(cat ~/cron-token.txt)" https://www.shafiqhasancpa.com/cron/daily
+  curl -s -o /dev/null -w "%{http_code}\n" -H "Authorization: Bearer $(cat ~/cron-token.txt)" https://www.shcpausa.com/cron/daily
   ```
   (Only while you still have `cron-token.txt`; afterwards use the dashboard.)
 

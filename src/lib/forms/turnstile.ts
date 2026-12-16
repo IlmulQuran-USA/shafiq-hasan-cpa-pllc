@@ -10,7 +10,7 @@ const SITEVERIFY = "https://challenges.cloudflare.com/turnstile/v0/siteverify";
  * "example.com", which is not on the list, so a testing key can never pass here; the
  * tests answer siteverify with their own stand-in (tests/e2e/stubs/outside-services.mjs).
  */
-export const TURNSTILE_HOSTNAMES: readonly string[] = ["shafiqhasancpa.com", "www.shafiqhasancpa.com", "dev.shafiqhasancpa.com"];
+export const TURNSTILE_HOSTNAMES: readonly string[] = ["shcpausa.com", "www.shcpausa.com", "dev.shafiqhasancpa.com"];
 
 /**
  * Checks a Turnstile token with Cloudflare (server-side validation; the widget alone

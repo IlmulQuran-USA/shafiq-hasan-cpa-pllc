@@ -71,17 +71,16 @@ describe("prose (Privacy Policy, Disclaimer)", () => {
     ["privacy", realPrivacy],
     ["disclaimer", realDisclaimer],
   ] as const) {
-    it(`${key}: every block of the JSON, in order, as H2 and paragraphs; the review note only while it waits`, () => {
+    it(`${key}: every block of the JSON, in order, as H2 and paragraphs; approved, so no review note`, () => {
       const { container } = renderReal(key, json);
       const prose = section(container, "prose");
       const blocks = json.sections.find((s) => s.type === "prose")!.blocks as [string, string][];
       const rendered = [...prose.querySelectorAll(".prose-legal > *")].map((el) => el.tagName.toLowerCase());
       expect(rendered).toEqual(blocks.map(([tag]) => tag));
-      // The Disclaimer stays approved (Q42). The Privacy Policy waits for the CPA again (D38):
-      // its "Third-party services" paragraph is new legal text (D40, 2026-12-15).
-      const note = within(prose).queryByText(/^Needs review before publishing:/);
-      if (key === "privacy") expect(note).not.toBeNull();
-      else expect(note).toBeNull();
+      // The Disclaimer was approved on 2026-12-13 (Q42). The Privacy Policy, with its
+      // "Third-party services" paragraph (D40), on 2026-12-16 (the owner: the firm's review is complete).
+      expect(json.sections.find((s) => s.type === "prose")).toMatchObject({ reviewed: true });
+      expect(within(prose).queryByText(/^Needs review before publishing:/)).toBeNull();
       // One H1 on the page (the banner); prose headings are H2.
       expect(container.querySelectorAll("h1")).toHaveLength(1);
     });
@@ -90,7 +89,7 @@ describe("prose (Privacy Policy, Disclaimer)", () => {
   it("missing information inside the legal text shows as yellow markers, variables are filled", () => {
     const { container } = renderReal("privacy", realPrivacy);
     const prose = section(container, "prose");
-    // None left: the Third-party services paragraph is in place (D40); it waits for review.
+    // None left: the Third-party services paragraph is in place (D40).
     // The "Last updated" line is gone (Q28).
     expect(prose.querySelectorAll("mark.todo").length).toBe(0);
     const thirdParty = [...prose.querySelectorAll("p")].find((p) => p.textContent?.startsWith("We use a small number"));
@@ -503,22 +502,22 @@ describe("sitemap.xml and robots.txt (docs/03-CONTENT.md \"Two modes\")", () => 
       return {
         PAGE_KEYS: actual.PAGE_KEYS,
         getContentMode: () => "production",
-        getSite: () => ({ site: { domain: "https://www.shafiqhasancpa.com" } }),
+        getSite: () => ({ site: { domain: "https://www.shcpausa.com" } }),
         getPage: (key: string) => ({ noindex: noindex.has(key) }),
       };
     });
     const sitemap = (await import("@/app/sitemap")).default;
     const robots = (await import("@/app/robots")).default;
     const urls = sitemap().map((e) => e.url);
-    expect(urls).toContain("https://www.shafiqhasancpa.com/");
-    expect(urls).toContain("https://www.shafiqhasancpa.com/services/tax");
-    expect(urls).toContain("https://www.shafiqhasancpa.com/privacy");
-    expect(urls).not.toContain("https://www.shafiqhasancpa.com/thank-you");
+    expect(urls).toContain("https://www.shcpausa.com/");
+    expect(urls).toContain("https://www.shcpausa.com/services/tax");
+    expect(urls).toContain("https://www.shcpausa.com/privacy");
+    expect(urls).not.toContain("https://www.shcpausa.com/thank-you");
     expect(urls.some((u) => u.includes("404"))).toBe(false);
     expect(urls).toHaveLength(14);
     expect(robots()).toEqual({
       rules: { userAgent: "*", allow: "/", disallow: "/admin" },
-      sitemap: "https://www.shafiqhasancpa.com/sitemap.xml",
+      sitemap: "https://www.shcpausa.com/sitemap.xml",
     });
     vi.doUnmock("@/lib/content");
     vi.unstubAllEnvs();

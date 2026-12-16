@@ -2,7 +2,7 @@
 
 ## What this is
 
-A new website for **Shafiq Hasan CPA PLLC**, replacing the firm's ProSites site at https://www.shafiqhasancpa.com.
+A new website for **Shafiq Hasan CPA PLLC**, replacing the firm's ProSites site at https://www.shafiqhasancpa.com. The new site goes live at **https://www.shcpausa.com** (owner, 2026-12-16); the old domain then redirects to it.
 
 - **Goal 1:** build trust in the firm.
 - **Goal 2:** bring in Free Consultation requests (booking, call-back form, contact form, phone).
@@ -42,7 +42,7 @@ Every value below is already in `content/site.json`.
 | Email (shown, and receives form messages) | info@shcpausa.com | The firm, 2026-12-13 (Q1, Q48); before, info@shafiqhasancpa.com from the old site |
 | Office hours | Mon–Fri 9:00 AM–5:00 PM, closed Sat and Sun | Firm's Google Business Profile, 2026-12-07 |
 | Google rating | 4.2 from 14 reviews | Google Business Profile, 2026-12-07. A snapshot: re-check before launch |
-| Domain | https://www.shafiqhasancpa.com | Owner |
+| Domain | https://www.shcpausa.com | Owner, 2026-12-16; before, https://www.shafiqhasancpa.com (owner), which redirects to the new domain from launch day on and stays registered |
 | Client portal | https://www.securefirmportal.com/Account/Login/18672 | Old site |
 | Facebook | https://facebook.com/shafiqhasancpa | Owner |
 | Google Business Profile | https://search.google.com/local/reviews?placeid=ChIJQXpVfnEfTIYRSLom3kt3QoI (shown as "Google reviews") | The firm, 2026-12-14 (D30) |
@@ -99,6 +99,10 @@ Not used from the old site: the second phone 214-529-3544 and Suite 1020 (old ad
 | 2026-12-14 (firm) | A form request (lead) is kept for 1 year (D54). Automatic deletion is built off (after v2, P4, 2026-12-15): an owner turns it on in Settings ("Keep form requests", 12 months) after its migration is pushed |
 | 2026-12-14 (firm) | The accounts move to info@shcpausa.com before launch (D57). The firm wants the site live on January 1, 2027 (D59) |
 | 2026-12-14 (firm) | Wanted, not built: a small tax resources area that needs little upkeep (D27), a monthly newsletter (D28), a booking link set up with info@shcpausa.com (D31). Listed in `10-OPEN-ITEMS.md` |
+| 2026-12-16 | The site goes live at https://www.shcpausa.com, not at shafiqhasancpa.com. Both forms of the old domain redirect permanently to the new one from launch day on (one hop for every old address, `next.config.ts`); dev.shafiqhasancpa.com stays the test address until launch |
+| 2026-12-16 | Vercel stays on the Hobby plan at launch. Vercel's Fair Use Guidelines require Pro for commercial use; the owner knows it; the fallback is one month of Pro. The firewall keeps its one rule. Supabase Pro and paid secret scanning wait for the owner's decision |
+| 2026-12-16 | The accounts are in the firm's name, opened with the firm's Gmail address (not info@shcpausa.com as D57 said): GitHub personal account shcpausa (the repository `shcpausa/shafiq-hasan-cpa-pllc`; not an organization, which Vercel Hobby cannot deploy privately; the organization Shafiq-Hasan-PLLC stays empty), Vercel team shcpausa-2077 (Hobby), Supabase "shcpausa's Org" (Free; project ref, address and keys unchanged), Resend team "Shafiq Hasan CPA" (sending domain and keys unchanged), two new Cloudflare Turnstile widgets (reported by the owner; live test to be confirmed) |
+| 2026-12-16 | The firm's review of the whole site is complete (the owner's statement): every text stays as it is, and the five sections still waiting are approved (`"reviewed": true`, no wording changed). An "Admin Login" link (to `/admin`) is added to the desktop top bar after Client Login |
 
 ## Changes made to the handoff content
 
@@ -122,5 +126,7 @@ The `content/` folder is the handoff package's content with these changes only:
 - The firm's answers of 2026-12-13 (all files; list with question numbers in `handoff/03-Information-Checklist.md`): the email address, years, clients, languages and industries filled in; the license line, booking link and Instagram set to `NONE`; the bio, "Licensed CPA since", the team, the reviews, the five pricing notes, the industry highlights, the booking section, the Free Consultation banner line, the extension question, the Privacy Policy's "Last updated" line and the Disclaimer's last paragraph removed; the Home "Why choose us" item 2, four FAQ answers and the Career line set from the firm's answers; 17 sections approved (`"reviewed": true`). The Home grid lists the same ten industries by their new names. The "Counting is our passion" and "Who we are" pictures are now generated pictures (AI-03, AI-11b).
 
 - The firm's second answers of 2026-12-14 (list with D numbers in `handoff/03-Information-Checklist.md`): the name written "Shafiq Hasan CPA P.L.L.C." everywhere; "Authorized IRS e-file Provider" added to the credentials; the booking phone added; back on the site with the firm's text: the About profile sentence, the five pricing notes, the Free Consultation banner line, the extension question; new: the Free Consultation "What to expect" and the Contact "Visiting our office" sections; the Home fees answer, the Services intro, the Tax step "Free consultation", the Contact form text, the Thank You line and the Career lines set from the firm's answers. No section approved or un-approved.
+
+- The owner's decisions of 2026-12-16: `site.domain` is `https://www.shcpausa.com`; the five sections still waiting are approved (`"reviewed": true` on Home "How it works" and "Frequently asked questions", About "Who we are", Services "One firm for your accounting and tax needs" and the Privacy Policy), no wording changed; `ui.admin_login` = "Admin Login" (the owner's wording), the label of the new top-bar link to the staff admin.
 
 Everything else is unchanged from the package.

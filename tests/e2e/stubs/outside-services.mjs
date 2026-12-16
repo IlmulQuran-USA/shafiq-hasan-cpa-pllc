@@ -58,7 +58,7 @@ globalThis.fetch = async function stubbedFetch(input, init) {
     const form = new URLSearchParams(await bodyText(input, init));
     const token = /^XXXX\.DUMMY\.TOKEN\.XXXX(?:\.([A-Za-z0-9_-]{1,32}))?$/.exec(form.get("response") ?? "");
     if (form.get("secret") !== TEST_SECRET || !token) return json(200, { success: false, "error-codes": ["invalid-input-response"] });
-    const answer = token[1] ? { hostname: "shafiqhasancpa.com", action: token[1] } : { hostname: "example.com" };
+    const answer = token[1] ? { hostname: "shcpausa.com", action: token[1] } : { hostname: "example.com" };
     return json(200, { success: true, challenge_ts: new Date().toISOString(), ...answer, "error-codes": [] });
   }
 

@@ -13,7 +13,7 @@ vi.mock("next/server", () => ({ after: (fn: () => unknown) => void later.push(fn
 let on = true;
 vi.mock("@/lib/visits/hosts", () => ({
   counterOn: () => on,
-  liveHosts: () => ["www.shafiqhasancpa.com", "shafiqhasancpa.com"],
+  liveHosts: () => ["www.shcpausa.com", "shcpausa.com"],
 }));
 
 const TOKEN = `stand-in-token-${crypto.randomUUID()}`;
@@ -24,15 +24,15 @@ const UA =
   "Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 Version/18.1 Mobile/15E148 Safari/604.1";
 
 const beacon = (init: { method?: string; query?: string; headers?: Record<string, string> } = {}) =>
-  new Request(`https://www.shafiqhasancpa.com/v${init.query ?? "?p=%2Fservices%2Ftax&r=google&e=1"}`, {
+  new Request(`https://www.shcpausa.com/v${init.query ?? "?p=%2Fservices%2Ftax&r=google&e=1"}`, {
     method: init.method ?? "GET",
     headers: {
-      host: "www.shafiqhasancpa.com",
+      host: "www.shcpausa.com",
       "sec-fetch-site": "same-origin",
       "sec-fetch-mode": "cors",
       "sec-fetch-dest": "empty",
       "x-visit": "1",
-      referer: "https://www.shafiqhasancpa.com/services/tax",
+      referer: "https://www.shcpausa.com/services/tax",
       "user-agent": UA,
       "x-real-ip": IP,
       ...init.headers,

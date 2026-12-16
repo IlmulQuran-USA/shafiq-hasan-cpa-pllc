@@ -37,7 +37,7 @@ test("every section of index.json, in order, with its own title and one H1", asy
   const types = await page.locator("main [data-section]").evaluateAll((els) => els.map((el) => el.getAttribute("data-section")));
   expect(types).toEqual(home.sections.map((s) => s.type));
   await expect(page.locator("main h1")).toHaveCount(1);
-  await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", /\/$|shafiqhasancpa\.com$/);
+  await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", /\/$|shcpausa\.com$/);
   await expect(page.locator('meta[property="og:image"]')).toHaveAttribute("content", /opengraph-image\.png$/);
   // Preview mode: a blue note on each section still awaiting review (none on those the firm
   // approved); no Reviews section (Q11), so no hidden-on-live note.

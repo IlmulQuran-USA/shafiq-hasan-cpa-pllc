@@ -11,11 +11,11 @@
 | Spam protection | Cloudflare Turnstile + honeypot + time check | No picture puzzle |
 | Email | Resend | Sends each lead to the firm's inbox |
 | Database and login | Supabase: Postgres, Auth, MFA, RLS | See `05-DATABASE.md` |
-| Hosting | Vercel (Pro plan: the Hobby plan is for non-commercial use only) | Preview link on every pull request |
+| Hosting | Vercel, team shcpausa-2077, **Hobby** plan at launch (owner, 2026-12-16). Vercel's Fair Use Guidelines require Pro for commercial use; the owner knows it, the fallback is one month of Pro (`10-OPEN-ITEMS.md`) | Preview link on every pull request. The live address is https://www.shcpausa.com; the old domain redirects to it (`next.config.ts`) |
 | Booking | None for now (the firm gave no link, Q26, 2026-12-13) | The booking section is ready if a link comes later |
 | Client portal | The firm's existing portal | Link only |
 | Tests | Vitest, Playwright, axe | |
-| Code and CI | GitHub private repo, Actions, Dependabot | |
+| Code and CI | GitHub, `shcpausa/shafiq-hasan-cpa-pllc` (a personal account since 2026-12-16, not an organization: Vercel's Hobby plan does not deploy a private repository owned by an organization), Actions, Dependabot | Public during development, private at launch (`runbooks/launch.md` B7) |
 | Package manager | npm | `package-lock.json` is committed |
 
 ## Folder structure

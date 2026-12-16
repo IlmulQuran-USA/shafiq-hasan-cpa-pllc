@@ -45,7 +45,7 @@
     "languages": "English, Bengali"
   },
   "site": {
-    "domain": "https://www.shafiqhasancpa.com",
+    "domain": "https://www.shcpausa.com",
     "language": "en",
     "default_og_image": "assets/img/og-image.png",
     "copyright_year": "2026"
@@ -238,6 +238,7 @@
     "search_none": "No pages found.",
     "search_error": "Search is not available right now.",
     "client_login": "Client Login",
+    "admin_login": "Admin Login",
     "bar_call": "Call",
     "bar_email": "Email",
     "bar_consult": "Free Consult",

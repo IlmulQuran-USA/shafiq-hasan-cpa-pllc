@@ -174,7 +174,8 @@
           "text": "We explain the results, you sign, we file."
         }
       ],
-      "review": "Process — confirm this matches how the firm works (portal, e-sign)"
+      "review": "Process — confirm this matches how the firm works (portal, e-sign)",
+      "reviewed": true
     },
     {
       "type": "features",
@@ -247,7 +248,8 @@
           "a": "Yes. We have served clients in 9 states."
         }
       ],
-      "review": "FAQ answers — confirm accuracy"
+      "review": "FAQ answers — confirm accuracy",
+      "reviewed": true
     },
     {
       "type": "contact_form",

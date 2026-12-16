@@ -49,6 +49,32 @@ const oldSiteRedirects = [
   { source: "/:file(taxstrategies-[a-z]+\\.php)", destination: "/", statusCode: 301 as const },
 ];
 
+/**
+ * The old domain (the owner's decision, 2026-12-16): shafiqhasancpa.com and
+ * www.shafiqhasancpa.com send every address, path and query kept, to the same address on
+ * site.domain with a 301. An old .php address goes straight to its new page: one hop.
+ * Matched on the Host header, anchored, so dev.shafiqhasancpa.com (the test address until
+ * launch) never matches; and the rules do nothing until the old domain is added to the
+ * Vercel project on launch day (docs/runbooks/launch.md). Next.js never redirects /_next/
+ * (build files): those are the only addresses the old domain still answers itself.
+ */
+const OLD_DOMAIN_HOST = "^(?:www\\.)?shafiqhasancpa\\.com$";
+const onOldDomain = [{ type: "host" as const, value: OLD_DOMAIN_HOST }];
+const newSite = site.site.domain.replace(/\/+$/, "");
+const oldDomainRedirects = [
+  ...oldSiteRedirects.map((r) => ({
+    ...r,
+    has: onOldDomain,
+    destination: `${newSite}${r.destination}`,
+  })),
+  {
+    source: "/:path*",
+    has: onOldDomain,
+    destination: `${newSite}/:path*`,
+    statusCode: 301 as const,
+  },
+];
+
 const nextConfig: NextConfig = {
   // No "X-Powered-By: Next.js" header (docs/06-SECURITY.md → "Headers").
   poweredByHeader: false,
@@ -76,7 +102,8 @@ const nextConfig: NextConfig = {
     minimumCacheTTL: 2678400, // 31 days
   },
   async redirects() {
-    return oldSiteRedirects;
+    // The old domain's rules first: on that host they answer every address.
+    return [...oldDomainRedirects, ...oldSiteRedirects];
   },
   async headers() {
     // Security headers on every path; the public CSP on every path but /admin

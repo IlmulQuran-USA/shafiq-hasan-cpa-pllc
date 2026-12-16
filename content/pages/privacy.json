@@ -9,6 +9,7 @@
     {
       "type": "prose",
       "review": "LEGAL TEXT — draft only. Must be reviewed by the firm (and an attorney if needed) before publishing.",
+      "reviewed": true,
       "blocks": [
         [
           "p",

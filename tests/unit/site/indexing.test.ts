@@ -17,7 +17,7 @@ import { makeCtx, makeSite } from "../content/fixtures";
  * routes call (src/app/robots.ts, sitemap.ts, layout.tsx and every page).
  */
 
-const DOMAIN = "https://www.shafiqhasancpa.com";
+const DOMAIN = "https://www.shcpausa.com";
 const pages = PAGE_KEYS.map((key) => ({
   key,
   href: pageHref(key),

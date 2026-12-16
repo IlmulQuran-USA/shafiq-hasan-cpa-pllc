@@ -4,6 +4,8 @@
 
 **Status 2026-12-15 (the firm's second answers, D numbers in `03-Information-Checklist.md`):** no section was approved. One went back to waiting: the Privacy Policy (row 10), because its "Third-party services" paragraph is new legal text written by the developer (D40); the CPA reviews it (D38). Five sections are now open: rows 1, 6, 9, 10 and 11. Changed in still-open sections: row 9, the answer to "How do your fees work?" is now the firm's own text (D18); row 11, the paragraph is reworded to cover all five services, as the firm asked (D46), and waits for the firm's approval of the new wording. Changed in an approved section: row 21, the question "Can you file an extension?" is back (D23) with an answer written from the firm's reply; the section keeps its approval of 2026-12-13, so the firm should check the new answer. The firm's name is now written "Shafiq Hasan CPA P.L.L.C." (D1) in rows 1, 10 and 11; that changes no approval. The Privacy Policy (row 10): besides the name, the "Third-party services" TODO is replaced by the developer's paragraph (D40), and the section waits for the CPA's approval again.
 
+**Status 2026-12-16:** the owner stated that the firm has reviewed the whole site and that every text stays where it is and as it is. The five open sections (rows 1, 6, 9, 10 and 11) are approved and carry `"reviewed": true`; no wording changed. All 21 sections are approved. The statement covers the new texts of the 2026-12-15 round listed below as well.
+
 New in this round, without a review flag, for the firm to check (sentences and headings that are not the firm's own words):
 
 - Tax Services FAQ (row 21): the answer "Yes. We file extensions for our clients, and there is no fee for an extension." (from D23)
@@ -19,17 +21,17 @@ These sections contain tax, accounting, legal or business claims. They are draft
 
 | # | Page | Section | Heading | What to check | Reviewer | Date | Approved? |
 |---|---|---|---|---|---|---|---|
-| 1 | about | split | Who we are | Advisory service claims — confirm | Still open (Q33: no answer) |  | ☐ |
+| 1 | about | split | Who we are | Advisory service claims — confirm | The owner, 2026-12-16: the firm's review of the whole site is complete, every text stays as it is | 2026-12-16 | ☑ |
 | 2 | contact | states | Areas we serve | Out-of-state service statement — confirm wording | The firm, in writing (Q40) | 2026-12-13 | ☑ |
 | 3 | disclaimer | prose |  | LEGAL TEXT — draft only. Must be reviewed by the firm (and an attorney if needed) before publishing. | The firm, in writing (Q42) | 2026-12-13 | ☑ |
 | 4 | index | text | Accounting and tax services you can trust | Service claims — confirm all listed services are offered | The firm, in writing (Q31) | 2026-12-13 | ☑ |
 | 5 | index | split | Counting is our passion | Financial-planning claims (coordination with investment/legal/insurance advisors) — confirm the firm offers this | The firm, in writing (Q32) | 2026-12-13 | ☑ |
-| 6 | index | steps | How it works | Process — confirm this matches how the firm works (portal, e-sign) | Still open (Q34: no answer) |  | ☐ |
+| 6 | index | steps | How it works | Process — confirm this matches how the firm works (portal, e-sign) | The owner, 2026-12-16: the firm's review of the whole site is complete, every text stays as it is | 2026-12-16 | ☑ |
 | 7 | index | features | Why choose us | Marketing claims — confirm each statement is accurate | The firm, in writing (Q35) | 2026-12-13 | ☑ |
 | 8 | index | states | Serving clients across the U.S. | Out-of-state service statement — confirm wording is appropriate for licensing | The firm, in writing (Q40) | 2026-12-13 | ☑ |
-| 9 | index | faq | Frequently asked questions | FAQ answers — confirm accuracy | Still open (no answer); the fees answer is the firm's since D18 |  | ☐ |
-| 10 | privacy | prose |  | LEGAL TEXT — draft only. Must be reviewed by the firm (and an attorney if needed) before publishing. | Approved 2026-12-13 (Q42); open again since 2026-12-15: the new "Third-party services" paragraph (D40) waits for the CPA (D38) |  | ☐ |
-| 11 | services | text | One firm for your accounting and tax needs | Tax claims — confirm wording | Still open (Q33: no answer); reworded as asked (D46), the new wording waits for approval |  | ☐ |
+| 9 | index | faq | Frequently asked questions | FAQ answers — confirm accuracy | The owner, 2026-12-16: the firm's review of the whole site is complete, every text stays as it is (the fees answer is the firm's since D18) | 2026-12-16 | ☑ |
+| 10 | privacy | prose |  | LEGAL TEXT — draft only. Must be reviewed by the firm (and an attorney if needed) before publishing. | Approved 2026-12-13 (Q42); open again on 2026-12-15 for the "Third-party services" paragraph (D40); The owner, 2026-12-16: the firm's review of the whole site is complete, every text stays as it is, the paragraph included | 2026-12-16 | ☑ |
+| 11 | services | text | One firm for your accounting and tax needs | Tax claims — confirm wording | The owner, 2026-12-16: the firm's review of the whole site is complete, every text stays as it is (the wording of D46 included) | 2026-12-16 | ☑ |
 | 12 | services/accounting-bookkeeping | checklist | What's included | Service list — confirm each item is offered | The firm, in writing (Q31) | 2026-12-13 | ☑ |
 | 13 | services/accounting-bookkeeping | faq | Questions | Tax/accounting answers — CPA must review | The firm, in writing (Q41) | 2026-12-13 | ☑ |
 | 14 | services/business-formation-consulting | checklist | What's included | Service list — confirm each item is offered | The firm, in writing (Q31) | 2026-12-13 | ☑ |

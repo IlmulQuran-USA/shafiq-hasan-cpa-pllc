@@ -44,7 +44,7 @@ It writes the token to `visit-token.txt` in your home folder (no line break) and
 ## 4. Switch it on
 
 1. In `content/site.json`, set `analytics.visit_counter` to `"on"` (a pull request: CI's `visits` job already tests the "on" build), merge, and let Vercel deploy.
-2. On Vercel Pro only: add the firewall rule "Visit counter" (`docs/admin-v2-plan.md` G5): method `GET`, path `/v`, 60 per minute per IP, deny for 1 minute.
+2. On Vercel Pro only (the site stays on Hobby at launch, owner 2026-12-16: skip this step unless the project has moved to Pro): add the firewall rule "Visit counter" (`docs/admin-v2-plan.md` G5): method `GET`, path `/v`, 60 per minute per IP, deny for 1 minute.
 
 ## 5. Check it
 

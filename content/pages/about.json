@@ -65,7 +65,8 @@
         "alt": "Financial reports, a calculator and a laptop on a desk",
         "ref": "AI-11b"
       },
-      "review": "Advisory service claims — confirm"
+      "review": "Advisory service claims — confirm",
+      "reviewed": true
     },
     {
       "type": "features",

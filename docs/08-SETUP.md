@@ -162,6 +162,8 @@ gh auth login
 gh repo create FIRM-ORG/shafiq-hasan-cpa-website --private --source=. --remote=origin --push
 ```
 
+Where the repository is now (2026-12-16): `https://github.com/shcpausa/shafiq-hasan-cpa-pllc`, in the firm's **personal** GitHub account shcpausa, transferred there by the owner. Not an organization: Vercel's Hobby plan does not deploy a private repository owned by an organization. The organization Shafiq-Hasan-PLLC exists and stays empty; never create a repository of this name there or under the first owner's account, or GitHub's redirects from the old address break. The developer is a collaborator. Once the repository is private, Vercel (Hobby) deploys only commits authored by shcpausa (`docs/runbooks/launch.md` B7).
+
 Then, once in every clone, turn on the committed secret-scanning git hook (`.githooks/pre-commit`, `06-SECURITY.md` → "Secrets"). It runs the same scanner as the Claude Code hook on every commit, from any tool or worktree, and needs Python (`python3`, `python` or `py`):
 
 ```bash
@@ -174,7 +176,7 @@ On GitHub, under Settings → Code security: secret scanning, push protection, D
 
 ## Step 10 — Supabase
 
-Create the project in the dashboard first (in the firm's organization), then:
+Create the project in the dashboard first, then (since 2026-12-16 the project is in the firm's organization "shcpausa's Org", Free plan; the project ref, its address and the keys did not change with the transfer):
 
 ```bash
 npx supabase login
@@ -195,7 +197,9 @@ npx vercel login
 npx vercel link
 ```
 
-In the Vercel dashboard add every variable of `.env.example` for Production and Preview, except the form secrets: those are set in Production only (see "Forms: keys and accounts" below). Keep `CONTENT_MODE=preview` in both until launch day. A CPA firm's site is commercial, so the team needs the Pro plan. Do not run `vercel env pull`.
+In the Vercel dashboard add every variable of `.env.example` for Production and Preview, except the form secrets: those are set in Production only (see "Forms: keys and accounts" below). Keep `CONTENT_MODE=preview` in both until launch day. Do not run `vercel env pull`.
+
+Plan (owner, 2026-12-16): the project is in the firm's team **shcpausa-2077** on the **Hobby** plan, and stays on Hobby at launch. Vercel's Fair Use Guidelines require Pro for commercial use; the owner knows it, and the fallback is one month of Pro (`10-OPEN-ITEMS.md`). The domain, the environment variables, the firewall rule and the Git link came with the transfer; the cron job is registered again by the next production deployment (check: `docs/runbooks/launch.md` B2).
 
 Phase 6 settings (done 2026-12-10):
 
@@ -214,7 +218,8 @@ Set up for the Phase 4 live test, which passed on 2026-12-09 from https://dev.sh
 - **Local work** uses Cloudflare's Turnstile testing pair in `.env.local` (sitekey `1x00000000000000000000AA`, secret `1x0000000000000000000000000000000AA`), because `localhost` is not in the widget's hostname list. Since Phase 6 the server accepts a token only from the three hostnames below and for the form's own action, and the testing keys answer `example.com` with no action, so a form sent locally against the real Cloudflare is refused ("We could not confirm…"). That is intended: local and CI tests use the stand-in (`tests/e2e/stubs/`), and the live test on the dev domain proves the real keys.
 - **Cloudflare Turnstile:**
   - one widget, mode **Managed**;
-  - hostnames: `shafiqhasancpa.com`, `www.shafiqhasancpa.com` and `dev.shafiqhasancpa.com`, exactly the three hostnames the server accepts (`TURNSTILE_HOSTNAMES` in `src/lib/forms/turnstile.ts`). The first two were set on 2026-12-09, `www` on 2026-12-10 (Phase 6 owner step).
+  - hostnames: `shafiqhasancpa.com`, `www.shafiqhasancpa.com` and `dev.shafiqhasancpa.com` until 2026-12-16 (the first two set on 2026-12-09, `www` on 2026-12-10).
+  - **Since 2026-12-16** (reported by the owner): a new widget **"Lead forms"** in the firm's Cloudflare account, mode Managed, hostnames `shcpausa.com`, `www.shcpausa.com` and `dev.shafiqhasancpa.com`, exactly the three hostnames the server accepts (`TURNSTILE_HOSTNAMES` in `src/lib/forms/turnstile.ts`), its keys in Vercel Production. The live test (one form on dev.shafiqhasancpa.com) is still to be confirmed.
 - **Live test with the hostname and action check (2026-12-10):** all three forms sent from https://dev.shafiqhasancpa.com passed after Phase 6 was merged.
 - **Resend:**
   - Sending domain: `notify.shafiqhasancpa.com`, verified through GoDaddy DNS with the records `resend._domainkey.notify`, `rsend.notify` and `send.notify`.
@@ -222,11 +227,8 @@ Set up for the Phase 4 live test, which passed on 2026-12-09 from https://dev.sh
   - The API key has **sending access for that domain only**.
   - `LEADS_FROM_EMAIL` is `Shafiq Hasan CPA Website <website@notify.shafiqhasancpa.com>`.
   - Resend's suggested `_dmarc` record was **not** added; see `09-LAUNCH-CHECKLIST.md`.
-- **Still to do before launch:**
-  - `LEADS_NOTIFY_EMAIL` is still the developer's address during testing;
-  - the Resend and Cloudflare accounts are not yet in the firm's name.
-
-  Both are on `09-LAUNCH-CHECKLIST.md`.
+- **Accounts (2026-12-16):** the firm's account is an Admin of the Resend team, renamed "Shafiq Hasan CPA"; the sending domain and both API keys are unchanged; the developer leaves the team after launch. Turnstile is in the firm's Cloudflare account (above).
+- **Still to do before launch:** `LEADS_NOTIFY_EMAIL` is still the developer's address during testing (`09-LAUNCH-CHECKLIST.md`). Moving the sending domain to shcpausa.com is open (`10-OPEN-ITEMS.md`).
 
 ## Admin: Supabase settings and owner steps (Phase 5)
 
@@ -244,8 +246,8 @@ The owner does these, in this order. Claude never runs a command against the rem
 - **Authentication → Multi-Factor:** TOTP (App Authenticator) **Enabled**. Phone: **off**.
 - **Project Settings → JWT Keys:** the current signing key must be **ECC (P-256)**, so `getClaims()` checks tokens locally. If it is still the legacy HS256 secret, stop and tell the developer.
 - **Authentication → URL Configuration:**
-  - Site URL: `https://dev.shafiqhasancpa.com` (change to `https://www.shafiqhasancpa.com` on launch day, the site's address in `site.domain`; `docs/runbooks/launch.md` step E4).
-  - Redirect URLs: `https://dev.shafiqhasancpa.com/admin/**` and `https://shafiqhasancpa.com/admin/**`; add `https://www.shafiqhasancpa.com/admin/**` on launch day.
+  - Site URL: `https://dev.shafiqhasancpa.com` until the new domain answers; then `https://www.shcpausa.com`, the site's address in `site.domain` (owner decision of 2026-12-16; `docs/runbooks/launch.md` B6, before launch day).
+  - Redirect URLs: `https://dev.shafiqhasancpa.com/admin/**` (until dev's future is decided); add `https://www.shcpausa.com/admin/**` and remove `https://shafiqhasancpa.com/admin/**` at B6 (the old domain never serves the admin).
 - **Authentication → Emails → Templates** (after the SMTP step below; a Free project on the built-in email cannot edit templates):
   - **Invite user**, subject `You're invited to the Shafiq Hasan CPA staff admin`, body:
     ```html
@@ -260,11 +262,11 @@ The owner does these, in this order. Claude never runs a command against the rem
     <p>The link works once. If you did not ask for this, you can ignore this email; your password stays the same.</p>
     ```
   - The email wording waits for the firm's review, like the admin's screen text (`content/admin.json`). The firm's name in the invitation is written "Shafiq Hasan CPA P.L.L.C." since 2026-12-15 (D1); if the template was already pasted into Supabase, paste it again.
-- **On launch day, with Pro: Authentication → Sessions:** "Time-box user sessions" **8 hours** (owner decision D5; the site and the database already enforce it), "Inactivity timeout" **1 hour**.
+- **With Pro (waiting for the owner's decision, 2026-12-16; the project is on the Free plan): Authentication → Sessions:** "Time-box user sessions" **8 hours** (owner decision D5; the site and the database already enforce it), "Inactivity timeout" **1 hour**.
 
 ### 2. The second Turnstile widget (owner decision D2)
 
-- Cloudflare → Turnstile → Add widget: name `Staff sign-in`, mode **Managed**, hostnames `shafiqhasancpa.com`, `www.shafiqhasancpa.com` and `dev.shafiqhasancpa.com` (`www` added 2026-12-10).
+- Cloudflare → Turnstile → Add widget: name `Staff sign-in`, mode **Managed**, hostnames `shafiqhasancpa.com`, `www.shafiqhasancpa.com` and `dev.shafiqhasancpa.com` (`www` added 2026-12-10). **Since 2026-12-16** (reported by the owner): a new `Staff sign-in` widget in the firm's Cloudflare account, mode Managed, hostnames `shcpausa.com`, `www.shcpausa.com` and `dev.shafiqhasancpa.com`, its secret in Supabase and its sitekey in Vercel. The live test (one staff sign-in on dev.shafiqhasancpa.com) is still to be confirmed.
 - Supabase → **Authentication → Attack Protection** → "Enable Captcha protection": **on**, provider **Cloudflare Turnstile**, secret key = **this widget's secret** (not the lead forms' widget).
 - Vercel → Production (and Preview, if staff will use Preview): `NEXT_PUBLIC_TURNSTILE_ADMIN_SITE_KEY` = this widget's **sitekey**. Then redeploy.
 - `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` is already set in Vercel.

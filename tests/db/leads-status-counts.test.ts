@@ -116,7 +116,8 @@ describe(`Admin v3 C: admin_leads only adds by_status (${ENGINE})`, () => {
           const a = await call(tx, "admin_leads", args);
           const b = await call(tx, "zz_v2_leads", args);
           expect(Object.keys(a).sort(), args).toEqual([...Object.keys(b), "by_status"].sort());
-          const { by_status: _, ...rest } = a;
+          const rest: Record<string, unknown> = { ...a };
+          delete rest.by_status;
           expect(rest, args).toEqual(b);
         }
       }

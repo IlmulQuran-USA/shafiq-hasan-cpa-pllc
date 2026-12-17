@@ -1117,18 +1117,19 @@
 .adm-status-spam {
   --pill: var(--adm-st-spam);
 }
-/* Admin v3 C: the same pill for a state that is not a lead's status (Team, Settings). */
+/* Admin v3 C: the same pill for a state that is not a lead's status (Team, Settings).
+   Never a status color (DESIGN.md section 14: each belongs to one lead status). */
 .adm-pill-ok {
-  --pill: var(--adm-st-booked);
+  --pill: var(--color-primary);
 }
 .adm-pill-info {
-  --pill: var(--adm-st-new);
+  --pill: var(--adm-cat-7);
 }
 .adm-pill-muted {
-  --pill: var(--adm-st-closed);
+  --pill: var(--text-muted);
 }
 .adm-pill-bad {
-  --pill: var(--adm-st-spam);
+  --pill: var(--error);
 }
 /* A heading with its On/Off pill at the end of the line (Settings). */
 .adm-h-pill {
@@ -2368,6 +2369,13 @@
 .adm-tone-cat-7,
 .adm-tone-total {
   --tone: var(--adm-cat-7);
+}
+/* Admin v3 C: the two neutral tones of a line's icon tile (a view; the team and settings). */
+.adm-tone-muted {
+  --tone: var(--text-muted);
+}
+.adm-tone-primary {
+  --tone: var(--color-primary);
 }
 .adm-tone-cat-8 {
   --tone: var(--adm-cat-8);

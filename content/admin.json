@@ -347,7 +347,7 @@
     "note_save": "Add note",
     "adding": "Adding",
     "timeline": "Notes and history",
-    "timeline_empty": "No notes yet: notes, contacts and changes will appear here once you add a note or a contact above.",
+    "timeline_empty": "No notes yet: notes, contacts and changes will appear here once you add a note or log a contact.",
     "author_unknown": "author unknown",
     "next_day": "Follow up next business day ({date})",
     "done": {

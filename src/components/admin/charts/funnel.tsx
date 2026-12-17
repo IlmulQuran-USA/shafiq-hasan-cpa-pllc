@@ -11,10 +11,8 @@ export type Step = {
   value: number;
   /** "40% of the step before", or empty for the first step. */
   share: string;
-  /** Where a click goes (a step of leads); visitors are not leads, so no link. */
+  /** Where a click goes (a step of leads); visitors are not leads, so no link. Its name is its visible text. */
   href?: string;
-  /** The accessible name of the link. */
-  label: string;
 };
 
 const n = (v: number) => v.toLocaleString("en-US");
@@ -52,7 +50,7 @@ export function Funnel({ steps, summary }: { steps: Step[]; summary: string }) {
         return (
           <li key={s.key}>
             {s.href ? (
-              <a href={s.href} className="adm-funnel-step adm-funnel-link" aria-label={s.label}>
+              <a href={s.href} className="adm-funnel-step adm-funnel-link">
                 {body}
               </a>
             ) : (

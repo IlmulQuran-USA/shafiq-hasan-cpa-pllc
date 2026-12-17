@@ -685,7 +685,6 @@
         "booked": "Booked",
         "clients": "Became a client",
         "share": "{pct} of the step before",
-        "step": "{name}: {n}",
         "note": "Contacted counts every lead past New. Booked counts leads now booked or closed as clients.",
         "off_note": "Visitors appear here once the visit counter is on."
       },

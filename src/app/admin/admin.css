@@ -2321,18 +2321,18 @@
 }
 /* A row is one link, but only its name looks like one: the count and percent are plain
    figures. The name takes the underline when the row is hovered or has keyboard focus. */
-.adm a:is(.adm-srow, .adm-legend-link, .adm-bar) {
+.adm a:is(.adm-srow, .adm-legend-link, .adm-bar, .adm-funnel-link) {
   color: var(--text-heading);
   text-decoration: none;
 }
-.adm :is(.adm-srow-name, .adm-legend-name, .adm-bar-name) {
+.adm :is(.adm-srow-name, .adm-legend-name, .adm-bar-name, .adm-funnel-name) {
   color: var(--link-color);
   text-decoration: none;
   text-underline-offset: 3px;
 }
 .adm
-  a:is(.adm-srow, .adm-legend-link, .adm-bar):is(:hover, :focus-visible)
-  :is(.adm-srow-name, .adm-legend-name, .adm-bar-name) {
+  a:is(.adm-srow, .adm-legend-link, .adm-bar, .adm-funnel-link):is(:hover, :focus-visible)
+  :is(.adm-srow-name, .adm-legend-name, .adm-bar-name, .adm-funnel-name) {
   color: var(--hover-color);
   text-decoration: underline;
 }
@@ -3295,7 +3295,8 @@
   font-size: 15px;
   font-weight: 700;
 }
-.adm-map-pt:is(:hover, :focus-visible) .adm-map-tip {
+/* Any focus shows it (a screen reader or a script moves focus too); the ring is for the keyboard. */
+.adm-map-pt:is(:hover, :focus) .adm-map-tip {
   visibility: visible;
 }
 .adm-geo-rows {
@@ -3366,14 +3367,6 @@
 .adm-funnel-name {
   font-weight: 600;
 }
-.adm-funnel-link .adm-funnel-name {
-  color: var(--link-color);
-}
-.adm .adm-funnel-link:is(:hover, :focus-visible) .adm-funnel-name {
-  color: var(--hover-color);
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
 .adm-funnel-value {
   font-weight: 700;
   text-align: right;
@@ -3433,7 +3426,7 @@
   stroke-width: 1;
   stroke-dasharray: 3 3;
 }
-.adm-x:is(:hover, :focus-visible) :is(.adm-x-line, .adm-chart-tip) {
+.adm-x:is(:hover, :focus) :is(.adm-x-line, .adm-chart-tip) {
   visibility: visible;
 }
 .adm-x:focus-visible .adm-x-hit {
@@ -3504,15 +3497,9 @@
   grid-template-columns: minmax(0, 1fr) auto;
   gap: 4px 12px;
 }
-.adm a.adm-sbar-name {
-  color: var(--link-color);
+.adm-sbar-name {
+  color: var(--text-heading);
   font-weight: 700;
-  text-decoration: none;
-}
-.adm a.adm-sbar-name:is(:hover, :focus-visible) {
-  color: var(--hover-color);
-  text-decoration: underline;
-  text-underline-offset: 3px;
 }
 .adm-sbar-total {
   font-weight: 700;

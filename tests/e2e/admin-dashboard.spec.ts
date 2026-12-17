@@ -187,7 +187,10 @@ test("owner: number tiles, the charts, goals, the map, needs attention, per pers
     /^\/admin\/leads\?status=(new|contacted|booked|closed)&person=[0-9a-f-]{36}$/,
   );
   await expect(people.locator("tbody th").filter({ hasText: "Helper Two" })).toHaveCount(1);
-  await expect(people.getByRole("link", { name: "Helper Two" })).toHaveAttribute("href", /^\/admin\/leads\?person=/);
+  await expect(people.locator("tbody").getByRole("link", { name: "Helper Two", exact: true })).toHaveAttribute(
+    "href",
+    /^\/admin\/leads\?person=/,
+  );
 
   // 4.7: the recent leads, newest first, each a link to the lead; "View all leads" in the head.
   const recent = page.getByRole("region", { name: d.recent.title });
@@ -298,9 +301,11 @@ test("H: the range control, a legend entry that filters the recent leads with a 
   // The days before: a line on the same axis, with a legend for the two series.
   await expect(over.locator(".adm-cols-line path")).toHaveCount(1);
   await expect(over.locator(".adm-cols-key li")).toHaveText([c.this_series, c.before_series.replace("{n}", "365")]);
-  await expect(column.locator(".adm-chart-tip")).toBeHidden();
+  // Two values on hover: this period's, and the days before (on the line).
+  await expect(column.locator(".adm-chart-tip")).toHaveCount(2);
+  for (const tip of await column.locator(".adm-chart-tip").all()) await expect(tip).toBeHidden();
   await column.hover();
-  await expect(column.locator(".adm-chart-tip")).toBeVisible();
+  for (const tip of await column.locator(".adm-chart-tip").all()) await expect(tip).toBeVisible();
 
   // The data under a chart, as a table.
   await over.getByText(c.show_table).click();
@@ -324,7 +329,11 @@ test("layout: the leads chart fills its card beside Goals, bars largest first, a
   // Leads over time: beside Goals (a wide screen), the card is as tall as Goals and the
   // plot fills it; under the plot only the axis row and "Show as a table" remain.
   const leads = page.getByRole("region", { name: c.leads.title });
+  // The page streams in: measure once its parts are shown.
+  await expect(leads).toBeVisible();
+  await expect(main.locator(".adm-metric")).toHaveCount(8);
   if (width >= 1100) {
+    await expect(page.getByRole("region", { name: c.goals.title })).toBeVisible();
     const goals = (await page.getByRole("region", { name: c.goals.title }).boundingBox())!;
     const card = (await leads.boundingBox())!;
     expect(Math.abs(card.height - goals.height)).toBeLessThan(2);

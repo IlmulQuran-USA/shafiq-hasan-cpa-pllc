@@ -475,7 +475,6 @@ function VisitToClient({ a, from, counting }: { a: DashAnswer; from: string; cou
           value: s.value,
           share: i === 0 || s.ofBefore === null ? "" : fill(k.share, { pct: percent(s.value, steps[i - 1].value) }),
           href: href[s.key],
-          label: fill(k.step, { name: k[s.key], n: n(s.value) }),
         }))}
       />
       <p className="adm-note adm-card-foot">{counting ? k.note : `${k.note} ${k.off_note}`}</p>
@@ -909,7 +908,6 @@ function People({
   const rows = (status ?? []).map((m) => ({
     key: m.id,
     name: m.name,
-    href: leadsHref(DEFAULT_QUERY, { person: m.id }),
     segments: LEAD_STATUSES.map((s) => ({
       key: s,
       name: adminText.statuses[s],

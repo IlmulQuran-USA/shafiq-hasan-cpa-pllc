@@ -2,12 +2,14 @@ import { writeFileSync } from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
 import { adminText as t, adminUse, GOOD_CODE, passwordStep } from "./admin-helpers";
 import { open, settled } from "./helpers";
+import { site } from "./routes";
 
 /*
  * Records for the font change (owner, 2026-12-17: Plus Jakarta Sans everywhere). Nothing
  * here is a check of the design; the other specs hold those. In Chromium only, it saves:
  * - a full-page screenshot of each page below, and one of the footer, at 375 (the phone
- *   project) and at 768, 1081 and 1440 (the desktop project);
+ *   project) and at 768, 1081 and 1440 (the desktop project); and the open mobile menu
+ *   at 375 and 768 (it is replaced by the menu bar from 1081);
  * - fonts.json: every font file the pages' CSS declares, its size, and which were loaded;
  * - tabular.json: whether digits in the admin's tabular figures are all one width;
  * - sideways.json: how far each page scrolls sideways at each width (0 is right).
@@ -60,6 +62,14 @@ test.describe("font records", () => {
           () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
         );
         await shot(page, name, width);
+        if (name === "home" && width < 1081) {
+          await page.getByRole("button", { name: site.ui.menu_open }).click();
+          await expect(page.locator("#mobile-menu")).toBeVisible();
+          await page.waitForTimeout(300);
+          await page.screenshot({ path: test.info().outputPath(`font-menu-${width}.png`) });
+          await page.keyboard.press("Escape");
+          await expect(page.locator("#mobile-menu")).toBeHidden();
+        }
         if (name === "home") {
           const footer = page.locator("footer").last();
           await footer.scrollIntoViewIfNeeded();

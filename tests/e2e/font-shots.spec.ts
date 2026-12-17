@@ -1,7 +1,7 @@
 import { writeFileSync } from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
 import { adminText as t, adminUse, GOOD_CODE, passwordStep } from "./admin-helpers";
-import { open, scrollThrough, settled } from "./helpers";
+import { open, settled } from "./helpers";
 
 /*
  * Records for the font change (owner, 2026-12-17: Plus Jakarta Sans everywhere). Nothing
@@ -27,9 +27,13 @@ const PAGES = [
   ["thank-you", "/thank-you"],
 ] as const;
 
+/* The scroll reveal is CSS scroll-driven (globals.css §6): what is below the window at the
+   moment of a full-page shot is at its start (transparent). The shots turn it off. */
+const SHOW_ALL = ".reveal, .reveal-group > *, .eyebrow-reveal .eyebrow-dash { animation: none !important; }";
+
 async function shot(page: Page, name: string, width: number) {
   await page.evaluate(() => document.fonts.ready);
-  await page.screenshot({ path: test.info().outputPath(`font-${name}-${width}.png`), fullPage: true });
+  await page.screenshot({ path: test.info().outputPath(`font-${name}-${width}.png`), fullPage: true, style: SHOW_ALL });
 }
 
 test.describe("font records", () => {
@@ -44,11 +48,6 @@ test.describe("font records", () => {
       for (const [name, url] of PAGES) {
         await open(page, url);
         await settled(page);
-        // Sections are revealed as they come into view (even under reduced motion, without
-        // the movement): scroll through first, or the full-page shot is blank below the fold.
-        await scrollThrough(page);
-        await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
-        await settled(page);
         sideways[`${name}-${width}`] = await page.evaluate(
           () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
         );
@@ -56,7 +55,7 @@ test.describe("font records", () => {
         if (name === "home") {
           const footer = page.locator("footer").last();
           await footer.scrollIntoViewIfNeeded();
-          await footer.screenshot({ path: test.info().outputPath(`font-footer-${width}.png`) });
+          await footer.screenshot({ path: test.info().outputPath(`font-footer-${width}.png`), style: SHOW_ALL });
         }
       }
     }

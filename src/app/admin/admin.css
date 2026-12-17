@@ -2128,6 +2128,13 @@
 .adm-settings .adm-h3 {
   margin-top: 16px;
 }
+/* Beside a pill, the line takes the space above, so heading and pill share one middle. */
+.adm-settings .adm-h-pill > .adm-h3 {
+  margin-top: 0;
+}
+.adm-settings .adm-h-pill:has(> .adm-h3) {
+  margin-top: 16px;
+}
 .adm-settings-gap {
   padding-top: 20px;
   border-top: 1px solid var(--border-color);

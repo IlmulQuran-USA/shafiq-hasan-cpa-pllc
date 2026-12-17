@@ -208,7 +208,10 @@ test("owner: number tiles, the charts, goals, the map, needs attention, per pers
   const href = await recentRows.first().locator("th a").getAttribute("href");
   // A person clicks where the date is drawn; the row link lies over it (stretched), so the
   // click is made at that point, not on the date element (Playwright would wait on it forever).
-  const when = (await recentRows.first().locator(".adm-recent-when").boundingBox())!;
+  // The mouse clicks inside the viewport, so the row is scrolled into view first.
+  const date = recentRows.first().locator(".adm-recent-when");
+  await date.scrollIntoViewIfNeeded();
+  const when = (await date.boundingBox())!;
   await page.mouse.click(when.x + when.width / 2, when.y + when.height / 2);
   await expect(page).toHaveURL(new RegExp(`${href}$`));
 

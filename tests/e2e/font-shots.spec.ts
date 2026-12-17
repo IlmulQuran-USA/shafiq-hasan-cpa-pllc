@@ -1,7 +1,7 @@
 import { writeFileSync } from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
 import { adminText as t, adminUse, GOOD_CODE, passwordStep } from "./admin-helpers";
-import { open, settled } from "./helpers";
+import { open, scrollThrough, settled } from "./helpers";
 
 /*
  * Records for the font change (owner, 2026-12-17: Plus Jakarta Sans everywhere). Nothing
@@ -44,6 +44,11 @@ test.describe("font records", () => {
       for (const [name, url] of PAGES) {
         await open(page, url);
         await settled(page);
+        // Sections are revealed as they come into view (even under reduced motion, without
+        // the movement): scroll through first, or the full-page shot is blank below the fold.
+        await scrollThrough(page);
+        await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
+        await settled(page);
         sideways[`${name}-${width}`] = await page.evaluate(
           () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
         );
@@ -71,7 +76,8 @@ test.describe("font records", () => {
         for (const rule of [...rules]) {
           if (rule instanceof CSSFontFaceRule) {
             const m = rule.style.getPropertyValue("src").match(/url\("?([^")]+)"?\)/);
-            if (m) urls.add(new URL(m[1], location.href).href);
+            // Relative to the stylesheet, not the page.
+            if (m) urls.add(new URL(m[1], sheet.href ?? location.href).href);
           }
         }
       }

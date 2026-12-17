@@ -46,6 +46,14 @@ export async function signIn(page: Page, email = "staff@example.test") {
   // Stage 7: sign-in opens the Dashboard (/admin); the callers go on from the Leads page, as before.
   await expect(page).toHaveURL(/\/admin$/);
   await expect(page.getByRole("heading", { level: 1, name: text.dashboard.title })).toBeVisible();
+  // Let the Dashboard finish before leaving it: its heading comes first and the rest
+  // streams in, with script files still loading. Leaving mid-load made WebKit report
+  // "Failed to load chunk", and Next.js's error page for it was refused by the admin CSP
+  // (as in commit c3c4089). Its last part is Recent leads, or one sentence with no leads.
+  await expect(
+    page.getByRole("region", { name: text.dashboard.recent.title }).or(page.getByText(text.dashboard.empty)),
+  ).toBeVisible();
+  await expect.poll(() => page.evaluate(() => document.readyState)).toBe("complete");
   await page.goto("/admin/leads");
   await expect(page.getByRole("heading", { level: 1, name: text.leads.title })).toBeVisible();
 }

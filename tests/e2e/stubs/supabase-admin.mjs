@@ -487,6 +487,9 @@ async function seed(pg) {
  * Stand-in visit counts for the Visitors page (Stage 6): the last 330 days in Central
  * time (35 before the Dashboard's redesign), six pages and sources, numbers from a fixed pattern. Counts only, as the real
  * table holds. The last 7 days: 161 visits, 144 people, 366 page views (tests/e2e/admin-visitors.spec.ts).
+ * Admin v3: the same days split by country (visits_country_daily): a fixed share each for
+ * US, CA, BD, GB and IN, the rest Unknown (ZZ), so every day's countries add up to its
+ * views and people; a few leads for US and BD. Counts only, as the real table holds.
  */
 const VISIT_COUNTS = `
   insert into public.visits_daily (day, path, source, views, entries)
@@ -498,6 +501,22 @@ const VISIT_COUNTS = `
        as p(path, source, base, entries, k);
   insert into public.visit_days (day, people)
   select (now() at time zone 'America/Chicago')::date - g, 15 + (g * 5) % 11 from generate_series(0, 329) g;
+  insert into public.visits_country_daily (day, country, views, entries, people, leads)
+  with d as (
+    select v.day, sum(v.views)::bigint as views, sum(v.entries)::bigint as entries, (select p.people from public.visit_days p where p.day = v.day) as people,
+           (now() at time zone 'America/Chicago')::date - v.day as g
+    from public.visits_daily v group by v.day
+  ), s(country, share) as (values ('US', 70), ('CA', 12), ('BD', 6), ('GB', 4), ('IN', 3)),
+  split as (
+    select d.day, s.country, d.views * s.share / 100 as views, d.entries * s.share / 100 as entries,
+           d.people * s.share / 100 as people,
+           case when s.country = 'US' and d.g % 4 = 0 then 1 when s.country = 'BD' and d.g % 9 = 0 then 1 else 0 end as leads
+    from d cross join s
+  )
+  select day, country, views, entries, people, leads from split
+  union all
+  select d.day, 'ZZ', d.views - x.views, least(d.entries - x.entries, d.views - x.views), d.people - x.people, 0
+  from d join (select day, sum(views)::bigint as views, sum(entries)::bigint as entries, sum(people)::bigint as people from split group by day) x using (day);
 `;
 
 /** Copies every person not yet in the database (auth.users, and public.staff for staff). */

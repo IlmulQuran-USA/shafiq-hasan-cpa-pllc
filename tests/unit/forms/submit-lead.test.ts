@@ -18,9 +18,20 @@ vi.mock("next/navigation", () => ({
     throw new Redirect(url);
   },
 }));
+let requestHeaders: Record<string, string> = {};
 vi.mock("next/headers", () => ({
-  headers: async () => new Headers({ "x-forwarded-for": "203.0.113.7, 10.0.0.1" }),
+  headers: async () => new Headers({ "x-forwarded-for": "203.0.113.7, 10.0.0.1", ...requestHeaders }),
 }));
+// Admin v3: a stored lead's country, counted after the answer while the visit counter is on.
+const later: (() => unknown)[] = [];
+vi.mock("next/server", () => ({ after: (fn: () => unknown) => void later.push(fn) }));
+let counter = false;
+vi.mock("@/lib/visits/hosts", () => ({
+  counterOn: () => counter,
+  liveHosts: () => ["www.shcpausa.com", "shcpausa.com"],
+}));
+const recordLeadCountry = vi.fn();
+vi.mock("@/lib/visits/record", () => ({ recordLeadCountry: (...args: unknown[]) => recordLeadCountry(...args) }));
 
 const sendLeadEmail = vi.fn();
 const storeLead = vi.fn();
@@ -55,6 +66,10 @@ beforeEach(() => {
   sendLeadEmail.mockReset().mockResolvedValue({ ok: true });
   storeLead.mockReset().mockResolvedValue({ ok: true });
   verifyTurnstile.mockReset().mockResolvedValue(true);
+  recordLeadCountry.mockReset().mockResolvedValue(undefined);
+  requestHeaders = {};
+  later.length = 0;
+  counter = false;
   errorLog = vi.spyOn(console, "error").mockImplementation(() => {});
 });
 
@@ -179,5 +194,64 @@ describe("submitLead: steps 4–6, email first, then the database", () => {
     for (const value of ["Ada", "Lovelace", "ada@example.com", "555-0100", "Hello", "DUMMY"]) {
       expect(logged).not.toContain(value);
     }
+  });
+});
+
+describe("submitLead: a stored lead's country (Admin v3, while the visit counter is on)", () => {
+  const live = { host: "www.shcpausa.com", "x-vercel-ip-country": "US" };
+
+  it("counter off (the default) → nothing is scheduled or sent", async () => {
+    requestHeaders = live;
+    expect(await run({ ...validContact, ...envelope })).toEqual({ redirect: "/thank-you" });
+    expect(later).toHaveLength(0);
+    expect(recordLeadCountry).not.toHaveBeenCalled();
+  });
+
+  it("counter on → the country is counted after the answer, once the lead is stored; nothing of the lead is sent", async () => {
+    counter = true;
+    requestHeaders = live;
+    expect(await run({ ...validContact, ...envelope })).toEqual({ redirect: "/thank-you" });
+    expect(recordLeadCountry).not.toHaveBeenCalled(); // nothing before the answer
+    expect(later).toHaveLength(1);
+    await later[0]();
+    expect(recordLeadCountry.mock.calls).toEqual([["US"]]);
+    // The country is not on the stored lead or in the email.
+    expect(storeLead.mock.calls[0][0]).toEqual(validContact);
+    expect(JSON.stringify(sendLeadEmail.mock.calls)).not.toContain('"US"');
+  });
+
+  it("an unknown or missing country is counted as ZZ", async () => {
+    counter = true;
+    requestHeaders = { host: "www.shcpausa.com", "x-vercel-ip-country": "usa" };
+    await run({ ...validHome, ...envelope });
+    await later[0]();
+    expect(recordLeadCountry.mock.calls).toEqual([["ZZ"]]);
+  });
+
+  it("a lead that was not stored is not counted (the brief: after the lead is stored)", async () => {
+    counter = true;
+    requestHeaders = live;
+    storeLead.mockResolvedValue({ ok: false, reason: "db:23514" });
+    expect(await run({ ...validHome, ...envelope })).toEqual({ redirect: "/thank-you" });
+    expect(later).toHaveLength(0);
+  });
+
+  it("not on the live site's host names (a preview, a local build) → not counted", async () => {
+    counter = true;
+    requestHeaders = { host: "preview.vercel.app", "x-vercel-ip-country": "US" };
+    await run({ ...validHome, ...envelope });
+    expect(later).toHaveLength(0);
+  });
+
+  it("a failure of the count leaves the lead saved and the Thank You page reached; it is logged with a short code only", async () => {
+    counter = true;
+    requestHeaders = { ...live, "x-vercel-ip-country": "BD" };
+    recordLeadCountry.mockRejectedValue(new Error("boom 203.0.113.7 BD"));
+    expect(await run({ ...validContact, ...envelope })).toEqual({ redirect: "/thank-you" });
+    expect(storeLead).toHaveBeenCalledOnce();
+    await later[0]();
+    expect(errorLog.mock.calls).toEqual([["[submitLead] lead country not counted"]]);
+    const logged = JSON.stringify(errorLog.mock.calls);
+    for (const value of ["203.0.113.7", "BD", "Ada", "ada@example.com"]) expect(logged).not.toContain(value);
   });
 });

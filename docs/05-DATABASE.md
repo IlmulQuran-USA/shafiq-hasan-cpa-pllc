@@ -92,7 +92,7 @@ Migrations: `20261207123859_init_leads.sql` (applied, never edited), `2026120908
 | `admin_audit_export(person, action, lead, from, to)` | Stage 4, owners with a fresh code: the log's rows for the filters, newest first, up to 20,000, with the total and the people's names | `audit_downloaded` (the filters, rows), after the read |
 | `admin_audit_log(page, person, action, lead, from, to, check)` | owners only: the log with filters (dates in Central time), the people list, and the check of both chains (the log and, since Stage 3, the notes) when `check` is true | `view_audit` (with the filters) |
 | `admin_chain_entry(entry, note)` | Stage 8, owners only: the stored fingerprint of one log entry and/or one note by number (a deleted lead's note keeps its place), to compare with a Monday record email; null for a number not in the chain; never an entry's content | `view_audit {fingerprint: {entry, note}}` |
-| `admin_visits(from, to)` | Stage 6: the visit counts of a range (at most 400 days), owner and staff | `view_visitors` |
+| `admin_visits(from, to)` | Stage 6: the visit counts of a range (at most 400 days), owner and staff; since Admin v3 also `countries` (each country's views, entries, people and leads, largest first) | `view_visitors` |
 | `admin_dashboard(…)` | Stage 7: the Dashboard's numbers in one read; the per-person table for owners only | `view_dashboard` |
 | `admin_my_activity(page)` | the caller's own rows only, 50 a page | `view_activity` |
 | `is_staff_mfa()` | the gate below | — |
@@ -150,6 +150,8 @@ What follows from this:
 ## Visits and the daily job (Stages 6 and 8)
 
 **The visit counter** (`docs/admin-v2-plan.md` G): `public.visits_daily` (day, page, source, views, entries) and `public.visit_days` (day, people) hold counts only. `private.visit_token` keeps the SHA-256 of the server's `VISIT_TOKEN`; `private.visit_salt` (the day's random salt) and `private.visitors_today` (the day's salted codes) hold one day only. `public.record_visit(token, path, source, entry, visitor)` is the only writer: owned by `visit_counter` (cannot log in, rights on those five tables only), callable by `anon` (the `/v` route, with the publishable key) and refused (42501) without the token.
+
+**By country** (Admin v3, `20261217064903_visits_by_country.sql`, `docs/admin-v3-plan.md`): `public.visits_country_daily` (day, country, views, entries, people, leads; key day + country) holds counts only; `country` is a code from `private.visit_countries()` (the 249 ISO 3166-1 alpha-2 codes) or `ZZ` (unknown), checked by the table itself. Same rights as `visits_daily`: `visit_counter` writes, `lead_admin` reads under `is_staff_mfa()`, no API role has any right on it. `record_visit` has a sixth parameter, `country` (default null, so the five-parameter call still works; exactly one `record_visit` exists): +1 view, +1 entry for a first page, +1 person when the day's visitor code was new. `public.record_lead_country(token, country)` (`visit_counter`, `anon`, the same token) adds one lead to the day's row for a stored lead, called by the lead form's action while the counter is on. No visitor code, address or lead is kept with a country.
 
 **The daily job** (Stage 8, `docs/runbooks/daily-job.md`), called once a day by Vercel Cron through `/cron/daily`:
 

@@ -404,6 +404,8 @@ describe(`G4: a leaked token or a flood can only add counts, within the limits (
         "private.visit_token",
         "private.visitors_today",
         "public.visit_days",
+        // Admin v3 (A): the counts by country, written beside visits_daily.
+        "public.visits_country_daily",
         "public.visits_daily",
       ]);
       const [fn] = await tx.q<{ owner: string; secdef: boolean }>(

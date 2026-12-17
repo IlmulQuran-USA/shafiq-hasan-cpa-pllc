@@ -39,7 +39,10 @@ describe("acceptVisit", () => {
       entry: true,
       ip: "203.0.113.7",
       userAgent: SAFARI,
+      // Admin v3: no x-vercel-ip-country header here (not on Vercel), so Unknown.
+      country: "ZZ",
     });
+    expect(acceptVisit(req({ headers: { "x-vercel-ip-country": "CA" } }), HOSTS)).toMatchObject({ country: "CA" });
     expect(acceptVisit(req({ query: "?e=0&r=direct&p=%2F" }), HOSTS)).toMatchObject({
       path: "/",
       source: "direct",

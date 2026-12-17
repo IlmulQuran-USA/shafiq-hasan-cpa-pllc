@@ -99,11 +99,28 @@ describe("/v while the counter is on", () => {
       p_source: "google",
       p_entry: true,
       p_visitor: expect.stringMatching(/^[0-9a-f]{64}$/),
+      // No country header (not on Vercel): Unknown.
+      p_country: "ZZ",
     });
     const sent = JSON.stringify([url, init]);
     expect(sent).not.toContain(SECRET);
     expect(sent).not.toContain(IP);
     expect(sent).not.toContain("iPhone");
+  });
+
+  it("sends Vercel's country (Admin v3) and never the address; a country that is not two capital letters is ZZ", async () => {
+    const { GET } = await load();
+    const sentCountry = async (value?: string) => {
+      fetchMock.mockClear();
+      later.length = 0;
+      GET(beacon({ headers: value === undefined ? {} : { "x-vercel-ip-country": value } }));
+      await later[0]();
+      return JSON.parse(String((fetchMock.mock.calls[0] as [string, RequestInit])[1].body)).p_country;
+    };
+    expect(await sentCountry("US")).toBe("US");
+    expect(await sentCountry("BD")).toBe("BD");
+    for (const bad of [undefined, "", "us", "USA", "U", "1A", IP, "US,CA"]) expect(await sentCountry(bad), String(bad)).toBe("ZZ");
+    expect(JSON.stringify(fetchMock.mock.calls)).not.toContain(IP);
   });
 
   it("answers every refused request the same way and writes nothing", async () => {
@@ -126,10 +143,10 @@ describe("/v while the counter is on", () => {
     expect(later).toHaveLength(0);
   });
 
-  it("a failed write is logged with a short code only: never the token, the page, an address or a browser string", async () => {
+  it("a failed write is logged with a short code only: never the token, the page, an address, a browser string or the country", async () => {
     fetchMock.mockResolvedValueOnce(new Response("{}", { status: 401 }));
     const { GET } = await load();
-    GET(beacon());
+    GET(beacon({ headers: { "x-vercel-ip-country": "BD" } }));
     await later[0]();
     expect(errors).toHaveBeenCalledWith("[visits] record failed (http:401)");
     fetchMock.mockRejectedValueOnce(new TypeError("fetch failed"));
@@ -137,7 +154,7 @@ describe("/v while the counter is on", () => {
     await later[1]();
     expect(errors).toHaveBeenLastCalledWith("[visits] record failed (network)");
     const logged = JSON.stringify(errors.mock.calls);
-    for (const s of [TOKEN, PUBLISHABLE, IP, "/services/tax", "iPhone"]) expect(logged).not.toContain(s);
+    for (const s of [TOKEN, PUBLISHABLE, IP, "/services/tax", "iPhone", "BD"]) expect(logged).not.toContain(s);
   });
 
   it("without VISIT_TOKEN nothing is sent, and it says so once, by name", async () => {

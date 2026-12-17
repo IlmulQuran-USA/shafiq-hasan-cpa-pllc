@@ -706,6 +706,8 @@ describe(`Stage 6 (20261211164739_admin_v2_visits) on the live rows (${ENGINE})`
       for (const t of [
         "public.visits_daily",
         "public.visit_days",
+        // Admin v3 A's table: after the contract in the steps, so not in the before-contract run.
+        ...(BEFORE_CONTRACT ? [] : ["public.visits_country_daily"]),
         "private.visit_token",
         "private.visit_salt",
         "private.visitors_today",
@@ -778,6 +780,63 @@ describe(`Stage 7 (20261211205529_admin_v2_dashboard) on the live rows (${ENGINE
       expect(a.people).toEqual(expect.arrayContaining([expect.objectContaining({ id: FRONT_DESK })]));
       await owner(tx, "aal1");
       expect(await tx.code(`select public.admin_dashboard(${ARGS})`)).toBe("42501");
+    });
+  });
+});
+
+// After the contract in the steps (apply.mjs stops before the contract in the before-contract run).
+describe.runIf(!BEFORE_CONTRACT)(`Admin v3 A (20261217064903_visits_by_country) on the live rows (${ENGINE})`, () => {
+  // The live database before this push: the counter is off, so its tables are empty and no
+  // token is stored; twelve leads, the team and the log as the earlier rows files left them.
+  async function owner(tx: Parameters<Parameters<typeof inTx>[1]>[0], aal: "aal1" | "aal2") {
+    const session = crypto.randomUUID();
+    await tx.as({ role: "postgres" });
+    await tx.q("insert into auth.sessions (id, user_id, created_at) values ($1, $2, now())", [session, FRONT_DESK]);
+    await tx.as({ role: "authenticated", sub: FRONT_DESK, session, aal });
+  }
+  const TODAY = "(now() at time zone 'America/Chicago')::date";
+
+  it("the migration wrote no log row and changed no earlier one; the chain is intact; no lead changed", async () => {
+    await inTx(db, async (tx) => {
+      await tx.as({ role: "postgres" });
+      expect(
+        await tx.q("select user_id, action, detail from public.audit_log order by chain_seq desc limit 1"),
+      ).toEqual([{ user_id: FRONT_DESK, action: "view_list", detail: { page: 1, rows: 12, status: null } }]);
+      const [{ log }] = await tx.q<{ log: object }>("select private.audit_chain_status() as log");
+      expect(log).toMatchObject({ intact: true, first_broken: null });
+      expect(await tx.q("select count(*)::int as n from public.leads")).toEqual([{ n: 12 }]);
+      expect(await tx.q("select count(*)::int as n from public.visits_country_daily")).toEqual([{ n: 0 }]);
+    });
+  });
+
+  it("the app live during the push keeps working: the Visitors page gets every key it reads, plus an empty countries list", async () => {
+    await inTx(db, async (tx) => {
+      await owner(tx, "aal2");
+      const [{ a }] = await tx.q<{ a: Record<string, unknown> }>(
+        `select public.admin_visits(${TODAY} - 6, ${TODAY}) as a`,
+      );
+      expect(Object.keys(a).sort()).toEqual(["countries", "days", "leads", "pages", "sources"]);
+      expect(a.countries).toEqual([]);
+      expect(a.days).toHaveLength(7);
+      expect(a.leads).toEqual(expect.any(Number));
+      expect(await tx.code(`select public.admin_dashboard(date_trunc('week', ${TODAY})::date, date_trunc('week', ${TODAY})::date + 6, now() - interval '1 day', ${TODAY} - 29)`)).toBe("ok");
+    });
+  });
+
+  it("with no token stored, both writers refuse the live site's call shape and the new one", async () => {
+    await inTx(db, async (tx) => {
+      const token = "t".repeat(43);
+      await tx.as({ role: "anon" });
+      expect(
+        await tx.code(
+          "select public.record_visit(p_token => $1, p_path => '/', p_source => 'google', p_entry => true, p_visitor => null)",
+          [token],
+        ),
+      ).toBe("42501");
+      expect(await tx.code("select public.record_visit($1, '/', 'google', true, null, 'US')", [token])).toBe("42501");
+      expect(await tx.code("select public.record_lead_country($1, 'US')", [token])).toBe("42501");
+      await tx.as({ role: "postgres" });
+      expect(await tx.q("select count(*)::int as n from public.visits_country_daily")).toEqual([{ n: 0 }]);
     });
   });
 });

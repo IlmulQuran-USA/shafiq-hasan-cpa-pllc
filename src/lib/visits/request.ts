@@ -1,5 +1,6 @@
 import "server-only";
 import { z } from "zod";
+import { countryOf } from "@/lib/visits/country";
 import { SOURCES, type Source } from "@/lib/visits/source";
 
 /*
@@ -7,10 +8,11 @@ import { SOURCES, type Source } from "@/lib/visits/source";
  * answered the same way (204, nothing written), so a prober learns nothing. No request
  * data is kept: the result is the page, the source and whether it was the first page of
  * a visit, plus the address and browser string only to make the day's person value
- * (src/lib/visits/visitor.ts), which never leaves the server.
+ * (src/lib/visits/visitor.ts), which never leaves the server, and the country Vercel
+ * gives the request (src/lib/visits/country.ts), counted per day and never logged.
  */
 
-export type Visit = { path: string; source: Source; entry: boolean; ip: string | null; userAgent: string };
+export type Visit = { path: string; source: Source; entry: boolean; ip: string | null; userAgent: string; country: string };
 
 /**
  * Crawlers, preview fetchers, speed tests and scripts (G7, layer 2). Browsers that run
@@ -62,5 +64,5 @@ export function acceptVisit(request: Request, hosts: readonly string[]): Visit |
 
   const forwarded = h.get("x-real-ip") ?? h.get("x-forwarded-for")?.split(",")[0];
   const ip = forwarded?.trim() || null;
-  return { path: query.data.p, source: query.data.r, entry: query.data.e === "1", ip, userAgent };
+  return { path: query.data.p, source: query.data.r, entry: query.data.e === "1", ip, userAgent, country: countryOf(h) };
 }

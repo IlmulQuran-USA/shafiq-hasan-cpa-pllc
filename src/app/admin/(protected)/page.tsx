@@ -600,7 +600,9 @@ function WhenLeadsArrive({ a }: { a: DashAnswer }) {
             {WEEKDAYS.map((dow) => (
               <tr key={dow}>
                 <th scope="row" className="adm-heat-day">
-                  <abbr title={k.days_long[dow - 1]}>{k.days[dow - 1]}</abbr>
+                  {/* The short name for the eye, the full one for screen readers (no <abbr>: no underline at rest). */}
+                  <span aria-hidden="true">{k.days[dow - 1]}</span>
+                  <span className="adm-sr">{k.days_long[dow - 1]}</span>
                 </th>
                 {BLOCKS.map((b) => {
                   const v = count(dow, b);

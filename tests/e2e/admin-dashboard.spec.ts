@@ -201,7 +201,8 @@ test("owner: number tiles, the charts, goals, the map, needs attention, per pers
   await expect(recent.getByRole("link", { name: d.recent.view_all })).toHaveAttribute("href", "/admin/leads");
   // A status is a pill: its word in the heading ink, never in the status color.
   const pill = recentRows.first().locator(".adm-status");
-  const heading = await page.locator("h1").evaluate((e) => getComputedStyle(e).color);
+  // By role: the page left by the menu click can stay in the document, hidden.
+  const heading = await page.getByRole("heading", { level: 1, name: d.title }).evaluate((e) => getComputedStyle(e).color);
   expect(await pill.evaluate((e) => getComputedStyle(e).color)).toBe(heading);
   // The whole row opens the lead: a click on its date goes there.
   const href = await recentRows.first().locator("th a").getAttribute("href");
@@ -400,6 +401,8 @@ test("layout: the leads chart fills its card beside Goals, bars largest first, a
   for (const range of ["30", "90", "365"]) {
     await page.goto(`/admin?range=${range}`);
     const charts = page.locator("main .adm-dash:visible .adm-cols");
+    // The charts stream in after the page head: wait for the first before counting.
+    await expect(charts.first()).toBeVisible();
     expect(await charts.count()).toBeGreaterThan(0);
     for (const chart of await charts.all()) {
       const labels = chart.locator(".adm-cols-x text:visible");

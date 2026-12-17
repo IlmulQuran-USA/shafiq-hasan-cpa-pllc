@@ -90,7 +90,7 @@ No gradients on text. No other colors, except the two preview markers in section
 
 ## 4. Typography
 
-- **Headings and menu:** Lato Bold (700). **Paragraphs and forms:** Source Sans 3. Load both through `next/font` (self-hosted by Next.js, no request to Google at runtime), `latin` subset, `display: swap`, with a system fallback. No other families or decorative weights (`docs/00-PERFORMANCE.md`).
+- **One family:** Plus Jakarta Sans. Headings and menu in Bold (700); paragraphs and forms in Regular (400), with 500 and 600 where the components already use them. Load it through `next/font` (self-hosted by Next.js, no request to Google at runtime), one variable file, `latin` subset, `display: swap`, with a system fallback. No other families or decorative weights (`docs/00-PERFORMANCE.md`).
 - Body 17px (16px on phones), line height 1.65, color `--text-body`.
 - H1 `clamp(30px, 4.2vw, 48px)`. H2 `clamp(25px, 3vw, 34px)`. H3 19px. Heading line height 1.2, color `--text-heading`. Card titles (H3) may use `--color-primary`.
 - Small text 14px. Do not use tiny grey text for anything a visitor must read.
@@ -297,9 +297,9 @@ Icon tiles, the pill and area fills use the colors at low strength, not new colo
 ### Cards
 
 - **Card:** `--bg-primary`, 1px `--border-color`, `--radius-card`, `--shadow`, 20px padding (16px on phones).
-- **Card head:** the title (Lato 700, 16px, `--text-heading`) on the left, a small badge on the right (`--bg-secondary`, `--text-body`, 13px, 600, `--radius`), a 1px `--border-color` rule under it, 16px below.
+- **Card head:** the title (Plus Jakarta Sans 700, 16px, `--text-heading`) on the left, a small badge on the right (`--bg-secondary`, `--text-body`, 13px, 600, `--radius`), a 1px `--border-color` rule under it, 16px below.
 - **Number tile:** a 3px accent line across the top in its color, then:
-  - a 40px icon tile (`--radius`, the tint, the icon in the color) beside the number (Lato 700, 32px, tabular figures);
+  - a 40px icon tile (`--radius`, the tint, the icon in the color) beside the number (Plus Jakarta Sans 700, 32px, tabular figures);
   - the label above, in small UPPERCASE (13px, 700, letter spacing 0.6px, `--text-body`);
   - a 2px sparkline in its color over the range (no axis, hidden from screen readers);
   - one helper line (14px, `--text-muted`);

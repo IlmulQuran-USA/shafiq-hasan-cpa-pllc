@@ -84,7 +84,7 @@ Build order and "done" conditions: `docs/07-BUILD-PLAN.md`.
 
 ## 6. Design rules
 
-- Follow `DESIGN.md` exactly: primary blue `#005CA1`, CTA orange `#FF7E27` with dark text `#102A43`, light background `#F3F8FC`. Fonts: Lato (headings, menu) and Source Sans 3 (body) through `next/font`.
+- Follow `DESIGN.md` exactly: primary blue `#005CA1`, CTA orange `#FF7E27` with dark text `#102A43`, light background `#F3F8FC`. Font: Plus Jakarta Sans (headings, menu and body) through `next/font`.
 - No sliders, countdown timers, or animated "0+" counters. One primary button per section. Buttons are at least 48px tall.
 - **The firm has no WhatsApp.** Never add a WhatsApp link, button, icon or contact option, even where the handoff docs, briefs or wireframes show one. Top bar: phone and email. Mobile bottom bar: Call, Email, Free Consult. Preferred contact options: Phone, Email, Zoom.
 - Show the fax number (`business.fax`) in the footer and on the Contact page.

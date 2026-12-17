@@ -96,8 +96,8 @@
   --review-text: #174ea6;
 
   /* §4 Typography: families come from next/font (src/app/layout.tsx) */
-  --font-family-heading: var(--font-lato, system-ui, sans-serif); /* the variable carries the size-matched fallback */
-  --font-family-body: var(--font-source-sans, system-ui, sans-serif);
+  --font-family-heading: var(--font-jakarta, system-ui, sans-serif); /* the variable carries the size-matched fallback */
+  --font-family-body: var(--font-jakarta, system-ui, sans-serif);
   --body-size: 16px; /* 17px from the tablet breakpoint, below */
   --body-leading: 1.65;
   --heading-leading: 1.2;

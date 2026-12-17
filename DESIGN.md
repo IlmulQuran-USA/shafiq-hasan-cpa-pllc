@@ -92,6 +92,7 @@ No gradients on text. No other colors, except the two preview markers in section
 
 - **One family:** Plus Jakarta Sans. Headings and menu in Bold (700); paragraphs and forms in Regular (400), with 500 and 600 where the components already use them. Load it through `next/font` (self-hosted by Next.js, no request to Google at runtime), one variable file, `latin` subset, `display: swap`, with a system fallback. No other families or decorative weights (`docs/00-PERFORMANCE.md`).
 - Body 17px (16px on phones), line height 1.65, color `--text-body`.
+- Line length: body paragraphs stop at `39em`, hero and banner lines at `33.5em`. That keeps the line lengths of before the font change: at most about 84 and 72 characters. Widths for text are set in `em`, never `ch`: this font's "0" is wide (0.73em against 0.46em for an average letter), so `ch` would make lines too long.
 - H1 `clamp(30px, 4.2vw, 48px)`. H2 `clamp(25px, 3vw, 34px)`. H3 19px. Heading line height 1.2, color `--text-heading`. Card titles (H3) may use `--color-primary`.
 - Small text 14px. Do not use tiny grey text for anything a visitor must read.
 - Menu text: UPPERCASE, 15px, `--text-heading`; `--color-primary` when active or hovered.

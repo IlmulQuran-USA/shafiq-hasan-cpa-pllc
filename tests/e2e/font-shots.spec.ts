@@ -28,12 +28,20 @@ const PAGES = [
 ] as const;
 
 /* The scroll reveal is CSS scroll-driven (globals.css §6): what is below the window at the
-   moment of a full-page shot is at its start (transparent). The shots turn it off. */
-const SHOW_ALL = ".reveal, .reveal-group > *, .eyebrow-reveal .eyebrow-dash { animation: none !important; }";
+   moment of a full-page shot is at its start (transparent). The shots turn it off on each
+   element (a <style> would be refused by the public pages' style-src 'self'). */
+async function showAll(page: Page) {
+  await page.evaluate(() => {
+    for (const el of document.querySelectorAll<HTMLElement>(".reveal, .reveal-group > *, .eyebrow-reveal .eyebrow-dash")) {
+      el.style.setProperty("animation", "none", "important");
+    }
+  });
+}
 
 async function shot(page: Page, name: string, width: number) {
   await page.evaluate(() => document.fonts.ready);
-  await page.screenshot({ path: test.info().outputPath(`font-${name}-${width}.png`), fullPage: true, style: SHOW_ALL });
+  await showAll(page);
+  await page.screenshot({ path: test.info().outputPath(`font-${name}-${width}.png`), fullPage: true });
 }
 
 test.describe("font records", () => {
@@ -55,7 +63,8 @@ test.describe("font records", () => {
         if (name === "home") {
           const footer = page.locator("footer").last();
           await footer.scrollIntoViewIfNeeded();
-          await footer.screenshot({ path: test.info().outputPath(`font-footer-${width}.png`), style: SHOW_ALL });
+          await showAll(page);
+          await footer.screenshot({ path: test.info().outputPath(`font-footer-${width}.png`) });
         }
       }
     }

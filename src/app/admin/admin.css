@@ -928,6 +928,9 @@
 }
 .adm-table tbody tr:hover {
   background-color: var(--bg-secondary);
+  /* --text-muted on --bg-secondary is 4.45:1, under AA: a hovered row's quiet text
+     (request, follow-up, "No one") takes the body colour instead. */
+  --text-muted: var(--text-body);
 }
 /* Admin v3 C: the Leads table's head stays at the top of the window while the rows
    scroll. A head sticks only where nothing scrolls sideways, so the box clips instead of

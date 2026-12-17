@@ -91,10 +91,11 @@ test("owner: the log's filters, the chain check, and an unknown filter value ign
   await page.getByRole("link", { name: t.audit.check }).click();
   await expect(page).toHaveURL(/\/admin\/audit\?check=1$/);
   // Both chains (Stage 3): the log, then the notes.
-  await expect(page.locator(".adm-chain").first()).toHaveText(
-    /^The record is complete: each of the [\d,]+ entries is linked/,
-  );
-  await expect(page.locator(".adm-chain").nth(1)).toHaveText(/^The notes are complete: each of the [\d,]+ notes/);
+  // The sentences from content/admin.json, with {n} any count.
+  const sentence = (text: string) =>
+    new RegExp(`^${text.replace(/[.*+?^$()|[\]\\]/g, "\\$&").replace("{n}", "[\\d,]+")}`);
+  await expect(page.locator(".adm-chain").first()).toHaveText(sentence(t.audit.chain_ok));
+  await expect(page.locator(".adm-chain").nth(1)).toHaveText(sentence(t.audit.notes_ok));
   await page.goto("/admin/audit");
 
   // "Compare a fingerprint" (Stage 8): an entry that exists, a note that does not; the lookup is logged.

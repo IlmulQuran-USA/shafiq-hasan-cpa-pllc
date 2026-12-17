@@ -1,5 +1,6 @@
-import { readFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
+import { gzipSync } from "node:zlib";
 import { test, type Page } from "@playwright/test";
 import { adminText as t, adminUse, expect, signIn } from "./admin-helpers";
 
@@ -187,6 +188,21 @@ test("screenshots: the Dashboard (owner, staff, no leads) and the Visitors page"
   await signIn(page, OWNER);
   await openDashboard(page);
   await shot("dashboard-owner");
+  // Sizes for the pull request (no local build): the Dashboard's HTML as sent, the map's
+  // markup, and the page's script files, each raw and gzipped, recorded next to the shots.
+  const size = (text: string) => ({ bytes: Buffer.byteLength(text), gzip: gzipSync(text).length });
+  const html = await (await page.request.get("/admin")).text();
+  const map = counterOn ? await page.locator("svg.adm-map").first().evaluate((e) => e.outerHTML) : "";
+  const scripts = await page.locator("script[src]").evaluateAll((els) => els.map((e) => (e as HTMLScriptElement).src));
+  let js = { bytes: 0, gzip: 0 };
+  for (const src of scripts) {
+    const one = size(await (await page.request.get(src)).text());
+    js = { bytes: js.bytes + one.bytes, gzip: js.gzip + one.gzip };
+  }
+  writeFileSync(
+    test.info().outputPath(`sizes-dashboard-counter-${state}-${width}.json`),
+    JSON.stringify({ html: size(html), map: size(map), scripts: { files: scripts.length, ...js } }, null, 2),
+  );
   await openVisitors(page);
   await shot("visitors-owner");
   await page.context().clearCookies();

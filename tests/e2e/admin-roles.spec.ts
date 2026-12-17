@@ -119,7 +119,8 @@ test("owner: the log's filters, the chain check, and an unknown filter value ign
   await page.getByLabel(t.audit.action).selectOption({ label: t.actions.view_list });
   await page.getByRole("button", { name: t.audit.apply }).click();
   await expect(page).toHaveURL(/\/admin\/audit\?(.*&)?action=view_list(&|$)/);
-  const actions = page.getByRole("table").getByRole("rowheader");
+  // Each entry's action is its row header; the day headings (rowgroup headers) are left out.
+  const actions = page.getByRole("table").locator("tbody tr:not(.adm-day-row)").getByRole("rowheader");
   await expect(actions.first()).toHaveText(t.actions.view_list);
   expect(new Set(await actions.allTextContents())).toEqual(new Set([t.actions.view_list]));
   await expect(page.getByRole("link", { name: t.audit.clear })).toBeVisible();

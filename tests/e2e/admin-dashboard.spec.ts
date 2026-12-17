@@ -54,7 +54,6 @@ const CHANGE = new RegExp(
     d.cards.faster_range,
     d.cards.slower_range,
     d.cards.no_compare_range,
-    d.cards.counter_off,
   ]
     .map((s) => `^${s.replace("{n}", "[\\d.,]+")}$`)
     .join("|"),
@@ -81,11 +80,14 @@ test("owner: number tiles, the charts, goals, the map, needs attention, per pers
   const values = await cards.locator(".adm-metric-value").allTextContents();
   for (const value of values.slice(0, 5)) expect(value).toMatch(/^\d[\d,]*$/);
   for (const change of await cards.locator(".adm-metric-change").allTextContents()) expect(change).toMatch(CHANGE);
-  await expect(cards.locator(".adm-metric-change svg")).toHaveCount(8);
+  await expect(cards.locator(".adm-metric-change svg")).toHaveCount(counterOn ? 8 : 6);
   await expect(cards.nth(0).locator(".adm-spark path")).toHaveCount(1);
   for (const i of [6, 7]) {
     await expect(cards.nth(i).getByRole("link")).toHaveCount(0);
-    if (!counterOn) await expect(cards.nth(i).locator(".adm-metric-value")).toHaveText(d.cards.counter_off);
+    if (counterOn) continue;
+    await expect(cards.nth(i).locator(".adm-metric-value")).toHaveText(d.cards.counter_off);
+    // The value says the counter is off; no change line repeats it.
+    await expect(cards.nth(i).locator(".adm-metric-change")).toHaveCount(0);
   }
   for (const [i, status] of ["new", "contacted", "booked", "closed"].entries()) {
     await expect(cards.nth(i).getByRole("link", { name: new RegExp(`^${d.cards.view_list}`) })).toHaveAttribute(
@@ -160,7 +162,10 @@ test("owner: number tiles, the charts, goals, the map, needs attention, per pers
     const sentence = await card.locator(".adm-v3-sentence, .adm-chart-empty").count();
     await expect(card.locator("details.adm-chart-table")).toHaveCount(sentence > 0 ? 0 : 1);
   }
-  await expect(main.locator("details.adm-chart-table")).toHaveCount(counterOn ? CHARTS.length : CHARTS.length - 3);
+  // The visitor charts have their tables while the counter is on, and none while it is off.
+  for (const title of [c.countries.title, c.sources.title, c.pages.title]) {
+    await expect(main.getByRole("region", { name: title }).locator("details.adm-chart-table")).toHaveCount(counterOn ? 1 : 0);
+  }
   await expect(main.locator("[style]")).toHaveCount(0);
   await expect(main.locator("script")).toHaveCount(0);
   const leads = page.getByRole("region", { name: c.leads.title });

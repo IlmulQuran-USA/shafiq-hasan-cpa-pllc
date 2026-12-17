@@ -3266,7 +3266,7 @@
   display: grid;
   gap: 0 24px;
 }
-.adm-geo-head-2 {
+.adm-geo-head.adm-geo-head-2 {
   display: none;
 }
 @container (min-width: 640px) {
@@ -3274,7 +3274,7 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
     align-items: start;
   }
-  .adm-geo-head-2 {
+  .adm-geo-head.adm-geo-head-2 {
     display: grid;
   }
 }

@@ -146,6 +146,11 @@ test("country rows: a name never meets a number, on the Dashboard and on the Vis
     const body = (await card.locator(".adm-chart-body").boundingBox())!;
     expect(map.width).toBeGreaterThan(body.width - 2);
     expect(map.width).toBeLessThanOrEqual(body.width + 1);
+    // One heading per column of rows: two side by side, or one when the rows are stacked.
+    const cols = await card.locator(".adm-geo-col").all();
+    const lefts = new Set<number>();
+    for (const col of cols) lefts.add(Math.round((await col.boundingBox())!.x));
+    await expect(card.locator(".adm-geo-head:visible"), url).toHaveCount(lefts.size);
   }
 });
 

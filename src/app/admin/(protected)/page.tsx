@@ -177,8 +177,10 @@ export default async function Dashboard({ searchParams }: PageProps<"/admin">) {
             <LeadsOverTime a={a} q={q} className="adm-span-8" />
             <Goals a={a} />
           </div>
-          {/* Not stretched to the funnel's height: the map card is as tall as its map and rows. */}
-          <div className="adm-v3-row">
+          {/* With the counter on, not stretched to the funnel's height: the map card is as tall
+              as its map and rows. With it off, the card holds one sentence and is stretched,
+              so the grid has no hole beside the funnel. */}
+          <div className={counting ? "adm-v3-row" : "adm-v3-row adm-v3-same"}>
             <CountryPanel id="adm-c-countries" countries={a.countries} counting={counting} className="adm-span-8" />
             <VisitToClient a={a} from={d.from} counting={counting} />
           </div>
@@ -248,11 +250,11 @@ function Metrics({ a, from, counting }: { a: DashAnswer; from: string; counting:
     value: string;
     text?: boolean;
     help: string;
-    change: { dir: Direction; text: string };
+    /** None on the two visitor tiles while the counter is off: the value already says so. */
+    change?: { dir: Direction; text: string };
     spark?: number[];
     href?: string;
   };
-  const off = { dir: "same" as const, text: t.cards.counter_off };
   const tiles: Tile[] = [
     ...SPARK_STATUSES.map((k) => ({
       key: k,
@@ -305,7 +307,7 @@ function Metrics({ a, from, counting }: { a: DashAnswer; from: string; counting:
       help: t.cards.visitors_hint,
       change: counting
         ? { dir: countChange(people.now, people.before).dir, text: countText(countChange(people.now, people.before)) }
-        : off,
+        : undefined,
       spark: counting ? a.days.map((x) => x.people) : undefined,
     },
     {
@@ -329,7 +331,7 @@ function Metrics({ a, from, counting }: { a: DashAnswer; from: string; counting:
             })()
           : counting
             ? { dir: "same", text: t.cards.no_compare_range }
-            : off,
+            : undefined,
       spark: counting ? a.days.map((x) => (x.people > 0 ? (x.leads / x.people) * 100 : 0)) : undefined,
     },
   ];
@@ -355,7 +357,7 @@ function Metrics({ a, from, counting }: { a: DashAnswer; from: string; counting:
               </dd>
             )}
             <dd className="adm-metric-help">{m.help}</dd>
-            <Change dir={m.change.dir} text={m.change.text} />
+            {m.change && <Change dir={m.change.dir} text={m.change.text} />}
             {m.href && (
               <dd className="adm-metric-link">
                 <Link href={m.href} prefetch={false}>

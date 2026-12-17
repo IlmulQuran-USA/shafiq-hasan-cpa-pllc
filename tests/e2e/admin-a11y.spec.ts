@@ -53,6 +53,9 @@ test("sign-in screens: no axe violations, keyboard order, no sideways scroll", a
     await page.getByRole("textbox", { name: t.sign_in.email }).focus();
     await page.keyboard.press("Tab");
     await expect(page.locator("input[name=password]")).toBeFocused();
+    // The password's show/hide button comes right after it, then the rest of the form.
+    await page.keyboard.press("Tab");
+    await expect(page.getByRole("button", { name: t.password_toggle, exact: true })).toBeFocused();
     const order: string[] = [];
     for (let i = 0; i < 4; i++) {
       await page.keyboard.press("Tab");

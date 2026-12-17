@@ -369,6 +369,7 @@ export function ContactForm({ id, templates = [] }: { id: string; templates?: No
             value={note}
             onChange={(e) => setNote(e.target.value)}
             autoComplete="off"
+            placeholder={t.contact_placeholder}
           />
         )}
       </Field>
@@ -422,6 +423,7 @@ export function NoteForm({ id, templates = [] }: { id: string; templates?: NoteT
             value={text}
             onChange={(e) => setText(e.target.value)}
             className="adm-note-input"
+            placeholder={t.note_placeholder}
           />
         )}
       </Field>

@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useEffect, useRef, useState, useSyncExternalStore, type FormEvent, type ReactNode } from "react";
 import { TurnstileBox } from "@/components/forms/turnstile-box";
 import { CodeField } from "@/components/admin/code-field";
+import { PasswordInput } from "@/components/admin/password-input";
 import { Button } from "@/components/ui/button";
 import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
@@ -131,7 +132,9 @@ export function SignInForm({ siteKey }: { siteKey: string | null }) {
         required
         error={state?.error === "email" ? errors.email : undefined}
       >
-        {(p) => <Input {...p} name="email" type="email" autoComplete="username" maxLength={254} spellCheck={false} />}
+        {(p) => (
+          <Input {...p} name="email" type="email" autoComplete="username" maxLength={254} spellCheck={false} placeholder={t.sign_in.email_placeholder} />
+        )}
       </Field>
       <Field
         id="adm-password"
@@ -139,7 +142,7 @@ export function SignInForm({ siteKey }: { siteKey: string | null }) {
         required
         error={state?.error === "password" ? errors.password : undefined}
       >
-        {(p) => <Input {...p} name="password" type="password" autoComplete="current-password" maxLength={200} />}
+        {(p) => <PasswordInput {...p} name="password" autoComplete="current-password" maxLength={200} placeholder={t.sign_in.password_placeholder} />}
       </Field>
       {siteKey && (
         <div className="adm-check" aria-label={t.sign_in.check} role="group">
@@ -311,7 +314,9 @@ export function ForgotForm({ siteKey }: { siteKey: string | null }) {
     >
       <FormAlert message={state?.field ? undefined : pick(errors, state?.error)} />
       <Field id="adm-email" label={t.forgot.email} required error={state?.field === "email" ? errors.email : undefined}>
-        {(p) => <Input {...p} name="email" type="email" autoComplete="username" maxLength={254} spellCheck={false} />}
+        {(p) => (
+          <Input {...p} name="email" type="email" autoComplete="username" maxLength={254} spellCheck={false} placeholder={t.forgot.email_placeholder} />
+        )}
       </Field>
       {siteKey && (
         <div className="adm-check" aria-label={t.sign_in.check} role="group">
@@ -390,12 +395,12 @@ export function SetPasswordForm() {
       <FormAlert message={state?.field ? undefined : pick(errors, state?.error)} />
       <Field id="adm-new-password" label={t.set_password.password} required error={err("password")}>
         {(p) => (
-          <Input {...p} name="password" type="password" autoComplete="new-password" minLength={12} maxLength={72} />
+          <PasswordInput {...p} name="password" autoComplete="new-password" minLength={12} maxLength={72} placeholder={t.set_password.password_placeholder} />
         )}
       </Field>
       <Field id="adm-repeat" label={t.set_password.repeat} required error={err("repeat")}>
         {(p) => (
-          <Input {...p} name="repeat" type="password" autoComplete="new-password" minLength={12} maxLength={72} />
+          <PasswordInput {...p} name="repeat" autoComplete="new-password" minLength={12} maxLength={72} placeholder={t.set_password.repeat_placeholder} />
         )}
       </Field>
       <Submit label={t.set_password.button} sending={t.set_password.sending} busy={busy} ready={ready} />

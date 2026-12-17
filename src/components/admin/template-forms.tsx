@@ -95,7 +95,7 @@ function TemplateFields({
     <>
       <Field id={`${idPrefix}-title`} label={t.title_label} hint={t.title_hint} required error={titleError}>
         {(p) => (
-          <Input {...p} name="title" value={title} onChange={(e) => setTitle(e.target.value)} autoComplete="off" />
+          <Input {...p} name="title" value={title} onChange={(e) => setTitle(e.target.value)} autoComplete="off" placeholder={t.title_placeholder} />
         )}
       </Field>
       <Counter n={titleN} max={TEMPLATE_TITLE_MAX} />
@@ -108,6 +108,7 @@ function TemplateFields({
             value={body}
             onChange={(e) => setBody(e.target.value)}
             className="adm-note-input"
+            placeholder={t.body_placeholder}
           />
         )}
       </Field>

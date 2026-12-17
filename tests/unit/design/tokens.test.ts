@@ -118,3 +118,28 @@ describe("no loose colors", () => {
     expect(red).toEqual([]);
   });
 });
+
+describe("placeholder text (owner, 2026-12-17: every field shows an example)", () => {
+  /** WCAG 2 relative luminance of a #rrggbb color. */
+  const luminance = (hex: string) => {
+    const [r, g, b] = [1, 3, 5].map((i) => {
+      const s = parseInt(hex.slice(i, i + 2), 16) / 255;
+      return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
+    });
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  };
+  const ratio = (a: string, b: string) => {
+    const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x);
+    return (hi + 0.05) / (lo + 0.05);
+  };
+
+  it("fields draw their placeholder in --text-muted on --bg-primary, at 4.5:1 or more (WCAG 1.4.3)", () => {
+    const rule = css.match(/\.field-control::placeholder\s*\{([^}]*)\}/)?.[1] ?? "";
+    expect(rule).toMatch(/color:\s*var\(--text-muted\)/);
+    expect(cssValue("--text-muted")).toBe("#64748B");
+    expect(cssValue("--bg-primary")).toBe("#FFFFFF");
+    expect(ratio(cssValue("--text-muted")!, cssValue("--bg-primary")!)).toBeGreaterThanOrEqual(4.5);
+    // The admin's fields keep the same background (it does not redefine it).
+    expect(adminCss).not.toMatch(/--bg-primary\s*:/);
+  });
+});

@@ -128,7 +128,7 @@ export default async function LeadsPage({ searchParams }: PageProps<"/admin/lead
         <div className="adm-search-row">
           <Field id="adm-q" label={t.search_label} hint={t.search_hint} className="adm-search-field">
             {(p) => (
-              <Input {...p} type="search" name="q" defaultValue={q.q ?? ""} maxLength={SEARCH_MAX} autoComplete="off" />
+              <Input {...p} type="search" name="q" defaultValue={q.q ?? ""} maxLength={SEARCH_MAX} autoComplete="off" placeholder={t.search_placeholder} />
             )}
           </Field>
           <Button type="submit">{t.search}</Button>

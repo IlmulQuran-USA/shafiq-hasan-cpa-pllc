@@ -63,6 +63,7 @@ export function ContactFormSection({ section, headingId, site, mode }: SectionPr
           headingId={headingId}
           options={leadOptions(site)}
           servicePlaceholder={site.form.service_placeholder}
+          placeholders={site.form.placeholders}
           text={formText(site, section.variant === "callback" ? site.form.request_call : site.form.send_message)}
           privacy={privacy ? { href: pageHref(privacy.page), label: <ContentText text={privacy.label} /> } : undefined}
           phoneHref={`tel:${site.business.phone_link}`}

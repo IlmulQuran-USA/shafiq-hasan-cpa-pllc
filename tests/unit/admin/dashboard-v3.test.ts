@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  mapStep,
   categoryTone,
   countryRows,
   funnel,
@@ -143,5 +144,19 @@ describe("the blue scale", () => {
     expect(steps).not.toContain(4);
     expect(new Set(steps)).toEqual(new Set([0, 1, 2, 3, 5, 6, 7]));
     expect(heatStep(100, 100)).toBe(7);
+  });
+
+  it("the map: no visits is 0; any visit is step 3 to 7 on a square-root scale", () => {
+    expect(mapStep(0, 407)).toBe(0);
+    expect(mapStep(5, 0)).toBe(0);
+    // 3 of 407 (the reviewer's case) is a clear blue, never the faintest steps.
+    expect(mapStep(3, 407)).toBe(3);
+    expect(mapStep(1, 10000)).toBe(3);
+    expect(mapStep(407, 407)).toBe(7);
+    // The square root: a quarter of the busiest is half way up (step 5), not step 4 or lower.
+    expect(mapStep(100, 400)).toBe(5);
+    const steps = Array.from({ length: 401 }, (_, v) => mapStep(v, 400));
+    expect(new Set(steps)).toEqual(new Set([0, 3, 4, 5, 6, 7]));
+    for (let v = 1; v < 400; v++) expect(steps[v + 1]).toBeGreaterThanOrEqual(steps[v]);
   });
 });

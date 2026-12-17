@@ -89,7 +89,11 @@ export function ChartTableDetails({ showTable, table }: { showTable: string; tab
   );
 }
 
-/** A chart in its card: the card, an optional note, the chart, and its table. */
+/**
+ * A chart in its card: the card, an optional note, the chart, and its table. A card that
+ * shows only a sentence (empty, a first day, the counter off) passes no table, so it has no
+ * "Show as a table" link.
+ */
 export function ChartPanel({
   id,
   title,
@@ -105,7 +109,7 @@ export function ChartPanel({
   badge?: ReactNode;
   note?: ReactNode;
   showTable: string;
-  table: ChartTable;
+  table?: ChartTable;
   className?: string;
   children: ReactNode;
 }) {
@@ -113,7 +117,7 @@ export function ChartPanel({
     <Card id={id} title={title} badge={badge} className={`adm-chart${className ? ` ${className}` : ""}`}>
       {note && <p className="adm-chart-note">{note}</p>}
       <div className="adm-chart-body">{children}</div>
-      <ChartTableDetails showTable={showTable} table={table} />
+      {table && <ChartTableDetails showTable={showTable} table={table} />}
     </Card>
   );
 }

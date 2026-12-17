@@ -555,6 +555,7 @@
       "per100": "Leads per 100 visitors",
       "per100_hint": "{leads} leads from {people} visitors",
       "per100_none": "No visitors counted yet",
+      "per100_off": "Shown when the visit counter is on",
       "received_range": "Received in this period",
       "more_range": "{n} more",
       "fewer_range": "{n} fewer",
@@ -673,9 +674,12 @@
         "other": "Other countries",
         "unknown": "Unknown",
         "tip": "{name}: {visitors}, {leads}",
-        "map": "World map of visitors by country. The list beside it and the table hold the same numbers.",
+        "map": "World map of visitors by country. The list under it and the table hold the same numbers.",
         "note": "Approximate: the country comes from the visitor's internet address, which is not kept. A lead later marked spam stays in its country's count.",
-        "empty": "No visits counted in this period yet."
+        "empty": "No visits counted in this period yet.",
+        "key_none": "No visits",
+        "key_fewer": "Fewer",
+        "key_more": "More"
       },
       "funnel": {
         "title": "From visit to client",

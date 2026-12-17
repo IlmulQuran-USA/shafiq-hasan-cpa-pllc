@@ -342,6 +342,20 @@ export function seqStep(value: number, max: number) {
   return Math.min(SEQ_STEPS, Math.max(1, Math.ceil((value / max) * SEQ_STEPS)));
 }
 
+/** The map's steps: the blue scale's 3 to 7 (the two faintest are too pale on a map). */
+export const MAP_STEPS = [3, 4, 5, 6, 7] as const;
+/**
+ * A country's step on the map: 0 for no visits, else 3 to 7 by the square root of its
+ * share of the busiest country. Visits are very uneven (one country often has most of
+ * them), so on a straight scale nearly every other country would land on the faintest
+ * step; the square root spreads them out, and even one visit gets a clear blue.
+ */
+export function mapStep(value: number, max: number) {
+  if (value <= 0 || max <= 0) return 0;
+  const k = Math.min(5, Math.max(1, Math.ceil(Math.sqrt(value / max) * 5)));
+  return MAP_STEPS[k - 1];
+}
+
 /**
  * A heat-grid square's step: six of the blue scale's seven (1, 2, 3, 5, 6, 7), as its
  * number is written in it and neither ink reaches 4.5:1 on step 4.

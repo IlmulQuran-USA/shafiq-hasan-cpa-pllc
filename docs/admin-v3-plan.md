@@ -138,7 +138,7 @@ Plan: no new client script of our own for behaviour. Values on hover and focus, 
 
 The new chart components follow the current rule (`src/components/admin/charts/column-chart.tsx`): a stateless client component, so a streamed part of the page never lands inside an `<svg>` (the admin's CSP refuses React's hidden `<svg style>` for it). Their own code goes into the client bundle; the map's path data does not: the page (a server component) imports it from a server-only module and passes it as props. The cost is in the page's HTML (the SVG, plus the same paths once more in React's data). Both sizes are reported, before and after.
 
-Map data: Natural Earth 1:110m countries (public domain), projected to Equal Earth and simplified by `scripts/world-map.mjs` until the map's markup is under 45 KB gzip. Source and licence in `docs/04-ARCHITECTURE.md` and the file header. Admin-only.
+Map data: Natural Earth 1:50m countries (public domain), projected to Equal Earth and simplified in the map's own units by `scripts/world-map.mjs`, so that the map adds under 45 KB gzip to the page (about 32 KB: the paths are in the HTML twice). Source and licence in `docs/04-ARCHITECTURE.md` and the file header. Admin-only.
 
 ## 8. Order of work, decisions and risks
 
@@ -167,8 +167,15 @@ Map data: Natural Earth 1:110m countries (public domain), projected to Equal Ear
 16. **The pill's tint is a layer** (the color at 14% opacity under the word), not `color-mix()`. The design test allows no color function outside DESIGN.md's tokens.
 17. **The visitor charts keep their cards while the counter is off.** Each card then says so in one sentence, and the two visitor tiles say "Counter is off".
 
+**Decisions taken after the review of #40 (2026-12-18).** The reviewer's fixes 1 to 4 are applied as given: the heat grid is a table again, the note is no longer a `<p>` inside a `<p>`, the stacked chart is a size container, and the map's layout follows its card.
+18. **The map's scale is the square root, on steps 3 to 7.** A country with visits is step 3 to 7 by the square root of its share of the busiest country (`mapStep`). Visits are very uneven, so on a straight scale nearly every country but the first lands on the faintest step: 3 of 407 looked empty. With the square root, even one visit is a clear blue, and the rest still spread over five steps. Steps 1 and 2 are not used on the map.
+19. **A country with no visits is a grey land** (`--adm-map-land`, `#CBD5E1`, new in DESIGN.md §14) with white outlines, so the world reads on the white card. A key under the map shows the colours: No visits; Fewer, five steps, More.
+20. **The map fills its card's width; the country rows go under it**, in two columns when the card is 640px or wider (a container query) and in one column below that. The countries row on the Dashboard is no longer stretched to the funnel's height, so no empty area is left under the map.
+21. **The map uses Natural Earth 1:50m** (240 shapes, small countries such as Singapore and Malta kept), simplified in the map's own units: about 32 KB gzip in the HTML in all, under the 45 KB budget.
+22. **A card that shows only a sentence has no "Show as a table"** (the counter off, a first day, an empty range, no follow-ups). **With the counter off, no visitor number shows anywhere**: the "Leads per 100 visitors" tile says "Counter is off" and, under it, "Shown when the visit counter is on".
+
 **Risks:**
 - Time: C touches every admin screen. If time runs out, C is left green with what is done and what is left listed.
-- The map's size: 110m countries are about 100 KB raw; simplification and integer coordinates bring the markup under 45 KB gzip. The paths are in the HTML twice (SVG and React's data); both are reported.
+- The map's size: the first version (1:110m, 10 KB gzip) looked coarse in review, so it now uses 1:50m, rounded to half a unit, with relative paths: 18 KB gzip as data, about 16 KB as markup. The paths are in the HTML twice (SVG and React's data), so about 32 KB gzip in all, under the 45 KB budget.
 - The country header's trust (decision 1).
 - A test that depends on the time of day (`admin-visitors.spec.ts:40`, midnight Central time): re-run once and report.

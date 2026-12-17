@@ -177,7 +177,8 @@ export default async function Dashboard({ searchParams }: PageProps<"/admin">) {
             <LeadsOverTime a={a} q={q} className="adm-span-8" />
             <Goals a={a} />
           </div>
-          <div className="adm-v3-row adm-v3-same">
+          {/* Not stretched to the funnel's height: the map card is as tall as its map and rows. */}
+          <div className="adm-v3-row">
             <CountryPanel id="adm-c-countries" countries={a.countries} counting={counting} className="adm-span-8" />
             <VisitToClient a={a} from={d.from} counting={counting} />
           </div>
@@ -318,7 +319,8 @@ function Metrics({ a, from, counting }: { a: DashAnswer; from: string; counting:
           ? t.cards.per100_none
           : rates.now.toLocaleString("en-US", { maximumFractionDigits: 1 }),
       text: !counting || rates.now === null,
-      help: fill(t.cards.per100_hint, { leads: n(now.total), people: n(people.now) }),
+      // With the counter off, no visitor number anywhere: the hint says why there is none.
+      help: counting ? fill(t.cards.per100_hint, { leads: n(now.total), people: n(people.now) }) : t.cards.per100_off,
       change:
         counting && rates.now !== null && rates.before !== null
           ? (() => {
@@ -389,11 +391,15 @@ function LeadsOverTime({ a, q, className }: { a: DashAnswer; q: DashQuery; class
       badge={fill(c.badge_leads, { n: n(total) })}
       showTable={c.show_table}
       className={`adm-dash-fill${className ? ` ${className}` : ""}`}
-      table={{
-        caption: c.leads.title,
-        head: [c.periods[ps[0]?.unit ?? "day"], c.leads.series, beforeName],
-        rows: ps.map((p) => ({ key: p.key, cells: [<PeriodLink key="name" p={p} />, n(p.leads), n(before(p))] })),
-      }}
+      table={
+        total === 0
+          ? undefined
+          : {
+              caption: c.leads.title,
+              head: [c.periods[ps[0]?.unit ?? "day"], c.leads.series, beforeName],
+              rows: ps.map((p) => ({ key: p.key, cells: [<PeriodLink key="name" p={p} />, n(p.leads), n(before(p))] })),
+            }
+      }
     >
       {total === 0 ? (
         <p className="adm-chart-empty">{c.leads.empty}</p>
@@ -514,11 +520,15 @@ function VisitsOverTime({
       badge={counting ? unit("visit", total) : undefined}
       showTable={c.show_table}
       className="adm-span-8"
-      table={{
-        caption: k.title,
-        head: [c.periods[ps[0]?.unit ?? "day"], ...layers.map((l) => l.name)],
-        rows: ps.map((p, i) => ({ key: p.key, cells: [periodName(p), ...layers.map((l) => n(l.values[i]))] })),
-      }}
+      table={
+        !counting || visitors === 0 || total === 0
+          ? undefined
+          : {
+              caption: k.title,
+              head: [c.periods[ps[0]?.unit ?? "day"], ...layers.map((l) => l.name)],
+              rows: ps.map((p, i) => ({ key: p.key, cells: [periodName(p), ...layers.map((l) => n(l.values[i]))] })),
+            }
+      }
     >
       {!counting ? (
         <p className="adm-v3-sentence">{c.off_sentence}</p>
@@ -559,7 +569,11 @@ function TopPages({ a, q, counting }: { a: DashAnswer; q: DashQuery; counting: b
       title={k.title}
       showTable={c.show_table}
       className="adm-span-4"
-      table={{ caption: k.title, head: [k.column, k.views], rows: bars.map((b) => ({ key: b.key, cells: [b.name, n(b.value)] })) }}
+      table={
+        !counting || bars.length === 0
+          ? undefined
+          : { caption: k.title, head: [k.column, k.views], rows: bars.map((b) => ({ key: b.key, cells: [b.name, n(b.value)] })) }
+      }
     >
       {!counting ? (
         <p className="adm-v3-sentence">{c.off_sentence}</p>
@@ -586,8 +600,8 @@ function WhenLeadsArrive({ a }: { a: DashAnswer }) {
           <caption className="adm-sr">{k.title}</caption>
           <thead>
             <tr>
-              <th scope="col" className="adm-sr">
-                {k.weekday}
+              <th scope="col" className="adm-heat-corner">
+                <span className="adm-sr">{k.weekday}</span>
               </th>
               {BLOCKS.map((b) => (
                 <th key={b} scope="col" className="adm-heat-block">
@@ -633,19 +647,23 @@ function FollowUps({ a }: { a: DashAnswer }) {
       badge={n(total)}
       showTable={c.show_table}
       className="adm-span-4"
-      table={{
-        caption: k.title,
-        head: [k.column, k.series],
-        rows: a.follow_ups.map((x) => ({
-          key: x.on,
-          cells: [
-            <Link key="day" href={href} prefetch={false}>
-              {formatDayShort(x.on)}
-            </Link>,
-            n(x.count),
-          ],
-        })),
-      }}
+      table={
+        total === 0
+          ? undefined
+          : {
+              caption: k.title,
+              head: [k.column, k.series],
+              rows: a.follow_ups.map((x) => ({
+                key: x.on,
+                cells: [
+                  <Link key="day" href={href} prefetch={false}>
+                    {formatDayShort(x.on)}
+                  </Link>,
+                  n(x.count),
+                ],
+              })),
+            }
+      }
     >
       {total === 0 ? (
         <p className="adm-v3-sentence">{k.empty}</p>
@@ -799,11 +817,11 @@ function Categories({ a, q, from }: { a: DashAnswer; q: DashQuery; from: string 
       badge={fill(c.badge_leads, { n: n(sum(list)) })}
       showTable={c.show_table}
       className="adm-span-3"
-      table={{
-        caption: title,
-        head: [column, c.leads.series],
-        rows: list.map((b) => ({ key: b.key, cells: [b.name, n(b.value)] })),
-      }}
+      table={
+        list.length === 0
+          ? undefined
+          : { caption: title, head: [column, c.leads.series], rows: list.map((b) => ({ key: b.key, cells: [b.name, n(b.value)] })) }
+      }
     >
       {list.length === 0 ? (
         <p className="adm-chart-empty">{c.empty}</p>
@@ -826,11 +844,11 @@ function Categories({ a, q, from }: { a: DashAnswer; q: DashQuery; from: string 
       badge={fill(c.badge_leads, { n: n(total) })}
       showTable={c.show_table}
       className="adm-span-3"
-      table={{
-        caption: title,
-        head: [column, c.leads.series],
-        rows: list.map((s) => ({ key: s.key, cells: [s.name, n(s.value)] })),
-      }}
+      table={
+        total === 0
+          ? undefined
+          : { caption: title, head: [column, c.leads.series], rows: list.map((s) => ({ key: s.key, cells: [s.name, n(s.value)] })) }
+      }
     >
       {total === 0 ? (
         <p className="adm-chart-empty">{c.empty}</p>

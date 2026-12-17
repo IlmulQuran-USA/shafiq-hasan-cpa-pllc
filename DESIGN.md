@@ -274,7 +274,7 @@ The validator (light mode) passes neighbours in this order on every check, with 
 
 ### Blue scale (magnitude: the map, the heat grid, the funnel)
 
-One hue, from light to dark. A step that is not used is drawn in `--bg-secondary`.
+One hue, from light to dark. A heat-grid square with nothing in it is drawn in `--bg-secondary`.
 
 | Step | Token | Value | On white |
 |---|---|---|---|
@@ -286,8 +286,9 @@ One hue, from light to dark. A step that is not used is drawn in `--bg-secondary
 | 6 | `--adm-seq-6` | `#1757AC` | 7.0:1 |
 | 7 | `--adm-seq-7` | `#0E3D7E` | 10.6:1 |
 | Funnel start | `--adm-funnel-1` | `#84B9F3` | 2.1:1 |
+| Map, no visits | `--adm-map-land` | `#CBD5E1` | 1.5:1 |
 
-With `--ordinal`, the validator passes for monotone lightness, step gaps and a single hue. It fails for the light end: step 1 is 1.3:1 on white. This is relief by design. Every country has a 0.75px `--border-color` outline, a country with no visits is `--bg-secondary`, and the numbers sit beside the map and in its table. **The heat grid** writes each number in its square: heading ink on steps 1 to 3, inverse ink on 5 to 7. It never uses step 4, because neither ink reaches 4.5:1 on it. **The funnel** starts at `#84B9F3`, never lighter, and darkens one step for each stage (3, 4, 5 and 6).
+With `--ordinal`, the validator passes for monotone lightness, step gaps and a single hue. It fails for the light end: step 1 is 1.3:1 on white. This is relief by design. **The map** never uses steps 1 and 2: a country with visits is step 3 to 7 by the square root of its share of the busiest country (`mapStep`), so even one visit is a clear blue, and the uneven counts (one country often has most visits) still spread over the steps. A country with no visits is `--adm-map-land`, a grey that shows the world plainly on a white card, and every country has a 0.6px `--bg-primary` outline. A key under the map shows the colours (No visits; Fewer to More), and the numbers sit under the map and in its table. **The heat grid** writes each number in its square: heading ink on steps 1 to 3, inverse ink on 5 to 7. It never uses step 4, because neither ink reaches 4.5:1 on it. **The funnel** starts at `#84B9F3`, never lighter, and darkens one step for each stage (3, 4, 5 and 6).
 
 ### Tints
 

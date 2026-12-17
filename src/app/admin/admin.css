@@ -2001,6 +2001,7 @@
   --adm-seq-6: #1757ac;
   --adm-seq-7: #0e3d7e;
   --adm-funnel-1: #84b9f3;
+  --adm-map-land: #cbd5e1;
 }
 .adm-tone-st-new {
   --tone: var(--adm-st-new);
@@ -2775,7 +2776,8 @@
   align-items: center;
   gap: 8px;
 }
-.adm-areachart {
+.adm-areachart,
+.adm-stack {
   container-type: inline-size;
 }
 .adm-area-plot {
@@ -3250,15 +3252,53 @@
 }
 
 /* The world map and its country rows. */
+.adm-geo-box {
+  container-type: inline-size;
+}
 .adm-geo {
   display: grid;
   gap: 16px;
 }
-@media (min-width: 1100px) {
-  .adm-geo {
-    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+/* The map fills the card's width; the country rows go under it, in one column on a narrow
+   card and in two side by side when the card itself is wide enough (a container query:
+   the Visitors page's card is narrow even on a wide screen). */
+.adm-geo-list {
+  display: grid;
+  gap: 0 24px;
+}
+.adm-geo-head-2 {
+  display: none;
+}
+@container (min-width: 640px) {
+  .adm-geo-list {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     align-items: start;
   }
+  .adm-geo-head-2 {
+    display: grid;
+  }
+}
+.adm-map-wrap {
+  display: grid;
+  gap: 8px;
+}
+/* The colour key under the map: "No visits", then fewer to more. */
+.adm-map-key {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px 20px;
+  color: var(--text-body);
+  font-size: 13px;
+}
+.adm-map-key-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.adm-map-key svg {
+  display: block;
 }
 .adm-map {
   display: block;
@@ -3266,9 +3306,13 @@
   overflow: visible;
 }
 .adm-map-c {
-  stroke: var(--border-color);
-  stroke-width: 0.75;
+  stroke: var(--bg-primary);
+  stroke-width: 0.6;
   stroke-linejoin: round;
+}
+/* A country with no visits: a clear grey land, so the world reads on the white card. */
+.adm-map-c.adm-seq-0 {
+  fill: var(--adm-map-land);
 }
 .adm-map-hit {
   fill: transparent;
@@ -3446,10 +3490,14 @@
 
 /* When leads arrive: a 7 × 8 grid, each square's number written in it. */
 .adm-heat {
-  display: grid;
-  grid-template-columns: auto repeat(8, minmax(0, 1fr));
-  gap: 2px;
+  width: 100%;
+  table-layout: fixed;
+  border-collapse: separate;
+  border-spacing: 2px;
   font-size: 12px;
+}
+.adm-heat-corner {
+  width: 44px;
 }
 .adm-heat-day,
 .adm-heat-block {
@@ -3458,16 +3506,19 @@
 }
 .adm-heat-day {
   padding-right: 6px;
-  align-self: center;
+  text-align: left;
+  vertical-align: middle;
 }
 .adm-heat-block {
+  padding-bottom: 4px;
   text-align: center;
+  vertical-align: bottom;
   line-height: 1.2;
 }
 .adm-heat-cell {
-  display: grid;
-  min-height: 28px;
-  place-items: center;
+  height: 28px;
+  text-align: center;
+  vertical-align: middle;
   border: 1px solid var(--border-color);
   border-radius: 4px;
   background-color: var(--bg-secondary);

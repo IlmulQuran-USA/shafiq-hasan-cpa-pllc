@@ -73,6 +73,7 @@ describe("DESIGN.md section 14: the admin's chart colors", () => {
     for (const c of ["1", "2", "3", "4", "5", "6", "7", "8", "none"]) expect(names).toContain(`--adm-cat-${c}`);
     for (const s of ["1", "2", "3", "4", "5", "6", "7"]) expect(names).toContain(`--adm-seq-${s}`);
     expect(names).toContain("--adm-funnel-1");
+    expect(names).toContain("--adm-map-land");
   });
 
   it("the owner's colors, exactly (Admin v3, 2026-12-17)", () => {
@@ -88,6 +89,7 @@ describe("DESIGN.md section 14: the admin's chart colors", () => {
       ["#cce3fd", "#9dc8f7", "#6aabf1", "#338ced", "#2370cd", "#1757ac", "#0e3d7e"],
     );
     expect(value["--adm-funnel-1"]).toBe("#84b9f3");
+    expect(value["--adm-map-land"]).toBe("#cbd5e1");
   });
 
   it.each(tokens)("admin.css declares %s as %s", (name, value) => {

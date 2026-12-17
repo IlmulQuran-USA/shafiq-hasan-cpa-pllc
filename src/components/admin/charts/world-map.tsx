@@ -8,16 +8,16 @@
  */
 
 export type MapCountry = {
-  /** The shade: 1 (lightest) to 7, or 0 for no visits. */
+  /** The shade: 3 to 7 of the blue scale (mapStep), or 0 for no visits. */
   step: number;
   /** "United States: 98 visitors, 2 leads". */
   label: string;
 };
 
 /**
- * Visitors by country on an Equal Earth map (DESIGN.md section 14): each country shaded
- * in the blue scale by its visitors, a country with none in --bg-secondary, every outline
- * in --border-color. A country with visits is a tab stop; hover and keyboard focus show
+ * Visitors by country on an Equal Earth map (DESIGN.md section 14): a country with no
+ * visits in --adm-map-land, one with visits in steps 3 to 7 of the blue scale (mapStep in
+ * dashboard.ts: a square-root scale, never the two faintest steps), white outlines. A country with visits is a tab stop; hover and keyboard focus show
  * its name and numbers at its centre. The rows beside the map and the table hold the same
  * numbers for screen readers, so the map is a group with a summary only.
  */
@@ -73,7 +73,7 @@ export type CountryRow = { key: string; name: string; people: number; leads: num
 const n = (v: number) => v.toLocaleString("en-US");
 
 /**
- * The country rows beside the map: the name, a bar of its visitors against the first row,
+ * The country rows under the map: the name, a bar of its visitors against the first row,
  * the visitors and the leads as plain figures. The countries do not link: the Leads list
  * has no country (a country is a count, never tied to a lead).
  */
@@ -85,34 +85,42 @@ export function CountryList({
   rows: CountryRow[];
 }) {
   const max = Math.max(1, ...rows.map((r) => r.people));
+  // Two halves: one column under the map on a narrow card, two side by side on a wide one
+  // (admin.css, a container query). The second list goes on counting where the first ends.
+  const half = Math.ceil(rows.length / 2);
+  const parts = [rows.slice(0, half), rows.slice(half)].filter((p) => p.length > 0);
   return (
     <div className="adm-geo-list">
-      <p className="adm-geo-head" aria-hidden="true">
-        <span>{head.name}</span>
-        <span>{head.visitors}</span>
-        <span>{head.leads}</span>
-      </p>
-      <ol className="adm-geo-rows">
-        {rows.map((r) => (
-          <li key={r.key} className="adm-geo-row">
-            <span className="adm-geo-name">{r.name}</span>
-            <span className="adm-geo-num">
-              <span className="adm-sr">{head.visitors}: </span>
-              <strong>{n(r.people)}</strong>
-            </span>
-            <span className="adm-geo-num">
-              <span className="adm-sr">{head.leads}: </span>
-              {n(r.leads)}
-            </span>
-            <svg className="adm-geo-bar" width="100%" height="8" aria-hidden="true" focusable="false">
-              <rect className="adm-bar-track" width="100%" height="8" rx="4" />
-              {r.people > 0 && (
-                <rect className="adm-bar-fill" width={`${Math.max(2, (r.people / max) * 100).toFixed(2)}%`} height="8" rx="4" />
-              )}
-            </svg>
-          </li>
-        ))}
-      </ol>
+      {parts.map((part, i) => (
+        <div key={i} className="adm-geo-col">
+          <p className={i === 0 ? "adm-geo-head" : "adm-geo-head adm-geo-head-2"} aria-hidden="true">
+            <span>{head.name}</span>
+            <span>{head.visitors}</span>
+            <span>{head.leads}</span>
+          </p>
+          <ol className="adm-geo-rows" start={i === 0 ? undefined : half + 1}>
+            {part.map((r) => (
+              <li key={r.key} className="adm-geo-row">
+                <span className="adm-geo-name">{r.name}</span>
+                <span className="adm-geo-num">
+                  <span className="adm-sr">{head.visitors}: </span>
+                  <strong>{n(r.people)}</strong>
+                </span>
+                <span className="adm-geo-num">
+                  <span className="adm-sr">{head.leads}: </span>
+                  {n(r.leads)}
+                </span>
+                <svg className="adm-geo-bar" width="100%" height="8" aria-hidden="true" focusable="false">
+                  <rect className="adm-bar-track" width="100%" height="8" rx="4" />
+                  {r.people > 0 && (
+                    <rect className="adm-bar-fill" width={`${Math.max(2, (r.people / max) * 100).toFixed(2)}%`} height="8" rx="4" />
+                  )}
+                </svg>
+              </li>
+            ))}
+          </ol>
+        </div>
+      ))}
     </div>
   );
 }

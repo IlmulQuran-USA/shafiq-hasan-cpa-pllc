@@ -155,7 +155,12 @@ test("owner: number tiles, the charts, goals, the map, needs attention, per pers
   // navigation with an inline style (display: none) and keeps it in the document.
   const main = page.locator("main .adm-dash:visible");
   await expect(main.locator(".adm-chart .adm-card-title")).toHaveText(CHARTS);
-  await expect(main.locator("details.adm-chart-table")).toHaveCount(CHARTS.length);
+  // Each card has its table when it shows a chart, and none when it shows only a sentence.
+  for (const card of await main.locator(".adm-chart").all()) {
+    const sentence = await card.locator(".adm-v3-sentence, .adm-chart-empty").count();
+    await expect(card.locator("details.adm-chart-table")).toHaveCount(sentence > 0 ? 0 : 1);
+  }
+  await expect(main.locator("details.adm-chart-table")).toHaveCount(counterOn ? CHARTS.length : CHARTS.length - 3);
   await expect(main.locator("[style]")).toHaveCount(0);
   await expect(main.locator("script")).toHaveCount(0);
   const leads = page.getByRole("region", { name: c.leads.title });

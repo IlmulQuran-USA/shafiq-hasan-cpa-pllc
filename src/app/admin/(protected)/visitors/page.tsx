@@ -3,12 +3,14 @@ import Link from "next/link";
 import { AreaChart } from "@/components/admin/charts/area-chart";
 import { Card } from "@/components/admin/charts/chart-panel";
 import { DashIcon, type DashIconName } from "@/components/admin/charts/dash-icons";
-import site from "../../../../../content/site.json";
 import { AdminUnavailable, rpcCode } from "@/lib/admin/access";
 import { addDays, formatDay, formatDayShort } from "@/lib/admin/dates";
 import { fill } from "@/lib/admin/format";
 import { requireStaffPage } from "@/lib/admin/guard";
 import { adminText } from "@/lib/admin/text";
+import { CountryPanel } from "@/components/admin/country-panel";
+import type { CountryCount } from "@/lib/admin/dashboard";
+import { pageName } from "@/lib/admin/page-names";
 import { counterOn } from "@/lib/visits/hosts";
 
 export const metadata: Metadata = { title: adminText.visitors.title };
@@ -28,17 +30,8 @@ type Answer = {
   pages: { path: string; views: number; entries: number }[];
   sources: { source: string; views: number; entries: number }[];
   leads: number;
+  countries: CountryCount[];
 };
-
-/** A page's name: its menu or footer label, else the start of its title; the address below it. */
-const PAGE_NAMES = new Map<string, string>(
-  [
-    ...site.nav.flatMap((n) => [n, ...(("children" in n ? n.children : undefined) ?? [])]),
-    site.nav_button,
-    ...site.footer.quick_links,
-  ].map((n) => [n.page === "index" ? "/" : `/${n.page}`, n.label]),
-);
-const pageName = (path: string) => (path === "other" ? t.pages.other : (PAGE_NAMES.get(path) ?? path));
 
 const n = (v: number) => v.toLocaleString("en-US");
 const MONTH = new Intl.DateTimeFormat("en-US", { timeZone: "UTC", month: "long", year: "numeric" });
@@ -233,6 +226,8 @@ export default async function VisitorsPage({ searchParams }: PageProps<"/admin/v
             </div>
           </Card>
 
+          <CountryPanel id="adm-v-countries" countries={a.countries ?? []} counting className="adm-visits-countries" />
+
           <Card id="adm-v-pages" title={t.pages.title} badge={n(a.pages.length)}>
             <div className="adm-table-wrap adm-card-table" tabIndex={0} role="group" aria-label={t.pages.title}>
               <table className="adm-table">
@@ -252,7 +247,7 @@ export default async function VisitorsPage({ searchParams }: PageProps<"/admin/v
                     <tr key={p.path}>
                       <th scope="row" data-label={t.pages.page}>
                         {pageName(p.path)}
-                        {p.path !== "other" && PAGE_NAMES.has(p.path) && <span className="adm-note">{p.path}</span>}
+                        {pageName(p.path) !== p.path && p.path !== "other" && <span className="adm-note">{p.path}</span>}
                       </th>
                       <td data-label={t.pages.views} className="adm-num">
                         {n(p.views)}

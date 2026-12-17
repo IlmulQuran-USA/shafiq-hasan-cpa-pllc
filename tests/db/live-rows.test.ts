@@ -840,3 +840,43 @@ describe.runIf(!BEFORE_CONTRACT)(`Admin v3 A (20261217064903_visits_by_country) 
     });
   });
 });
+
+describe.runIf(!BEFORE_CONTRACT)(`Admin v3 B (20261217074955_dashboard_v3) on the live rows (${ENGINE})`, () => {
+  // Read function only: it meets the same rows as A.
+  async function owner(tx: Parameters<Parameters<typeof inTx>[1]>[0], aal: "aal1" | "aal2") {
+    const session = crypto.randomUUID();
+    await tx.as({ role: "postgres" });
+    await tx.q("insert into auth.sessions (id, user_id, created_at) values ($1, $2, now())", [session, FRONT_DESK]);
+    await tx.as({ role: "authenticated", sub: FRONT_DESK, session, aal });
+  }
+  const TODAY = "(now() at time zone 'America/Chicago')::date";
+  const ARGS = `date_trunc('week', ${TODAY})::date, date_trunc('week', ${TODAY})::date + 6, now() - interval '1 day', ${TODAY} - 29`;
+
+  it("the migration wrote no log row and changed no earlier one; the chain is intact", async () => {
+    await inTx(db, async (tx) => {
+      await tx.as({ role: "postgres" });
+      expect(
+        await tx.q("select user_id, action, detail from public.audit_log order by chain_seq desc limit 1"),
+      ).toEqual([{ user_id: FRONT_DESK, action: "view_list", detail: { page: 1, rows: 12, status: null } }]);
+      const [{ log }] = await tx.q<{ log: object }>("select private.audit_chain_status() as log");
+      expect(log).toMatchObject({ intact: true, first_broken: null });
+    });
+  });
+
+  it("the Dashboard live during the push gets every key it reads; the new keys answer on the live rows; aal1 is refused", async () => {
+    await inTx(db, async (tx) => {
+      await owner(tx, "aal2");
+      const [{ a }] = await tx.q<{ a: Record<string, unknown> }>(`select public.admin_dashboard(${ARGS}) as a`);
+      for (const k of ["today", "any_leads", "cards", "attention", "days", "by_form", "by_status", "by_service",
+        "by_heard", "first_contact", "people", "mine", "recent", "recent_total"]) {
+        expect(a, k).toHaveProperty(k);
+      }
+      expect(a.any_leads).toBe(true);
+      expect(a.countries).toEqual([]);
+      expect(a.follow_ups).toHaveLength(7);
+      expect((a.range_cards as { this: { total: number } }).this.total).toEqual(expect.any(Number));
+      await owner(tx, "aal1");
+      expect(await tx.code(`select public.admin_dashboard(${ARGS})`)).toBe("42501");
+    });
+  });
+});

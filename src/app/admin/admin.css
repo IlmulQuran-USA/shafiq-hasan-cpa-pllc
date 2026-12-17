@@ -920,29 +920,53 @@
 }
 
 /* ── Status badges ──────────────────────────────────────────────────────────── */
+/* A pill (DESIGN.md section 14): the status color at 14% behind, a dot in the color, the
+   word in the heading ink. Text never wears a chart color. */
 .adm-status {
-  display: inline-block;
+  position: relative;
+  isolation: isolate;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   padding: 2px 10px;
-  border: 1px solid currentColor;
-  border-radius: var(--radius);
+  border-radius: 999px;
+  color: var(--text-heading);
   font-size: var(--text-small);
-  font-weight: 700;
+  font-weight: 600;
   white-space: nowrap;
 }
+.adm-status::before {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background-color: var(--pill);
+  content: "";
+}
+/* The tint: the color at 14% under the word (a layer, so no new color value is written). */
+.adm-status::after {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  border-radius: inherit;
+  background-color: var(--pill);
+  content: "";
+  opacity: 0.14;
+}
 .adm-status-new {
-  color: var(--adm-st-new);
+  --pill: var(--adm-st-new);
 }
 .adm-status-contacted {
-  color: var(--adm-st-contacted);
+  --pill: var(--adm-st-contacted);
 }
 .adm-status-booked {
-  color: var(--adm-st-booked);
+  --pill: var(--adm-st-booked);
 }
 .adm-status-closed {
-  color: var(--adm-st-closed);
+  --pill: var(--adm-st-closed);
 }
 .adm-status-spam {
-  color: var(--adm-st-spam);
+  --pill: var(--adm-st-spam);
 }
 
 /* ── One lead ───────────────────────────────────────────────────────────────── */
@@ -1955,18 +1979,29 @@
 /* ── Dashboard and Visitors (DESIGN.md section 14): cards, metric cards, charts ── */
 /* The colors of section 14, on the admin's root only: no public page carries them. */
 .adm {
-  --adm-st-new: #005ca1;
-  --adm-st-contacted: #102a43;
-  --adm-st-booked: #b45309;
+  --adm-st-new: #257de0;
+  --adm-st-contacted: #f2a600;
+  --adm-st-booked: #008a17;
   --adm-st-closed: #64748b;
-  --adm-st-spam: #b42318;
-  --adm-cat-1: #005ca1;
-  --adm-cat-2: #b45309;
-  --adm-cat-3: #019dd6;
-  --adm-cat-4: #6d28d9;
-  --adm-cat-5: #0076be;
-  --adm-cat-6: #102a43;
+  --adm-st-spam: #ec4647;
+  --adm-cat-1: #257de0;
+  --adm-cat-2: #f47230;
+  --adm-cat-3: #00b894;
+  --adm-cat-4: #f2a600;
+  --adm-cat-5: #ee7fac;
+  --adm-cat-6: #008a17;
+  --adm-cat-7: #6a4ce2;
+  --adm-cat-8: #ec4647;
   --adm-cat-none: #64748b;
+  --adm-seq-1: #cce3fd;
+  --adm-seq-2: #9dc8f7;
+  --adm-seq-3: #6aabf1;
+  --adm-seq-4: #338ced;
+  --adm-seq-5: #2370cd;
+  --adm-seq-6: #1757ac;
+  --adm-seq-7: #0e3d7e;
+  --adm-funnel-1: #84b9f3;
+  --adm-map-land: #cbd5e1;
 }
 .adm-tone-st-new {
   --tone: var(--adm-st-new);
@@ -1990,18 +2025,28 @@
   --tone: var(--adm-cat-2);
 }
 .adm-tone-cat-3,
-.adm-tone-total {
+.adm-tone-first {
   --tone: var(--adm-cat-3);
 }
 .adm-tone-cat-4 {
   --tone: var(--adm-cat-4);
 }
 .adm-tone-cat-5,
-.adm-tone-first {
+.adm-tone-per100 {
   --tone: var(--adm-cat-5);
 }
 .adm-tone-cat-6 {
   --tone: var(--adm-cat-6);
+}
+.adm-tone-cat-7,
+.adm-tone-total {
+  --tone: var(--adm-cat-7);
+}
+.adm-tone-cat-8 {
+  --tone: var(--adm-cat-8);
+}
+.adm-tone-visitors {
+  --tone: var(--adm-cat-2);
 }
 .adm-tone-cat-none {
   --tone: var(--adm-cat-none);
@@ -2277,18 +2322,18 @@
 }
 /* A row is one link, but only its name looks like one: the count and percent are plain
    figures. The name takes the underline when the row is hovered or has keyboard focus. */
-.adm a:is(.adm-srow, .adm-legend-link, .adm-bar) {
+.adm a:is(.adm-srow, .adm-legend-link, .adm-bar, .adm-funnel-link) {
   color: var(--text-heading);
   text-decoration: none;
 }
-.adm :is(.adm-srow-name, .adm-legend-name, .adm-bar-name) {
+.adm :is(.adm-srow-name, .adm-legend-name, .adm-bar-name, .adm-funnel-name) {
   color: var(--link-color);
   text-decoration: none;
   text-underline-offset: 3px;
 }
 .adm
-  a:is(.adm-srow, .adm-legend-link, .adm-bar):is(:hover, :focus-visible)
-  :is(.adm-srow-name, .adm-legend-name, .adm-bar-name) {
+  a:is(.adm-srow, .adm-legend-link, .adm-bar, .adm-funnel-link):is(:hover, :focus-visible)
+  :is(.adm-srow-name, .adm-legend-name, .adm-bar-name, .adm-funnel-name) {
   color: var(--hover-color);
   text-decoration: underline;
 }
@@ -2731,7 +2776,8 @@
   align-items: center;
   gap: 8px;
 }
-.adm-areachart {
+.adm-areachart,
+.adm-stack {
   container-type: inline-size;
 }
 .adm-area-plot {
@@ -2999,5 +3045,567 @@
   .adm-chart-pt a:focus-visible .adm-chart-hit,
   .adm-col:focus-visible .adm-col-hit {
     stroke: Highlight;
+  }
+}
+
+/* ── Admin v3: the new Dashboard (DESIGN.md section 14, docs/admin-v3-plan.md) ─────── */
+
+/* The blue scale (magnitude: the map, the heat grid); 0 is "none". */
+.adm-seq-0 {
+  fill: var(--bg-secondary);
+}
+.adm-seq-1 {
+  --seq: var(--adm-seq-1);
+}
+.adm-seq-2 {
+  --seq: var(--adm-seq-2);
+}
+.adm-seq-3 {
+  --seq: var(--adm-seq-3);
+}
+.adm-seq-4 {
+  --seq: var(--adm-seq-4);
+}
+.adm-seq-5 {
+  --seq: var(--adm-seq-5);
+}
+.adm-seq-6 {
+  --seq: var(--adm-seq-6);
+}
+.adm-seq-7 {
+  --seq: var(--adm-seq-7);
+}
+:is(.adm-seq-1, .adm-seq-2, .adm-seq-3, .adm-seq-4, .adm-seq-5, .adm-seq-6, .adm-seq-7) {
+  fill: var(--seq);
+}
+
+/* The page's grid: twelve columns from 1100px, one column under it. */
+.adm-v3 {
+  display: grid;
+  gap: 16px;
+}
+@media (min-width: 1100px) {
+  .adm-v3-row {
+    display: grid;
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    gap: 16px;
+    align-items: start;
+  }
+  .adm-v3-row > * {
+    min-width: 0;
+  }
+  .adm-span-3 {
+    grid-column: span 3;
+  }
+  .adm-span-4 {
+    grid-column: span 4;
+  }
+  .adm-span-5 {
+    grid-column: span 5;
+  }
+  .adm-span-8 {
+    grid-column: span 8;
+  }
+  .adm-span-12 {
+    grid-column: span 12;
+  }
+  .adm-v3-row.adm-v3-same {
+    align-items: stretch;
+  }
+}
+@media (max-width: 1099px) {
+  .adm-v3-row {
+    display: grid;
+    gap: 16px;
+  }
+}
+.adm-v3-head-note {
+  color: var(--text-body);
+  font-size: var(--text-small);
+}
+
+/* Number tiles: eight, four a row at 1440, two a row on phones. */
+@media (min-width: 761px) {
+  .adm-metrics-8 {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+.adm-spark {
+  display: block;
+  overflow: visible;
+}
+.adm-spark path {
+  fill: none;
+  stroke: var(--tone);
+  stroke-width: 2;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+.adm-metric-spark {
+  margin: 0;
+}
+.adm-metric-dir {
+  font-weight: 700;
+}
+
+/* Columns in a tone of their own (Follow-ups this week); the line of the period before. */
+.adm-cols[class*="adm-tone-"] .adm-col-bar {
+  fill: var(--tone);
+}
+.adm-cols-legend {
+  grid-template-rows: auto minmax(220px, 1fr) auto;
+}
+.adm-cols-key {
+  grid-column: 1 / -1;
+  margin-bottom: 8px;
+}
+.adm-key-col rect {
+  fill: var(--adm-cat-1);
+}
+.adm-key-line line {
+  stroke: var(--adm-cat-none);
+  stroke-width: 2;
+}
+.adm-key-line circle,
+.adm-cols-line circle {
+  fill: var(--adm-cat-none);
+  stroke: var(--bg-primary);
+  stroke-width: 2;
+}
+.adm-cols-line {
+  pointer-events: none;
+}
+.adm-cols-line path {
+  fill: none;
+  stroke: var(--adm-cat-none);
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+
+/* A legend: a marker in the series color, the name in the body ink. */
+.adm-chart-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  color: var(--text-body);
+  font-size: var(--text-small);
+}
+.adm-chart-legend li {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.adm-chart-legend .adm-legend-mark {
+  width: 12px;
+  height: 12px;
+  border-radius: 3px;
+  background-color: var(--tone);
+}
+
+/* Goals: three rings. */
+.adm-rings {
+  display: grid;
+  gap: 16px;
+}
+.adm-ring {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+.adm-ring-svg {
+  position: relative;
+  display: grid;
+  flex: none;
+  width: 80px;
+  height: 80px;
+  place-items: center;
+}
+.adm-ring-svg svg {
+  position: absolute;
+  inset: 0;
+}
+.adm-ring-track {
+  fill: none;
+  stroke: var(--bg-secondary);
+  stroke-width: 8;
+}
+.adm-ring-fill {
+  fill: none;
+  stroke: var(--tone);
+  stroke-width: 8;
+  stroke-linecap: round;
+}
+.adm-ring-pct {
+  position: relative;
+  color: var(--text-heading);
+  font-family: var(--font-family-heading);
+  font-size: 18px;
+  font-weight: 700;
+}
+.adm-ring-text {
+  display: grid;
+  gap: 2px;
+}
+.adm-ring-name {
+  color: var(--text-heading);
+  font-weight: 600;
+}
+
+/* The world map and its country rows. */
+.adm-geo-box {
+  container-type: inline-size;
+}
+.adm-geo {
+  display: grid;
+  gap: 16px;
+}
+/* The map fills the card's width; the country rows go under it, in one column on a narrow
+   card and in two side by side when the card itself is wide enough (a container query:
+   the Visitors page's card is narrow even on a wide screen). */
+.adm-geo-list {
+  display: grid;
+  gap: 0 24px;
+}
+.adm-geo-head.adm-geo-head-2 {
+  display: none;
+}
+@container (min-width: 640px) {
+  .adm-geo-list {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+  }
+  .adm-geo-head.adm-geo-head-2 {
+    display: grid;
+  }
+}
+.adm-map-wrap {
+  display: grid;
+  gap: 8px;
+}
+/* The colour key under the map: "No visits", then fewer to more. */
+.adm-map-key {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px 20px;
+  color: var(--text-body);
+  font-size: 13px;
+}
+.adm-map-key-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.adm-map-key svg {
+  display: block;
+}
+.adm-map {
+  display: block;
+  height: auto;
+  overflow: visible;
+}
+.adm-map-c {
+  stroke: var(--bg-primary);
+  stroke-width: 0.6;
+  stroke-linejoin: round;
+}
+/* A country with no visits: a clear grey land, so the world reads on the white card. */
+.adm-map-c.adm-seq-0 {
+  fill: var(--adm-map-land);
+}
+.adm-map-hit {
+  fill: transparent;
+  stroke: none;
+}
+.adm-map-pt {
+  outline: none;
+}
+.adm-map-pt:is(:hover, :focus-visible) .adm-map-hit {
+  stroke: var(--text-heading);
+  stroke-width: 1.5;
+}
+.adm-map-pt:focus-visible .adm-map-hit {
+  stroke: var(--focus);
+  stroke-width: 2.5;
+}
+.adm-map-tip {
+  visibility: hidden;
+  pointer-events: none;
+  fill: var(--text-heading);
+  stroke: var(--bg-primary);
+  stroke-width: 5px;
+  paint-order: stroke;
+  font-size: 15px;
+  font-weight: 700;
+}
+/* Any focus shows it (a screen reader or a script moves focus too); the ring is for the keyboard. */
+.adm-map-pt:is(:hover, :focus) .adm-map-tip {
+  visibility: visible;
+}
+.adm-geo-rows {
+  display: grid;
+  gap: 2px;
+}
+.adm-geo-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 4px 12px;
+  padding: 6px 0;
+  border-bottom: 1px solid var(--border-color);
+}
+.adm-geo-row:last-child {
+  border-bottom: 0;
+}
+.adm-geo-name {
+  color: var(--text-heading);
+  font-weight: 600;
+}
+.adm-geo-num {
+  min-width: 4.5em;
+  color: var(--text-body);
+  font-size: var(--text-small);
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.adm-geo-num strong {
+  color: var(--text-heading);
+}
+.adm-geo-bar {
+  grid-column: 1 / -1;
+  display: block;
+}
+.adm-geo-bar .adm-bar-fill {
+  fill: var(--adm-seq-5);
+}
+.adm-geo-head {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  gap: 12px;
+  color: var(--text-muted);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.6px;
+  text-transform: uppercase;
+}
+.adm-geo-head span:not(:first-child) {
+  min-width: 4.5em;
+  text-align: right;
+}
+
+/* The funnel. */
+.adm-funnel {
+  display: grid;
+  gap: 8px;
+}
+.adm .adm-funnel-step {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: 2px 12px;
+  padding: 4px 0;
+  color: var(--text-heading);
+  text-decoration: none;
+}
+.adm-funnel-name {
+  font-weight: 600;
+}
+.adm-funnel-value {
+  font-weight: 700;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.adm-funnel-share {
+  grid-column: 1 / -1;
+  color: var(--text-body);
+  font-size: var(--text-small);
+}
+.adm-funnel-svg {
+  grid-column: 1 / -1;
+  display: block;
+}
+.adm-funnel-track {
+  fill: var(--bg-secondary);
+}
+.adm-funnel-1 {
+  fill: var(--adm-funnel-1);
+}
+.adm-funnel-2 {
+  fill: var(--adm-seq-3);
+}
+.adm-funnel-3 {
+  fill: var(--adm-seq-4);
+}
+.adm-funnel-4 {
+  fill: var(--adm-seq-5);
+}
+.adm-funnel-5 {
+  fill: var(--adm-seq-6);
+}
+
+/* The stacked area: a 2px white edge between layers; hovering a legend entry dims the rest. */
+.adm-stack-area {
+  fill: var(--tone);
+  stroke: var(--bg-primary);
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+.adm-stack .adm-chart-legend {
+  margin-bottom: 8px;
+}
+.adm-stack-y {
+  height: 240px;
+  padding: 8px 0 18px;
+}
+.adm-x {
+  outline: none;
+}
+.adm-x-hit {
+  fill: transparent;
+}
+.adm-x-line {
+  visibility: hidden;
+  stroke: var(--text-heading);
+  stroke-width: 1;
+  stroke-dasharray: 3 3;
+}
+.adm-x:is(:hover, :focus) :is(.adm-x-line, .adm-chart-tip) {
+  visibility: visible;
+}
+.adm-x:focus-visible .adm-x-hit {
+  stroke: var(--focus);
+  stroke-width: 2;
+}
+.adm-stack:has(.adm-stack-key:hover) .adm-stack-area {
+  opacity: 0.25;
+}
+.adm-stack:has(.adm-stack-key-search:hover) .adm-stack-area-search,
+.adm-stack:has(.adm-stack-key-social:hover) .adm-stack-area-social,
+.adm-stack:has(.adm-stack-key-direct:hover) .adm-stack-area-direct,
+.adm-stack:has(.adm-stack-key-sites:hover) .adm-stack-area-sites,
+.adm-stack:has(.adm-stack-key-other:hover) .adm-stack-area-other {
+  opacity: 1;
+}
+
+/* When leads arrive: a 7 × 8 grid, each square's number written in it. */
+.adm-heat {
+  width: 100%;
+  table-layout: fixed;
+  border-collapse: separate;
+  border-spacing: 2px;
+  font-size: 12px;
+}
+.adm-heat-corner {
+  width: 44px;
+}
+.adm-heat-day,
+.adm-heat-block {
+  color: var(--text-muted);
+  font-weight: 600;
+}
+.adm-heat-day {
+  padding-right: 6px;
+  text-align: left;
+  vertical-align: middle;
+}
+.adm-heat-block {
+  padding-bottom: 4px;
+  text-align: center;
+  vertical-align: bottom;
+  line-height: 1.2;
+}
+.adm-heat-cell {
+  height: 28px;
+  text-align: center;
+  vertical-align: middle;
+  border: 1px solid var(--border-color);
+  border-radius: 4px;
+  background-color: var(--bg-secondary);
+  color: var(--text-heading);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.adm-heat-cell.adm-heat-on {
+  background-color: var(--seq);
+}
+/* Its number in the heading ink on steps 1 to 3 and in the inverse ink on 5 to 7. Step 4
+   is not used here: neither ink reaches 4.5:1 on it (heatStep in dashboard.ts). */
+.adm-heat-cell:is(.adm-seq-5, .adm-seq-6, .adm-seq-7) {
+  color: var(--text-inverse);
+}
+
+/* Per person by status. */
+.adm-sbars .adm-chart-legend {
+  margin-bottom: 12px;
+}
+.adm-sbars-list {
+  display: grid;
+  gap: 10px;
+}
+.adm-sbar {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 4px 12px;
+}
+.adm-sbar-name {
+  color: var(--text-heading);
+  font-weight: 700;
+}
+.adm-sbar-total {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.adm-sbar-svg {
+  grid-column: 1 / -1;
+  display: block;
+}
+.adm-sbar-seg rect {
+  fill: var(--tone);
+  stroke: var(--bg-primary);
+  stroke-width: 2;
+}
+.adm-sbar-seg {
+  outline: none;
+}
+.adm-sbar-seg:focus-visible rect {
+  stroke: var(--focus);
+}
+
+/* Recent leads: the whole row is the link (its name's link stretched over the row). */
+.adm-table-recent tbody tr {
+  position: relative;
+}
+.adm-table-recent tbody tr:hover {
+  background-color: var(--bg-secondary);
+}
+.adm-table-recent tbody th a::after {
+  position: absolute;
+  inset: 0;
+  content: "";
+}
+
+/* A plain sentence in place of a chart (empty, a first day, the counter off). */
+.adm-v3-sentence {
+  margin: 0;
+  color: var(--text-body);
+}
+
+@media (forced-colors: active) {
+  .adm-map-c,
+  .adm-heat-cell,
+  .adm-sbar-seg rect,
+  .adm-stack-area,
+  .adm-funnel-svg rect,
+  .adm-ring-fill,
+  .adm-spark path,
+  .adm-cols-line path {
+    forced-color-adjust: none;
+    stroke: CanvasText;
+  }
+  .adm-status::before,
+  .adm-chart-legend .adm-legend-mark {
+    forced-color-adjust: none;
+    background-color: CanvasText;
   }
 }

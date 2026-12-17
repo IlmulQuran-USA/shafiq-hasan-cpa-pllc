@@ -156,3 +156,17 @@ Local values go in `.env.local` (never committed). Deployed values are set in th
 ## npm scripts
 
 `dev`, `build` (runs the content gate first), `lint`, `typecheck`, `test` (Vitest), `e2e` (Playwright), `format`, `content:check`.
+
+## Admin world map (Admin v3)
+
+The Dashboard and the Visitors page show visitors by country on a world map. It is admin-only; no public page carries it (`tests/e2e/admin-scope.spec.ts`).
+
+- **Source:** Natural Earth 1:50m Cultural Vectors, Admin 0 – Countries, through the `world-atlas` package (2.0.2, `countries-50m.json`; `MAP_SCALE=110m` gives the coarser set). Natural Earth is **public domain** (https://www.naturalearthdata.com/about/terms-of-use/): no permission and no credit are required.
+- **Script:** `scripts/world-map.mjs` (`npm run map:build`) reads it with dev dependencies only (`topojson-client`, `d3-geo`, `i18n-iso-countries`, all pinned). It:
+  - leaves out Antarctica;
+  - projects to Equal Earth, 960 wide (d3 clips at the antimeridian);
+  - simplifies in the map's own units: points rounded to half a unit, a point under 1 unit from the last one dropped, a point within 0.3 of the straight line between its neighbours dropped, and islets under 1.5 square units left out. Every country keeps its largest part, so a small country (Singapore, Malta) is still on the map;
+  - writes `src/lib/admin/world-map.ts`: one path per country (relative commands, which compress well) with its ISO 3166-1 alpha-2 code and a tooltip point (the centroid of its largest part). 240 shapes.
+- **Delivery:** `src/lib/admin/world-map.ts` imports `"server-only"`. The page, a server component, passes the shapes to the map, a client component with no state. So the data is in the admin page's HTML, never in a browser bundle. The module is about 60 KB, 18 KB gzip; the map's markup is about 16 KB gzip. The paths are in the HTML twice (the SVG and React's data), so the map adds about 32 KB gzip to the page, inside the 45 KB budget.
+- **No outside request:** no tiles, no map service, no font. The map obeys the admin's nonce CSP: attributes and classes only, no `style` attribute.
+

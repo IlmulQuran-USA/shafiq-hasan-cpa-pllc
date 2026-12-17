@@ -13,7 +13,8 @@
     "format": "prettier --write .",
     "content:check": "tsx scripts/check-content.ts",
     "prebuild": "npm run content:check",
-    "predev": "npm run content:check"
+    "predev": "npm run content:check",
+    "map:build": "node scripts/world-map.mjs"
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",
@@ -46,8 +47,10 @@
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "@vitejs/plugin-react": "^6.3.1",
+    "d3-geo": "3.1.1",
     "eslint": "^10",
     "eslint-config-next": "16.5.0",
+    "i18n-iso-countries": "7.14.0",
     "jsdom": "^31.0.1",
     "pg": "^8.23.1",
     "prettier": "^3.10.2",
@@ -55,8 +58,10 @@
     "shadcn": "^4.24.1",
     "supabase": "^3.5.0",
     "tailwindcss": "4.3.3",
+    "topojson-client": "3.1.0",
     "tsx": "^4.23.15",
     "typescript": "^5",
-    "vitest": "^5.1.2"
+    "vitest": "^5.1.2",
+    "world-atlas": "2.0.2"
   }
 }

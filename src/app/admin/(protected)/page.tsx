@@ -1,26 +1,37 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { AreaChart, type Point } from "@/components/admin/charts/area-chart";
 import { BarChart, type Bar } from "@/components/admin/charts/bar-chart";
 import { Card, ChartPanel } from "@/components/admin/charts/chart-panel";
 import { ColumnChart } from "@/components/admin/charts/column-chart";
 import { DashIcon, type DashIconName } from "@/components/admin/charts/dash-icons";
 import { DonutChart } from "@/components/admin/charts/donut-chart";
+import { Funnel } from "@/components/admin/charts/funnel";
+import { CountryPanel } from "@/components/admin/country-panel";
 import { RemoveMark } from "@/components/admin/charts/remove-mark";
+import { Rings } from "@/components/admin/charts/rings";
+import { Sparkline } from "@/components/admin/charts/sparkline";
+import { StackedArea } from "@/components/admin/charts/stacked-area";
+import { StackedBars } from "@/components/admin/charts/stacked-bars";
 import site from "../../../../content/site.json";
 import { AdminUnavailable, rpcCode } from "@/lib/admin/access";
 import { percent } from "@/lib/admin/chart-scale";
 import {
   NOT_GIVEN,
   RANGES,
+  SOURCE_GROUPS,
   categoryTone,
   countChange,
   dashArgs,
   dashDates,
   dashHref,
-  firstContact,
+  firstContactRange,
+  followUpsHref,
   formatHours,
+  funnel,
+  goals,
+  groupTone,
+  heatStep,
   hoursChange,
   isFiltered,
   leadsBetween,
@@ -28,19 +39,23 @@ import {
   leadsWithStatus,
   periods,
   readDashQuery,
+  visitsByGroup,
   type AttentionList,
   type DashAnswer,
+  type DashDay,
   type DashQuery,
   type Direction,
   type Keyed,
   type Period,
 } from "@/lib/admin/dashboard";
+import { addDays } from "@/lib/admin/business-time";
 import { formatDay, formatDayShort } from "@/lib/admin/dates";
 import { fill, formatWhen } from "@/lib/admin/format";
 import { requireStaffPage } from "@/lib/admin/guard";
 import { DEFAULT_QUERY, leadsHref } from "@/lib/admin/leads-query";
 import { homeTarget } from "@/lib/admin/routing";
 import { adminText } from "@/lib/admin/text";
+import { pageName } from "@/lib/admin/page-names";
 import { counterOn } from "@/lib/visits/hosts";
 
 export const metadata: Metadata = { title: adminText.dashboard.title };
@@ -90,14 +105,20 @@ function summary(title: string, rows: { name: string; value: number }[]) {
   return fill(c.summary, { title, total: n(total), top: top.name, n: n(top.value) });
 }
 
+
+const SPARK_STATUSES = ["new", "contacted", "booked", "closed"] as const;
+const LEAD_STATUSES = ["new", "contacted", "booked", "closed"] as const;
+const WEEKDAYS = [1, 2, 3, 4, 5, 6, 7] as const;
+const BLOCKS = [0, 1, 2, 3, 4, 5, 6, 7] as const;
+
 /**
- * /admin, every member (F): the Dashboard (docs/admin-v2-plan.md C11, H, I, L5, L9; its
- * look in DESIGN.md section 14). admin_dashboard checks the sign-in rule again and logs
- * the view (view_dashboard) before it answers; the per-person numbers come only to the
- * owner. Office time is computed here (business-time.ts). Every chart is drawn on the
- * server and reads without JavaScript; each column, bar, slice or row opens its leads.
- * An old link to the list (/admin?status=new&page=2) still goes to the leads (the proxy
- * answers it first; this is the same rule for a request the proxy let through).
+ * /admin, every member (F): the Dashboard (docs/admin-v3-plan.md; docs/admin-v2-plan.md
+ * C11, H, I, L5, L9; its look in DESIGN.md section 14). admin_dashboard checks the sign-in
+ * rule again and logs the view (view_dashboard) before it answers; the per-person numbers
+ * come only to the owner. Office time is computed here (business-time.ts). Every chart is
+ * drawn on the server and reads without JavaScript; each lead mark opens its leads. An old
+ * link to the list (/admin?status=new&page=2) still goes to the leads (the proxy answers it
+ * first; this is the same rule for a request the proxy let through).
  */
 export default async function Dashboard({ searchParams }: PageProps<"/admin">) {
   const params = await searchParams;
@@ -111,14 +132,20 @@ export default async function Dashboard({ searchParams }: PageProps<"/admin">) {
   const { data, error } = await supabase.rpc("admin_dashboard", dashArgs(q, d));
   if (error) throw new AdminUnavailable(rpcCode(error));
   const a = data as unknown as DashAnswer;
-  const week = { from: d.weekStart, to: d.weekEnd };
+  const counting = counterOn();
+  const visitors = a.days.reduce((s, x) => s + x.people, 0);
 
   return (
     <div className="adm-dash">
       <div className="adm-page-head adm-dash-head">
         <div>
           <h1 className="adm-title">{t.title}</h1>
-          <p className="adm-intro">{fill(t.week_note, { from: formatDay(d.weekStart), to: formatDay(d.weekEnd) })}</p>
+          {a.any_leads && (
+            <p className="adm-intro">
+              {fill(c.range_note, { from: formatDay(d.from), to: formatDay(a.today) })}{" "}
+              <span className="adm-v3-head-note">{fill(t.compare_note, { n: n(q.range) })}</span>
+            </p>
+          )}
         </div>
         {a.any_leads && (
           <nav aria-label={c.ranges_label} className="adm-filter adm-segmented">
@@ -144,52 +171,48 @@ export default async function Dashboard({ searchParams }: PageProps<"/admin">) {
           <p>{t.empty}</p>
         </div>
       ) : (
-        <>
-          <p className="adm-count">{fill(c.range_note, { from: formatDay(d.from), to: formatDay(a.today) })}</p>
-          <Metrics a={a} week={week} />
-          <div className="adm-dash-grid adm-dash-main">
-            <LeadsOverTime a={a} q={q} />
-            <div className="adm-dash-stack">
-              <StatusOverview a={a} from={d.from} />
+        <div className="adm-v3">
+          <Metrics a={a} from={d.from} counting={counting} />
+          <div className="adm-v3-row adm-v3-same">
+            <LeadsOverTime a={a} q={q} className="adm-span-8" />
+            <Goals a={a} />
+          </div>
+          {/* With the counter on, not stretched to the funnel's height: the map card is as tall
+              as its map and rows. With it off, the card holds one sentence and is stretched,
+              so the grid has no hole beside the funnel. */}
+          <div className={counting ? "adm-v3-row" : "adm-v3-row adm-v3-same"}>
+            <CountryPanel id="adm-c-countries" countries={a.countries} counting={counting} className="adm-span-8" />
+            <VisitToClient a={a} from={d.from} counting={counting} />
+          </div>
+          <div className="adm-v3-row adm-v3-same">
+            <VisitsOverTime a={a} q={q} counting={counting} visitors={visitors} />
+            <TopPages a={a} q={q} counting={counting} />
+          </div>
+          <Categories a={a} q={q} from={d.from} />
+          <div className="adm-v3-row adm-v3-same">
+            <WhenLeadsArrive a={a} />
+            <FollowUps a={a} />
+          </div>
+          <div className="adm-v3-row">
+            <div className="adm-span-4">
               <Attention a={a} />
             </div>
-          </div>
-          <Categories a={a} q={q} />
-          {counterOn() ? (
-            <Visitors a={a} q={q} />
-          ) : (
-            // A slim notice across the row, in place of both visitor charts.
-            <section className="adm-dash-card adm-dash-notice" aria-labelledby="adm-d-visitors">
-              <h2 id="adm-d-visitors" className="adm-card-title">
-                {c.visitors.title}
-              </h2>
-              <p className="adm-card-text">{c.visitors.off}</p>
-            </section>
-          )}
-          {/* Per person is the owner's only, in the wide slot, the other two stacked beside it
-              (each card its own height); staff see the other two side by side. */}
-          {role === "owner" && a.people ? (
-            <div className="adm-dash-grid adm-dash-main adm-dash-own">
-              <People people={a.people} />
-              <div className="adm-dash-stack adm-dash-pair">
-                <FirstContact a={a} />
-                <Mine a={a} />
-              </div>
-            </div>
-          ) : (
-            <div className="adm-dash-grid adm-dash-two">
+            <div className="adm-span-4">
               <FirstContact a={a} />
+            </div>
+            <div className="adm-span-4">
               <Mine a={a} />
             </div>
-          )}
+          </div>
+          {role === "owner" && a.people && <People people={a.people} status={a.people_status} />}
           <Recent a={a} q={q} from={d.from} />
-        </>
+        </div>
       )}
     </div>
   );
 }
 
-/* ── Metric cards (4.1, L5) ─────────────────────────────────────────────────── */
+/* ── Number tiles (4.1, L5; v3: over the range, against the days before) ────── */
 
 function Change({ dir, text }: { dir: Direction; text: string }) {
   return (
@@ -200,90 +223,149 @@ function Change({ dir, text }: { dir: Direction; text: string }) {
   );
 }
 
-function Metrics({ a, week }: { a: DashAnswer; week: { from: string; to: string } }) {
-  const f = firstContact(a.first_contact);
-  const counted = (k: "new" | "contacted" | "booked" | "closed" | "total") => {
-    const ch = countChange(a.cards.this[k], a.cards.last[k]);
-    return {
-      dir: ch.dir,
-      text: ch.dir === "same" ? t.cards.same : fill(t.cards[ch.dir === "up" ? "more" : "fewer"], { n: n(ch.n) }),
-    };
-  };
+const countText = (ch: { dir: Direction; n: number }, digits = 0) =>
+  ch.dir === "same"
+    ? t.cards.same_range
+    : fill(t.cards[ch.dir === "up" ? "more_range" : "fewer_range"], {
+        n: ch.n.toLocaleString("en-US", { maximumFractionDigits: digits }),
+      });
+
+function Metrics({ a, from, counting }: { a: DashAnswer; from: string; counting: boolean }) {
+  const f = firstContactRange(a.contacts);
+  const now = a.range_cards.this;
+  const before = a.range_cards.before;
+  const statusOn = (day: string, k: (typeof SPARK_STATUSES)[number]) =>
+    a.status_days.find((r) => r.day === day)?.[k] ?? 0;
+  const sum = (list: DashDay[], k: "leads" | "people") => list.reduce((s, x) => s + x[k], 0);
+  const people = { now: sum(a.days, "people"), before: sum(a.before, "people") };
+  const rate = (leads: number, ppl: number) => (ppl > 0 ? (leads / ppl) * 100 : null);
+  const rates = { now: rate(now.total, people.now), before: rate(before.total, people.before) };
   const hours = hoursChange(f.this.median, f.last.median);
-  const cards: {
+
+  type Tile = {
     key: string;
+    label: string;
     icon: DashIconName;
     tone: string;
     value: string;
+    text?: boolean;
     help: string;
-    change: { dir: Direction; text: string };
-    href: string;
-  }[] = [
-    ...(["new", "contacted", "booked", "closed"] as const).map((k) => ({
+    /** None on the two visitor tiles while the counter is off: the value already says so. */
+    change?: { dir: Direction; text: string };
+    spark?: number[];
+    href?: string;
+  };
+  const tiles: Tile[] = [
+    ...SPARK_STATUSES.map((k) => ({
       key: k,
+      label: t.cards[k],
       icon: k,
       tone: `adm-tone-st-${k}`,
-      value: n(a.cards.this[k]),
-      help: k === "closed" ? fill(t.cards.clients, { n: n(a.cards.this.clients) }) : t.cards.received,
-      change: counted(k),
-      href: leadsWithStatus(k, week.from, week.to),
+      value: n(now[k]),
+      help: k === "closed" ? fill(t.cards.clients, { n: n(now.clients) }) : t.cards.received_range,
+      change: { dir: countChange(now[k], before[k]).dir, text: countText(countChange(now[k], before[k])) },
+      spark: a.days.map((x) => statusOn(x.day, k)),
+      href: leadsWithStatus(k, from, a.today),
     })),
     {
       key: "total",
+      label: t.cards.total,
       icon: "total",
       tone: "adm-tone-total",
-      value: n(a.cards.this.total),
+      value: n(now.total),
       help: t.cards.total_hint,
-      change: counted("total"),
-      href: leadsBetween(week.from, week.to),
+      change: { dir: countChange(now.total, before.total).dir, text: countText(countChange(now.total, before.total)) },
+      spark: a.days.map((x) => x.leads),
+      href: leadsBetween(from, a.today),
     },
     {
       key: "first",
+      label: t.cards.first,
       icon: "first",
       tone: "adm-tone-first",
       value: f.this.median === null ? t.cards.first_none : fill(t.cards.first_value, { n: formatHours(f.this.median) }),
+      text: f.this.median === null,
       help: fill(t.cards.first_hint, { contacted: n(f.this.contacted), total: n(f.this.total) }),
       change: hours
         ? {
             dir: hours.dir,
             text:
               hours.dir === "same"
-                ? t.cards.same
-                : fill(t.cards[hours.dir === "down" ? "faster" : "slower"], { n: formatHours(hours.n) }),
+                ? t.cards.same_range
+                : fill(t.cards[hours.dir === "down" ? "faster_range" : "slower_range"], { n: formatHours(hours.n) }),
           }
-        : { dir: "same", text: t.cards.no_compare },
-      href: leadsBetween(week.from, week.to),
+        : { dir: "same", text: t.cards.no_compare_range },
+      href: leadsBetween(from, a.today),
+    },
+    {
+      key: "visitors",
+      label: t.cards.visitors,
+      icon: "people",
+      tone: "adm-tone-visitors",
+      value: counting ? n(people.now) : t.cards.counter_off,
+      text: !counting,
+      help: t.cards.visitors_hint,
+      change: counting
+        ? { dir: countChange(people.now, people.before).dir, text: countText(countChange(people.now, people.before)) }
+        : undefined,
+      spark: counting ? a.days.map((x) => x.people) : undefined,
+    },
+    {
+      key: "per100",
+      label: t.cards.per100,
+      icon: "rate",
+      tone: "adm-tone-per100",
+      value: !counting
+        ? t.cards.counter_off
+        : rates.now === null
+          ? t.cards.per100_none
+          : rates.now.toLocaleString("en-US", { maximumFractionDigits: 1 }),
+      text: !counting || rates.now === null,
+      // With the counter off, no visitor number anywhere: the hint says why there is none.
+      help: counting ? fill(t.cards.per100_hint, { leads: n(now.total), people: n(people.now) }) : t.cards.per100_off,
+      change:
+        counting && rates.now !== null && rates.before !== null
+          ? (() => {
+              const ch = countChange(Math.round(rates.now * 10), Math.round(rates.before * 10));
+              return { dir: ch.dir, text: countText({ dir: ch.dir, n: ch.n / 10 }, 1) };
+            })()
+          : counting
+            ? { dir: "same", text: t.cards.no_compare_range }
+            : undefined,
+      spark: counting ? a.days.map((x) => (x.people > 0 ? (x.leads / x.people) * 100 : 0)) : undefined,
     },
   ];
-  const label = (k: string) => (k === "first" ? t.cards.first : t.cards[k as "new"]);
 
   return (
     <section aria-labelledby="adm-d-cards">
       <h2 id="adm-d-cards" className="adm-sr">
-        {t.cards.label}
+        {t.cards.label_range}
       </h2>
-      <dl className="adm-metrics adm-metrics-6">
-        {cards.map((m) => (
+      <dl className="adm-metrics adm-metrics-8">
+        {tiles.map((m) => (
           <div key={m.key} className={`adm-metric ${m.tone}`}>
-            <dt className="adm-metric-label">{label(m.key)}</dt>
+            <dt className="adm-metric-label">{m.label}</dt>
             <dd className="adm-metric-row">
               <span className="adm-metric-tile">
                 <DashIcon name={m.icon} />
               </span>
-              <span
-                className={`adm-metric-value${m.key === "first" && f.this.median === null ? " adm-metric-value-text" : ""}`}
-              >
-                {m.value}
-              </span>
+              <span className={`adm-metric-value${m.text ? " adm-metric-value-text" : ""}`}>{m.value}</span>
             </dd>
+            {m.spark && (
+              <dd className="adm-metric-spark">
+                <Sparkline values={m.spark} />
+              </dd>
+            )}
             <dd className="adm-metric-help">{m.help}</dd>
-            <Change dir={m.change.dir} text={m.change.text} />
-            <dd className="adm-metric-link">
-              <Link href={m.href} prefetch={false}>
-                {t.cards.view_list}
-                <span className="adm-sr">: {fill(t.cards.view_list_of, { name: label(m.key) })}</span>
-              </Link>
-            </dd>
+            {m.change && <Change dir={m.change.dir} text={m.change.text} />}
+            {m.href && (
+              <dd className="adm-metric-link">
+                <Link href={m.href} prefetch={false}>
+                  {t.cards.view_list}
+                  <span className="adm-sr">: {fill(t.cards.view_list_range, { name: m.label })}</span>
+                </Link>
+              </dd>
+            )}
           </div>
         ))}
       </dl>
@@ -291,34 +373,48 @@ function Metrics({ a, week }: { a: DashAnswer; week: { from: string; to: string 
   );
 }
 
-/* ── Leads over time (4.4) ──────────────────────────────────────────────────── */
+/* ── Leads over time, with the days before (4.4, v3) ────────────────────────── */
 
-function LeadsOverTime({ a, q }: { a: DashAnswer; q: DashQuery }) {
+function LeadsOverTime({ a, q, className }: { a: DashAnswer; q: DashQuery; className?: string }) {
   const ps = periods(a.days, q.range);
+  // The days before, laid on this period: a day before counts where it falls plus the range.
+  const shifted = new Map(a.before.map((x) => [addDays(x.day, q.range), x.leads]));
+  const before = (p: Period) => {
+    let s = 0;
+    for (let day = p.from; day <= p.to; day = addDays(day, 1)) s += shifted.get(day) ?? 0;
+    return s;
+  };
   const total = ps.reduce((s, p) => s + p.leads, 0);
+  const beforeName = fill(c.before_series, { n: n(q.range) });
   return (
     <ChartPanel
       id="adm-c-leads"
       title={c.leads.title}
       badge={fill(c.badge_leads, { n: n(total) })}
       showTable={c.show_table}
-      className="adm-dash-wide adm-dash-fill"
-      table={{
-        caption: c.leads.title,
-        head: [c.periods[ps[0]?.unit ?? "day"], c.leads.series],
-        rows: ps.map((p) => ({ key: p.key, cells: [<PeriodLink key="name" p={p} />, n(p.leads)] })),
-      }}
+      className={`adm-dash-fill${className ? ` ${className}` : ""}`}
+      table={
+        total === 0
+          ? undefined
+          : {
+              caption: c.leads.title,
+              head: [c.periods[ps[0]?.unit ?? "day"], c.leads.series, beforeName],
+              rows: ps.map((p) => ({ key: p.key, cells: [<PeriodLink key="name" p={p} />, n(p.leads), n(before(p))] })),
+            }
+      }
     >
       {total === 0 ? (
         <p className="adm-chart-empty">{c.leads.empty}</p>
       ) : (
         <ColumnChart
+          legend={{ current: c.this_series, before: beforeName }}
           columns={ps.map((p) => ({
             key: p.key,
             short: periodShort(p),
             value: p.leads,
+            before: before(p),
             href: leadsBetween(p.from, p.to),
-            label: `${periodName(p)}: ${unit("lead", p.leads)}`,
+            label: `${periodName(p)}: ${unit("lead", p.leads)}; ${beforeName}: ${n(before(p))}`,
           }))}
           summary={summary(
             c.leads.title,
@@ -330,34 +426,267 @@ function LeadsOverTime({ a, q }: { a: DashAnswer; q: DashQuery }) {
   );
 }
 
-/* ── Status overview ────────────────────────────────────────────────────────── */
+/* ── Goals (v3) ─────────────────────────────────────────────────────────────── */
 
-function StatusOverview({ a, from }: { a: DashAnswer; from: string }) {
-  const count = (s: string) => a.by_status.find((k) => k.key === s)?.count ?? 0;
-  const total = STATUSES.reduce((s, k) => s + count(k), 0);
+function Goals({ a }: { a: DashAnswer }) {
+  const g = goals(a);
+  const ring = (key: keyof typeof g, tone: string) => ({
+    key,
+    name: c.goals[key],
+    share: g[key].share,
+    detail: fill(c.goals.detail, { part: n(g[key].part), whole: n(g[key].whole) }),
+    tone,
+  });
   return (
-    <Card id="adm-d-status" title={t.status.title} badge={fill(c.badge_leads, { n: n(total) })}>
-      <ul className="adm-srows">
-        {STATUSES.map((s) => {
-          const name = adminText.statuses[s];
-          const pct = percent(count(s), total);
-          return (
-            <li key={s}>
-              <Link
-                href={leadsWithStatus(s, from, a.today)}
-                prefetch={false}
-                className={`adm-srow adm-tone-st-${s}`}
-                aria-label={fill(t.status.row, { name, count: n(count(s)), pct })}
-              >
-                <span className="adm-dot" aria-hidden="true" />
-                <span className="adm-srow-name">{name}</span> <span className="adm-srow-count">{n(count(s))}</span>{" "}
-                <span className="adm-srow-pct">{pct}</span>
-              </Link>
-            </li>
-          );
-        })}
-      </ul>
+    <Card id="adm-d-goals" title={c.goals.title} className="adm-span-4">
+      <Rings
+        none={c.goals.none}
+        rings={[ring("replied", "adm-tone-cat-1"), ring("booked", "adm-tone-st-booked"), ring("clients", "adm-tone-cat-7")]}
+      />
+      <p className="adm-note adm-card-foot">{c.goals.note}</p>
     </Card>
+  );
+}
+
+/* ── From visit to client (v3) ──────────────────────────────────────────────── */
+
+function VisitToClient({ a, from, counting }: { a: DashAnswer; from: string; counting: boolean }) {
+  const k = c.funnel;
+  const steps = funnel(a, counting);
+  const href = {
+    visitors: undefined,
+    leads: leadsBetween(from, a.today),
+    contacted: leadsWithStatus("contacted", from, a.today),
+    booked: leadsWithStatus("booked", from, a.today),
+    clients: leadsWithStatus("closed", from, a.today),
+  };
+  return (
+    <ChartPanel
+      id="adm-c-funnel"
+      title={k.title}
+      showTable={c.show_table}
+      className="adm-span-4"
+      table={{
+        caption: k.title,
+        head: [c.status_donut.column, c.leads.series, k.share.replace("{pct} ", "")],
+        rows: steps.map((s) => ({
+          key: s.key,
+          cells: [k[s.key], n(s.value), s.ofBefore === null ? "" : percent(s.value, steps[steps.indexOf(s) - 1].value)],
+        })),
+      }}
+    >
+      <Funnel
+        summary={k.title}
+        steps={steps.map((s, i) => ({
+          key: s.key,
+          name: k[s.key],
+          value: s.value,
+          share: i === 0 || s.ofBefore === null ? "" : fill(k.share, { pct: percent(s.value, steps[i - 1].value) }),
+          href: href[s.key],
+        }))}
+      />
+      <p className="adm-note adm-card-foot">{counting ? k.note : `${k.note} ${k.off_note}`}</p>
+    </ChartPanel>
+  );
+}
+
+/* ── Visits over time by source, top pages (v3) ─────────────────────────────── */
+
+function VisitsOverTime({
+  a,
+  q,
+  counting,
+  visitors,
+}: {
+  a: DashAnswer;
+  q: DashQuery;
+  counting: boolean;
+  visitors: number;
+}) {
+  const k = c.sources;
+  const byDay = visitsByGroup(a.days, a.sources_days);
+  const ps = periods(a.days, q.range);
+  const inPeriod = (p: Period, g: (typeof SOURCE_GROUPS)[number]) =>
+    byDay.filter((x) => x.day >= p.from && x.day <= p.to).reduce((s, x) => s + x[g], 0);
+  const layers = SOURCE_GROUPS.map((g) => ({
+    key: g,
+    name: k.groups[g],
+    tone: groupTone(g),
+    values: ps.map((p) => inPeriod(p, g)),
+  }));
+  const total = layers.reduce((s, l) => s + l.values.reduce((x, y) => x + y, 0), 0);
+  return (
+    <ChartPanel
+      id="adm-c-sources"
+      title={k.title}
+      badge={counting ? unit("visit", total) : undefined}
+      showTable={c.show_table}
+      className="adm-span-8"
+      table={
+        !counting || visitors === 0 || total === 0
+          ? undefined
+          : {
+              caption: k.title,
+              head: [c.periods[ps[0]?.unit ?? "day"], ...layers.map((l) => l.name)],
+              rows: ps.map((p, i) => ({ key: p.key, cells: [periodName(p), ...layers.map((l) => n(l.values[i]))] })),
+            }
+      }
+    >
+      {!counting ? (
+        <p className="adm-v3-sentence">{c.off_sentence}</p>
+      ) : visitors === 0 || total === 0 ? (
+        <p className="adm-v3-sentence">{c.first_day}</p>
+      ) : (
+        <StackedArea
+          layers={layers}
+          points={ps.map((p, i) => ({
+            key: p.key,
+            short: periodShort(p),
+            label: `${periodName(p)}: ${layers.map((l) => `${l.name} ${n(l.values[i])}`).join(", ")}`,
+          }))}
+          summary={summary(
+            k.title,
+            ps.map((p, i) => ({ name: periodName(p), value: layers.reduce((s, l) => s + l.values[i], 0) })),
+          )}
+        />
+      )}
+    </ChartPanel>
+  );
+}
+
+function TopPages({ a, q, counting }: { a: DashAnswer; q: DashQuery; counting: boolean }) {
+  const k = c.pages;
+  const visitorsHref = q.range === 30 ? "/admin/visitors" : `/admin/visitors?range=${q.range}`;
+  const bars: Bar[] = a.pages.map((p) => ({
+    key: p.path,
+    name: pageName(p.path),
+    value: p.views,
+    href: visitorsHref,
+    label: `${pageName(p.path)}: ${n(p.views)} ${k.views.toLowerCase()}`,
+    tone: "adm-tone-cat-1",
+  }));
+  return (
+    <ChartPanel
+      id="adm-c-pages"
+      title={k.title}
+      showTable={c.show_table}
+      className="adm-span-4"
+      table={
+        !counting || bars.length === 0
+          ? undefined
+          : { caption: k.title, head: [k.column, k.views], rows: bars.map((b) => ({ key: b.key, cells: [b.name, n(b.value)] })) }
+      }
+    >
+      {!counting ? (
+        <p className="adm-v3-sentence">{c.off_sentence}</p>
+      ) : bars.length === 0 ? (
+        <p className="adm-v3-sentence">{c.first_day}</p>
+      ) : (
+        <BarChart bars={bars} summary={summary(k.title, bars)} />
+      )}
+    </ChartPanel>
+  );
+}
+
+/* ── When leads arrive, follow-ups this week (v3) ───────────────────────────── */
+
+function WhenLeadsArrive({ a }: { a: DashAnswer }) {
+  const k = c.grid;
+  const count = (dow: number, block: number) => a.grid.find((g) => g.dow === dow && g.block === block)?.count ?? 0;
+  const max = Math.max(0, ...a.grid.map((g) => g.count));
+  return (
+    <Card id="adm-d-grid" title={k.title} className="adm-span-8">
+      <p className="adm-note">{k.note}</p>
+      <div className="adm-table-wrap" tabIndex={0} role="group" aria-label={k.title}>
+        <table className="adm-heat">
+          <caption className="adm-sr">{k.title}</caption>
+          <thead>
+            <tr>
+              <th scope="col" className="adm-heat-corner">
+                <span className="adm-sr">{k.weekday}</span>
+              </th>
+              {BLOCKS.map((b) => (
+                <th key={b} scope="col" className="adm-heat-block">
+                  {k.blocks[b]}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {WEEKDAYS.map((dow) => (
+              <tr key={dow}>
+                <th scope="row" className="adm-heat-day">
+                  {/* The short name for the eye, the full one for screen readers (no <abbr>: no underline at rest). */}
+                  <span aria-hidden="true">{k.days[dow - 1]}</span>
+                  <span className="adm-sr">{k.days_long[dow - 1]}</span>
+                </th>
+                {BLOCKS.map((b) => {
+                  const v = count(dow, b);
+                  const step = heatStep(v, max);
+                  return (
+                    <td key={b} className={`adm-heat-cell${step > 0 ? ` adm-heat-on adm-seq-${step}` : ""}`}>
+                      {n(v)}
+                    </td>
+                  );
+                })}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </Card>
+  );
+}
+
+function FollowUps({ a }: { a: DashAnswer }) {
+  const k = c.follow_ups;
+  const total = a.follow_ups.reduce((s, x) => s + x.count, 0);
+  const href = followUpsHref();
+  return (
+    <ChartPanel
+      id="adm-c-follow"
+      title={k.title}
+      badge={n(total)}
+      showTable={c.show_table}
+      className="adm-span-4"
+      table={
+        total === 0
+          ? undefined
+          : {
+              caption: k.title,
+              head: [k.column, k.series],
+              rows: a.follow_ups.map((x) => ({
+                key: x.on,
+                cells: [
+                  <Link key="day" href={href} prefetch={false}>
+                    {formatDayShort(x.on)}
+                  </Link>,
+                  n(x.count),
+                ],
+              })),
+            }
+      }
+    >
+      {total === 0 ? (
+        <p className="adm-v3-sentence">{k.empty}</p>
+      ) : (
+        <ColumnChart
+          tone="adm-tone-cat-4"
+          columns={a.follow_ups.map((x) => ({
+            key: x.on,
+            short: formatDayShort(x.on).slice(0, 3),
+            value: x.count,
+            href,
+            label: `${formatDayShort(x.on)}: ${n(x.count)}`,
+          }))}
+          summary={summary(
+            k.title,
+            a.follow_ups.map((x) => ({ name: formatDayShort(x.on), value: x.count })),
+          )}
+        />
+      )}
+      <p className="adm-note adm-card-foot">{k.note}</p>
+    </ChartPanel>
   );
 }
 
@@ -435,12 +764,12 @@ function Attention({ a }: { a: DashAnswer }) {
   );
 }
 
-/* ── By form, by service, how they heard (4.5) ──────────────────────────────── */
+/* ── Leads by status, by service, how they heard, by form (4.5, v3) ─────────── */
 
 /** A keyed count's name: the option's own text, or "Not given". */
 const keyName = (k: Keyed) => k.key ?? c.not_given;
 
-function Categories({ a, q }: { a: DashAnswer; q: DashQuery }) {
+function Categories({ a, q, from }: { a: DashAnswer; q: DashQuery; from: string }) {
   const only = (change: Partial<DashQuery>) => dashHref(q, { form: null, service: null, heard: null, ...change });
   const formCount = (f: string) => a.by_form.find((k) => k.key === f)?.count ?? 0;
   const formTotal = FORMS.reduce((s, f) => s + formCount(f), 0);
@@ -451,6 +780,16 @@ function Categories({ a, q }: { a: DashAnswer; q: DashQuery }) {
     pct: percent(formCount(f), formTotal),
     href: only({ form: f }),
     tone: `adm-tone-cat-${i + 1}`,
+  }));
+  const statusCount = (s: string) => a.by_status.find((k) => k.key === s)?.count ?? 0;
+  const statusTotal = STATUSES.reduce((s, k) => s + statusCount(k), 0);
+  const statusSlices = STATUSES.map((s) => ({
+    key: s,
+    name: adminText.statuses[s],
+    value: statusCount(s),
+    pct: percent(statusCount(s), statusTotal),
+    href: leadsWithStatus(s, from, a.today),
+    tone: `adm-tone-st-${s}`,
   }));
 
   // Largest first; the firm's catch-all option (the last of its list, "Other") and "Not
@@ -479,11 +818,12 @@ function Categories({ a, q }: { a: DashAnswer; q: DashQuery }) {
       title={title}
       badge={fill(c.badge_leads, { n: n(sum(list)) })}
       showTable={c.show_table}
-      table={{
-        caption: title,
-        head: [column, c.leads.series],
-        rows: list.map((b) => ({ key: b.key, cells: [b.name, n(b.value)] })),
-      }}
+      className="adm-span-3"
+      table={
+        list.length === 0
+          ? undefined
+          : { caption: title, head: [column, c.leads.series], rows: list.map((b) => ({ key: b.key, cells: [b.name, n(b.value)] })) }
+      }
     >
       {list.length === 0 ? (
         <p className="adm-chart-empty">{c.empty}</p>
@@ -493,150 +833,39 @@ function Categories({ a, q }: { a: DashAnswer; q: DashQuery }) {
     </ChartPanel>
   );
 
-  // Cards of a row share a height unless their content differs much (one would be over a
-  // third empty): then each keeps its own. Measured in bar rows; the donut and its legend
-  // are about seven, an empty chart about three.
-  const size = [7, ...[services, heard].map((list) => Math.max(list.length, 3))];
-  const own = Math.min(...size) < (Math.max(...size) * 2) / 3;
+  const donutPanel = (
+    id: string,
+    title: string,
+    column: string,
+    list: typeof slices | typeof statusSlices,
+    total: number,
+  ) => (
+    <ChartPanel
+      id={id}
+      title={title}
+      badge={fill(c.badge_leads, { n: n(total) })}
+      showTable={c.show_table}
+      className="adm-span-3"
+      table={
+        total === 0
+          ? undefined
+          : { caption: title, head: [column, c.leads.series], rows: list.map((s) => ({ key: s.key, cells: [s.name, n(s.value)] })) }
+      }
+    >
+      {total === 0 ? (
+        <p className="adm-chart-empty">{c.empty}</p>
+      ) : (
+        <DonutChart slices={list} total={total} totalLabel={c.donut_total} summary={summary(title, list)} />
+      )}
+    </ChartPanel>
+  );
 
   return (
-    <div className={`adm-dash-grid adm-dash-three${own ? " adm-dash-own" : ""}`}>
-      <ChartPanel
-        id="adm-c-form"
-        title={c.form.title}
-        badge={fill(c.badge_leads, { n: n(formTotal) })}
-        showTable={c.show_table}
-        table={{
-          caption: c.form.title,
-          head: [c.form.column, c.leads.series],
-          rows: slices.map((s) => ({ key: s.key, cells: [s.name, n(s.value)] })),
-        }}
-      >
-        {formTotal === 0 ? (
-          <p className="adm-chart-empty">{c.empty}</p>
-        ) : (
-          <DonutChart
-            slices={slices}
-            total={formTotal}
-            totalLabel={c.donut_total}
-            summary={summary(c.form.title, slices)}
-          />
-        )}
-      </ChartPanel>
+    <div className="adm-v3-row">
+      {donutPanel("adm-c-status", c.status_donut.title, c.status_donut.column, statusSlices, statusTotal)}
       {barPanel("adm-c-service", c.service.title, c.service.column, services)}
       {barPanel("adm-c-heard", c.heard.title, c.heard.column, heard)}
-    </div>
-  );
-}
-
-/* ── Visitors (G, H) ────────────────────────────────────────────────────────── */
-
-function Visitors({ a, q }: { a: DashAnswer; q: DashQuery }) {
-  const ps = periods(a.days, q.range);
-  const periodHead = c.periods[ps[0]?.unit ?? "day"];
-  const point = (p: Period, value: number, label: string, linked = true): Point => ({
-    key: p.key,
-    short: periodShort(p),
-    value,
-    href: linked ? leadsBetween(p.from, p.to) : undefined,
-    label: `${periodName(p)}: ${label}`,
-  });
-  const totals = ps.reduce((s, p) => ({ leads: s.leads + p.leads, visits: s.visits + p.visits }), {
-    leads: 0,
-    visits: 0,
-  });
-  const named = (value: (p: Period) => number) => ps.map((p) => ({ name: periodName(p), value: value(p) }));
-  const timeRows = (cells: (p: Period) => string[]) =>
-    ps.map((p) => ({ key: p.key, cells: [<PeriodLink key="name" p={p} />, ...cells(p)] }));
-  const per100 =
-    totals.visits > 0
-      ? ((totals.leads / totals.visits) * 100).toLocaleString("en-US", { maximumFractionDigits: 1 })
-      : c.conversion.no_rate;
-
-  return (
-    <div className="adm-dash-grid adm-dash-main">
-      <ChartPanel
-        id="adm-c-visitors"
-        title={c.visitors.title}
-        badge={unit("visit", totals.visits)}
-        className="adm-dash-wide"
-        showTable={c.show_table}
-        table={{
-          caption: c.visitors.title,
-          head: [periodHead, c.visitors.visits, c.visitors.people],
-          rows: timeRows((p) => [n(p.visits), n(p.people)]),
-        }}
-      >
-        <AreaChart
-          legend
-          series={[
-            {
-              key: "visits",
-              name: c.visitors.visits,
-              points: ps.map((p) =>
-                point(p, p.visits, `${unit("visit", p.visits)}, ${unit("person", p.people)}, ${unit("lead", p.leads)}`),
-              ),
-            },
-            {
-              key: "people",
-              name: c.visitors.people,
-              points: ps.map((p) => point(p, p.people, unit("person", p.people), false)),
-            },
-          ]}
-          summary={summary(
-            c.visitors.title,
-            named((p) => p.visits),
-          )}
-        />
-      </ChartPanel>
-      <ChartPanel
-        id="adm-c-conversion"
-        title={c.conversion.title}
-        showTable={c.show_table}
-        table={{
-          caption: c.conversion.title,
-          head: [periodHead, c.conversion.visits, c.conversion.leads],
-          rows: timeRows((p) => [n(p.visits), n(p.leads)]),
-        }}
-      >
-        <p className="adm-rate">
-          <span className="adm-rate-value">{per100}</span>{" "}
-          <span className="adm-rate-label">
-            {totals.visits > 0 ? c.conversion.per100_label : c.conversion.per100_none}
-          </span>
-        </p>
-        {/* Two measures of different scale: two aligned charts, each with its own axis. */}
-        <p className="adm-chart-series">{c.conversion.visits}</p>
-        <AreaChart
-          small
-          series={[
-            {
-              key: "visits",
-              name: c.conversion.visits,
-              points: ps.map((p) => point(p, p.visits, unit("visit", p.visits))),
-            },
-          ]}
-          summary={summary(
-            `${c.conversion.title}: ${c.conversion.visits}`,
-            named((p) => p.visits),
-          )}
-        />
-        <p className="adm-chart-series">{c.conversion.leads}</p>
-        <AreaChart
-          small
-          series={[
-            {
-              key: "leads",
-              name: c.conversion.leads,
-              points: ps.map((p) => point(p, p.leads, unit("lead", p.leads))),
-            },
-          ]}
-          summary={summary(
-            `${c.conversion.title}: ${c.conversion.leads}`,
-            named((p) => p.leads),
-          )}
-        />
-      </ChartPanel>
+      {donutPanel("adm-c-form", c.form.title, c.form.column, slices, formTotal)}
     </div>
   );
 }
@@ -644,7 +873,8 @@ function Visitors({ a, q }: { a: DashAnswer; q: DashQuery }) {
 /* ── Time to first contact, your numbers, per person (L5, 4.8, 4.6) ─────────── */
 
 function FirstContact({ a }: { a: DashAnswer }) {
-  const f = firstContact(a.first_contact);
+  const f = firstContactRange(a.contacts);
+  const name = { this: c.this_series, last: fill(c.before_series, { n: n(a.days.length) }) };
   return (
     <Card id="adm-d-first" title={t.first_contact.title}>
       <dl className="adm-figures">
@@ -652,7 +882,7 @@ function FirstContact({ a }: { a: DashAnswer }) {
           const m = f[w].median;
           return (
             <div key={w}>
-              <dt>{t.first_contact[w]}</dt>
+              <dt>{name[w]}</dt>
               <dd className={m === null ? "adm-figure adm-figure-text" : "adm-figure"}>
                 {m === null ? t.first_contact.none : fill(t.first_contact.hours, { n: formatHours(m) })}
               </dd>
@@ -688,11 +918,33 @@ function Mine({ a }: { a: DashAnswer }) {
   );
 }
 
-function People({ people }: { people: NonNullable<DashAnswer["people"]> }) {
+function People({
+  people,
+  status,
+}: {
+  people: NonNullable<DashAnswer["people"]>;
+  status: DashAnswer["people_status"];
+}) {
   const p = t.people;
+  const legend = LEAD_STATUSES.map((s) => ({ key: s, name: adminText.statuses[s], tone: `adm-tone-st-${s}` }));
+  const rows = (status ?? []).map((m) => ({
+    key: m.id,
+    name: m.name,
+    segments: LEAD_STATUSES.map((s) => ({
+      key: s,
+      name: adminText.statuses[s],
+      value: m[s],
+      tone: `adm-tone-st-${s}`,
+      href: leadsHref(DEFAULT_QUERY, { person: m.id, status: s }),
+      label: `${m.name}, ${adminText.statuses[s]}: ${unit("lead", m[s])}`,
+    })),
+  }));
   return (
     <Card id="adm-d-people" title={p.title} badge={p.badge}>
-      <p className="adm-note">{p.intro}</p>
+      <p className="adm-note">{p.intro_v3}</p>
+      {rows.some((r) => r.segments.some((s) => s.value > 0)) && (
+        <StackedBars rows={rows} legend={legend} summary={c.per_person.title} />
+      )}
       <div className="adm-table-wrap adm-card-table" tabIndex={0} role="group" aria-label={p.title}>
         <table className="adm-table adm-table-people">
           <thead>

@@ -548,7 +548,23 @@
       "slower": "{n} office hours slower than last week",
       "no_compare": "Nothing to compare with last week",
       "view_list": "View list",
-      "view_list_of": "{name} this week"
+      "view_list_of": "{name} this week",
+      "label_range": "Leads received in this period, by where they are now",
+      "visitors": "Visitors",
+      "visitors_hint": "People counted once a day",
+      "per100": "Leads per 100 visitors",
+      "per100_hint": "{leads} leads from {people} visitors",
+      "per100_none": "No visitors counted yet",
+      "per100_off": "Shown when the visit counter is on",
+      "received_range": "Received in this period",
+      "more_range": "{n} more",
+      "fewer_range": "{n} fewer",
+      "same_range": "No change",
+      "faster_range": "{n} office hours faster",
+      "slower_range": "{n} office hours slower",
+      "no_compare_range": "Nothing to compare yet",
+      "view_list_range": "{name} in this period",
+      "counter_off": "Counter is off"
     },
     "attention": {
       "title": "Needs attention",
@@ -638,7 +654,113 @@
         "person_other": "{n} people"
       },
       "badge_leads": "{n} leads",
-      "donut_total": "leads"
+      "donut_total": "leads",
+      "before_series": "The {n} days before",
+      "this_series": "This period",
+      "goals": {
+        "title": "Goals",
+        "replied": "Replied within one business day",
+        "booked": "Leads that booked",
+        "clients": "Closed leads that became clients",
+        "detail": "{part} of {whole}",
+        "none": "–",
+        "note": "From where each lead is now. Replied: the first call, voicemail or email within 8 office hours."
+      },
+      "countries": {
+        "title": "Visitors and leads by country",
+        "country": "Country",
+        "visitors": "Visitors",
+        "leads": "Leads",
+        "other": "Other countries",
+        "unknown": "Unknown",
+        "tip": "{name}: {visitors}, {leads}",
+        "map": "World map of visitors by country. The list under it and the table hold the same numbers.",
+        "note": "Approximate: the country comes from the visitor's internet address, which is not kept. A lead later marked spam stays in its country's count.",
+        "empty": "No visits counted in this period yet.",
+        "key_none": "No visits",
+        "key_fewer": "Fewer",
+        "key_more": "More"
+      },
+      "funnel": {
+        "title": "From visit to client",
+        "visitors": "Visitors",
+        "leads": "Leads",
+        "contacted": "Contacted",
+        "booked": "Booked",
+        "clients": "Became a client",
+        "share": "{pct} of the step before",
+        "note": "Contacted counts every lead past New. Booked counts leads now booked or closed as clients.",
+        "off_note": "Visitors appear here once the visit counter is on."
+      },
+      "sources": {
+        "title": "Visits over time",
+        "column": "Source",
+        "groups": {
+          "search": "Search",
+          "social": "Social",
+          "direct": "Direct",
+          "sites": "Other sites",
+          "other": "Other"
+        },
+        "empty": "No visits counted in this period yet."
+      },
+      "pages": {
+        "title": "Top pages",
+        "column": "Page",
+        "views": "Page views",
+        "other": "Other addresses"
+      },
+      "status_donut": {
+        "title": "Leads by status",
+        "column": "Status"
+      },
+      "grid": {
+        "title": "When leads arrive",
+        "note": "Central time. Each square shows the leads received on that weekday in that 3-hour block.",
+        "weekday": "Weekday",
+        "days": [
+          "Mon",
+          "Tue",
+          "Wed",
+          "Thu",
+          "Fri",
+          "Sat",
+          "Sun"
+        ],
+        "days_long": [
+          "Monday",
+          "Tuesday",
+          "Wednesday",
+          "Thursday",
+          "Friday",
+          "Saturday",
+          "Sunday"
+        ],
+        "blocks": [
+          "12–3 am",
+          "3–6 am",
+          "6–9 am",
+          "9 am–12 pm",
+          "12–3 pm",
+          "3–6 pm",
+          "6–9 pm",
+          "9 pm–12 am"
+        ],
+        "cell": "{day}, {block}: {n}"
+      },
+      "follow_ups": {
+        "title": "Follow-ups this week",
+        "column": "Day",
+        "series": "Follow-ups",
+        "empty": "No follow-ups planned for the next seven days.",
+        "note": "Open leads only. Select a day to see the list sorted by follow-up date."
+      },
+      "per_person": {
+        "title": "Per person, by status",
+        "column": "Person"
+      },
+      "off_sentence": "The visit counter is off, so there are no visitor numbers yet.",
+      "first_day": "No visits counted yet. They appear here from the first day the counter is on."
     },
     "people": {
       "title": "Per person",
@@ -652,7 +774,8 @@
         "overdue": "Overdue",
         "due_today": "Due today"
       },
-      "badge": "Owner only"
+      "badge": "Owner only",
+      "intro_v3": "Open leads and follow-ups of each member of the team, and their leads by status."
     },
     "recent": {
       "title": "Recent leads",
@@ -678,7 +801,8 @@
     "status": {
       "title": "Status overview",
       "row": "{name}: {count}, {pct} of the leads in this period"
-    }
+    },
+    "compare_note": "Compared with the {n} days before."
   },
   "visitors": {
     "title": "Visitors",

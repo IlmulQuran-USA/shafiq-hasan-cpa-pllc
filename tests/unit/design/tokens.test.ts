@@ -67,10 +67,27 @@ describe("DESIGN.md tokens", () => {
 describe("DESIGN.md section 14: the admin's chart colors", () => {
   const tokens = adminTokens();
 
-  it("finds the status colors and the category palette", () => {
+  it("finds the status colors, the category palette and the blue scale", () => {
     const names = tokens.map(([n]) => n);
     for (const s of ["new", "contacted", "booked", "closed", "spam"]) expect(names).toContain(`--adm-st-${s}`);
-    for (const c of ["1", "2", "3", "4", "5", "6", "none"]) expect(names).toContain(`--adm-cat-${c}`);
+    for (const c of ["1", "2", "3", "4", "5", "6", "7", "8", "none"]) expect(names).toContain(`--adm-cat-${c}`);
+    for (const s of ["1", "2", "3", "4", "5", "6", "7"]) expect(names).toContain(`--adm-seq-${s}`);
+    expect(names).toContain("--adm-funnel-1");
+  });
+
+  it("the owner's colors, exactly (Admin v3, 2026-12-17)", () => {
+    const value = Object.fromEntries(tokens.map(([n, v]) => [n, v.toLowerCase()]));
+    expect(["1", "2", "3", "4", "5", "6", "7", "8"].map((c) => value[`--adm-cat-${c}`])).toEqual(
+      ["#257de0", "#f47230", "#00b894", "#f2a600", "#ee7fac", "#008a17", "#6a4ce2", "#ec4647"],
+    );
+    expect(value["--adm-cat-none"]).toBe("#64748b");
+    expect(["new", "contacted", "booked", "closed", "spam"].map((s) => value[`--adm-st-${s}`])).toEqual(
+      ["#257de0", "#f2a600", "#008a17", "#64748b", "#ec4647"],
+    );
+    expect(["1", "2", "3", "4", "5", "6", "7"].map((s) => value[`--adm-seq-${s}`])).toEqual(
+      ["#cce3fd", "#9dc8f7", "#6aabf1", "#338ced", "#2370cd", "#1757ac", "#0e3d7e"],
+    );
+    expect(value["--adm-funnel-1"]).toBe("#84b9f3");
   });
 
   it.each(tokens)("admin.css declares %s as %s", (name, value) => {
@@ -82,7 +99,7 @@ describe("DESIGN.md section 14: the admin's chart colors", () => {
     const error = cssValue("--error");
     expect(error).toBeDefined();
     const categories = tokens.filter(([name]) => name.startsWith("--adm-cat-"));
-    expect(categories.length).toBe(7);
+    expect(categories.length).toBe(9);
     for (const [name, value] of categories) expect(norm(value), name).not.toBe(norm(error!));
   });
 

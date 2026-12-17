@@ -156,3 +156,18 @@ Local values go in `.env.local` (never committed). Deployed values are set in th
 ## npm scripts
 
 `dev`, `build` (runs the content gate first), `lint`, `typecheck`, `test` (Vitest), `e2e` (Playwright), `format`, `content:check`.
+
+## Admin world map (Admin v3)
+
+The Dashboard and the Visitors page show visitors by country on a world map. It is admin-only; no public page carries it (`tests/e2e/admin-scope.spec.ts`).
+
+- **Source:** Natural Earth 1:110m Cultural Vectors, Admin 0 – Countries, through the `world-atlas` package (2.0.2, `countries-110m.json`). Natural Earth is **public domain** (https://www.naturalearthdata.com/about/terms-of-use/): no permission and no credit are required.
+- **Script:** `scripts/world-map.mjs` (`npm run map:build`) reads it with dev dependencies only (`topojson-client`, `topojson-simplify`, `d3-geo`, `i18n-iso-countries`, all pinned). It:
+  - simplifies the shapes;
+  - leaves out Antarctica;
+  - projects to Equal Earth, 960 wide;
+  - rounds to whole numbers;
+  - writes `src/lib/admin/world-map.ts`: one path per country with its ISO 3166-1 alpha-2 code and a tooltip point (the centroid of its largest part).
+- **Delivery:** `src/lib/admin/world-map.ts` imports `"server-only"`. The page, a server component, passes the shapes to the map, a client component with no state. So the data is in the admin page's HTML, never in a browser bundle. The module is about 25 KB, 10 KB gzip; the map's markup is about 8 KB gzip.
+- **No outside request:** no tiles, no map service, no font. The map obeys the admin's nonce CSP: attributes and classes only, no `style` attribute.
+

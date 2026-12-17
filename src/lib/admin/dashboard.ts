@@ -131,7 +131,19 @@ export type DashAnswer = {
     person: string | null;
   }[];
   recent_total: number;
+  // Admin v3 (supabase/migrations/20261217074955_dashboard_v3.sql): added keys.
+  range_cards: { this: Counts; before: Counts };
+  before: DashDay[];
+  status_days: ({ day: string } & Record<"new" | "contacted" | "booked" | "closed", number>)[];
+  contacts: { period: "this" | "before"; received: string; contacted: string | null }[];
+  countries: CountryCount[];
+  sources_days: { day: string; source: string; visits: number }[];
+  pages: { path: string; views: number }[];
+  grid: { dow: number; block: number; count: number }[];
+  follow_ups: { on: string; count: number }[];
+  people_status: ({ id: string; name: string } & Record<"new" | "contacted" | "booked" | "closed", number>)[] | null;
 };
+export type CountryCount = { country: string; views: number; entries: number; people: number; leads: number };
 
 export type Unit = "day" | "week" | "month";
 export type Period = DashDay & { key: string; unit: Unit; from: string; to: string };
@@ -192,12 +204,153 @@ export function hoursChange(now: number | null, last: number | null): { dir: Dir
   return { dir: diff === 0 ? "same" : now < last ? "down" : "up", n: Math.abs(now - last) };
 }
 
+/** The number of category colors (DESIGN.md section 14); a ninth thing is "Other", grey. */
+export const CATEGORY_COLORS = 8;
+
 /**
  * A category's color, by its place in the firm's own list of options (DESIGN.md section
- * 14: the color follows the option, never its rank). "Not given", and an answer outside
- * the list (an option since removed), take the neutral: the six colors are the list's.
+ * 14: the color follows the option, never its rank). "Not given", an answer outside the
+ * list (an option since removed) and a ninth option take the neutral grey.
  */
 export function categoryTone(key: string | null, options: readonly string[]) {
   const place = key === null ? -1 : options.indexOf(key);
-  return place < 0 || place > 5 ? "adm-tone-cat-none" : `adm-tone-cat-${place + 1}`;
+  return place < 0 || place >= CATEGORY_COLORS ? "adm-tone-cat-none" : `adm-tone-cat-${place + 1}`;
 }
+
+// ── Admin v3: the new panels (docs/admin-v3-plan.md section 2) ─────────────────────
+
+/**
+ * The visit sources in at most five groups, in this fixed order (each keeps its color):
+ * search engines, social sites, typed or bookmarked, other sites, and the rest.
+ */
+export const SOURCE_GROUPS = ["search", "social", "direct", "sites", "other"] as const;
+export type SourceGroup = (typeof SOURCE_GROUPS)[number];
+const GROUP_OF: Record<string, SourceGroup> = {
+  google: "search",
+  bing: "search",
+  duckduckgo: "search",
+  yahoo: "search",
+  facebook: "social",
+  instagram: "social",
+  linkedin: "social",
+  x: "social",
+  youtube: "social",
+  direct: "direct",
+  "other-site": "sites",
+};
+export const sourceGroup = (source: string): SourceGroup => GROUP_OF[source] ?? "other";
+/** A group's color class: categories 1 to 4, and "the rest" grey. */
+export const groupTone = (g: SourceGroup) => (g === "other" ? "adm-tone-cat-none" : `adm-tone-cat-${SOURCE_GROUPS.indexOf(g) + 1}`);
+
+/** Visits a day by source group, one row a day of the range (days with none are 0). */
+export function visitsByGroup(days: DashDay[], rows: DashAnswer["sources_days"]) {
+  const byDay = new Map(days.map((d) => [d.day, Object.fromEntries(SOURCE_GROUPS.map((g) => [g, 0])) as Record<SourceGroup, number>]));
+  for (const r of rows) {
+    const day = byDay.get(r.day);
+    if (day) day[sourceGroup(r.source)] += r.visits;
+  }
+  return days.map((d) => ({ day: d.day, ...byDay.get(d.day)! }));
+}
+
+/** Time to first contact (L5) over the range and the period before, as firstContact does by week. */
+export function firstContactRange(rows: DashAnswer["contacts"], cal: OfficeCalendar = FIRM_CALENDAR) {
+  return firstContact(
+    rows.map((r) => ({ week: r.period === "this" ? "this" : "last", received: r.received, contacted: r.contacted })),
+    cal,
+  );
+}
+
+/**
+ * The three goals, each a share with its two counts (null when there is nothing to
+ * divide by): replied within one business day (8 office hours, the rule of "Needs
+ * attention"), of the range's leads that had a first contact; leads that booked (now
+ * Booked, or Closed as a client), of the range's leads; closed leads that became clients.
+ * Read from where each lead is now: the database keeps no history of a lead's status.
+ */
+export function goals(a: DashAnswer, cal: OfficeCalendar = FIRM_CALENDAR) {
+  const contacted = a.contacts.filter((r) => r.period === "this" && r.contacted !== null);
+  const inTime = contacted.filter(
+    (r) => officeMsBetween(new Date(r.received), new Date(r.contacted!), cal) <= BUSINESS_DAY_MS,
+  ).length;
+  const c = a.range_cards.this;
+  const share = (part: number, whole: number) => ({ part, whole, share: whole > 0 ? part / whole : null });
+  return {
+    replied: share(inTime, contacted.length),
+    booked: share(c.booked + c.clients, c.total),
+    clients: share(c.clients, c.closed),
+  };
+}
+
+/**
+ * From visit to client: each step with its number and its share of the step before.
+ * Contacted is every lead past New (Contacted, Booked or Closed); Booked is Booked or
+ * Closed as a client; a client is Closed as a client. Visitors only while the counter is on.
+ */
+export function funnel(a: DashAnswer, withVisitors: boolean) {
+  const c = a.range_cards.this;
+  const visitors = a.days.reduce((s, d) => s + d.people, 0);
+  const steps = [
+    ...(withVisitors ? [{ key: "visitors" as const, value: visitors }] : []),
+    { key: "leads" as const, value: c.total },
+    { key: "contacted" as const, value: c.contacted + c.booked + c.closed },
+    { key: "booked" as const, value: c.booked + c.clients },
+    { key: "clients" as const, value: c.clients },
+  ];
+  return steps.map((s, i) => ({
+    ...s,
+    ofBefore: i === 0 ? null : steps[i - 1].value > 0 ? s.value / steps[i - 1].value : null,
+  }));
+}
+
+export const UNKNOWN_COUNTRY = "ZZ";
+/** How many countries the list names before "Other" and "Unknown". */
+export const TOP_COUNTRIES = 8;
+
+/**
+ * The country rows: the eight with most visitors (then views, then leads), then "Other"
+ * (the rest added up) when there is any, then "Unknown" (ZZ) always last when it has any.
+ */
+export function countryRows(list: CountryCount[]) {
+  const known = list
+    .filter((c) => c.country !== UNKNOWN_COUNTRY)
+    .sort((x, y) => y.people - x.people || y.views - x.views || y.leads - x.leads || x.country.localeCompare(y.country));
+  const rest = known.slice(TOP_COUNTRIES);
+  const add = (rows: CountryCount[], country: string): CountryCount =>
+    rows.reduce(
+      (s, r) => ({
+        country,
+        views: s.views + r.views,
+        entries: s.entries + r.entries,
+        people: s.people + r.people,
+        leads: s.leads + r.leads,
+      }),
+      { country, views: 0, entries: 0, people: 0, leads: 0 },
+    );
+  const unknown = list.filter((c) => c.country === UNKNOWN_COUNTRY);
+  return [
+    ...known.slice(0, TOP_COUNTRIES),
+    ...(rest.length > 0 ? [add(rest, "other")] : []),
+    ...(unknown.length > 0 ? [add(unknown, UNKNOWN_COUNTRY)] : []),
+  ];
+}
+
+/** The seven steps of the blue scale (DESIGN.md section 14); 0 is "none". */
+export const SEQ_STEPS = 7;
+/** A value's step of the blue scale, 1 (lightest) to 7, against the largest; 0 for none. */
+export function seqStep(value: number, max: number) {
+  if (value <= 0 || max <= 0) return 0;
+  return Math.min(SEQ_STEPS, Math.max(1, Math.ceil((value / max) * SEQ_STEPS)));
+}
+
+/**
+ * A heat-grid square's step: six of the blue scale's seven (1, 2, 3, 5, 6, 7), as its
+ * number is written in it and neither ink reaches 4.5:1 on step 4.
+ */
+export function heatStep(value: number, max: number) {
+  if (value <= 0 || max <= 0) return 0;
+  const k = Math.min(6, Math.max(1, Math.ceil((value / max) * 6)));
+  return k <= 3 ? k : k + 1;
+}
+
+/** The Leads list for the follow-ups: open leads sorted by follow-up date, soonest first. */
+export const followUpsHref = () => leadsHref(DEFAULT_QUERY, { sort: "follow_up", dir: "asc" });

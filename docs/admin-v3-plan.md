@@ -142,6 +142,8 @@ Map data: Natural Earth 1:110m countries (public domain), projected to Equal Ear
 
 ## 8. Order of work, decisions and risks
 
+**Status (2026-12-17):** A is pull request #39, with every check green. B is on branch `dashboard-v3`.
+
 **Order:** A (migration, code, tests, docs) → CI green → B (migration, map script, charts, page, Visitors page, docs) → CI green → C (texts, look, per page) → CI green → D.
 
 **Decisions taken without the owner:**
@@ -152,6 +154,18 @@ Map data: Natural Earth 1:110m countries (public domain), projected to Equal Ear
 5. **Follow-ups this week** link to the list sorted by follow-up date (no new list filter).
 6. **The owner's colours are kept** although every-pair checks fail for two pairs and the Closed grey fails the chroma check; the relief is labels, outlines and tables (section 5).
 7. **The map is shaded, not pinned**, and countries and visits do not link (they are not leads).
+8. **Antarctica is left off the map** (no visitors; it takes a fifth of the height).
+9. **Tooltips and dimming are CSS only**: no script of our own for behaviour.
+
+**Decisions taken in B (2026-12-17):**
+10. **The number tiles count the range**, not this week, compared with the same number of days before (`range_cards`). The tiles now agree with the charts under them. "View list" opens the range's leads.
+11. **Time to first contact has no sparkline**: there is no daily series behind a median. The tile keeps its number and its change.
+12. **The funnel's steps link to the closest list.** Contacted opens Contacted, Booked opens Booked, and Became a client opens Closed. The Leads list has no filter for "past New" or "closed as a client". The note under the funnel says what each step counts.
+13. **When leads arrive is a real table**, so it needs no separate "Show as a table". Its squares do not link, because the Leads list has no weekday or hour filter. Each square shows its number. The grid uses six of the blue scale's seven steps: on step 4 neither ink reaches 4.5:1.
+14. **Top pages link to the Visitors page**, which has the full pages table. A page view is not a lead.
+15. **The Visitors page gains the map and the country rows.** It does not gain the stacked area by source, because `admin_visits` has no sources per day. The Visitors page keeps its own area chart, its tables and its 7-day range.
+16. **The pill's tint is a layer** (the color at 14% opacity under the word), not `color-mix()`. The design test allows no color function outside DESIGN.md's tokens.
+17. **The visitor charts keep their cards while the counter is off.** Each card then says so in one sentence, and the two visitor tiles say "Counter is off".
 
 **Risks:**
 - Time: C touches every admin screen. If time runs out, C is left green with what is done and what is left listed.

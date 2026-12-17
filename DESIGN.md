@@ -234,65 +234,109 @@ For the staff admin only (`/admin`). These tokens live in `src/app/admin/admin.c
 ### Tags
 
 - **"Before"** (a lead whose address wrote in before): a quiet tag on its own line under the name, and under the company when there is one, starting where the name starts, never beside it; the same place in every row, at 1440 and at 375. `--bg-secondary` background, `--color-primary` text (6.5:1), no outline, 14px, 600, `--radius`, 0 8px padding. On a hovered row (which turns `--bg-secondary`) the tag turns `--bg-primary`, so it keeps its shape. Its title and its screen-reader text say "Contacted us before". It appears only in the Leads list.
-- The status chip keeps its outline, so the tag never competes with it.
+- The status pill is rounded and tinted, with a dot; the tag is square-cornered and has no dot, so the two never look alike.
 
 ### Status colors
 
-One color per lead status, used everywhere that status appears: the card's accent line and icon tile, the dot in a status row, a bar, the status chip. Started from the chips the admin already had (New blue, Contacted navy, Closed grey, Spam red); Booked moves from a filled blue chip to its own color, the CTA orange darkened until it is readable as text.
+The owner's colors (2026-12-17, Admin v3). There is one color for each lead status, used wherever that status appears: the number tile's accent line, icon tile and sparkline, the dot and tint of a status pill, a donut slice, a stacked segment. **Text never wears a status color**: values, labels and the status's name stay in the text inks.
 
-| Token | Value | From | On white | On `--bg-secondary` |
-|---|---|---|---|---|
-| `--adm-st-new` | `#005CA1` | `--color-primary` | 6.9:1 | 6.5:1 |
-| `--adm-st-contacted` | `#102A43` | `--text-heading` | 14.6:1 | 13.7:1 |
-| `--adm-st-booked` | `#B45309` | `--color-accent`, darkened | 5.0:1 | 4.7:1 |
-| `--adm-st-closed` | `#64748B` | `--text-muted` | 4.8:1 | 4.5:1 |
-| `--adm-st-spam` | `#B42318` | `--error` | 6.6:1 | 6.2:1 |
+| Token | Value | Status | On white |
+|---|---|---|---|
+| `--adm-st-new` | `#257DE0` | New | 4.1:1 |
+| `--adm-st-contacted` | `#F2A600` | Contacted | 2.1:1 |
+| `--adm-st-booked` | `#008A17` | Booked | 4.5:1 |
+| `--adm-st-closed` | `#64748B` | Closed | 4.8:1 |
+| `--adm-st-spam` | `#EC4647` | Spam | 3.8:1 |
 
-Every status color passes 4.5:1 as text, so a chip may use it for its words. Checked with the dataviz palette validator (`validate_palette.js`, light mode) in the order the Status overview lists them: color-vision separation passes (worst neighbours Spam and Closed, ΔE 14.8 for deutan vision), normal-vision floor passes (worst ΔE 18.2), contrast passes. Booked and Spam are not neighbours anywhere and stay close to each other (ΔE 8.6), so a status is **never shown by color alone**: its name is always beside the dot, bar or tile.
+The dataviz validator (`validate_palette.js`, light mode, in this order) gives these results. Color-vision separation passes, worst ΔE 10.0. The normal-vision floor passes for neighbours, worst ΔE 20.0. Contrast warns for Contacted (2.1:1). The chroma check fails for Closed, which is meant to be grey. With `--pairs all`, the normal-vision floor fails for Closed and New (ΔE 13.6). So a status is **never shown by color alone**: its name is always beside the dot, slice, segment or tile, and every chart has its table.
 
-### Category palette (forms, services, how they heard)
+**The status pill** (it replaced the outlined chip): fully rounded, the status color at 14% under the word (a layer, so no new color value is written), an 8px dot in the color, the word in `--text-heading` (600, 14px). Every pill passes 4.5:1, because the word is always heading ink on a pale tint.
 
-Six colors in a fixed order, from the brand colors and one violet. The error red (`--error`) is not a category color: it stays for Spam and for errors. Each option takes the color of its place in the firm's own list of options (`content/site.json`), so a category keeps its color when another one is filtered out or has no leads. "Not given", and an answer that is not in the list (an option since removed), take the neutral.
+### Category palette (forms, services, how they heard, sources, goals)
 
-| Order | Token | Value | From | On white |
-|---|---|---|---|---|
-| 1 | `--adm-cat-1` | `#005CA1` | `--color-primary` | 6.9:1 |
-| 2 | `--adm-cat-2` | `#B45309` | `--color-accent`, darkened | 5.0:1 |
-| 3 | `--adm-cat-3` | `#019DD6` | `--color-tertiary` | 3.1:1 |
-| 4 | `--adm-cat-4` | `#6D28D9` | a violet, new to the admin | 7.1:1 |
-| 5 | `--adm-cat-5` | `#0076BE` | `--color-secondary` | 4.8:1 |
-| 6 | `--adm-cat-6` | `#102A43` | `--text-heading` | 14.6:1 |
-| neutral | `--adm-cat-none` | `#64748B` | `--text-muted` | 4.8:1 |
+The owner's eight colors, in a fixed order. Each option takes the color of its place in the firm's own list (`content/site.json`), never its rank, so a category keeps its color when another one is filtered out or has no leads. A ninth option, "Not given", and an answer that is not in the list all take the grey.
 
-Each passes 3:1 against white (WCAG 1.4.11, graphics). Bars are sorted by count, so any two colors may sit side by side: the validator (light mode) is run on every pair, not only neighbours in this order. Color-vision separation passes for every pair (worst 4 and 5, ΔE 8.1 for deutan vision; the violet's worst against any other color); contrast passes. The normal-vision floor fails for one pair, 1 and 5 (two blues, ΔE 8.2), which can be neighbours only among services; their names and values are always beside the bars. It flags navy (6) for lightness and chroma: navy is the deliberately dark slot and is never next to blue (1). `--color-tertiary` (3) is never used for text (section 3). A series is never told apart by color alone: every bar carries its name and value, every donut has a legend with name, count and percent, and the two series of a line or area chart differ by marker shape and a legend.
+| Order | Token | Value | On white |
+|---|---|---|---|
+| 1 | `--adm-cat-1` | `#257DE0` | 4.1:1 |
+| 2 | `--adm-cat-2` | `#F47230` | 2.9:1 |
+| 3 | `--adm-cat-3` | `#00B894` | 2.5:1 |
+| 4 | `--adm-cat-4` | `#F2A600` | 2.1:1 |
+| 5 | `--adm-cat-5` | `#EE7FAC` | 2.5:1 |
+| 6 | `--adm-cat-6` | `#008A17` | 4.5:1 |
+| 7 | `--adm-cat-7` | `#6A4CE2` | 5.6:1 |
+| 8 | `--adm-cat-8` | `#EC4647` | 3.8:1 |
+| Other | `--adm-cat-none` | `#64748B` | 4.8:1 |
+
+The validator (light mode) passes neighbours in this order on every check, with contrast warnings for 2 to 5 (2.0 to 2.9:1 on white). With `--pairs all` it fails color vision for 6 and 2 (ΔE 3.6) and normal vision for 8 and 2 (ΔE 9.4). The owner chose these colors, and they are kept. The relief is that a mark never stands alone: every bar carries its name and value, every donut has a legend with name, count and percent, every stacked chart has a legend, and every chart has "Show as a table". The error red (`--error`) is not a category color.
+
+**Visit sources** use five groups, always in this order and color: Search (1), Social (2), Direct (3), Other sites (4) and Other (grey). **The goals** are Replied in time (1), Booked (the Booked color) and Became clients (7). **The number tiles** are: the four statuses in their colors, All leads (7), Time to first contact (3), Visitors (2) and Leads per 100 visitors (5).
+
+### Blue scale (magnitude: the map, the heat grid, the funnel)
+
+One hue, from light to dark. A step that is not used is drawn in `--bg-secondary`.
+
+| Step | Token | Value | On white |
+|---|---|---|---|
+| 1 | `--adm-seq-1` | `#CCE3FD` | 1.3:1 |
+| 2 | `--adm-seq-2` | `#9DC8F7` | 1.7:1 |
+| 3 | `--adm-seq-3` | `#6AABF1` | 2.4:1 |
+| 4 | `--adm-seq-4` | `#338CED` | 3.4:1 |
+| 5 | `--adm-seq-5` | `#2370CD` | 4.9:1 |
+| 6 | `--adm-seq-6` | `#1757AC` | 7.0:1 |
+| 7 | `--adm-seq-7` | `#0E3D7E` | 10.6:1 |
+| Funnel start | `--adm-funnel-1` | `#84B9F3` | 2.1:1 |
+
+With `--ordinal`, the validator passes for monotone lightness, step gaps and a single hue. It fails for the light end: step 1 is 1.3:1 on white. This is relief by design. Every country has a 0.75px `--border-color` outline, a country with no visits is `--bg-secondary`, and the numbers sit beside the map and in its table. **The heat grid** writes each number in its square: heading ink on steps 1 to 3, inverse ink on 5 to 7. It never uses step 4, because neither ink reaches 4.5:1 on it. **The funnel** starts at `#84B9F3`, never lighter, and darkens one step for each stage (3, 4, 5 and 6).
 
 ### Tints
 
-Icon tiles and area fills use the same colors at low strength, not new colors: a tile is the color at 12% opacity over `--bg-primary` (a layer under the icon, so no new color value is written); an area under a line is an SVG gradient of the series color from 24% to 2% opacity. Bar tracks are `--bg-secondary`.
+Icon tiles, the pill and area fills use the colors at low strength, not new colors. A tile is the color at 12% opacity over `--bg-primary`. A pill is the color at 14%. A stacked area is the full color with a 2px `--bg-primary` edge. Bar, ring and funnel tracks are `--bg-secondary`.
 
 ### Cards
 
 - **Card:** `--bg-primary`, 1px `--border-color`, `--radius-card`, `--shadow`, 20px padding (16px on phones).
 - **Card head:** the title (Lato 700, 16px, `--text-heading`) on the left, a small badge on the right (`--bg-secondary`, `--text-body`, 13px, 600, `--radius`), a 1px `--border-color` rule under it, 16px below.
-- **Metric card:** a 3px accent line across the top in its color (a status card in its status color; All leads in `--adm-cat-3`, Time to first contact in `--adm-cat-5`); a 40px icon tile (`--radius`, the tint, the icon in the color) beside the number (Lato 700, 32px, tabular figures); the label above in small UPPERCASE (13px, 700, letter spacing 0.6px, `--text-body`); one helper line (14px, `--text-muted`); the change against last week as an arrow icon and words ("3 more than last week"); "View list" as a link.
-- **Numbers** everywhere in tabular figures (`font-variant-numeric: tabular-nums`). **No text under 12px**, axis labels included (12px, `--text-muted`).
+- **Number tile:** a 3px accent line across the top in its color, then:
+  - a 40px icon tile (`--radius`, the tint, the icon in the color) beside the number (Lato 700, 32px, tabular figures);
+  - the label above, in small UPPERCASE (13px, 700, letter spacing 0.6px, `--text-body`);
+  - a 2px sparkline in its color over the range (no axis, hidden from screen readers);
+  - one helper line (14px, `--text-muted`);
+  - the change against the same number of days before, as an arrow, a number and a word ("3 more", "No change");
+  - "View list" as a link, on the tiles that count leads.
+  - With the visit counter off, the two visitor tiles say "Counter is off".
+- **Numbers** everywhere use tabular figures (`font-variant-numeric: tabular-nums`). **No text is under 12px**, axis labels included (12px, `--text-muted`).
 
 ### Charts
 
-- Our own SVG, drawn on the server: attributes and classes only, no `style` attribute, no script needed to read them. Grid lines 1px `--border-color`, dashed; the axis line `--text-muted`.
-- **Columns** in the first category color (they count leads of every status), with 4px rounded tops and at least a 2px gap; whole-number y ticks; the value appears on hover and on keyboard focus; each column links to its list. The plot fills the height of its card (at least 220px), so Leads over time is as tall as the stack beside it with no empty area under the chart.
-- **X-axis labels** never overlap: about seven on a chart, about four on a chart narrower than 480px, the last one always, and a label too close to the last left out.
-- **Bars:** an 8px rounded track, the name on the left and the value on the right above it; sorted by count, largest first, with the firm's catch-all option ("Other") and "Not given" always last. A bar above zero is at least 12px long, never a dot.
-- **Rows that are links** (a status row, a legend entry, a bar): the whole row is one link, but only the name looks like a link (`--link-color`; underlined when the row is hovered or has keyboard focus); the count and percent are plain figures.
-- **Donut:** 26px ring, a 2px white gap between segments, the total in its centre, a legend under it (marker, name, count, percent).
-- **Area:** the line 2px, the gradient under it, markers 8px; two series differ by marker shape (circle, square) and the legend; whole-number y ticks from 0, as the columns have.
-- Every chart keeps a "Show as a table" disclosure with the same numbers.
+- **How they are drawn:** our own SVG, drawn on the server, with attributes and classes only. There is no `style` attribute, no chart library and no script needed to read them. Grid lines are 1px `--border-color`, dashed. The axis line is `--text-muted`. There is **one axis only**, never two scales.
+- **Marks:** lines are 2px, markers at least 8px, bar and column ends rounded 4px. Touching fills have a 2px `--bg-primary` gap (stacked segments, stacked areas, donut slices).
+- **Legends:** a chart with two or more series has a legend (marker, then the name in `--text-body`). Hovering a legend entry of the stacked area dims the other series (CSS `:has()`, no script).
+- **Hover and focus:** both show a tooltip (an SVG `<text>` shown by CSS). Line and area charts show a dashed crosshair at the point in time.
+- **Columns** are in the first category color, with whole-number y ticks. Leads over time adds the days before as a grey 2px line with 8px markers, on the same axis. Each column links to its leads.
+- **Bars:** an 8px rounded track, the name on the left and the value on the right above it. Bars are sorted by count, largest first, with the firm's catch-all option ("Other") and "Not given" always last. A bar above zero is at least 12px long.
+- **Donut:** a 26px ring, the total in its centre, a legend under it (marker, name, count, percent).
+- **Rings (Goals):** an 8px ring on `--bg-secondary`, the percent in its centre, the name and "x of y" beside it. "–" when there is nothing to divide by.
+- **Funnel:** one 20px bar for each stage, as wide as its number against the first stage. The name, the number and its share of the stage before are written as text. A stage of leads opens its list.
+- **Map:** Equal Earth, Natural Earth 1:110m (public domain), without Antarctica. It is shaded in the blue scale by visitors, with no pins and no links. A country with visits is a tab stop, and its tooltip gives its name, visitors and leads. Beside the map are the top eight countries, then "Other", then "Unknown" (always last). Each row has a name, a bar, the visitors and the leads.
+- **Heat grid:** a real table of weekdays × eight 3-hour blocks in Central time, each square shaded and numbered.
+- **Rows that are links** (a legend entry, a bar, a recent lead): the whole row is one link, but only the name looks like a link (`--link-color`; underlined on hover or keyboard focus). The counts and percents are plain figures.
+- Every chart keeps a "Show as a table" disclosure with the same numbers. An empty range, a first day with no visits, and the counter while off each show one plain sentence instead of a chart.
 
 ### Layout
 
-- At 1440: the metric cards in one row; Leads over time (wide) beside Status overview and Needs attention (stacked); By form, By service and How they heard; Visitors and Visitors to leads, or a slim notice across the row while the visit counter is off; Per person (wide, owner only) beside Time to first contact and Your numbers (stacked), or those two side by side for staff; Recent leads.
-- No card is more than a third empty: cards of a row share a height only when their content is close; otherwise each keeps its own.
-- Phones (375): one column, metric cards two a row. Recent leads in two lines a lead (name and status; then date and form); Per person as the name, then its three numbers on one line with short labels.
+- **At 1440, top to bottom** (twelve columns):
+  1. the head: the title, the range switch, and "Compared with the {n} days before";
+  2. eight number tiles, four a row;
+  3. Leads over time (8 columns) and Goals (4);
+  4. Visitors and leads by country (8) and From visit to client (4);
+  5. Visits over time (8) and Top pages (4);
+  6. Leads by status, By service, How they heard and By form (3 each);
+  7. When leads arrive (8) and Follow-ups this week (4);
+  8. Needs attention, Time to first contact and Your numbers (4 each);
+  9. Per person (owner only);
+  10. Recent leads.
+- **Under 1100px:** one column. **Phones (375):** number tiles two a row, and nothing scrolls sideways except a table inside its own frame. Recent leads take two lines a lead.
 
 ### Motion
 

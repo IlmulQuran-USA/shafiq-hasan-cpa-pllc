@@ -93,7 +93,7 @@ Migrations: `20261207123859_init_leads.sql` (applied, never edited), `2026120908
 | `admin_audit_log(page, person, action, lead, from, to, check)` | owners only: the log with filters (dates in Central time), the people list, and the check of both chains (the log and, since Stage 3, the notes) when `check` is true | `view_audit` (with the filters) |
 | `admin_chain_entry(entry, note)` | Stage 8, owners only: the stored fingerprint of one log entry and/or one note by number (a deleted lead's note keeps its place), to compare with a Monday record email; null for a number not in the chain; never an entry's content | `view_audit {fingerprint: {entry, note}}` |
 | `admin_visits(from, to)` | Stage 6: the visit counts of a range (at most 400 days), owner and staff; since Admin v3 also `countries` (each country's views, entries, people and leads, largest first) | `view_visitors` |
-| `admin_dashboard(…)` | Stage 7: the Dashboard's numbers in one read; the per-person table for owners only | `view_dashboard` |
+| `admin_dashboard(…)` | Stage 7: the Dashboard's numbers in one read; the per-person table for owners only. Admin v3 (`…_dashboard_v3.sql`) only adds keys: `range_cards`, `before`, `status_days`, `contacts`, `countries`, `sources_days`, `pages`, `grid` (weekday × 3-hour block, Central), `follow_ups` (next 7 days), `people_status` (owners only) | `view_dashboard` |
 | `admin_my_activity(page)` | the caller's own rows only, 50 a page | `view_activity` |
 | `is_staff_mfa()` | the gate below | — |
 

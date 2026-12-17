@@ -1,3 +1,5 @@
+import fs from "node:fs";
+import path from "node:path";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { inTx, openDb, type Identity, type Tx } from "./harness";
 
@@ -337,6 +339,150 @@ describe(`C11, 4.1 to 4.8: the Dashboard (admin_dashboard) (${ENGINE})`, () => {
         expect(await tx.code(`select public.admin_dashboard(${args})`), args).toBe("22023");
       }
       expect(await newLog(tx)).toEqual([]);
+    });
+  });
+});
+
+/*
+ * Admin v3, pull request B (supabase/migrations/20261217074955_dashboard_v3.sql): the
+ * function only adds keys. The Stage 7 function is created again under another name, in
+ * this test's transaction (rolled back), and both answer for the same rows: every old
+ * key is identical.
+ */
+const V3_KEYS = [
+  "before",
+  "contacts",
+  "countries",
+  "follow_ups",
+  "grid",
+  "pages",
+  "people_status",
+  "range_cards",
+  "sources_days",
+  "status_days",
+];
+const STAGE7 = (() => {
+  const sql = fs.readFileSync(path.join(process.cwd(), "supabase/migrations/20261211205529_admin_v2_dashboard.sql"), "utf8");
+  return sql
+    .slice(sql.indexOf("create or replace function public.admin_dashboard("), sql.indexOf("$$;") + 3)
+    .replace("create or replace function public.admin_dashboard(", "create function public.zz_stage7_dashboard(");
+})();
+
+async function withStage7(tx: Tx) {
+  await tx.as({ role: "postgres" });
+  await tx.q(STAGE7);
+  await tx.q("grant create on schema public to lead_admin");
+  await tx.q("alter function public.zz_stage7_dashboard(date, date, timestamptz, date, text, text, text) owner to lead_admin");
+  await tx.q("revoke create on schema public from lead_admin");
+  await tx.q("grant execute on function public.zz_stage7_dashboard(date, date, timestamptz, date, text, text, text) to authenticated");
+}
+
+type V3 = Answer & {
+  range_cards: { this: Counts; before: Counts };
+  before: { day: string; leads: number; visits: number; people: number }[];
+  status_days: { day: string; new: number; contacted: number; booked: number; closed: number }[];
+  contacts: { period: "this" | "before"; received: string; contacted: string | null }[];
+  countries: { country: string; views: number; entries: number; people: number; leads: number }[];
+  sources_days: { day: string; source: string; visits: number }[];
+  pages: { path: string; views: number }[];
+  grid: { dow: number; block: number; count: number }[];
+  follow_ups: { on: string; count: number }[];
+  people_status: { id: string; name: string; new: number; contacted: number; booked: number; closed: number }[] | null;
+};
+
+describe(`Admin v3 B: admin_dashboard only adds keys (${ENGINE})`, () => {
+  it("every key of the Stage 7 answer is unchanged, for the owner and for staff, with and without a filter", async () => {
+    await inTx(db, async (tx) => {
+      await seed(tx);
+      await withStage7(tx);
+      for (const who of [as(OWNER, "aal2"), as(STAFF, "aal2")]) {
+        for (const f of [{}, { form: "contact" }, { service: "Payroll" }, { heard: "" }] as Filter[]) {
+          await tx.as(who);
+          const params = [f.form ?? null, f.service ?? null, f.heard ?? null];
+          const [{ a }] = await tx.q<{ a: Record<string, unknown> }>(
+            `select public.admin_dashboard(${ARGS}, $1, $2, $3) as a`,
+            params,
+          );
+          const [{ b }] = await tx.q<{ b: Record<string, unknown> }>(
+            `select public.zz_stage7_dashboard(${ARGS}, $1, $2, $3) as b`,
+            params,
+          );
+          expect(Object.keys(a).sort()).toEqual([...Object.keys(b), ...V3_KEYS].sort());
+          for (const k of V3_KEYS) delete a[k];
+          expect(a).toEqual(b);
+        }
+      }
+    });
+  });
+
+  it("the range's tiles, the period before, the sparklines and the contacts", async () => {
+    await inTx(db, async (tx) => {
+      await seed(tx);
+      // One lead in the period before (40 days ago, inside the 30 days before the range).
+      await tx.q(
+        `insert into public.leads (created_at, form, first_name, email, status)
+         values (now() - interval '40 days', 'contact', 'Old', 'old@example.test', 'contacted')`,
+      );
+      const a = (await dash(tx, as(OWNER, "aal2"))) as V3;
+      expect(a.range_cards.this).toEqual({ new: 2, contacted: 2, booked: 1, closed: 2, clients: 1, spam: 2, total: 7 });
+      expect(a.range_cards.before).toEqual({ new: 0, contacted: 1, booked: 0, closed: 0, clients: 0, spam: 0, total: 1 });
+      expect(a.before).toHaveLength(a.days.length);
+      expect(a.before.at(-1)!.day < a.days[0].day).toBe(true);
+      expect(a.before.reduce((n, d) => n + d.leads, 0)).toBe(1);
+      expect(a.status_days).toHaveLength(a.days.length);
+      const sum = (k: "new" | "contacted" | "booked" | "closed") => a.status_days.reduce((n, d) => n + d[k], 0);
+      expect([sum("new"), sum("contacted"), sum("booked"), sum("closed")]).toEqual([2, 2, 1, 2]);
+      expect(a.contacts.filter((c) => c.period === "this")).toHaveLength(7);
+      expect(a.contacts.filter((c) => c.period === "before")).toHaveLength(1);
+      expect(a.contacts.filter((c) => c.contacted !== null)).toHaveLength(1);
+    });
+  });
+
+  it("countries, visits by source, pages, the weekday grid and the follow-ups", async () => {
+    await inTx(db, async (tx) => {
+      await seed(tx);
+      await tx.q(`insert into public.visits_daily (day, path, source, views, entries) values (${TODAY}, '/contact', 'facebook', 2, 1)`);
+      await tx.q(
+        `insert into public.visits_country_daily (day, country, views, entries, people, leads)
+         values (${TODAY}, 'US', 6, 3, 2, 1), (${TODAY}, 'ZZ', 1, 1, 0, 0), (${TODAY} - 60, 'CA', 9, 9, 9, 0)`,
+      );
+      await tx.q(`update public.leads set follow_up_on = ${TODAY} + 6 where id = $1`, [L1]);
+      const a = (await dash(tx, as(STAFF, "aal2"))) as V3;
+      expect(a.countries).toEqual([
+        { country: "US", views: 6, entries: 3, people: 2, leads: 1 },
+        { country: "ZZ", views: 1, entries: 1, people: 0, leads: 0 },
+      ]);
+      expect(a.sources_days.map(({ source, visits }) => ({ source, visits }))).toEqual([
+        { source: "facebook", visits: 1 },
+        { source: "google", visits: 3 },
+      ]);
+      expect(a.pages).toEqual([
+        { path: "/", views: 5 },
+        { path: "/contact", views: 2 },
+      ]);
+      expect(a.grid.reduce((n, g) => n + g.count, 0)).toBe(7);
+      for (const g of a.grid) {
+        expect(g.dow).toBeGreaterThanOrEqual(1);
+        expect(g.dow).toBeLessThanOrEqual(7);
+        expect(g.block).toBeGreaterThanOrEqual(0);
+        expect(g.block).toBeLessThanOrEqual(7);
+      }
+      expect(a.follow_ups).toHaveLength(7);
+      expect(a.follow_ups[0].on).toBe(a.today);
+      // L3 (booked) is due today; L1 (new) in six days; L2's date is yesterday (overdue, not here).
+      expect(a.follow_ups.map((d) => d.count)).toEqual([1, 0, 0, 0, 0, 0, 1]);
+      expect(a.people_status).toBeNull();
+    });
+  });
+
+  it("per person by status goes to the owner only", async () => {
+    await inTx(db, async (tx) => {
+      await seed(tx);
+      const a = (await dash(tx, as(OWNER, "aal2"))) as V3;
+      expect(a.people_status).toEqual([
+        { id: OWNER, name: "Owner One", new: 0, contacted: 0, booked: 1, closed: 0 },
+        { id: STAFF, name: "Staff One", new: 0, contacted: 2, booked: 0, closed: 1 },
+      ]);
     });
   });
 });

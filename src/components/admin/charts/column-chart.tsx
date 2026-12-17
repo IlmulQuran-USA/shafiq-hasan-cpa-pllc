@@ -21,6 +21,8 @@ export type Column = {
   href: string;
   /** The accessible name, for example "Dec 3: 4 leads". */
   label: string;
+  /** The same place in the period before (Admin v3), drawn as a line on the same axis. */
+  before?: number;
 };
 
 const AXIS = 28; // the x-axis row, in step with .adm-cols-x in admin.css
@@ -34,8 +36,21 @@ const pct = (v: number) => `${v.toFixed(3)}%`;
  * The plot fills the height it is given (at least 220px, see .adm-cols), so positions are
  * percentages both ways. Attributes and classes only.
  */
-export function ColumnChart({ columns, summary }: { columns: Column[]; summary: string }) {
-  const { top, ticks } = niceScale(Math.max(0, ...columns.map((c) => c.value)));
+export function ColumnChart({
+  columns,
+  summary,
+  legend,
+  tone,
+}: {
+  columns: Column[];
+  summary: string;
+  /** With a line for the period before: the two series' names, shown as a legend. */
+  legend?: { current: string; before: string };
+  /** The columns' color class (default: the first category color). */
+  tone?: string;
+}) {
+  const withLine = columns.some((c) => c.before !== undefined);
+  const { top, ticks } = niceScale(Math.max(0, ...columns.flatMap((c) => [c.value, c.before ?? 0])));
   const count = Math.max(1, columns.length);
   const slot = 100 / count;
   const width = slot * (count > 20 ? 0.7 : 0.56);
@@ -45,8 +60,29 @@ export function ColumnChart({ columns, summary }: { columns: Column[]; summary: 
     anchor(i) === "start" ? slot * i : anchor(i) === "end" ? slot * (i + 1) : slot * i + slot / 2;
   const shown = ticksShown(columns.length);
 
+  const line = withLine
+    ? columns.map((c, i) => `${(slot * i + slot / 2) * 10},${(y(c.before ?? 0) * 10).toFixed(1)}`).join(" L")
+    : "";
+
   return (
-    <div className="adm-cols">
+    <div className={`adm-cols${tone ? ` ${tone}` : ""}${legend ? " adm-cols-legend" : ""}`}>
+      {legend && withLine && (
+        <ul className="adm-chart-legend adm-cols-key">
+          <li>
+            <svg width="12" height="12" aria-hidden="true" focusable="false" className="adm-key-col">
+              <rect x="1" y="1" width="10" height="10" rx="2" />
+            </svg>
+            {legend.current}
+          </li>
+          <li>
+            <svg width="16" height="12" aria-hidden="true" focusable="false" className="adm-key-line">
+              <line x1="0" x2="16" y1="6" y2="6" />
+              <circle cx="8" cy="6" r="4" />
+            </svg>
+            {legend.before}
+          </li>
+        </ul>
+      )}
       <div className="adm-axis-y" aria-hidden="true">
         {[...ticks].reverse().map((t) => (
           <span key={t}>{n(t)}</span>
@@ -79,9 +115,31 @@ export function ColumnChart({ columns, summary }: { columns: Column[]; summary: 
               <text className="adm-chart-tip" x={pct(at(i))} y={pct(y(c.value))} dy="-8" textAnchor={anchor(i)}>
                 {n(c.value)}
               </text>
+              {c.before !== undefined && (
+                <text
+                  className="adm-chart-tip adm-chart-tip-before"
+                  x={pct(at(i))}
+                  y={pct(y(c.before))}
+                  dy="22"
+                  textAnchor={anchor(i)}
+                >
+                  {n(c.before)}
+                </text>
+              )}
             </a>
           );
         })}
+        {withLine && (
+          // The period before: a 2px line with 8px markers, on the same axis (one axis only).
+          <g className="adm-cols-line" aria-hidden="true">
+            <svg x="0" y="0" width="100%" height="100%" viewBox="0 0 1000 1000" preserveAspectRatio="none">
+              <path d={`M${line}`} vectorEffect="non-scaling-stroke" />
+            </svg>
+            {columns.map((c, i) => (
+              <circle key={c.key} cx={pct(slot * i + slot / 2)} cy={pct(y(c.before ?? 0))} r="4" />
+            ))}
+          </g>
+        )}
       </svg>
       <svg className="adm-cols-x" width="100%" height={AXIS} aria-hidden="true" focusable="false">
         {columns.map((c, i) => {

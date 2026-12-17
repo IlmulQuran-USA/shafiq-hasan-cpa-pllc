@@ -10,7 +10,8 @@ test.describe.configure({ timeout: 180_000 });
  * Admin v2, Stage 6: the Visitors page (docs/admin-v2-plan.md C11, F, I). Owner and staff
  * see it; viewing it is logged (view_visitors). The stand-in holds counts for the last
  * 330 days (tests/e2e/stubs/supabase-admin.mjs): the last 7 days are 161 visits, 144
- * people and 366 page views. staff@example.test is the owner; helper@example.test is staff.
+ * people and 366 page views, by country (US first, then CA, BD, GB, IN; the rest
+ * unknown). staff@example.test is the owner; helper@example.test is staff.
  */
 
 const v = t.visitors;
@@ -57,6 +58,21 @@ test("staff: Visitors from the menu, the chosen period's counts, pages and sourc
   await expect(pages.locator("tbody th").filter({ hasText: v.pages.other })).toHaveCount(1);
   const sources = page.getByRole("region", { name: v.sources.title });
   await expect(sources.locator("tbody th").first()).toHaveText(v.sources.names.google);
+  // By country (Admin v3): the same map and rows as the Dashboard. The stand-in's visitors
+  // are mostly in the United States; "Unknown" is always the last row.
+  const k = t.dashboard.charts.countries;
+  const countries = page.getByRole("region", { name: k.title });
+  await expect(countries.locator("svg.adm-map")).toHaveCount(1);
+  await expect(countries.locator("svg.adm-map [style]")).toHaveCount(0);
+  await expect(countries.getByText(k.note)).toBeVisible();
+  await expect(countries.locator(".adm-geo-name").first()).toHaveText("United States");
+  await expect(countries.locator(".adm-geo-name").last()).toHaveText(k.unknown);
+  // A shaded country is a tab stop; keyboard focus shows its name and numbers.
+  const us = countries.locator(".adm-map-pt[aria-label^='United States']");
+  await expect(us.locator(".adm-map-tip")).toBeHidden();
+  await us.focus();
+  await expect(us.locator(".adm-map-tip")).toBeVisible();
+  await expect(us.locator(".adm-map-tip")).toHaveText(/^United States: [\d,]+ (person|people), [\d,]+ leads?$/);
   // The chart's x-axis labels never overlap (fewer on a narrow chart).
   await page.goto("/admin/visitors?range=30");
   const labels = page.locator("main .adm-visits-days .adm-chart-svg text.adm-chart-tick:visible");

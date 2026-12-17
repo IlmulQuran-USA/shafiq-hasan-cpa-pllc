@@ -65,6 +65,8 @@ const KEPT = [
   "daily_job_retention",
   "is_owner_mfa",
   "is_staff_mfa",
+  // Admin v3 A: a stored lead's country (the visit counter's token).
+  "record_lead_country",
   "record_visit",
   "run_daily_job",
   "settings_add_template",

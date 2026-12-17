@@ -122,7 +122,7 @@ So, as the brief requires: every mark has its name and number beside it or a leg
 
 ## 6. Files, per pull request
 
-**A:** `supabase/migrations/…_visits_by_country.sql`; `src/lib/visits/country.ts` (new), `request.ts`, `record.ts`, `lead-country.ts` (new); `src/actions/submit-lead.ts`; `tests/db/visits-country.test.ts` (new), `tests/unit/visits/*` (country, request, record, lead), `tests/e2e/stubs/supabase-admin.mjs`; `docs/05-DATABASE.md`, `docs/06-SECURITY.md`, `docs/runbooks/visit-counter-on.md`, `docs/firm/third-party-services.md`, `docs/10-OPEN-ITEMS.md`, this plan.
+**A:** `supabase/migrations/…_visits_by_country.sql`; `src/lib/visits/country.ts` (new), `request.ts`, `record.ts` (gains `recordLeadCountry`, beside `recordVisit`, so the token is still read by one writer); `src/actions/submit-lead.ts`; `tests/db/visits-country.test.ts` (new), `tests/unit/visits/*` (country, route), `tests/unit/forms/submit-lead.test.ts`, `tests/e2e/stubs/supabase-admin.mjs`; `docs/05-DATABASE.md`, `docs/06-SECURITY.md`, `docs/runbooks/visit-counter-on.md`, `docs/firm/third-party-services.md`, `docs/10-OPEN-ITEMS.md`, this plan.
 
 **B:** `supabase/migrations/…_dashboard_v3.sql`; `scripts/world-map.mjs` (new, dev dependencies only) and its output `src/lib/admin/world-map.ts` (server-only data); `src/components/admin/charts/*` (new: map, rings, funnel, heat grid, stacked area, sparkline, combo columns + line, stacked bars; changed: donut, bars, panel); `src/lib/admin/dashboard.ts`; `src/app/admin/(protected)/page.tsx`, `visitors/page.tsx`; `src/app/admin/admin.css`; `content/admin.json`; DESIGN.md §14; tests (unit, db, e2e), the e2e stand-in.
 

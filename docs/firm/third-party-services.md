@@ -22,7 +22,7 @@ For the firm, to write the Privacy Policy's "Third-party services" paragraph in 
 - **No fonts or scripts from Google at visit time.** The site's fonts are stored with the site itself.
 - **No map on the Contact page yet.** If the firm adds the optional map later, it stays closed until the visitor chooses "Show map"; only then does the visitor's browser contact Google Maps. The policy would then need to mention it.
 - **No booking calendar.** The firm has no booking link today.
-- **The site's own visit counter is off.** If the firm turns it on, its facts are in `docs/runbooks/visit-counter-on.md`, section 1, and the Privacy Policy needs a paragraph about it first.
+- **The site's own visit counter is off.** If the firm turns it on, its facts are in `docs/runbooks/visit-counter-on.md`, section 1, and the Privacy Policy needs a paragraph about it first. Since Admin v3 the counter also counts visitors by country (a count per day, from the country Vercel works out from the IP address; no address is stored). The owner's reading, 2026-12-17: the Privacy Policy's words "pages visited, device type and approximate location" cover a country count, so the policy is not changed for it.
 
 ## 4. For the firm's staff only (not visitors)
 

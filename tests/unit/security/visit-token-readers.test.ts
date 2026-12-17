@@ -4,7 +4,8 @@ import { describe, expect, it } from "vitest";
 
 /*
  * The visit counter's token (docs/admin-v2-plan.md G2, L7): read only in src/lib/visits/,
- * reached only from the /v route, and never from a page or a browser bundle. The counter
+ * reached only from the /v route and the lead form's action (a stored lead's country, Admin
+ * v3), and never from a page or a browser bundle. The counter
  * never touches the secret key.
  */
 
@@ -40,7 +41,9 @@ describe("who can reach VISIT_TOKEN", () => {
     const visits = all.filter((f) => rel(f).startsWith("src/lib/visits/"));
     for (const f of visits) expect(code(f), rel(f)).not.toMatch(/from\s+["']\.\.?\/(?![^"']*\.json["'])/);
     expect(importers("env")).toEqual(["src/lib/visits/record.ts"]);
-    expect(importers("record")).toEqual(["src/app/v/route.ts"]);
+    // The writer: the /v route (page views) and the lead form's action (a stored lead's
+    // country, Admin v3). Both call it after the answer has gone; neither reads the token.
+    expect(importers("record")).toEqual(["src/actions/submit-lead.ts", "src/app/v/route.ts"]);
     for (const f of ["env.ts", "record.ts", "request.ts", "visitor.ts"]) {
       expect(code(path.join(SRC, "lib/visits", f)), f).toMatch(/^import "server-only";/);
     }

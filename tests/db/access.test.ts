@@ -827,6 +827,9 @@ describe("rights", () => {
         { role: "anon", fn: "public.daily_job_lead_numbers" },
         // After v2 (P4): the retention rule's daily run, with the same token check.
         { role: "anon", fn: "public.daily_job_retention" },
+        // Admin v3 (A): a stored lead's country, called by the lead form's action with the
+        // publishable key; it refuses without the counter's token, like record_visit.
+        { role: "anon", fn: "public.record_lead_country" },
         // Stage 6: the visit counter's writer, called by the server's /v route with the
         // publishable key; it refuses without the server's token (L7).
         { role: "anon", fn: "public.record_visit" },
@@ -944,11 +947,13 @@ describe("rights", () => {
         "staff",
         // Stage 6: the Visitors page (admin_visits) reads the counts, and only reads them.
         "visit_days",
+        // Admin v3 (A): and the counts by country, the same way.
+        "visits_country_daily",
         "visits_daily",
       ]);
       expect(
         await tx.q(
-          `select t from unnest(array['public.visits_daily', 'public.visit_days']) t
+          `select t from unnest(array['public.visits_daily', 'public.visit_days', 'public.visits_country_daily']) t
            where has_table_privilege('lead_admin', t, 'INSERT') or has_table_privilege('lead_admin', t, 'UPDATE')
               or has_table_privilege('lead_admin', t, 'DELETE') or has_table_privilege('lead_admin', t, 'TRUNCATE')`,
         ),

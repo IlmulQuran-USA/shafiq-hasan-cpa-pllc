@@ -70,7 +70,8 @@ test("My activity: only my own rows, newest first, and the view itself is logged
   await expect(page).toHaveURL(/\/admin\/activity$/);
   await expect(page.getByRole("heading", { level: 1, name: t.activity.title })).toBeVisible();
   const log = page.getByRole("table");
-  await expect(log.getByRole("row").nth(1)).toContainText(t.actions.view_activity);
+  // Admin v3 C: each day starts with a heading row; the newest line follows it.
+  await expect(log.locator("tbody tr:not(.adm-day-row)").first()).toContainText(t.actions.view_activity);
   await expect(log).toContainText(t.actions.view_lead);
   await expect(log).toContainText(t.actions.view_list);
   // No person column: every row is mine. Another person's rows (the owner's audit views) never show.
@@ -104,7 +105,7 @@ test("owner: the log's filters, the chain check, and an unknown filter value ign
   await expect(page).toHaveURL(/\/admin\/audit\?(.*&)?entry=1&note=999999(&|$)/);
   const compared = page.locator(".adm-compared");
   await expect(compared).toContainText(/Fingerprint of entry 1: [0-9a-f]{64}\./);
-  await expect(compared).toContainText("There is no note 999,999 in the record.");
+  await expect(compared).toContainText(t.audit.compare_note_missing.replace("{seq}", "999,999"));
   // The page reads the log before it logs the lookup: the row is there on the next load.
   await page.goto("/admin/audit");
   await expect(page.getByRole("table")).toContainText("compared entry 1 and note 999999");

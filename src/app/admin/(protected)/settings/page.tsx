@@ -87,7 +87,10 @@ export default async function SettingsPage({
           {t.account}
         </h2>
 
-        <h3 className="adm-h3">{t.authenticator.title}</h3>
+        <div className="adm-h-pill">
+          <h3 className="adm-h3">{t.authenticator.title}</h3>
+          <OnOff on={hasFactor} />
+        </div>
         <p className="adm-settings-state">
           {hasFactor ? t.authenticator.on : t.authenticator.off}
         </p>
@@ -124,9 +127,14 @@ export default async function SettingsPage({
 
       {owner && (
         <section className="adm-panel adm-settings" aria-labelledby="adm-firm">
-          <h2 id="adm-firm" className="adm-h2">
-            {t.firm.title}
-          </h2>
+          <div className="adm-h-pill">
+            <h2 id="adm-firm" className="adm-h2">
+              {t.firm.title}
+            </h2>
+            <span className={`adm-status ${policy === "required" ? "adm-pill-ok" : "adm-pill-bad"}`}>
+              {t.firm.pill[policy]}
+            </span>
+          </div>
           <p>{t.firm.intro}</p>
           <p className="adm-settings-state">
             {fill(t.firm.current, { rule: t.firm.rules[policy] })}
@@ -141,9 +149,12 @@ export default async function SettingsPage({
           className="adm-panel adm-settings"
           aria-labelledby="adm-retention-title"
         >
-          <h2 id="adm-retention-title" className="adm-h2">
-            {tr.title}
-          </h2>
+          <div className="adm-h-pill">
+            <h2 id="adm-retention-title" className="adm-h2">
+              {tr.title}
+            </h2>
+            {retention !== null && <OnOff on={retention.choice !== "off"} />}
+          </div>
           <p>{tr.intro}</p>
           {retention === null ? (
             <p className="adm-alert" role="alert">
@@ -222,4 +233,9 @@ export default async function SettingsPage({
       )}
     </>
   );
+}
+
+/** Admin v3 C: the On/Off pill beside a setting's heading; the sentence under it says more. */
+function OnOff({ on }: { on: boolean }) {
+  return <span className={`adm-status ${on ? "adm-pill-ok" : "adm-pill-muted"}`}>{on ? t.pill_on : t.pill_off}</span>;
 }

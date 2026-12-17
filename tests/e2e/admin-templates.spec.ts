@@ -79,7 +79,7 @@ test("the owner adds a template and changes it; an empty title is refused; the l
   for (const action of ["template_added", "template_changed"] as const) {
     await page.goto(`/admin/audit?action=${action}`);
     const table = page.locator(".adm-table:visible");
-    await expect(table.locator("tbody tr").first()).toContainText(t.actions[action]);
+    await expect(table.locator("tbody tr:not(.adm-day-row)").first()).toContainText(t.actions[action]);
     await expect(table).not.toContainText(TITLE());
     await expect(table).not.toContainText("checklist");
   }

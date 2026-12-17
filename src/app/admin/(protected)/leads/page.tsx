@@ -1,4 +1,4 @@
-import { ArrowDown, ArrowUp, ArrowUpDown } from "lucide-react";
+import { ArrowDown, ArrowUp, ArrowUpDown, X } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { BulkForm } from "@/components/admin/bulk-form";
@@ -56,12 +56,17 @@ export default async function LeadsPage({ searchParams }: PageProps<"/admin/lead
     if (error) throw new AdminUnavailable(rpcCode(error));
     list = data as LeadsList;
   }
-  const { rows, total, people, services } = list;
+  const { rows, total, people, services, by_status: byStatus } = list;
   const pages = Math.max(1, Math.ceil(total / q.size));
   // Past the last page: say so, with a link to the first (the count alone cannot tell).
   const pastEnd = rows.length === 0 && q.page > 1;
   const narrowed = filtered(q);
   const here = leadsHref(q, { page: q.page });
+  // The status pills set only the status: the other filters stay, so the drawer opens
+  // only for the filters inside it.
+  const drawerOpen = Boolean(q.form || q.service || q.person || q.from || q.to);
+  const inUse = filtersInUse(q, people);
+  const allCount = byStatus ? STATUSES.reduce((n, s) => n + (byStatus[s] ?? 0), 0) : null;
 
   return (
     <>
@@ -120,6 +125,29 @@ export default async function LeadsPage({ searchParams }: PageProps<"/admin/lead
         </ul>
       </nav>
 
+      {!wrongDates && (
+        <nav aria-label={t.status_filter} className="adm-chips">
+          <ul>
+            <li>
+              <StatusChip href={leadsHref({ ...q, status: null })} current={!q.status} n={allCount}>
+                {t.status_all}
+              </StatusChip>
+            </li>
+            {STATUSES.map((s) => (
+              <li key={s}>
+                <StatusChip
+                  href={leadsHref({ ...q, status: s })}
+                  current={q.status === s}
+                  n={byStatus ? (byStatus[s] ?? 0) : null}
+                >
+                  <span className={`adm-status adm-status-${s}`}>{statusText[s]}</span>
+                </StatusChip>
+              </li>
+            ))}
+          </ul>
+        </nav>
+      )}
+
       <form method="get" action="/admin/leads" className="adm-panel adm-search" role="search">
         {q.view !== "all" && <input type="hidden" name="view" value={q.view} />}
         {q.sort !== "received" && <input type="hidden" name="sort" value={q.sort} />}
@@ -133,7 +161,7 @@ export default async function LeadsPage({ searchParams }: PageProps<"/admin/lead
           </Field>
           <Button type="submit">{t.search}</Button>
         </div>
-        <details className="adm-more" open={narrowed && !q.q ? true : undefined}>
+        <details className="adm-more" open={drawerOpen ? true : undefined}>
           <summary>{t.filters}</summary>
           <div className="adm-filters">
             <Field id="adm-f-status" label={t.status}>
@@ -197,27 +225,37 @@ export default async function LeadsPage({ searchParams }: PageProps<"/admin/lead
               <Button type="submit" variant="outline">
                 {t.apply}
               </Button>
-              {narrowed && (
-                <Link
-                  href={leadsHref({
-                    ...q,
-                    q: null,
-                    status: null,
-                    form: null,
-                    service: null,
-                    person: null,
-                    from: null,
-                    to: null,
-                  })}
-                  prefetch={false}
-                >
-                  {t.clear}
-                </Link>
-              )}
             </div>
           </div>
         </details>
       </form>
+
+      {inUse.length > 0 && (
+        <div className="adm-in-use">
+          <p className="adm-in-use-label">{t.in_use}</p>
+          <ul>
+            {inUse.map((f) => {
+              const label = fill(t.in_use_item, { label: f.label, value: f.value });
+              return (
+                <li key={f.key}>
+                  <Link
+                    href={leadsHref({ ...q, [f.key]: null })}
+                    prefetch={false}
+                    className="adm-in-use-item"
+                    aria-label={fill(t.remove_filter, { filter: label })}
+                  >
+                    <bdi>{label}</bdi>
+                    <X aria-hidden="true" />
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
+          <Link href={leadsHref({ ...q, ...CLEARED })} prefetch={false} className="adm-in-use-clear">
+            {t.clear}
+          </Link>
+        </div>
+      )}
 
       {!wrongDates &&
         (rows.length === 0 ? (
@@ -268,6 +306,9 @@ export default async function LeadsPage({ searchParams }: PageProps<"/admin/lead
                   ))}
                 </nav>
               </div>
+              {/* A box the sticky head can measure: wide enough, the table never scrolls
+                  sideways, so its head can stick to the top of the window (admin.css). */}
+              <div className="adm-leads-box">
               <div className="adm-panel adm-table-wrap">
                 <table className="adm-table adm-leads">
                   <thead>
@@ -358,12 +399,62 @@ export default async function LeadsPage({ searchParams }: PageProps<"/admin/lead
                   </tbody>
                 </table>
               </div>
+              </div>
             </BulkForm>
           </>
         ))}
 
       <Pager page={q.page} pages={pages} href={(page) => leadsHref(q, { page })} />
     </>
+  );
+}
+
+/** The filters that "Clear all" removes (the view, sort and size stay). */
+const CLEARED = { q: null, status: null, form: null, service: null, person: null, from: null, to: null } as const;
+
+/** Each filter in use, as "Label: value", for the line above the table. */
+function filtersInUse(q: LeadsQuery, people: LeadsList["people"]) {
+  const out: { key: keyof typeof CLEARED; label: string; value: string }[] = [];
+  if (q.q) out.push({ key: "q", label: t.search_label, value: `"${q.q}"` });
+  if (q.status) out.push({ key: "status", label: t.status, value: statusText[q.status] });
+  if (q.form) out.push({ key: "form", label: t.form, value: formText[q.form] ?? q.form });
+  if (q.service) out.push({ key: "service", label: t.service, value: q.service });
+  if (q.person) {
+    const name = q.person === "none" ? t.nobody : (people.find((m) => m.user_id === q.person)?.name ?? t.anyone);
+    out.push({ key: "person", label: t.person, value: name });
+  }
+  if (q.from) out.push({ key: "from", label: t.from, value: formatDayShort(q.from) });
+  if (q.to) out.push({ key: "to", label: t.to, value: formatDayShort(q.to) });
+  return out;
+}
+
+/** A status pill that filters the list; the number is how many leads it would show. */
+function StatusChip({
+  href,
+  current,
+  n,
+  children,
+}: {
+  href: string;
+  current: boolean;
+  n: number | null;
+  children: React.ReactNode;
+}) {
+  return (
+    <Link href={href} prefetch={false} className="adm-chip" aria-current={current ? "page" : undefined}>
+      {children}
+      {n !== null && (
+        <>
+          <span className="adm-chip-n" aria-hidden="true">
+            {n.toLocaleString("en-US")}
+          </span>
+          <span className="adm-sr">
+            {", "}
+            {n === 1 ? t.status_count_one : fill(t.status_count_many, { n: n.toLocaleString("en-US") })}
+          </span>
+        </>
+      )}
+    </Link>
   );
 }
 

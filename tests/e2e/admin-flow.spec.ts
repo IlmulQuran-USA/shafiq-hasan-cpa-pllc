@@ -166,7 +166,8 @@ test("audit log (owner): read only, newest first, and looking at it is logged to
   await expect(page.locator(".adm-menu-item[href='/admin/audit']").first()).toHaveAttribute("aria-current", "page");
   // The newest row is this visit itself.
   const log = page.getByRole("table");
-  await expect(log.getByRole("row").nth(1)).toContainText(t.actions.view_audit);
+  // Admin v3 C: each day starts with a heading row; the newest line follows it.
+  await expect(log.locator("tbody tr:not(.adm-day-row)").first()).toContainText(t.actions.view_audit);
   await expect(log).toContainText(t.actions.view_list);
   // Nothing to edit: two forms, both GETs that read: "Compare a fingerprint" (Stage 8), its only
   // button "Find the fingerprints", and the filter, its only button "Show"; before them the

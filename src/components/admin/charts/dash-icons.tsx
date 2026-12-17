@@ -19,7 +19,15 @@ export type DashIconName =
   | "visits"
   | "people"
   | "views"
-  | "rate";
+  | "rate"
+  | "note"
+  | "mail"
+  | "download"
+  | "trash"
+  | "lock"
+  | "settings"
+  | "assign"
+  | "status";
 
 const PATHS: Record<DashIconName, string[]> = {
   // An inbox tray: a lead that came in.
@@ -52,6 +60,22 @@ const PATHS: Record<DashIconName, string[]> = {
   views: ["M7 4h7l4 4v12H7z", "M14 4v4h4", "M10 13h5M10 16h5"],
   // A rising line.
   rate: ["M4 18l5-5 4 3 7-8", "M15 8h5v5"],
+  // Admin v3 C, the timeline, Activity and Audit log. A pencil on a page: a note.
+  note: ["M6 4h8l4 4v5", "M6 4v16h6", "M14 4v4h4", "M14.5 20l5-5-2-2-5 5V20z"],
+  // An envelope: an email.
+  mail: ["M4 6h16v12H4z", "M4 7l8 6 8-6"],
+  // An arrow into a tray: a download.
+  download: ["M12 4v10", "M8 10l4 4 4-4", "M5 15v4h14v-4"],
+  // A bin: a delete.
+  trash: ["M5 7h14", "M10 4h4", "M7 7l1 13h8l1-13", "M10.5 11v5M13.5 11v5"],
+  // A padlock: sign-in and security.
+  lock: ["M6 11h12v9H6z", "M8.5 11V8a3.5 3.5 0 0 1 7 0v3", "M12 15v2"],
+  // Two sliders: a setting.
+  settings: ["M5 8h14M5 16h14", "M9 6v4M15 14v4"],
+  // A person with a plus: given to someone.
+  assign: ["M10 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6z", "M4.5 19a5.5 5.5 0 0 1 11 0", "M18 8v6M15 11h6"],
+  // Two arrows: a change of status.
+  status: ["M5 9h12", "M14 6l3 3-3 3", "M19 15H7", "M10 12l-3 3 3 3"],
 };
 
 export function DashIcon({ name, size = 24 }: { name: DashIconName; size?: number }) {

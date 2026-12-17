@@ -12,7 +12,8 @@ Mostly white, some blue, very little orange. Calm, clear and trustworthy: a CPA 
 
 | File | Use |
 |---|---|
-| `public/images/brand/shafiq-hasan-cpa-logo.png` (1021×268, transparent) | Header logo. Full logo: mark + "SHAFIQ HASAN CPA P.L.L.C." |
+| `public/images/brand/shafiq-hasan-cpa-logo-v2.png` (1009×256, transparent) | Header logo. Full logo: mark + "SHAFIQ HASAN CPA P.L.L.C." The firm's file with only its 6px empty transparent margin trimmed, every other pixel unchanged (owner, 2026-12-17), so the logo you see is as tall as its box. New name, because images are cached for 31 days |
+| `public/images/brand/shafiq-hasan-cpa-logo.png` (1021×268, transparent) | The firm's file, untrimmed. Admin logo only (`src/components/admin/logo.tsx`) |
 | `public/images/brand/shafiq-hasan-cpa-logo-white-v2.png` (341×88, transparent) | The firm's logo for dark backgrounds (footer). The firm's own file of 2026-12-14 with only its empty transparent margin trimmed; the firm keeps the original. It replaced `…-logo-white.png` under a new name, because images are cached for 31 days |
 | `public/images/brand/shafiq-hasan-cpa-mark.png` (264×264, transparent) | The mark alone, where the full logo does not fit |
 | `src/app/icon.png`, `src/app/apple-icon.png` | Browser tab icon and phone home-screen icon (Next.js reads them automatically) |
@@ -20,7 +21,7 @@ Mostly white, some blue, very little orange. Calm, clear and trustworthy: a CPA 
 
 Rules:
 
-- Show the logo through `next/image`, 48px tall in the header (40px on phones), width automatic. `alt` = `business.name`. It links to `/`.
+- Show the logo through `next/image`, 48px tall in the header (40px on phones), width automatic. The header uses the trimmed file (1009×256, `…-logo-v2.png`), so the visible logo is the full 48px, as tall as the Free Consultation button. `alt` = `business.name`. It links to `/`.
 - **The colour logo only on white or `--bg-secondary`.** Its dark blue lettering disappears on `--bg-dark` and on `--color-primary`.
 - **On `--bg-dark` (the footer) use the white logo:** through `next/image`, the same height as the header logo (48px tall, 40px on phones), width from its shape (341 : 88), `loading="lazy"`, `alt` = `business.name`, linking to `/`. Its box is reserved in CSS (`.footer-logo img`), so it never shifts the page. On `--color-primary` (the CTA band) neither logo is used: write the firm name as white text if it is needed there.
 - **In the admin** (on white and `--bg-secondary`): the colour logo, 40px tall, in the side menu, the phone top bar and the sign-in card, from one component (`src/components/admin/logo.tsx`). It is a plain `<img>` with the image optimizer's props, because the admin's nonce CSP refuses the inline style `next/image` adds. Its box is reserved by its width and height and by `.adm-logo img`.
@@ -102,7 +103,7 @@ No gradients on text. No other colors, except the two preview markers in section
 - Max content width 1200px, side padding 24px. Narrow text column 820px.
 - Section spacing 80px top and bottom (54px on phones).
 - Breakpoints: tablet ≤ 1080px (menu becomes a button), phone ≤ 760px (single column, bottom contact bar).
-- Top bar 36px tall, desktop only. Header 80px tall, sticky, light shadow when scrolled.
+- Top bar 36px tall, desktop only. Header 80px tall from the tablet breakpoint, 64px on phones (inner height; a 1px border under it); the logo and the Free Consultation button are the same height (48px), with equal space above and below (owner, 2026-12-17). Sticky, light shadow when scrolled.
 - Sections alternate `--bg-primary` and `--bg-secondary`. Dark and blue bands are the exception, not the rhythm: at most the top bar, one stats band, the CTA band and the footer on a page.
 
 ## 6. Radius and shadow

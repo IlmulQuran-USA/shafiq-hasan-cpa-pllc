@@ -113,7 +113,7 @@
   --narrow: 820px;
   --section-y: 54px; /* 80px from the tablet breakpoint */
   --topbar-h: 36px;
-  --header-h: 80px;
+  --header-h: 64px; /* the header's inner height: 64px on phones, 80px from the tablet breakpoint; its 1px border sits under it */
   --bottombar-h: 65px; /* mobile bottom bar, phones only: 48px button + 2 × 8px + 1px border */
 
   /* §6 Radius and shadow */
@@ -158,6 +158,7 @@
     --body-size: 17px;
     --logo-h: 48px;
     --section-y: 80px;
+    --header-h: 80px;
   }
 }
 
@@ -1036,7 +1037,9 @@ html:has(.menu-sheet:popover-open, .search-sheet:popover-open) {
     position: sticky;
     top: 0;
     z-index: 40;
-    height: var(--header-h);
+    /* The inner height is exactly --header-h, so the space above and below the logo and the
+       button is the same; the 1px border is added under it. */
+    height: calc(var(--header-h) + 1px);
     border-bottom: 1px solid var(--border-color);
     background-color: var(--bg-primary);
   }

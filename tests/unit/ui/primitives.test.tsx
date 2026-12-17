@@ -9,9 +9,9 @@ vi.mock("next/link", () => ({
   ),
 }));
 vi.mock("next/image", () => ({
-  default: ({ loading, alt, src, width, height }: ComponentProps<"img">) => (
+  default: ({ loading, alt, src, width, height, sizes }: ComponentProps<"img">) => (
     // eslint-disable-next-line @next/next/no-img-element -- a stand-in for next/image in tests
-    <img loading={loading} alt={alt} src={String(src)} width={width} height={height} />
+    <img loading={loading} alt={alt} src={String(src)} width={width} height={height} sizes={sizes} />
   ),
 }));
 vi.mock("next/navigation", () => ({ usePathname: () => "/elsewhere" }));
@@ -107,6 +107,15 @@ describe("Logo", () => {
     expect(img.getAttribute("alt")).toBe("Test Firm PLLC");
     expect(img.getAttribute("loading")).toBe("eager");
     expect(screen.getByRole("link").getAttribute("href")).toBe("/");
+  });
+
+  it("header: the trimmed colour logo (1009×256), 189×48, one 189px size (owner, 2026-12-17)", () => {
+    render(<Logo />);
+    const img = screen.getByRole("img");
+    expect(img.getAttribute("src")).toBe("/images/brand/shafiq-hasan-cpa-logo-v2.png");
+    expect([img.getAttribute("width"), img.getAttribute("height")]).toEqual(["189", "48"]);
+    expect(Math.round((48 * 1009) / 256)).toBe(189);
+    expect(img.getAttribute("sizes")).toBe("189px");
   });
 
   it("white variant: the white logo, lazy, linking home, with the firm name as alt text", () => {

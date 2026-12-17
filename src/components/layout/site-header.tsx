@@ -8,7 +8,8 @@ import { DesktopNav } from "./desktop-nav";
 import { NavLink } from "./nav-link";
 
 /**
- * Sticky header, 80px. Desktop: logo, menu, search, Free Consultation. Tablet: logo,
+ * Sticky header: 80px from the tablet breakpoint, 64px on phones (its inner height; a 1px
+ * border under it). Desktop: logo, menu, search, Free Consultation. Tablet: logo,
  * search, Free Consultation, menu button. Phone: logo, search, menu button (Free
  * Consultation is in the bottom bar). Its shadow fades in once the page scrolls (CSS).
  */

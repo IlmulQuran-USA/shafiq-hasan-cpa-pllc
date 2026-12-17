@@ -16,7 +16,7 @@ import { NavLink } from "./nav-link";
 export function MobileMenu({ site }: { site: GlobalContent }) {
   return (
     <div id="mobile-menu" popover="auto" className="menu-sheet motion-sheet">
-      <div className="flex h-(--header-h) items-center justify-between border-b px-(--gutter)">
+      <div className="flex h-[calc(var(--header-h)+1px)] items-center justify-between border-b px-(--gutter)">
         <p className="font-heading text-h3 font-bold text-heading">
           <ContentText text={site.ui.menu_open} />
         </p>

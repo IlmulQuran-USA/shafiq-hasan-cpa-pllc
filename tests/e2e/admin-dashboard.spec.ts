@@ -206,7 +206,10 @@ test("owner: number tiles, the charts, goals, the map, needs attention, per pers
   expect(await pill.evaluate((e) => getComputedStyle(e).color)).toBe(heading);
   // The whole row opens the lead: a click on its date goes there.
   const href = await recentRows.first().locator("th a").getAttribute("href");
-  await recentRows.first().locator(".adm-recent-when").click();
+  // A person clicks where the date is drawn; the row link lies over it (stretched), so the
+  // click is made at that point, not on the date element (Playwright would wait on it forever).
+  const when = (await recentRows.first().locator(".adm-recent-when").boundingBox())!;
+  await page.mouse.click(when.x + when.width / 2, when.y + when.height / 2);
   await expect(page).toHaveURL(new RegExp(`${href}$`));
 
   // Logged by the database, in the person's own activity.

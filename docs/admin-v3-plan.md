@@ -174,6 +174,9 @@ Map data: Natural Earth 1:50m countries (public domain), projected to Equal Eart
 21. **The map uses Natural Earth 1:50m** (240 shapes, small countries such as Singapore and Malta kept), simplified in the map's own units: about 32 KB gzip in the HTML in all, under the 45 KB budget.
 22. **A card that shows only a sentence has no "Show as a table"** (the counter off, a first day, an empty range, no follow-ups). **With the counter off, no visitor number shows anywhere**: the "Leads per 100 visitors" tile says "Counter is off" and, under it, "Shown when the visit counter is on".
 
+**Decision taken in C (2026-12-17):**
+23. **One map shape per country code, and none of zero size.** Natural Earth gives Australia twice (with Ashmore and Cartier Islands, both 036); the second shape had no size, so React warned of a duplicate key and an Australian visitor would have made two keyboard stops. The script now merges features that share a code and leaves out rings with no area. About 50 countries (Singapore, Malta, Vatican City and many islands) had rounded to a point or a line at this size: they drew nothing and could not be shaded. Each is now a diamond 3 units across (about 2px) at its centre. `tests/unit/admin/world-map.test.ts` checks both rules.
+
 **Risks:**
 - Time: C touches every admin screen. If time runs out, C is left green with what is done and what is left listed.
 - The map's size: the first version (1:110m, 10 KB gzip) looked coarse in review, so it now uses 1:50m, rounded to half a unit, with relative paths: 18 KB gzip as data, about 16 KB as markup. The paths are in the HTML twice (SVG and React's data), so about 32 KB gzip in all, under the 45 KB budget.

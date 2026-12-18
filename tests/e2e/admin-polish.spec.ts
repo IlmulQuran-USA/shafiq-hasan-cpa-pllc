@@ -66,7 +66,10 @@ test("tables: every cell is in the middle of its row; on phones each label is on
   const width = page.viewportSize()!.width;
   for (const url of ["/admin/leads", "/admin/activity", "/admin/audit", "/admin/team", "/admin"]) {
     await page.goto(url);
-    const cells = page.locator("main .adm-table tbody tr:not(.adm-day-row) > :is(td, th)");
+    // On phones the tick box has no label: it sits in the card's top right corner, centred in its 44px.
+    const cells = page.locator(
+      `main .adm-table tbody tr:not(.adm-day-row) > :is(td, th)${width > 760 ? "" : ":not(.adm-pick)"}`,
+    );
     await expect(cells.first()).toBeAttached();
     const aligns = new Set(await cells.evaluateAll((els) => els.map((e) => getComputedStyle(e).verticalAlign)));
     if (width > 760) expect([...aligns], url).toEqual(["middle"]);
@@ -94,7 +97,8 @@ test("fields and buttons: 40px in the admin (44px on touch), a button as tall as
   const email = page.getByRole("textbox", { name: t.sign_in.email });
   await expect(email).toBeVisible();
   expect((await box(email)).height).toBeCloseTo(h, 0);
-  expect((await box(page.locator("input[name=password]"))).height).toBeCloseTo(h, 0);
+  // The password field holds its 44px show/hide button, so it is 44px everywhere.
+  expect((await box(page.locator("input[name=password]"))).height).toBeCloseTo(44, 0);
   expect((await box(page.getByRole("button", { name: t.sign_in.button }))).height).toBeCloseTo(h, 0);
   await checkScreen(page, "sign-in");
 
@@ -151,11 +155,11 @@ test("the menu: the person's email under the name; a long one wraps and never wi
   expect(longEmail.x + longEmail.width).toBeLessThanOrEqual(after.x + after.width + 0.5);
   expect(longEmail.height).toBeGreaterThan(email.height);
 
-  // The icons-only menu (761–1080px) hides it with the name.
+  // The icons-only menu (761–1080px) hides it with the name: clipped to 1px, kept for screen readers.
   if (width > 760) {
     await page.setViewportSize({ width: 900, height: 900 });
-    await expect(page.locator(".adm-sidebar .adm-who-email")).toBeHidden();
-    await expect(page.locator(".adm-sidebar .adm-who-name")).toBeHidden();
+    await expect.poll(async () => (await box(page.locator(".adm-sidebar .adm-who"))).width).toBeLessThanOrEqual(1);
+    await expect(page.locator(".adm-sidebar .adm-who .adm-who-email")).toHaveCount(1);
   }
 });
 

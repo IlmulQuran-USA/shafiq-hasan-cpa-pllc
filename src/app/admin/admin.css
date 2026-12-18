@@ -296,7 +296,10 @@
 .adm-password {
   position: relative;
 }
+/* Its show/hide button is 44px to tap and sits inside the field, so a password field is
+   44px tall at every width (the admin's other fields are 40px). */
 .adm .adm-password-input {
+  min-height: var(--tap-min);
   padding-right: 52px;
 }
 /* Edge draws its own eye; one button is enough. */
@@ -1458,9 +1461,19 @@
   .adm-search-row {
     grid-template-columns: minmax(0, 1fr) auto;
   }
-  /* The button lines up with the box, not with its hint. */
+  /* The button lines up with the box, not with its label or hint: the field shares the
+     row's three lines (label, box, hint) and the button takes the box's line. */
+  .adm-search-row {
+    grid-template-rows: auto auto auto;
+    row-gap: 0;
+  }
+  .adm-search-row > .field {
+    display: grid;
+    grid-row: 1 / span 3;
+    grid-template-rows: subgrid;
+  }
   .adm-search-row > .btn {
-    margin-top: calc(var(--text-small) * 1.5 + 6px);
+    grid-row: 2;
   }
 }
 .adm-more summary {
@@ -1555,8 +1568,16 @@
   accent-color: var(--color-primary);
   cursor: pointer;
 }
-.adm-table td.adm-pick {
-  padding-top: 12px;
+@media (min-width: 761px) {
+  /* Block-level, so the tick box and a status pill alone in its cell sit on the row's middle
+     line (vertical-align: middle above); inline, they sat on the text's baseline, about 3px off. */
+  .adm-table td.adm-pick .adm-box {
+    display: block;
+  }
+  .adm-table td > .adm-status:only-child {
+    display: flex;
+    width: fit-content;
+  }
 }
 .adm-sub {
   display: block;
@@ -2449,12 +2470,15 @@
 .adm-dash-head {
   align-items: flex-start;
 }
+/* The text gives way first (its lines wrap), so the tools stay at the top right. */
 .adm-dash-head-text {
-  flex: 1 1 32rem;
+  flex: 1 1 18rem;
   min-width: 0;
 }
 .adm-dash-tools {
   display: flex;
+  flex: 0 1 auto;
+  margin-left: auto;
   flex-wrap: wrap;
   align-items: center;
   justify-content: flex-end;
@@ -2475,8 +2499,10 @@
   }
 }
 /* The clock is drawn in the browser only: its place is kept, so nothing moves when it shows. */
+/* The slot keeps the time's place (about its width and its two lines), so nothing moves
+   when the browser fills it in. */
 .adm-clock-slot {
-  min-width: 0;
+  min-width: min(100%, 19rem);
   min-height: 2.6rem;
 }
 .adm-clock {

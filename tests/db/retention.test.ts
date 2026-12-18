@@ -301,6 +301,10 @@ describe(`what a run deletes (P4, ${ENGINE})`, () => {
       for (const plan of ["hashjoin", "mergejoin", "hashagg", "material", "sort", "indexscan"]) {
         await tx.q(`set local enable_${plan} = off`);
       }
+      // Earlier tests in this file have run the function, and the session keeps the plan of
+      // its delete. Without this the settings above change nothing, and the test would pass
+      // on the old function too.
+      await tx.q("discard plans");
       expect(await runFor(tx, DAY)).toMatchObject({ deleted: 200, week: 50 });
       expect(await leadIds(tx)).toHaveLength(50);
     });

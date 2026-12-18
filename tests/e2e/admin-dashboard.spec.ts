@@ -24,16 +24,17 @@ const site = JSON.parse(readFileSync(path.join(process.cwd(), "content/site.json
  * charts keep their cards while the counter is off; each then says so in one sentence.
  */
 const counterOn = site.analytics.visit_counter === "on";
+// The same ten charts, in the order of the admin polish (DESIGN.md section 14): leads, then visits, then the work.
 const CHARTS = [
   c.leads.title,
-  c.countries.title,
-  c.funnel.title,
-  c.sources.title,
-  c.pages.title,
   c.status_donut.title,
   c.service.title,
   c.heard.title,
   c.form.title,
+  c.sources.title,
+  c.pages.title,
+  c.countries.title,
+  c.funnel.title,
   c.follow_ups.title,
 ];
 const CARDS = [

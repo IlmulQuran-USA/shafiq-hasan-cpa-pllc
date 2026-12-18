@@ -22,6 +22,7 @@ const staff = (role: "owner" | "staff", aal: "aal1" | "aal2", hasFactor: boolean
   userId: U,
   role,
   name: role === "owner" ? "Owner One" : "Staff One",
+  email: "",
   codeAt: aal === "aal2" ? 100 : null,
   aal,
   hasFactor,

@@ -49,6 +49,7 @@ function staffOf(supabase: Awaited<ReturnType<typeof adminSupabase>>, a: StaffAc
     userId: a.userId,
     role: a.role,
     name: a.name,
+    email: a.email,
     codeAt: a.codeAt,
     aal: a.aal,
     hasFactor: a.hasFactor,

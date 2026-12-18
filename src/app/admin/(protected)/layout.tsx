@@ -27,7 +27,8 @@ const t = adminText.header;
  * - 761–1080px the same menu with icons only (the text shows on hover and focus, and
  *   stays the link's accessible name);
  * - phones: a top bar with the logo and a menu button that opens a drawer.
- * Below the items: the person's name and role, and Sign out. Owner-only items are not
+ * Below the items: the person's name, email (from the verified token the guard reads) and
+ * role, and Sign out. Owner-only items are not
  * rendered for staff. The guard runs here and again in each page (Next.js renders a
  * layout and its page side by side, so a layout check alone protects nothing).
  * Stage 5: Team (owners) and Settings (everyone); the idle sign-out (L3); and, for staff
@@ -35,7 +36,7 @@ const t = adminText.header;
  * Stage 6: Visitors (everyone, F). Stage 7: the Dashboard (everyone, F), first.
  */
 export default async function ProtectedLayout({ children }: LayoutProps<"/admin">) {
-  const { role, name, hasFactor } = await requireStaffPage();
+  const { role, name, email, hasFactor } = await requireStaffPage();
   const owner = role === "owner";
   const items: NavItem[] = [
     { href: "/admin", label: t.dashboard, icon: <DashboardIcon /> },
@@ -54,6 +55,7 @@ export default async function ProtectedLayout({ children }: LayoutProps<"/admin"
       <div className="adm-account">
         <p className="adm-who">
           <span className="adm-who-name">{name}</span>
+          {email && <span className="adm-who-email">{email}</span>}
           <span className="adm-who-role">{t.roles[role]}</span>
         </p>
         <SignOutButton>

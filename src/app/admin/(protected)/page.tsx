@@ -8,6 +8,7 @@ import { DashIcon, type DashIconName } from "@/components/admin/charts/dash-icon
 import { DonutChart } from "@/components/admin/charts/donut-chart";
 import { Funnel } from "@/components/admin/charts/funnel";
 import { CountryPanel } from "@/components/admin/country-panel";
+import { LocalClock } from "@/components/admin/local-clock";
 import { RemoveMark } from "@/components/admin/charts/remove-mark";
 import { Rings } from "@/components/admin/charts/rings";
 import { Sparkline } from "@/components/admin/charts/sparkline";
@@ -137,8 +138,10 @@ export default async function Dashboard({ searchParams }: PageProps<"/admin">) {
 
   return (
     <div className="adm-dash">
+      {/* The head: the title and the period on the left; on the right the range switch and
+          the viewer's own time (a client component; the server renders nothing for it). */}
       <div className="adm-page-head adm-dash-head">
-        <div>
+        <div className="adm-dash-head-text">
           <h1 className="adm-title">{t.title}</h1>
           {a.any_leads && (
             <p className="adm-intro">
@@ -147,23 +150,28 @@ export default async function Dashboard({ searchParams }: PageProps<"/admin">) {
             </p>
           )}
         </div>
-        {a.any_leads && (
-          <nav aria-label={c.ranges_label} className="adm-filter adm-segmented">
-            <ul>
-              {RANGES.map((r) => (
-                <li key={r}>
-                  <Link
-                    href={dashHref({ ...q, range: r })}
-                    prefetch={false}
-                    aria-current={r === q.range ? "page" : undefined}
-                  >
-                    {c.ranges[String(r) as keyof typeof c.ranges]}
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </nav>
-        )}
+        <div className="adm-dash-tools">
+          {a.any_leads && (
+            <nav aria-label={c.ranges_label} className="adm-filter adm-segmented adm-segmented-small">
+              <ul>
+                {RANGES.map((r) => (
+                  <li key={r}>
+                    <Link
+                      href={dashHref({ ...q, range: r })}
+                      prefetch={false}
+                      aria-current={r === q.range ? "page" : undefined}
+                    >
+                      {c.ranges[String(r) as keyof typeof c.ranges]}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </nav>
+          )}
+          <div className="adm-clock-slot">
+            <LocalClock label={t.clock.label} pattern={t.clock.value} />
+          </div>
+        </div>
       </div>
 
       {!a.any_leads ? (
@@ -172,37 +180,33 @@ export default async function Dashboard({ searchParams }: PageProps<"/admin">) {
         </div>
       ) : (
         <div className="adm-v3">
+          {/* The order (admin polish 8): the numbers, then the leads (over time and goals; their
+              mix; when they arrive and how fast they are answered), then the visits that bring
+              them (over time and pages; where from and how far they go), then the lists of
+              work (needs attention, follow-ups, your numbers; per person; recent leads).
+              Every row's cards share one height (DESIGN.md section 14, Layout). */}
           <Metrics a={a} from={d.from} counting={counting} />
-          <div className="adm-v3-row adm-v3-same">
+          <div className="adm-v3-row">
             <LeadsOverTime a={a} q={q} className="adm-span-8" />
             <Goals a={a} />
           </div>
-          {/* With the counter on, not stretched to the funnel's height: the map card is as tall
-              as its map and rows. With it off, the card holds one sentence and is stretched,
-              so the grid has no hole beside the funnel. */}
-          <div className={counting ? "adm-v3-row" : "adm-v3-row adm-v3-same"}>
-            <CountryPanel id="adm-c-countries" countries={a.countries} counting={counting} className="adm-span-8" />
-            <VisitToClient a={a} from={d.from} counting={counting} />
+          <Categories a={a} q={q} from={d.from} />
+          <div className="adm-v3-row">
+            <WhenLeadsArrive a={a} />
+            <FirstContact a={a} />
           </div>
-          <div className="adm-v3-row adm-v3-same">
+          <div className="adm-v3-row">
             <VisitsOverTime a={a} q={q} counting={counting} visitors={visitors} />
             <TopPages a={a} q={q} counting={counting} />
           </div>
-          <Categories a={a} q={q} from={d.from} />
-          <div className="adm-v3-row adm-v3-same">
-            <WhenLeadsArrive a={a} />
-            <FollowUps a={a} />
+          <div className="adm-v3-row">
+            <CountryPanel id="adm-c-countries" countries={a.countries} counting={counting} className="adm-span-8" />
+            <VisitToClient a={a} from={d.from} counting={counting} />
           </div>
           <div className="adm-v3-row">
-            <div className="adm-span-4">
-              <Attention a={a} />
-            </div>
-            <div className="adm-span-4">
-              <FirstContact a={a} />
-            </div>
-            <div className="adm-span-4">
-              <Mine a={a} />
-            </div>
+            <Attention a={a} />
+            <FollowUps a={a} />
+            <Mine a={a} />
           </div>
           {role === "owner" && a.people && <People people={a.people} status={a.people_status} />}
           <Recent a={a} q={q} from={d.from} />
@@ -343,7 +347,7 @@ function Metrics({ a, from, counting }: { a: DashAnswer; from: string; counting:
       </h2>
       <dl className="adm-metrics adm-metrics-8">
         {tiles.map((m) => (
-          <div key={m.key} className={`adm-metric ${m.tone}`}>
+          <div key={m.key} className={`adm-metric ${m.tone}${m.href ? " adm-metric-linked" : ""}`}>
             <dt className="adm-metric-label">{m.label}</dt>
             <dd className="adm-metric-row">
               <span className="adm-metric-tile">
@@ -358,11 +362,14 @@ function Metrics({ a, from, counting }: { a: DashAnswer; from: string; counting:
             )}
             <dd className="adm-metric-help">{m.help}</dd>
             {m.change && <Change dir={m.change.dir} text={m.change.text} />}
+            {/* The whole card opens the list: the link covers it (DESIGN.md section 14), and
+                keeps its name for screen readers ("View list: New in this period"). */}
             {m.href && (
               <dd className="adm-metric-link">
-                <Link href={m.href} prefetch={false}>
-                  {t.cards.view_list}
-                  <span className="adm-sr">: {fill(t.cards.view_list_range, { name: m.label })}</span>
+                <Link href={m.href} prefetch={false} className="adm-metric-cover">
+                  <span className="adm-sr">
+                    {t.cards.view_list}: {fill(t.cards.view_list_range, { name: m.label })}
+                  </span>
                 </Link>
               </dd>
             )}
@@ -597,42 +604,44 @@ function WhenLeadsArrive({ a }: { a: DashAnswer }) {
   return (
     <Card id="adm-d-grid" title={k.title} className="adm-span-8">
       <p className="adm-note">{k.note}</p>
-      <div className="adm-table-wrap" tabIndex={0} role="group" aria-label={k.title}>
-        <table className="adm-heat">
-          <caption className="adm-sr">{k.title}</caption>
-          <thead>
-            <tr>
-              <th scope="col" className="adm-heat-corner">
-                <span className="adm-sr">{k.weekday}</span>
-              </th>
-              {BLOCKS.map((b) => (
-                <th key={b} scope="col" className="adm-heat-block">
-                  {k.blocks[b]}
+      <div className="adm-heat-wrap">
+        <div className="adm-table-wrap" tabIndex={0} role="group" aria-label={k.title}>
+          <table className="adm-heat">
+            <caption className="adm-sr">{k.title}</caption>
+            <thead>
+              <tr>
+                <th scope="col" className="adm-heat-corner">
+                  <span className="adm-sr">{k.weekday}</span>
                 </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {WEEKDAYS.map((dow) => (
-              <tr key={dow}>
-                <th scope="row" className="adm-heat-day">
-                  {/* The short name for the eye, the full one for screen readers (no <abbr>: no underline at rest). */}
-                  <span aria-hidden="true">{k.days[dow - 1]}</span>
-                  <span className="adm-sr">{k.days_long[dow - 1]}</span>
-                </th>
-                {BLOCKS.map((b) => {
-                  const v = count(dow, b);
-                  const step = heatStep(v, max);
-                  return (
-                    <td key={b} className={`adm-heat-cell${step > 0 ? ` adm-heat-on adm-seq-${step}` : ""}`}>
-                      {n(v)}
-                    </td>
-                  );
-                })}
+                {BLOCKS.map((b) => (
+                  <th key={b} scope="col" className="adm-heat-block">
+                    {k.blocks[b]}
+                  </th>
+                ))}
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {WEEKDAYS.map((dow) => (
+                <tr key={dow}>
+                  <th scope="row" className="adm-heat-day">
+                    {/* The short name for the eye, the full one for screen readers (no <abbr>: no underline at rest). */}
+                    <span aria-hidden="true">{k.days[dow - 1]}</span>
+                    <span className="adm-sr">{k.days_long[dow - 1]}</span>
+                  </th>
+                  {BLOCKS.map((b) => {
+                    const v = count(dow, b);
+                    const step = heatStep(v, max);
+                    return (
+                      <td key={b} className={`adm-heat-cell${step > 0 ? ` adm-heat-on adm-seq-${step}` : ""}`}>
+                        {n(v)}
+                      </td>
+                    );
+                  })}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       </div>
     </Card>
   );
@@ -738,7 +747,12 @@ function Attention({ a }: { a: DashAnswer }) {
   const at = a.attention;
   const total = at.new_late.count + at.overdue.count + at.unassigned.count;
   return (
-    <Card id="adm-d-attn" title={t.attention.title} badge={total === 0 ? t.attention.badge_none : n(total)}>
+    <Card
+      id="adm-d-attn"
+      title={t.attention.title}
+      badge={total === 0 ? t.attention.badge_none : n(total)}
+      className="adm-span-4"
+    >
       <ul className="adm-attn">
         <AttentionRow
           title={t.attention.new_late}
@@ -876,7 +890,7 @@ function FirstContact({ a }: { a: DashAnswer }) {
   const f = firstContactRange(a.contacts);
   const name = { this: c.this_series, last: fill(c.before_series, { n: n(a.days.length) }) };
   return (
-    <Card id="adm-d-first" title={t.first_contact.title}>
+    <Card id="adm-d-first" title={t.first_contact.title} className="adm-span-4">
       <dl className="adm-figures">
         {(["this", "last"] as const).map((w) => {
           const m = f[w].median;
@@ -900,7 +914,7 @@ function FirstContact({ a }: { a: DashAnswer }) {
 
 function Mine({ a }: { a: DashAnswer }) {
   return (
-    <Card id="adm-d-mine" title={t.mine.title}>
+    <Card id="adm-d-mine" title={t.mine.title} className="adm-span-4">
       <dl className="adm-figures">
         {(["open", "overdue", "due_today"] as const).map((k) => (
           <div key={k}>

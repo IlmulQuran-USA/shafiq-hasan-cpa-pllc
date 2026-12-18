@@ -16,6 +16,7 @@ import { counterOn } from "@/lib/visits/hosts";
 export const metadata: Metadata = { title: adminText.visitors.title };
 
 const t = adminText.visitors;
+const c = adminText.dashboard.charts;
 const sourceText = t.sources.names as Record<string, string>;
 
 /** The periods offered, in days; 30 is the default (docs/admin-v2-plan.md H, I). */
@@ -155,145 +156,153 @@ export default async function VisitorsPage({ searchParams }: PageProps<"/admin/v
           <p>{t.empty}</p>
         </div>
       ) : (
-        <div className="adm-visits">
-          <Card
-            id="adm-v-days"
-            title={monthly ? t.days.title_months : t.days.title}
-            badge={t.ranges[String(range) as keyof typeof t.ranges]}
-            className="adm-chart adm-visits-days"
-          >
-            <div className="adm-chart-body adm-visits-chart">
-              <AreaChart
-                legend
-                series={[
-                  {
-                    key: "visits",
-                    name: t.days.visits,
-                    points: chartRows.map((d) => point(d, d.entries, t.days.visits)),
-                  },
-                  {
-                    key: "people",
-                    name: t.days.people,
-                    points: chartRows.map((d) => point(d, d.people, t.days.people)),
-                  },
-                ]}
-                summary={fill(t.days.chart, {
-                  title: monthly ? t.days.title_months : t.days.title,
-                  total: n(total.entries),
-                })}
-              />
-            </div>
-            <div
-              className="adm-table-wrap adm-card-table"
-              tabIndex={0}
-              role="group"
-              aria-label={monthly ? t.days.title_months : t.days.title}
+        <div className="adm-v3 adm-visits">
+          {/* Two rows of twelve columns, each row's cards one height (admin polish 7): the
+              visits per day beside where they come from; the countries beside the pages. */}
+          <div className="adm-v3-row">
+            <Card
+              id="adm-v-days"
+              title={monthly ? t.days.title_months : t.days.title}
+              badge={t.ranges[String(range) as keyof typeof t.ranges]}
+              className="adm-chart adm-visits-days adm-span-7"
             >
-              <table className="adm-table">
-                <thead>
-                  <tr>
-                    <th scope="col">{monthly ? t.days.month : t.days.date}</th>
-                    <th scope="col" className="adm-num">
-                      {t.days.visits}
-                    </th>
-                    <th scope="col" className="adm-num">
-                      {t.days.people}
-                    </th>
-                    <th scope="col" className="adm-num">
-                      {t.days.views}
-                    </th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {rows(a.days, range).map((d) => (
-                    <tr key={d.key}>
-                      <th scope="row" data-label={monthly ? t.days.month : t.days.date} className="adm-nowrap">
-                        {monthly ? d.label : <time dateTime={d.day}>{d.label}</time>}
+              <div className="adm-chart-body adm-visits-chart">
+                <AreaChart
+                  legend
+                  series={[
+                    {
+                      key: "visits",
+                      name: t.days.visits,
+                      points: chartRows.map((d) => point(d, d.entries, t.days.visits)),
+                    },
+                    {
+                      key: "people",
+                      name: t.days.people,
+                      points: chartRows.map((d) => point(d, d.people, t.days.people)),
+                    },
+                  ]}
+                  summary={fill(t.days.chart, {
+                    title: monthly ? t.days.title_months : t.days.title,
+                    total: n(total.entries),
+                  })}
+                />
+              </div>
+              {/* The counts per day (or month) under "Show as a table", as under every chart, so the
+                  card is as tall as its chart and its row (admin polish 7). */}
+              <details className="adm-chart-table">
+                <summary>{c.show_table}</summary>
+                <div
+                  className="adm-table-wrap adm-card-table"
+                  tabIndex={0}
+                  role="group"
+                  aria-label={monthly ? t.days.title_months : t.days.title}
+                >
+                  <table className="adm-table">
+                    <thead>
+                      <tr>
+                        <th scope="col">{monthly ? t.days.month : t.days.date}</th>
+                        <th scope="col" className="adm-num">
+                          {t.days.visits}
+                        </th>
+                        <th scope="col" className="adm-num">
+                          {t.days.people}
+                        </th>
+                        <th scope="col" className="adm-num">
+                          {t.days.views}
+                        </th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {rows(a.days, range).map((d) => (
+                        <tr key={d.key}>
+                          <th scope="row" data-label={monthly ? t.days.month : t.days.date} className="adm-nowrap">
+                            {monthly ? d.label : <time dateTime={d.day}>{d.label}</time>}
+                          </th>
+                          <td data-label={t.days.visits} className="adm-num">
+                            {n(d.entries)}
+                          </td>
+                          <td data-label={t.days.people} className="adm-num">
+                            {n(d.people)}
+                          </td>
+                          <td data-label={t.days.views} className="adm-num">
+                            {n(d.views)}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </details>
+            </Card>
+            <Card id="adm-v-sources" title={t.sources.title} badge={n(a.sources.length)} className="adm-span-5">
+              <div className="adm-table-wrap adm-card-table" tabIndex={0} role="group" aria-label={t.sources.title}>
+                <table className="adm-table">
+                  <thead>
+                    <tr>
+                      <th scope="col">{t.sources.source}</th>
+                      <th scope="col" className="adm-num">
+                        {t.sources.visits}
                       </th>
-                      <td data-label={t.days.visits} className="adm-num">
-                        {n(d.entries)}
-                      </td>
-                      <td data-label={t.days.people} className="adm-num">
-                        {n(d.people)}
-                      </td>
-                      <td data-label={t.days.views} className="adm-num">
-                        {n(d.views)}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </Card>
-
-          <CountryPanel id="adm-v-countries" countries={a.countries ?? []} counting className="adm-visits-countries" />
-
-          <Card id="adm-v-pages" title={t.pages.title} badge={n(a.pages.length)}>
-            <div className="adm-table-wrap adm-card-table" tabIndex={0} role="group" aria-label={t.pages.title}>
-              <table className="adm-table">
-                <thead>
-                  <tr>
-                    <th scope="col">{t.pages.page}</th>
-                    <th scope="col" className="adm-num">
-                      {t.pages.views}
-                    </th>
-                    <th scope="col" className="adm-num">
-                      {t.pages.entries}
-                    </th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {a.pages.map((p) => (
-                    <tr key={p.path}>
-                      <th scope="row" data-label={t.pages.page}>
-                        {pageName(p.path)}
-                        {pageName(p.path) !== p.path && p.path !== "other" && <span className="adm-note">{p.path}</span>}
+                      <th scope="col" className="adm-num">
+                        {t.sources.views}
                       </th>
-                      <td data-label={t.pages.views} className="adm-num">
-                        {n(p.views)}
-                      </td>
-                      <td data-label={t.pages.entries} className="adm-num">
-                        {n(p.entries)}
-                      </td>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </Card>
-
-          <Card id="adm-v-sources" title={t.sources.title} badge={n(a.sources.length)}>
-            <div className="adm-table-wrap adm-card-table" tabIndex={0} role="group" aria-label={t.sources.title}>
-              <table className="adm-table">
-                <thead>
-                  <tr>
-                    <th scope="col">{t.sources.source}</th>
-                    <th scope="col" className="adm-num">
-                      {t.sources.visits}
-                    </th>
-                    <th scope="col" className="adm-num">
-                      {t.sources.views}
-                    </th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {a.sources.map((s) => (
-                    <tr key={s.source}>
-                      <th scope="row" data-label={t.sources.source}>
-                        {sourceText[s.source] ?? s.source}
+                  </thead>
+                  <tbody>
+                    {a.sources.map((s) => (
+                      <tr key={s.source}>
+                        <th scope="row" data-label={t.sources.source}>
+                          {sourceText[s.source] ?? s.source}
+                        </th>
+                        <td data-label={t.sources.visits} className="adm-num">
+                          {n(s.entries)}
+                        </td>
+                        <td data-label={t.sources.views} className="adm-num">
+                          {n(s.views)}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </Card>
+          </div>
+          <div className="adm-v3-row">
+            <CountryPanel id="adm-v-countries" countries={a.countries ?? []} counting className="adm-visits-countries adm-span-7" />
+            <Card id="adm-v-pages" title={t.pages.title} badge={n(a.pages.length)} className="adm-span-5">
+              <div className="adm-table-wrap adm-card-table" tabIndex={0} role="group" aria-label={t.pages.title}>
+                <table className="adm-table">
+                  <thead>
+                    <tr>
+                      <th scope="col">{t.pages.page}</th>
+                      <th scope="col" className="adm-num">
+                        {t.pages.views}
                       </th>
-                      <td data-label={t.sources.visits} className="adm-num">
-                        {n(s.entries)}
-                      </td>
-                      <td data-label={t.sources.views} className="adm-num">
-                        {n(s.views)}
-                      </td>
+                      <th scope="col" className="adm-num">
+                        {t.pages.entries}
+                      </th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </Card>
+                  </thead>
+                  <tbody>
+                    {a.pages.map((p) => (
+                      <tr key={p.path}>
+                        <th scope="row" data-label={t.pages.page}>
+                          {pageName(p.path)}
+                          {pageName(p.path) !== p.path && p.path !== "other" && <span className="adm-note">{p.path}</span>}
+                        </th>
+                        <td data-label={t.pages.views} className="adm-num">
+                          {n(p.views)}
+                        </td>
+                        <td data-label={t.pages.entries} className="adm-num">
+                          {n(p.entries)}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </Card>
+          </div>
         </div>
       )}
     </div>

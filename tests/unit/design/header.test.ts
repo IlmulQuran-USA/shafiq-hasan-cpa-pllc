@@ -57,11 +57,13 @@ describe("the trimmed header logo", () => {
     expect([row(0), row(t.height - 1), col(0), col(t.width - 1)]).toEqual([true, true, true, true]);
   });
 
-  it("the original file stays, for the admin logo", () => {
+  it("the admin draws the trimmed file too (one logo size everywhere, 2026-12-18); the original stays in place", () => {
+    // No code uses the original any more; it stays in public/ (images are cached for 31 days,
+    // and deleting it is a separate decision).
     expect(existsSync(OLD)).toBe(true);
-    expect(readFileSync(join(root, "src/components/admin/logo.tsx"), "utf8")).toContain(
-      '"/images/brand/shafiq-hasan-cpa-logo.png"',
-    );
+    const admin = readFileSync(join(root, "src/components/admin/logo.tsx"), "utf8");
+    expect(admin).toContain('"/images/brand/shafiq-hasan-cpa-logo-v2.png"');
+    expect(admin).not.toContain('"/images/brand/shafiq-hasan-cpa-logo.png"');
   });
 });
 

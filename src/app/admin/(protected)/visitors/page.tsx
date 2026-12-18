@@ -140,12 +140,10 @@ export default async function VisitorsPage({ searchParams }: PageProps<"/admin/v
         ).map(([icon, label, value, hint, tone]) => (
           <div key={icon} className={`adm-metric adm-stat ${tone}`}>
             <dt className="adm-metric-label">{label}</dt>
-            <dd className="adm-metric-row">
-              <span className="adm-metric-tile">
-                <DashIcon name={icon} />
-              </span>
-              <span className="adm-metric-value adm-stat-value">{value}</span>
+            <dd className="adm-metric-tile" aria-hidden="true">
+              <DashIcon name={icon} />
             </dd>
+            <dd className="adm-metric-value adm-stat-value">{value}</dd>
             <dd className="adm-metric-help adm-stat-hint">{hint}</dd>
           </div>
         ))}

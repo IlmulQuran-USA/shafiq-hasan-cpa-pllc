@@ -131,36 +131,70 @@ test("the public site's fields and buttons stay 48px", async ({ page }) => {
   );
 });
 
-test("the menu: the person's email under the name; a long one wraps and never widens the menu", async ({ page }) => {
+test("the menu: the person's email under the name, on one line; from 1081px the menu grows with it, up to 340px", async ({
+  page,
+}) => {
   await signIn(page, OWNER);
   const width = page.viewportSize()!.width;
   const menu = await openMenu(page);
   const who = menu.locator(".adm-who:visible");
-  await expect(who.locator(".adm-who-email")).toHaveText(OWNER);
+  const emailEl = who.locator(".adm-who-email");
+  await expect(emailEl).toHaveText(OWNER);
+  await expect(emailEl).toHaveAttribute("title", OWNER);
   const name = await box(who.locator(".adm-who-name"));
-  const email = await box(who.locator(".adm-who-email"));
+  const email = await box(emailEl);
   const role = await box(who.locator(".adm-who-role"));
   expect(email.y).toBeGreaterThanOrEqual(name.y + name.height - 1);
   expect(role.y).toBeGreaterThanOrEqual(email.y + email.height - 1);
   // 12px at least, quiet.
-  expect(await who.locator(".adm-who-email").evaluate((e) => parseFloat(getComputedStyle(e).fontSize))).toBeGreaterThanOrEqual(12);
-  // A long address wraps inside the menu.
-  const before = await box(menu.locator(".adm-account"));
-  await who.locator(".adm-who-email").evaluate((e) => {
-    e.textContent = "a.very.long.address.for.a.member.of.the.team@accounting-and-tax-services.example.test";
-  });
-  const after = await box(menu.locator(".adm-account"));
-  expect(after.width).toBeCloseTo(before.width, 0);
-  const longEmail = await box(who.locator(".adm-who-email"));
-  expect(longEmail.x + longEmail.width).toBeLessThanOrEqual(after.x + after.width + 0.5);
-  expect(longEmail.height).toBeGreaterThan(email.height);
+  expect(await emailEl.evaluate((e) => parseFloat(getComputedStyle(e).fontSize))).toBeGreaterThanOrEqual(12);
+  if (width <= 760) {
+    // The phone drawer is unchanged: a long address wraps inside it.
+    const before = await box(menu.locator(".adm-account"));
+    await emailEl.evaluate((e) => {
+      e.textContent = "a.very.long.address.for.a.member.of.the.team@accounting-and-tax-services.example.test";
+    });
+    const after = await box(menu.locator(".adm-account"));
+    expect(after.width).toBeCloseTo(before.width, 0);
+    expect((await box(emailEl)).height).toBeGreaterThan(email.height);
+    return;
+  }
+  // From 1081px: 240px for a short address; one line however long; the menu grows with it
+  // up to 340px and the page's content follows; longer still, it ends in "…".
+  const sidebar = page.locator(".adm-sidebar");
+  const main = page.locator("main");
+  expect((await box(sidebar)).width).toBeCloseTo(240, 0);
+  const lineH = email.height;
+  const grow = async (text: string) => {
+    await emailEl.evaluate((e, t) => {
+      e.textContent = t;
+      e.setAttribute("title", t);
+    }, text);
+    return {
+      menu: (await box(sidebar)).width,
+      main: (await box(main)).x,
+      email: await box(emailEl),
+      cut: await emailEl.evaluate((e) => e.scrollWidth > e.clientWidth + 1),
+    };
+  };
+  const mid = await grow("first.middle.last-name@accounting-firm.example.test");
+  expect(mid.email.height).toBeCloseTo(lineH, 0);
+  expect(mid.menu).toBeGreaterThan(240);
+  expect(mid.menu).toBeLessThanOrEqual(340);
+  expect(mid.cut).toBe(false);
+  expect(mid.main).toBeGreaterThanOrEqual(mid.menu - 1);
+  const long = await grow("a.very.long.address.for.a.member.of.the.team@accounting-and-tax-services.example.test");
+  expect(long.menu).toBeCloseTo(340, 0);
+  expect(long.email.height).toBeCloseTo(lineH, 0);
+  expect(long.cut).toBe(true);
+  expect(await emailEl.evaluate((e) => getComputedStyle(e).textOverflow)).toBe("ellipsis");
+  // Its whole text is still there for screen readers.
+  await expect(emailEl).toHaveText(/team@accounting-and-tax-services\.example\.test$/);
 
   // The icons-only menu (761–1080px) hides it with the name: clipped to 1px, kept for screen readers.
-  if (width > 760) {
-    await page.setViewportSize({ width: 900, height: 900 });
-    await expect.poll(async () => (await box(page.locator(".adm-sidebar .adm-who"))).width).toBeLessThanOrEqual(1);
-    await expect(page.locator(".adm-sidebar .adm-who .adm-who-email")).toHaveCount(1);
-  }
+  await page.setViewportSize({ width: 900, height: 900 });
+  await expect.poll(async () => (await box(page.locator(".adm-sidebar .adm-who"))).width).toBeLessThanOrEqual(1);
+  await expect(page.locator(".adm-sidebar .adm-who .adm-who-email")).toHaveCount(1);
 });
 
 // Two zones: a long name and the shortest ("UTC"), which once wrapped under the switch.
@@ -171,7 +205,7 @@ for (const [zone, shown] of [
   test.describe(`the Dashboard's head (${zone})`, () => {
     test.use({ timezoneId: zone });
 
-    test("the range switch on the right, the viewer's own time beside it; nothing of it on the server", async ({
+    test("the viewer's own time in two lines, ticking; the range switch under it; nothing of it on the server", async ({
       page,
     }) => {
       await signIn(page, OWNER);
@@ -180,26 +214,45 @@ for (const [zone, shown] of [
       expect(html).not.toContain('class="adm-clock"');
       await openDashboard(page);
       const clock = page.locator(".adm-clock");
-      await expect(clock.locator(".adm-clock-label")).toHaveText(d.clock.label);
-      await expect(clock.locator("time")).toHaveText(
-        new RegExp(`^(Mon|Tue|Wed|Thu|Fri|Sat|Sun), [A-Z][a-z]{2} \\d{1,2}, \\d{4} · \\d{1,2}:\\d{2} (AM|PM) · ${shown}$`),
+      // No label; line 1 the date and the time with seconds, line 2 the zone; an icon before each.
+      await expect(clock).not.toContainText("Your time");
+      const time = clock.locator("time");
+      await expect(time).toHaveText(
+        /^(Mon|Tue|Wed|Thu|Fri|Sat|Sun), [A-Z][a-z]{2} \d{1,2}, \d{4} · \d{1,2}:\d{2}:\d{2} (AM|PM)$/,
       );
+      await expect(clock.locator(".adm-clock-zone")).toHaveText(new RegExp(`^${shown}$`));
+      await expect(clock.locator("svg")).toHaveCount(2);
+      // It ticks each second; no live region announces it.
+      const first = await time.textContent();
+      await expect.poll(() => time.textContent(), { timeout: 3000 }).not.toBe(first);
+      expect(
+        await clock.evaluate((e) => {
+          for (let n: Element | null = e; n; n = n.parentElement) if (n.getAttribute("aria-live") || n.getAttribute("role") === "status") return true;
+          return false;
+        }),
+      ).toBe(false);
       const width = page.viewportSize()!.width;
       const title = await box(page.getByRole("heading", { level: 1, name: d.title }));
       const ranges = await box(page.getByRole("navigation", { name: d.charts.ranges_label }));
-      const time = await box(clock);
+      const clockBox = await box(clock);
+      const line1 = await box(clock.locator(".adm-clock-line").first());
+      const line2 = await box(clock.locator(".adm-clock-line").nth(1));
+      const cards = await box(page.locator(".adm-metrics-8"));
+      // The switch under the clock.
+      expect(ranges.y).toBeGreaterThanOrEqual(clockBox.y + clockBox.height - 1);
       if (width > 760) {
-        expect(ranges.x).toBeGreaterThan(title.x + title.width);
-        expect(time.x).toBeGreaterThan(ranges.x + ranges.width);
-        expect(Math.abs(middle(time) - middle(ranges))).toBeLessThan(12);
+        expect(clockBox.x).toBeGreaterThan(title.x + title.width);
+        // Right-aligned: both lines and the switch end where the number cards end.
+        expect(Math.abs(line1.x + line1.width - (cards.x + cards.width))).toBeLessThanOrEqual(1);
+        expect(Math.abs(line2.x + line2.width - (cards.x + cards.width))).toBeLessThanOrEqual(1);
+        expect(Math.abs(ranges.x + ranges.width - (cards.x + cards.width))).toBeLessThanOrEqual(1);
         // Smaller than the old switch (44px links): 32px on a mouse.
         expect((await box(page.getByRole("navigation", { name: d.charts.ranges_label }).getByRole("link").first())).height).toBeCloseTo(
           (await coarse(page)) ? 44 : 32,
           0,
         );
       } else {
-        expect(ranges.y).toBeGreaterThan(title.y);
-        expect(time.y).toBeGreaterThanOrEqual(ranges.y + ranges.height - 1);
+        expect(clockBox.y).toBeGreaterThan(title.y);
       }
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
       // The lists and charts stay in Central time; the note says so.
@@ -208,7 +261,7 @@ for (const [zone, shown] of [
   });
 }
 
-test("number cards: compact, a 44px icon tile with a 24px icon; four a row at 1440, two on phones; a card is its list's link", async ({
+test("number cards: no empty row at the top; from 1081px the icon tile as tall as the text; the border takes the card's color; a card is its list's link", async ({
   page,
 }) => {
   await signIn(page, OWNER);
@@ -217,24 +270,78 @@ test("number cards: compact, a 44px icon tile with a 24px icon; four a row at 14
   const cards = page.locator(".adm-metrics-8 .adm-metric");
   await expect(cards).toHaveCount(8);
   const boxes = await cards.evaluateAll((els) => els.map((e) => e.getBoundingClientRect().toJSON() as DOMRect));
+  const perRow = width >= 1100 ? 4 : 2;
   if (width >= 1100) {
-    // About half the old height (255px before).
     for (const b of boxes) expect(b.height).toBeLessThan(150);
     expect(new Set(boxes.slice(0, 4).map((b) => Math.round(b.top))).size).toBe(1);
     expect(boxes[4].top).toBeGreaterThan(boxes[3].bottom);
-    const tile = await box(cards.first().locator(".adm-metric-tile"));
-    expect(tile.width).toBeCloseTo(44, 0);
-    expect(tile.height).toBeCloseTo(44, 0);
-    expect((await box(cards.first().locator(".adm-metric-tile svg"))).width).toBeCloseTo(24, 0);
   } else {
     expect(Math.round(boxes[0].top)).toBe(Math.round(boxes[1].top));
     expect(boxes[2].top).toBeGreaterThan(boxes[1].bottom - 1);
   }
   // The cards of a row share one height.
-  for (let i = 0; i < 8; i += width >= 1100 ? 4 : 2) {
-    const row = boxes.slice(i, i + (width >= 1100 ? 4 : 2));
+  for (let i = 0; i < 8; i += perRow) {
+    const row = boxes.slice(i, i + perRow);
     for (const b of row) expect(Math.abs(b.height - row[0].height)).toBeLessThan(1);
   }
+  // In every card: the label's top is the tile's top (item 1, linked or not), 15px below
+  // the card's top; from 1081px the tile ends level with the last line of text (item 2).
+  const parts = await cards.evaluateAll((els) =>
+    els.map((card) => {
+      const r = (sel: string) => card.querySelector(sel)!.getBoundingClientRect();
+      const lines = [...card.querySelectorAll(".adm-metric-label, .adm-metric-value, .adm-metric-help, .adm-metric-change")];
+      return {
+        card: card.getBoundingClientRect().top,
+        label: r(".adm-metric-label").top,
+        tile: r(".adm-metric-tile").toJSON() as DOMRect,
+        icon: r(".adm-metric-tile svg").width,
+        last: Math.max(...lines.map((l) => l.getBoundingClientRect().bottom)),
+        linked: card.classList.contains("adm-metric-linked"),
+      };
+    }),
+  );
+  expect(parts.filter((p) => p.linked)).toHaveLength(5);
+  for (const [i, p] of parts.entries()) {
+    if (width > 760) {
+      expect(Math.abs(p.label - p.tile.top), `card ${i + 1}`).toBeLessThanOrEqual(0.5);
+      expect(Math.abs(p.label - p.card - 15), `card ${i + 1}`).toBeLessThanOrEqual(0.5);
+    }
+    if (width >= 1100) {
+      expect(p.tile.width, `card ${i + 1}`).toBeCloseTo(56, 0);
+      expect(p.icon, `card ${i + 1}`).toBeCloseTo(28, 0);
+      expect(Math.abs(p.tile.bottom - p.last), `card ${i + 1}`).toBeLessThanOrEqual(0.5);
+    }
+  }
+  // Hover and keyboard focus: all four sides of the border take the card's own color.
+  const border = (l: Locator) =>
+    l.evaluate((e) => {
+      const s = getComputedStyle(e);
+      return { sides: [s.borderTopColor, s.borderRightColor, s.borderBottomColor, s.borderLeftColor], tone: s.getPropertyValue("--tone").trim() };
+    });
+  const toRgb = (page: Page, color: string) =>
+    page.evaluate((c) => {
+      const el = document.createElement("i");
+      el.style.color = c;
+      document.body.append(el);
+      const out = getComputedStyle(el).color;
+      el.remove();
+      return out;
+    }, color);
+  for (const i of [0, 6]) {
+    const card = cards.nth(i);
+    await card.hover();
+    const b = await border(card);
+    const tone = await toRgb(page, b.tone);
+    await expect.poll(async () => (await border(card)).sides).toEqual([tone, tone, tone, tone]);
+  }
+  await page.mouse.move(0, 0);
+  await cards.first().getByRole("link").focus();
+  await page.keyboard.press("Shift+Tab");
+  await page.keyboard.press("Tab");
+  const focused = await border(cards.first());
+  const tone = await toRgb(page, focused.tone);
+  expect(focused.sides).toEqual([tone, tone, tone, tone]);
+  expect(await cards.first().evaluate((e) => getComputedStyle(e).outlineStyle)).toBe("solid");
   // No "View list" line of its own; the link keeps its name, and a click anywhere on the card opens the list.
   await expect(cards.getByText(d.cards.view_list, { exact: true })).toHaveCount(0);
   const first = cards.first();
@@ -316,4 +423,71 @@ test("screenshots: the menu with the email, the Dashboard's head and cards, the 
   await page.evaluate(() => window.scrollTo(0, 0));
   await shot("dashboard-top");
   await shot("menu", await openMenu(page));
+});
+
+test("Settings: one panel, its four boxes in two columns from 1081px, one height a row, in their order", async ({ page }) => {
+  await signIn(page, OWNER);
+  await page.goto("/admin/settings");
+  const width = page.viewportSize()!.width;
+  const panel = page.locator(".adm-settings-panel");
+  await expect(panel).toHaveCount(1);
+  // The panel in the theme's color with a border; the boxes white on it.
+  const look = await panel.evaluate((e) => {
+    const s = getComputedStyle(e);
+    const root = getComputedStyle(document.documentElement);
+    const probe = (v: string) => {
+      const i = document.createElement("i");
+      i.style.color = root.getPropertyValue(v);
+      document.body.append(i);
+      const c = getComputedStyle(i).color;
+      i.remove();
+      return c;
+    };
+    return { bg: s.backgroundColor, border: s.borderTopStyle, want: probe("--bg-secondary"), white: probe("--bg-primary") };
+  });
+  expect(look.bg).toBe(look.want);
+  expect(look.border).toBe("solid");
+  const boxes = panel.locator(":scope > .adm-settings");
+  await expect(boxes).toHaveCount(4);
+  for (const b of await boxes.all()) expect(await b.evaluate((e) => getComputedStyle(e).backgroundColor)).toBe(look.white);
+  // Reading and keyboard order: My account, the sign-in rule, keeping form requests, note templates.
+  const ids = await boxes.evaluateAll((els) => els.map((e) => e.getAttribute("aria-labelledby")));
+  expect(ids).toEqual(["adm-account", "adm-firm", "adm-retention-title", "adm-templates"]);
+  const r = await boxes.evaluateAll((els) => els.map((e) => e.getBoundingClientRect().toJSON() as DOMRect));
+  if (width >= 1100) {
+    // Two columns; the boxes of a row share their top and their height.
+    expect(Math.round(r[0].top)).toBe(Math.round(r[1].top));
+    expect(Math.round(r[2].top)).toBe(Math.round(r[3].top));
+    expect(r[1].left).toBeGreaterThan(r[0].right);
+    expect(r[2].top).toBeGreaterThan(r[0].bottom);
+    expect(Math.abs(r[0].height - r[1].height)).toBeLessThan(1);
+    expect(Math.abs(r[2].height - r[3].height)).toBeLessThan(1);
+    // Inside a box the content uses its width: the sign-in rule's choices and warning, and the forms.
+    for (const sel of [".adm-policy", ".adm-warning", ".adm-settings-form"]) {
+      const inner = panel.locator(sel).first();
+      if (!(await inner.count())) continue;
+      const box = await inner.evaluate((e) => {
+        const card = e.closest(".adm-settings")!;
+        const s = getComputedStyle(card);
+        const c = card.getBoundingClientRect();
+        return { w: e.getBoundingClientRect().width, room: c.width - parseFloat(s.paddingLeft) - parseFloat(s.paddingRight) - 2 };
+      });
+      expect(box.w, sel).toBeGreaterThanOrEqual(box.room - 1);
+    }
+  } else {
+    // One column below 1081px.
+    for (let i = 1; i < 4; i++) expect(r[i].top).toBeGreaterThan(r[i - 1].bottom - 1);
+    for (const b of r) expect(Math.abs(b.width - r[0].width)).toBeLessThan(1);
+  }
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+  await checkScreen(page, "settings");
+});
+
+test("Settings for staff: their own account alone, across the panel", async ({ page }) => {
+  await signIn(page, "helper@example.test");
+  await page.goto("/admin/settings");
+  const boxes = page.locator(".adm-settings-panel > .adm-settings");
+  await expect(boxes).toHaveCount(1);
+  const [panel, box] = await Promise.all([page.locator(".adm-settings-panel").boundingBox(), boxes.first().boundingBox()]);
+  expect(box!.width).toBeGreaterThan(panel!.width - 2 * 21);
 });

@@ -14,8 +14,8 @@ export type Bar = {
   key: string;
   name: string;
   value: number;
-  /** Where a click goes: the matching filtered table (H). */
-  href: string;
+  /** Where a click goes: the matching filtered table (H). None for a bar at 0: it is no link. */
+  href?: string;
   /** The accessible name, for example "Contact form: 14 leads". */
   label: string;
   /** The color class: adm-tone-cat-1 to -6, adm-tone-cat-none, or a status's adm-tone-st-*. */
@@ -33,26 +33,41 @@ const n = (v: number) => v.toLocaleString("en-US");
  * an 8px rounded track; its name and value are always shown, so color is never the only key.
  * Only the name looks like a link; the value is a plain figure.
  */
+function BarBody({ b, max }: { b: Bar; max: number }) {
+  return (
+    <>
+      {/* The space keeps the visible text ("Contact form 14") inside a link's name. */}
+      <span className="adm-bar-name">{b.name}</span> <span className="adm-bar-value">{n(b.value)}</span>
+      <svg className="adm-bar-svg" width="100%" height="8" aria-hidden="true" focusable="false">
+        <rect className="adm-bar-track" width="100%" height="8" rx="4" />
+        {b.value > 0 && (
+          // At least 12px long, never a dot: a 12px bar under the one to scale.
+          <>
+            <rect className="adm-bar-fill" width="12" height="8" rx="4" />
+            <rect className="adm-bar-fill" width={`${((b.value / max) * 100).toFixed(2)}%`} height="8" rx="4" />
+          </>
+        )}
+      </svg>
+    </>
+  );
+}
+
 export function BarChart({ bars, summary }: { bars: Bar[]; summary: string }) {
   const max = Math.max(1, ...bars.map((b) => b.value));
   return (
     <ol className="adm-bars" aria-label={summary}>
       {bars.map((b) => (
         <li key={b.key}>
-          <a href={b.href} className={`adm-bar ${b.tone}`} aria-label={b.label}>
-            {/* The space keeps the visible text ("Contact form 14") inside the link's name. */}
-            <span className="adm-bar-name">{b.name}</span> <span className="adm-bar-value">{n(b.value)}</span>
-            <svg className="adm-bar-svg" width="100%" height="8" aria-hidden="true" focusable="false">
-              <rect className="adm-bar-track" width="100%" height="8" rx="4" />
-              {b.value > 0 && (
-                // At least 12px long, never a dot: a 12px bar under the one to scale.
-                <>
-                  <rect className="adm-bar-fill" width="12" height="8" rx="4" />
-                  <rect className="adm-bar-fill" width={`${((b.value / max) * 100).toFixed(2)}%`} height="8" rx="4" />
-                </>
-              )}
-            </svg>
-          </a>
+          {b.href ? (
+            <a href={b.href} className={`adm-bar ${b.tone}`} aria-label={b.label}>
+              <BarBody b={b} max={max} />
+            </a>
+          ) : (
+            // An option with no leads: its name, 0 and the empty track, as plain text.
+            <div className={`adm-bar ${b.tone}`}>
+              <BarBody b={b} max={max} />
+            </div>
+          )}
         </li>
       ))}
     </ol>

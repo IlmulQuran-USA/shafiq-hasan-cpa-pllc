@@ -814,9 +814,11 @@
     },
     "compare_note": "Compared with the {n} days before.",
     "clock": {
-      "_about": "Top right of the Dashboard: the viewer's own date, time and time zone, read in their browser (Intl), so staff in any country see their own. The lists and charts stay in Central time.",
-      "label": "Your time",
-      "value": "{date} · {time} · {zone} ({offset})"
+      "_about": "Top right of the Dashboard, two lines: the viewer's own date and time (with seconds, ticking), then their time zone, read in their browser (Intl), so staff in any country see their own. The lists and charts stay in Central time.",
+      "value": {
+        "time": "{date} · {time}",
+        "zone": "{zone} ({offset})"
+      }
     }
   },
   "visitors": {

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   mapStep,
+  optionRows,
   categoryTone,
   countryRows,
   funnel,
@@ -158,5 +159,47 @@ describe("the blue scale", () => {
     const steps = Array.from({ length: 401 }, (_, v) => mapStep(v, 400));
     expect(new Set(steps)).toEqual(new Set([0, 3, 4, 5, 6, 7]));
     for (let v = 1; v < 400; v++) expect(steps[v + 1]).toBeGreaterThanOrEqual(steps[v]);
+  });
+});
+
+describe("By service and How they heard: every option of the firm's list (admin polish 2, item 5)", () => {
+  const options = ["Tax", "Bookkeeping", "Payroll", "IRS", "Formation", "Other"] as const;
+
+  it("lists the options with leads largest first, the catch-all and Not given last, then the rest at 0 in the firm's order", () => {
+    const rows = optionRows(
+      [
+        { key: "Other", count: 9 },
+        { key: "Payroll", count: 2 },
+        { key: null, count: 4 },
+        { key: "Tax", count: 5 },
+      ],
+      options,
+    );
+    expect(rows).toEqual([
+      { key: "Tax", count: 5 },
+      { key: "Payroll", count: 2 },
+      { key: "Other", count: 9 },
+      { key: null, count: 4 },
+      { key: "Bookkeeping", count: 0 },
+      { key: "IRS", count: 0 },
+      { key: "Formation", count: 0 },
+    ]);
+  });
+
+  it("shows every option at 0 when there are no leads, and no Not given row", () => {
+    expect(optionRows([], options).map((k) => [k.key, k.count])).toEqual(options.map((o) => [o, 0]));
+  });
+
+  it("keeps a retired option that still has leads; ties keep the firm's order", () => {
+    const rows = optionRows(
+      [
+        { key: "Retired", count: 3 },
+        { key: "IRS", count: 3 },
+        { key: "Bookkeeping", count: 3 },
+      ],
+      options,
+    );
+    expect(rows.slice(0, 3).map((k) => k.key)).toEqual(["Bookkeeping", "IRS", "Retired"]);
+    expect(rows).toHaveLength(3 + 4);
   });
 });

@@ -54,8 +54,16 @@ export default async function ProtectedLayout({ children }: LayoutProps<"/admin"
       <AdminNav label={t.nav} items={items} />
       <div className="adm-account">
         <p className="adm-who">
-          <span className="adm-who-name">{name}</span>
-          {email && <span className="adm-who-email">{email}</span>}
+          {/* One line each in the full menu; one too long even at its widest ends in "…",
+              its full text still read out and shown on hover (title). */}
+          <span className="adm-who-name" title={name}>
+            {name}
+          </span>
+          {email && (
+            <span className="adm-who-email" title={email}>
+              {email}
+            </span>
+          )}
           <span className="adm-who-role">{t.roles[role]}</span>
         </p>
         <SignOutButton>

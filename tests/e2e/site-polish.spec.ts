@@ -79,9 +79,7 @@ test("every admin logo links to the public home page in a new tab, and says so",
   await expect(page).toHaveURL(/\/admin\/leads$/);
   await tab.close();
   // The Dashboard stays one tap away: the menu's first item.
-  await expect(menu.getByRole("link").filter({ hasNotText: /opens in a new tab/ }).first()).toHaveAccessibleName(
-    t.header.dashboard,
-  );
+  await expect(menu.locator("a:not(.adm-logo)").first()).toHaveAccessibleName(t.header.dashboard);
 });
 
 test("section labels: no line before them, on every page; text, colour and size as before", async ({ page }) => {
@@ -132,6 +130,12 @@ test("pictures beside text: from 1081px level with the text (up to 600px), fille
     await page.setViewportSize({ width, height: 900 });
     for (const path of pages) {
       await open(page, path);
+      // The scroll reveal lifts a picture 16px until it is well inside the screen: off here.
+      await page.evaluate(() => {
+        for (const el of document.querySelectorAll<HTMLElement>(".reveal, .reveal-group > *")) {
+          el.style.setProperty("animation", "none", "important");
+        }
+      });
       const rows = await page.locator(SLOT).evaluateAll((els) =>
         els.map((el) => {
           const box = el.getBoundingClientRect();

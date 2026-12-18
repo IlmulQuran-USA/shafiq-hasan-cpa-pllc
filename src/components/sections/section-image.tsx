@@ -26,7 +26,7 @@ const FOCUS: Record<string, string> = {
   "photos/hero-cpa-client-meeting-dallas.webp": "80% 50%",
   "photos/client-meeting-financial-plan.webp": "35% 50%",
   "photos/accounting-bookkeeping-services.webp": "60% 50%",
-  "photos/business-formation-llc.webp": "60% 50%",
+  "photos/business-formation-llc.webp": "80% 50%",
   "photos/irs-representation-help.webp": "70% 50%",
   "photos/payroll-services-small-business.webp": "70% 50%",
   "photos/tax-preparation-services.webp": "60% 50%",

@@ -1,6 +1,20 @@
 # Runbook · Turning the visit counter on
 
-The site's own visit counter (admin v2 Stage 6, `docs/admin-v2-plan.md` G) is built and tested, and **off** until the firm switches it on. Off means no code at all on the public pages: the beacon is not even in the build. Turn it on only after the firm has approved its Privacy Policy paragraph (step 1).
+The site's own visit counter (admin v2 Stage 6, `docs/admin-v2-plan.md` G). Off means no code at all on the public pages: the beacon is not even in the build. It was turned on only after the firm had approved its Privacy Policy paragraph (step 1).
+
+## Now: the counter is on, and stays on
+
+**The owner's decision, 2026-12-19:** the counter is on (`content/site.json` `analytics.visit_counter` `"on"`, live since 2026-12-17) and must not be turned off by accident (`docs/01-PROJECT.md`).
+
+- The unit test `tests/unit/visits/counter-stays-on.test.ts` ("the visit counter stays on (the owner's decision, 2026-12-19)") reads `content/site.json` and fails unless the value is `"on"`. Turning the counter off needs the owner's decision first; the test changes only in the same pull request as that decision.
+- A test or CI job that needs the counter off for one case sets that in its own fixture or environment (for example `tests/unit/content/fixtures.ts`, or `counterOn("off")`), never by changing `content/site.json`.
+
+Two things outside the code can stop the counter. Neither shows in the repository, so check both before any change in Vercel or the database:
+
+1. **`VISIT_TOKEN` removed in Vercel.** The next production build fails (the build refuses a missing token while the counter is on), and the deployment already live keeps counting with the old token until a new build succeeds. Put the variable back (section 3) before the next deployment.
+2. **`VISIT_TOKEN` changed in Vercel without its SHA-256 in `private.visit_token`.** The build passes, but the database refuses the new token, so **visits are no longer recorded**; nothing tells the visitor and the Visitors page simply stops growing. The token and its SHA-256 are always changed together: sections 2 and 3 in one sitting, then a redeploy (see "Changing the token later").
+
+The sections below are the steps used to turn it on, kept for changing the token and for the record.
 
 Nothing here is done in chat, in a screenshot or in the repo with a real token. Every token is made on the owner's own computer and goes straight into Vercel from a file.
 
@@ -66,4 +80,4 @@ Repeat sections 2 and 3, then redeploy (a variable change needs a new deployment
 
 ## Turning it off
 
-Set `analytics.visit_counter` back to `"off"` and deploy. The beacon leaves every public page; the counts already stored stay until the firm decides otherwise.
+Only with the owner's decision first (2026-12-19, above). Then, in one pull request: set `analytics.visit_counter` back to `"off"`, change `tests/unit/visits/counter-stays-on.test.ts` to match the new decision, record it in `docs/01-PROJECT.md`, and deploy. The beacon leaves every public page; the counts already stored stay until the firm decides otherwise.

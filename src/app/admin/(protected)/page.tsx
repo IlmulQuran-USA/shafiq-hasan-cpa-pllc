@@ -23,6 +23,7 @@ import {
   SOURCE_GROUPS,
   categoryTone,
   countChange,
+  optionRows,
   dashArgs,
   dashDates,
   dashHref,
@@ -138,8 +139,9 @@ export default async function Dashboard({ searchParams }: PageProps<"/admin">) {
 
   return (
     <div className="adm-dash">
-      {/* The head: the title and the period on the left; on the right the range switch and
-          the viewer's own time (a client component; the server renders nothing for it). */}
+      {/* The head: the title and the period on the left; on the right the viewer's own time
+          (a client component; the server renders nothing for it) and, under it, the range
+          switch, its right edge above the number cards' (admin polish 2, item 4). */}
       <div className="adm-page-head adm-dash-head">
         <div className="adm-dash-head-text">
           <h1 className="adm-title">{t.title}</h1>
@@ -151,6 +153,9 @@ export default async function Dashboard({ searchParams }: PageProps<"/admin">) {
           )}
         </div>
         <div className="adm-dash-tools">
+          <div className="adm-clock-slot">
+            <LocalClock patterns={t.clock.value} />
+          </div>
           {a.any_leads && (
             <nav aria-label={c.ranges_label} className="adm-filter adm-segmented adm-segmented-small">
               <ul>
@@ -168,9 +173,6 @@ export default async function Dashboard({ searchParams }: PageProps<"/admin">) {
               </ul>
             </nav>
           )}
-          <div className="adm-clock-slot">
-            <LocalClock label={t.clock.label} pattern={t.clock.value} />
-          </div>
         </div>
       </div>
 
@@ -349,12 +351,12 @@ function Metrics({ a, from, counting }: { a: DashAnswer; from: string; counting:
         {tiles.map((m) => (
           <div key={m.key} className={`adm-metric ${m.tone}${m.href ? " adm-metric-linked" : ""}`}>
             <dt className="adm-metric-label">{m.label}</dt>
-            <dd className="adm-metric-row">
-              <span className="adm-metric-tile">
-                <DashIcon name={m.icon} />
-              </span>
-              <span className={`adm-metric-value${m.text ? " adm-metric-value-text" : ""}`}>{m.value}</span>
+            {/* The icon tile: a grid cell of its own, so from 1081px it can run beside every
+                line of text (admin polish 2, item 2); hidden from screen readers. */}
+            <dd className="adm-metric-tile" aria-hidden="true">
+              <DashIcon name={m.icon} />
             </dd>
+            <dd className={`adm-metric-value${m.text ? " adm-metric-value-text" : ""}`}>{m.value}</dd>
             {m.spark && (
               <dd className="adm-metric-spark">
                 <Sparkline values={m.spark} />
@@ -806,19 +808,15 @@ function Categories({ a, q, from }: { a: DashAnswer; q: DashQuery; from: string 
     tone: `adm-tone-st-${s}`,
   }));
 
-  // Largest first; the firm's catch-all option (the last of its list, "Other") and "Not
-  // given" always last. A color stays with its option whatever its rank (categoryTone).
-  const ordered = (list: Keyed[], options: readonly string[]) => {
-    const group = (k: Keyed) => (k.key === null ? 2 : k.key === options.at(-1) ? 1 : 0);
-    const place = (k: Keyed) => (k.key !== null && options.includes(k.key) ? options.indexOf(k.key) : options.length);
-    return [...list].sort((x, y) => group(x) - group(y) || y.count - x.count || place(x) - place(y));
-  };
+  // Every option of the firm's list (optionRows: those with leads largest first, the
+  // catch-all and "Not given" last, then the rest at 0 in the firm's order). A color stays
+  // with its option whatever its rank (categoryTone); an option with no leads is no link.
   const bars = (list: Keyed[], options: readonly string[], prefix: string, href: (k: Keyed) => string): Bar[] =>
-    ordered(list, options).map((k) => ({
+    optionRows(list, options).map((k) => ({
       key: `${prefix}-${k.key ?? NOT_GIVEN}`,
       name: keyName(k),
       value: k.count,
-      href: href(k),
+      href: k.count > 0 ? href(k) : undefined,
       label: `${keyName(k)}: ${unit("lead", k.count)}`,
       tone: categoryTone(k.key, options),
     }));
@@ -832,14 +830,14 @@ function Categories({ a, q, from }: { a: DashAnswer; q: DashQuery; from: string 
       title={title}
       badge={fill(c.badge_leads, { n: n(sum(list)) })}
       showTable={c.show_table}
-      className="adm-span-3"
+      className="adm-span-3 adm-dash-bars"
       table={
-        list.length === 0
+        sum(list) === 0
           ? undefined
           : { caption: title, head: [column, c.leads.series], rows: list.map((b) => ({ key: b.key, cells: [b.name, n(b.value)] })) }
       }
     >
-      {list.length === 0 ? (
+      {sum(list) === 0 ? (
         <p className="adm-chart-empty">{c.empty}</p>
       ) : (
         <BarChart bars={list} summary={summary(title, list)} />

@@ -212,6 +212,22 @@ export const CATEGORY_COLORS = 8;
  * 14: the color follows the option, never its rank). "Not given", an answer outside the
  * list (an option since removed) and a ninth option take the neutral grey.
  */
+/**
+ * The rows of "By service" and "How they heard" (admin polish 2, item 5): every option of
+ * the firm's list, not only those with leads. First the options with leads as before:
+ * largest first, the firm's catch-all (the last of its list, "Other") and "Not given"
+ * (key null) last, ties in the firm's order; then the options with none, at 0, in the
+ * firm's order. A key the list no longer has stays among those with leads.
+ */
+export function optionRows(list: readonly Keyed[], options: readonly string[]): Keyed[] {
+  const withLeads = list.filter((k) => k.count > 0);
+  const group = (k: Keyed) => (k.key === null ? 2 : k.key === options.at(-1) ? 1 : 0);
+  const place = (k: Keyed) => (k.key !== null && options.includes(k.key) ? options.indexOf(k.key) : options.length);
+  const ordered = [...withLeads].sort((x, y) => group(x) - group(y) || y.count - x.count || place(x) - place(y));
+  const none = options.filter((o) => !withLeads.some((k) => k.key === o)).map((o) => ({ key: o, count: 0 }));
+  return [...ordered, ...none];
+}
+
 export function categoryTone(key: string | null, options: readonly string[]) {
   const place = key === null ? -1 : options.indexOf(key);
   return place < 0 || place >= CATEGORY_COLORS ? "adm-tone-cat-none" : `adm-tone-cat-${place + 1}`;

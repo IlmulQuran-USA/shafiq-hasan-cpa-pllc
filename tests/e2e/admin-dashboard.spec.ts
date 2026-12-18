@@ -391,8 +391,10 @@ test("layout: the leads chart fills its card beside Goals, bars largest first, a
     }
   }
 
-  // Bars: largest first; the catch-all option ("Other") and "Not given" always last. A bar
-  // above zero is at least 12px long.
+  // Bars (admin polish 2, item 5): every option of the firm's list. Those with leads come
+  // first: largest first, the catch-all option ("Other") and "Not given" last; then the
+  // options with none, at 0, in the firm's order, each with the empty track and no link.
+  // The table lists the same rows. A bar above zero is at least 12px long.
   for (const [title, options] of [
     [c.service.title, site.forms.labels.service_options],
     [c.heard.title, site.forms.labels.heard_about_options],
@@ -400,11 +402,39 @@ test("layout: the leads chart fills its card beside Goals, bars largest first, a
     const card = page.getByRole("region", { name: title });
     const names = await card.locator(".adm-bar-name").allTextContents();
     const values = (await card.locator(".adm-bar-value").allTextContents()).map((v) => Number(v.replace(/,/g, "")));
+    for (const o of options as readonly string[]) expect(names, title).toContain(o);
+    // A name outside the firm's list (an option it no longer offers) shows only while it has leads.
+    const retired = names.flatMap((x, i) => (!options.includes(x as never) && x !== c.not_given ? [values[i]] : []));
+    for (const v of retired) expect(v, title).toBeGreaterThan(0);
+    const withLeads = values.findIndex((v) => v === 0);
+    const split = withLeads < 0 ? values.length : withLeads;
+    expect(values.slice(split).every((v) => v === 0), title).toBe(true);
+    const zeroNames = names.slice(split);
+    expect(zeroNames, title).toEqual((options as readonly string[]).filter((o) => zeroNames.includes(o)));
+    expect(zeroNames, title).not.toContain(c.not_given);
     const group = (name: string) => (name === c.not_given ? 2 : name === options.at(-1) ? 1 : 0);
-    const groups = names.map(group);
+    const groups = names.slice(0, split).map(group);
     expect(groups).toEqual([...groups].sort((x, y) => x - y));
-    const counted = values.filter((_, i) => groups[i] === 0);
+    const counted = values.slice(0, split).filter((_, i) => groups[i] === 0);
     expect(counted).toEqual([...counted].sort((x, y) => y - x));
+    // A bar with leads is a link; one at 0 is not.
+    await expect(card.locator("a.adm-bar")).toHaveCount(split);
+    await expect(card.locator("div.adm-bar")).toHaveCount(names.length - split);
+    // A bar at 0 does not look like a link: its name is not in the link color.
+    if (names.length > split) {
+      const linkColor = await card.locator("a.adm-bar .adm-bar-name").first().evaluate((e) => getComputedStyle(e).color);
+      expect(await card.locator("div.adm-bar .adm-bar-name").first().evaluate((e) => getComputedStyle(e).color)).not.toBe(linkColor);
+    }
+    // The rows spread over the card: the first starts at the top of the chart, the last ends at its foot.
+    const spread = await card.locator(".adm-bars").evaluate((ol) => {
+      const body = ol.parentElement!.getBoundingClientRect();
+      const items = [...ol.children].map((li) => li.getBoundingClientRect());
+      return { top: items[0].top - body.top, foot: body.bottom - items.at(-1)!.bottom };
+    });
+    expect(spread.top).toBeLessThanOrEqual(1);
+    expect(spread.foot).toBeLessThanOrEqual(1);
+    await card.getByText(c.show_table).click();
+    await expect(card.locator(".adm-chart-table tbody tr")).toHaveCount(names.length);
     for (const [i, bar] of (await card.locator(".adm-bar-svg").all()).entries()) {
       if (values[i] === 0) continue;
       const fills = await bar

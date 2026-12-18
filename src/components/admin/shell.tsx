@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { AdminLogo } from "@/components/admin/logo";
+import { AdminLogoLink } from "@/components/admin/logo";
 import { adminText } from "@/lib/admin/text";
 
 /** The card around every sign-in screen: the firm's logo, title, intro, notice, form. */
@@ -18,7 +18,7 @@ export function SignInShell({
     <main id="main" className="adm-signin">
       <div className="adm-card">
         <div className="adm-firm">
-          <AdminLogo />
+          <AdminLogoLink />
           <span className="adm-area">{adminText.meta.area}</span>
         </div>
         <h1 className="adm-title">{title}</h1>

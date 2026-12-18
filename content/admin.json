@@ -129,7 +129,7 @@
     "activity": "My activity",
     "menu_open": "Open the menu",
     "menu_close": "Close the menu",
-    "home": "{firm}, staff admin home",
+    "site_home": "{firm} home page (opens in a new tab)",
     "roles": {
       "owner": "Owner",
       "staff": "Staff"

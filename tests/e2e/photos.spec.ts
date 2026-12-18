@@ -150,10 +150,16 @@ for (const { url, first, firstLoading, preloadMedia, photos } of PAGES) {
             .map((c) => Number(c.trim().split(" ")[1]?.replace("w", "")))
             .filter((w) => w > 0)
             .sort((a, b) => a - b);
+          // The width the file is drawn at: with object-fit: cover a box taller than the
+          // file's shape (pictures beside text from 1081px, DESIGN.md §7) draws it wider than
+          // the box, cut at the sides.
+          const box = el.getBoundingClientRect();
+          const fit = getComputedStyle(el).objectFit;
+          const drawn = fit === "cover" ? Math.max(box.width, (box.height * el.naturalWidth) / el.naturalHeight) : box.width;
           return {
             src: el.currentSrc,
             chosen: Number(/[?&]w=(\d+)/.exec(el.currentSrc)?.[1]),
-            needed: el.getBoundingClientRect().width * devicePixelRatio,
+            needed: drawn * devicePixelRatio,
             candidates,
           };
         });

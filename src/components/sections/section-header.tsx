@@ -4,7 +4,7 @@ import { cn } from "@/lib/utils";
 
 /**
  * Eyebrow, H2 and intro of a section. Fades and rises into view as it is scrolled to
- * (DESIGN.md §9); the eyebrow dash grows at the same time.
+ * (DESIGN.md §9).
  */
 export function SectionHeader({
   eyebrow,
@@ -25,7 +25,7 @@ export function SectionHeader({
   return (
     <header className={cn("section-header reveal", center && "section-header-center", className)}>
       {eyebrow && (
-        <Eyebrow reveal className={center ? "justify-center" : undefined}>
+        <Eyebrow className={center ? "justify-center" : undefined}>
           <ContentText text={eyebrow} />
         </Eyebrow>
       )}

@@ -30,8 +30,11 @@ test("owner: the menu shows Leads, My activity and Audit log, the name and the r
   await expect(nav.getByRole("link", { name: t.header.dashboard })).not.toHaveAttribute("aria-current", "page");
   await expect(menu.locator(".adm-who-name")).toHaveText("Staff One");
   await expect(menu.locator(".adm-who-role")).toHaveText(t.header.roles.owner);
-  // The firm's logo leads home (/admin, the Dashboard).
-  await expect(menu.getByRole("link", { name: /staff admin home/i })).toHaveAttribute("href", "/admin");
+  // The firm's logo opens the public home page in a new tab (owner, 2026-12-18); the
+  // Dashboard is the menu's first item (tests/e2e/site-polish.spec.ts).
+  const logo = menu.getByRole("link", { name: /home page \(opens in a new tab\)/ });
+  await expect(logo).toHaveAttribute("href", "/");
+  await expect(logo).toHaveAttribute("target", "_blank");
   expect(violations).toEqual([]);
 });
 

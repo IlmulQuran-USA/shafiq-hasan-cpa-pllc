@@ -12,8 +12,8 @@ Mostly white, some blue, very little orange. Calm, clear and trustworthy: a CPA 
 
 | File | Use |
 |---|---|
-| `public/images/brand/shafiq-hasan-cpa-logo-v2.png` (1009×256, transparent) | Header logo. Full logo: mark + "SHAFIQ HASAN CPA P.L.L.C." The firm's file with only its 6px empty transparent margin trimmed, every other pixel unchanged (owner, 2026-12-17), so the logo you see is as tall as its box. New name, because images are cached for 31 days |
-| `public/images/brand/shafiq-hasan-cpa-logo.png` (1021×268, transparent) | The firm's file, untrimmed. Admin logo only (`src/components/admin/logo.tsx`) |
+| `public/images/brand/shafiq-hasan-cpa-logo-v2.png` (1009×256, transparent) | The colour logo everywhere: the header and the admin (menu, phone top bar, sign-in screens). Full logo: mark + "SHAFIQ HASAN CPA P.L.L.C." The firm's file with only its 6px empty transparent margin trimmed, every other pixel unchanged (owner, 2026-12-17), so the logo you see is as tall as its box. New name, because images are cached for 31 days |
+| `public/images/brand/shafiq-hasan-cpa-logo.png` (1021×268, transparent) | The firm's file, untrimmed. No code uses it since 2026-12-18 (the admin took the trimmed file); it stays in place because images are cached for 31 days, and deleting it is a separate decision |
 | `public/images/brand/shafiq-hasan-cpa-logo-white-v2.png` (341×88, transparent) | The firm's logo for dark backgrounds (footer). The firm's own file of 2026-12-14 with only its empty transparent margin trimmed; the firm keeps the original. It replaced `…-logo-white.png` under a new name, because images are cached for 31 days |
 | `public/images/brand/shafiq-hasan-cpa-mark.png` (264×264, transparent) | The mark alone, where the full logo does not fit |
 | `src/app/icon.png`, `src/app/apple-icon.png` | Browser tab icon and phone home-screen icon (Next.js reads them automatically) |
@@ -24,7 +24,9 @@ Rules:
 - Show the logo through `next/image`, 48px tall in the header (40px on phones), width automatic. The header uses the trimmed file (1009×256, `…-logo-v2.png`), so the visible logo is the full 48px, as tall as the Free Consultation button. `alt` = `business.name`. It links to `/`.
 - **The colour logo only on white or `--bg-secondary`.** Its dark blue lettering disappears on `--bg-dark` and on `--color-primary`.
 - **On `--bg-dark` (the footer) use the white logo:** through `next/image`, the same height as the header logo (48px tall, 40px on phones), width from its shape (341 : 88), `loading="lazy"`, `alt` = `business.name`, linking to `/`. Its box is reserved in CSS (`.footer-logo img`), so it never shifts the page. On `--color-primary` (the CTA band) neither logo is used: write the firm name as white text if it is needed there.
-- **In the admin** (on white and `--bg-secondary`): the colour logo, 40px tall, in the side menu, the phone top bar and the sign-in card, from one component (`src/components/admin/logo.tsx`). It is a plain `<img>` with the image optimizer's props, because the admin's nonce CSP refuses the inline style `next/image` adds. Its box is reserved by its width and height and by `.adm-logo img`.
+- **One logo size on every screen** (owner, 2026-12-18): the header's, 48px tall from 761px and 40px on phones, in the header, the footer, the admin menu, the admin's phone top bar and the sign-in screens.
+- **In the admin** (on white and `--bg-secondary`): the trimmed colour logo (`…-logo-v2.png`) at that size, in the side menu, the phone top bar and the sign-in card, from one component (`src/components/admin/logo.tsx`). It is a plain `<img>` with the image optimizer's props, because the admin's nonce CSP refuses the inline style `next/image` adds. Its box is reserved by its width and height and by `.adm-logo img`. In the icons-only menu (761–1080px) only the mark shows: the file's first 257 of 1009 columns, a 48px square at 48px tall.
+- **Every logo links to the home page.** The public header and footer link to `/` in the same tab. Every admin logo (menu, phone top bar, sign-in screens) links to the public home page `/` in a new tab (`target="_blank"`, `rel="noopener noreferrer"`, a plain link with no prefetch); its accessible name says where it goes and that a new tab opens (`header.site_home` in `content/admin.json`). The Dashboard is the menu's first item.
 - Keep clear space around it of at least half the height of the mark. Never stretch, recolor, rotate, crop, or add a shadow or outline.
 - Do not redraw the logo as SVG or CSS. Use the files.
 
@@ -37,7 +39,7 @@ Rules:
 | `--color-primary` | `#005CA1` | about 15% | Top bar, links, outline buttons, icons, card titles, eyebrow labels, active menu item, stats band |
 | `--color-secondary` | `#0076BE` | about 7% | Hover state of links and blue elements, secondary icons |
 | `--color-tertiary` | `#019DD6` | about 3% | Decoration only: accent lines, large icons, illustration |
-| `--color-accent` | `#FF7E27` | about 5% | The main call-to-action button, the short eyebrow dash, a few key highlights |
+| `--color-accent` | `#FF7E27` | about 5% | The main call-to-action button, a few key highlights |
 
 ### Backgrounds, text, lines (from the firm)
 
@@ -96,7 +98,7 @@ No gradients on text. No other colors, except the two preview markers in section
 - H1 `clamp(30px, 4.2vw, 48px)`. H2 `clamp(25px, 3vw, 34px)`. H3 19px. Heading line height 1.2, color `--text-heading`. Card titles (H3) may use `--color-primary`.
 - Small text 14px. Do not use tiny grey text for anything a visitor must read.
 - Menu text: UPPERCASE, 15px, `--text-heading`; `--color-primary` when active or hovered.
-- Section label ("eyebrow"): a short orange dash (32×4px, 2px corners) followed by small UPPERCASE `--color-primary` text, letter spacing 1.5px, above the heading. The dash is decoration (`aria-hidden`).
+- Section label ("eyebrow"): small UPPERCASE `--color-primary` text (14px, 700), letter spacing 1.5px, above the heading. No line or dash before it (owner, 2026-12-18).
 - Links inside paragraphs are `--link-color` and underlined, so they do not rely on color alone. (The staff admin has its own rule: section 14, Links.)
 
 ## 5. Layout and spacing
@@ -142,6 +144,7 @@ Disabled: 50% opacity, no hover. Loading: spinner in the text color, text stays.
 - **Industry tiles:** icons in `--color-primary` and `--color-secondary`, alternating by group. No other hues. On phones, a grouped list (Industries page) shows each group's icon once, beside its heading, and the industries as compact two-column rows of names (owner decision F9, 2026-12-08).
 - **Values (About, four-column features):** on phones a compact list, the icon tile beside the title and line, instead of four full-width cards (owner decision F8, 2026-12-08).
 - **Profile (About, "Meet Shafiq Hasan"):** tablets and desktops: the 4:5 photo (12px corners, `--radius-card`) beside the heading, title, bio, facts, credentials and quote (5 and 7 of 12 columns from 1081px; stacked, photo up to 400px, on tablets). Phones: the same photo as a 104px square (`--profile-thumb`) with 8px corners (`--radius`, a small box) beside the heading and title, cut from the upper middle of the photo where the face is; the bio, facts, credentials and quote follow full width. The small photo keeps his face on the first screen and leaves text as the largest paint, inside the speed budget (owner decision, 2026-12-10; `docs/00-PERFORMANCE.md` §3). While the photo is missing (preview only) the yellow marker keeps its full-size box.
+- **Pictures beside text (owner, 2026-12-18):** from 1081px a photo beside text (hero, service banners, split sections, highlights, the profile) is as tall as the text column, its top and bottom edges in line with the text's. It fills its box (`object-fit: cover`), cut and never stretched, with a focus point per file that keeps the faces and the work in the frame (`FOCUS` in `src/components/sections/section-image.tsx`; centred when not listed). It is never drawn taller than 600px, the height at which the 1600×1200 files stay sharp at 2x: beside a taller text it stays 600px, centred on the text (top-aligned in the profile). A short text never squashes it: the row is at least the photo's own shape. Tablets and phones keep the photo's shape at full width, as before; placeholders keep their shape everywhere. The contact photo beside the form keeps its shape and follows the scroll (the form is about 1,000px tall, beyond what its file allows). `sizes` follow the drawn width (`docs/00-PERFORMANCE.md` §3).
 - **CTA band:** `--bg-dark`, white heading, `--text-inverse-muted` text, Primary button + Outline-light button. Not on pages with `no_cta`.
 - **Footer:** `--bg-dark`, white headings, `--text-inverse-muted` text, white links (underline on hover), the white logo (§2) at the top of the first column, 4 columns, stacked on phones.
 - **Mobile bottom bar (phones, always visible):** white with a top border. Call · Email in `--color-primary`; Free Consult as the Primary button.
@@ -187,7 +190,6 @@ The site should feel alive and smooth: things respond when touched and arrive ge
 | FAQ | The answer opens and closes smoothly; the chevron turns 180° |
 | Form fields | Border color and focus ring fade in. An error message fades and slides down 4px |
 | Sections on scroll | Heading, text and cards fade in and rise `--reveal-distance` as they enter the screen (`--dur-slow`). Cards, steps, features and industry tiles arrive one after another (`--stagger`) |
-| Eyebrow dash | Grows from 0 to its full 32px width as its section appears |
 | Stats band | Numbers fade and rise like any other content. They do not count up |
 | Page change | A short cross-fade of the page content (`--dur`); header and footer stay still |
 

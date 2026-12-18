@@ -26,6 +26,10 @@ jobs:
       - run: npm run build
         env:
           NEXT_PUBLIC_TURNSTILE_SITE_KEY: 1x00000000000000000000AA
+      # No trace of AI tools in what a browser receives: every file of the build's output a
+      # browser can download, the prerendered pages and public/ (tests/e2e/no-ai-trace.spec.ts
+      # checks the served pages and their headers too).
+      - run: node scripts/ai-trace.mjs
       # Every e2e spec (pages, SEO, redirects, accessibility, forms, admin) in Chromium and WebKit (Safari), at 375 and 1440.
       - run: npx playwright install --with-deps chromium webkit
       - run: npm run e2e

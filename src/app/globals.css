@@ -101,9 +101,6 @@
   --body-size: 16px; /* 17px from the tablet breakpoint, below */
   --body-leading: 1.65;
   --heading-leading: 1.2;
-  --eyebrow-dash-width: 32px;
-  --eyebrow-dash-height: 4px;
-  --eyebrow-dash-radius: 2px;
 
   /* §2 Logo, §5 Layout */
   --logo-h: 40px; /* 48px from the tablet breakpoint; the header logo and the white footer logo */
@@ -150,7 +147,7 @@
   --nudge-arrow: 4px;
   --drop-in: -4px;
   --slide-in: 24px;
-  --grow-from: 0; /* underline and eyebrow dash start at scaleX(0) */
+  --grow-from: 0; /* the underline starts at scaleX(0) */
 }
 
 @media (min-width: 761px) {
@@ -617,11 +614,11 @@
     outline-offset: 2px;
   }
 
-  /* Eyebrow: orange dash + uppercase blue label (DESIGN.md §4) */
+  /* Eyebrow: uppercase blue label (DESIGN.md §4). Flex, so a centred section header can
+     centre it (justify-center). */
   .eyebrow {
     display: flex;
     align-items: center;
-    gap: 12px;
     margin: 0 0 12px;
     color: var(--color-primary);
     font-family: var(--font-family-heading);
@@ -630,14 +627,6 @@
     letter-spacing: var(--tracking-eyebrow);
     line-height: 1.3;
     text-transform: uppercase;
-  }
-  .eyebrow-dash {
-    flex-shrink: 0;
-    width: var(--eyebrow-dash-width);
-    height: var(--eyebrow-dash-height);
-    border-radius: var(--eyebrow-dash-radius);
-    background-color: var(--color-accent);
-    transform-origin: left;
   }
 
   /* Form fields (DESIGN.md §7) */
@@ -832,12 +821,6 @@
   .reveal-group > :nth-child(4) { --i: 3; }
   .reveal-group > :nth-child(5) { --i: 4; }
   .reveal-group > :nth-child(n + 6) { --i: 5; }
-
-  .eyebrow-reveal .eyebrow-dash {
-    animation: grow-x linear both;
-    animation-timeline: view();
-    animation-range: entry 10% entry 70%;
-  }
 }
 /* Not used: CSS scroll triggers (timeline-trigger + animation-trigger), which would
    make the reveal time-based and once-only. Tested in Chromium 158 on 2026-12-08:
@@ -851,14 +834,6 @@
   to {
     opacity: 1;
     translate: 0 0;
-  }
-}
-@keyframes grow-x {
-  from {
-    scale: var(--grow-from) 1;
-  }
-  to {
-    scale: 1 1;
   }
 }
 @keyframes field-error-in {
@@ -2813,6 +2788,20 @@ html:has(.menu-sheet:popover-open, .search-sheet:popover-open) {
   .highlight-row {
     gap: 64px;
   }
+  /* Pictures level with their text (owner, 2026-12-18; DESIGN.md §7). Beside text, a
+     photo's box is as tall as its grid row, so its top and bottom edges line up with the
+     text column's, and the photo fills it (object-fit: cover, focus point per file in
+     section-image.tsx). The row is sized by the text and by the photo at its own shape
+     (the box's percentage height counts as auto until the row is sized), so a short text
+     never squashes a photo. Never taller than 600px: the 1600x1200 files are sharp at 2x
+     up to there. The row's alignment places a capped box (centre; top in the profile).
+     Placeholders keep their shape; tablets and phones are unchanged. */
+  :is(.hero-with-media, .banner-with-media, .split-grid, .highlight-row, .profile-has-photo)
+    > .section-media:not(.image-placeholder, .image-missing) {
+    height: 100%;
+    max-height: 600px;
+    aspect-ratio: auto;
+  }
 }
 
 /* Stats band: on phones it is below the first screen, so it fades in with the scroll
@@ -2835,6 +2824,6 @@ html:has(.menu-sheet:popover-open, .search-sheet:popover-open) {
    (banners are short), so it is there at once, like the banner (DESIGN.md §9 rule 4).
    A scroll-driven reveal there would sit part-faded until the visitor scrolls: on
    /services the intro paragraph stayed at 4.3:1 contrast (Lighthouse, CI 2026-12-08). */
-[data-section="banner"] + .page-section :is(.reveal, .reveal-group > *, .eyebrow-reveal .eyebrow-dash) {
+[data-section="banner"] + .page-section :is(.reveal, .reveal-group > *) {
   animation: none;
 }

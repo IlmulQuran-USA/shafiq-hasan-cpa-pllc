@@ -494,7 +494,8 @@
   }
 }
 
-/* The colour logo, 40px tall, linking home. Icons-only width: only the mark shows. */
+/* The colour logo, the header's size (40px tall on phones, 48px from 761px), linking to the
+   public home page in a new tab. Icons-only width: only the mark shows. */
 .adm a.adm-logo {
   display: inline-flex;
   align-items: center;
@@ -505,14 +506,21 @@
   display: block;
   width: auto;
   height: 40px;
-  aspect-ratio: 1021 / 268;
+  aspect-ratio: 1009 / 256;
+}
+@media (min-width: 761px) {
+  .adm-logo img {
+    height: 48px;
+  }
 }
 @media (min-width: 761px) and (max-width: 1080px) {
   .adm-sidebar .adm-logo {
     align-self: center;
   }
+  /* The mark is the file's first 257 of 1009 columns (the lettering starts at 278): 48px
+     wide at 48px tall, the icons-only menu's inner width. */
   .adm-sidebar .adm-logo img {
-    width: 40px;
+    width: 48px;
     object-fit: cover;
     object-position: left center;
   }

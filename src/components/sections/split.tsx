@@ -19,7 +19,7 @@ export function Split({ section, headingId, mode }: SectionProps<"split">) {
           image={section.image}
           ratio="4/3"
           mode={mode}
-          sizes="(max-width: 760px) calc(100vw - 48px), (max-width: 1248px) calc(50vw - 56px), 568px"
+          sizes="(max-width: 760px) calc(100vw - 48px), (max-width: 1080px) calc(50vw - 56px), 800px"
           className="split-media reveal"
         />
       )}

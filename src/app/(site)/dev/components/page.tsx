@@ -190,7 +190,7 @@ export default function ComponentsPage() {
         </div>
       </Section>
 
-      <Section id="eyebrow" title="Eyebrow" note="DESIGN.md §4: orange dash 32×4px, 2px corners; uppercase blue label, letter spacing 1.5px.">
+      <Section id="eyebrow" title="Eyebrow" note="DESIGN.md §4: uppercase blue label, letter spacing 1.5px.">
         <Eyebrow>Our services</Eyebrow>
         <h2 className="text-h2">Heading under an eyebrow</h2>
       </Section>
@@ -498,8 +498,8 @@ function MotionColumn({ title, suffix, reduced = false }: { title: string; suffi
         </span>
       </Demo>
 
-      <Demo label="Scroll reveal with stagger; eyebrow dash grows">
-        <Eyebrow reveal>Revealed section</Eyebrow>
+      <Demo label="Scroll reveal with stagger">
+        <Eyebrow>Revealed section</Eyebrow>
         <ul className="reveal-group grid gap-4">
           {Array.from({ length: 8 }, (_, i) => (
             <li key={i} className="card p-5">

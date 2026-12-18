@@ -8,12 +8,14 @@ import { Eyebrow } from "@/components/ui/eyebrow";
 import { TextLink } from "@/components/ui/text-link";
 import { pageHref } from "@/lib/site/routes";
 import { cn } from "@/lib/utils";
-import { RATIO, SectionImage, imageShown } from "./section-image";
+import { RATIO, SectionImage, focusStyle, imageShown } from "./section-image";
 import type { Crumb, PageExtras, SectionImageData, SectionProps } from "./types";
 
 /** Phones (DESIGN.md §5: ≤ 760px) get no banner photo; wider screens do. */
 const WIDE = "(min-width: 761px)";
-const SIZES = "(max-width: 1080px) min(calc(100vw - 48px), 640px), 500px";
+/** From 1081px the photo is as tall as the text beside it (up to 600px): cut to that height,
+ *  the 4:3 file is drawn up to 632px wide (391-474px tall at 1081-1440). */
+const SIZES = "(max-width: 1080px) min(calc(100vw - 48px), 640px), 640px";
 /** 1×1 transparent GIF: what the <img> shows on phones, so phones download nothing. */
 const BLANK = "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7";
 
@@ -179,6 +181,7 @@ function BannerImage({ image, mode }: { image: SectionImageData; mode: ContentMo
           height={props.height}
           decoding="async"
           fetchPriority="high"
+          style={focusStyle(image.file)}
           className="section-media-img"
         />
       </picture>

@@ -52,7 +52,7 @@ export async function stuckOnFirstScreen(page: Page) {
   return page.evaluate(() =>
     document
       .getAnimations()
-      .filter((a) => ["reveal", "grow-x"].includes((a as CSSAnimation).animationName))
+      .filter((a) => (a as CSSAnimation).animationName === "reveal")
       .filter((a) => (a.effect?.getComputedTiming().progress ?? 1) < 1)
       .map((a) => (a.effect as KeyframeEffect).target as Element)
       .filter((el) => {

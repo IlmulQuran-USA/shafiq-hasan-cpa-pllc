@@ -34,7 +34,7 @@ const PAGES = [
    element (a <style> would be refused by the public pages' style-src 'self'). */
 async function showAll(page: Page) {
   await page.evaluate(() => {
-    for (const el of document.querySelectorAll<HTMLElement>(".reveal, .reveal-group > *, .eyebrow-reveal .eyebrow-dash")) {
+    for (const el of document.querySelectorAll<HTMLElement>(".reveal, .reveal-group > *")) {
       el.style.setProperty("animation", "none", "important");
     }
   });

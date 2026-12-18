@@ -290,6 +290,26 @@ describe(`what a run deletes (P4, ${ENGINE})`, () => {
     });
   });
 
+  it("the cap holds whatever plan the database picks: 200, never more (CI 2026-12-17)", async () => {
+    await inTx(db, async (tx) => {
+      await seed(tx, { months: 12, changedOn: "2031-01-01" });
+      await tx.q("delete from public.leads");
+      await oldLeads(tx, 250);
+      // The plan CI's Postgres sometimes chose: a nested loop that runs the 200 oldest again
+      // for each lead. Rows this delete already took are skipped by FOR UPDATE, so the 200
+      // slid forward and all 250 went (refused by the run table's check, 23514).
+      for (const plan of ["hashjoin", "mergejoin", "hashagg", "material", "sort", "indexscan"]) {
+        await tx.q(`set local enable_${plan} = off`);
+      }
+      // Earlier tests in this file have run the function, and the session keeps the plan of
+      // its delete. Without this the settings above change nothing, and the test would pass
+      // on the old function too.
+      await tx.q("discard plans");
+      expect(await runFor(tx, DAY)).toMatchObject({ deleted: 200, week: 50 });
+      expect(await leadIds(tx)).toHaveLength(50);
+    });
+  });
+
   it("the coming week counts the next seven runs with the cap of 200 a day", async () => {
     await inTx(db, async (tx) => {
       await seed(tx, { months: 12, changedOn: "2031-01-01" });

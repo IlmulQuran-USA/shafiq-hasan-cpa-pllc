@@ -166,7 +166,8 @@ test("audit log (owner): read only, newest first, and looking at it is logged to
   await expect(page.locator(".adm-menu-item[href='/admin/audit']").first()).toHaveAttribute("aria-current", "page");
   // The newest row is this visit itself.
   const log = page.getByRole("table");
-  await expect(log.getByRole("row").nth(1)).toContainText(t.actions.view_audit);
+  // Admin v3 C: each day starts with a heading row; the newest line follows it.
+  await expect(log.locator("tbody tr:not(.adm-day-row)").first()).toContainText(t.actions.view_audit);
   await expect(log).toContainText(t.actions.view_list);
   // Nothing to edit: two forms, both GETs that read: "Compare a fingerprint" (Stage 8), its only
   // button "Find the fingerprints", and the filter, its only button "Show"; before them the
@@ -193,13 +194,14 @@ test("leads list: search, views, sorting, page size, and several leads changed a
   const rows = page.locator(".adm-table tbody tr");
 
   // Search: by name, email or phone; the search text stays in the box.
-  await page.getByLabel(t.leads.search_label).fill(`Lead${a}`);
+  await page.getByLabel(t.leads.search_label, { exact: true }).fill(`Lead${a}`);
   await page.getByRole("button", { name: t.leads.search, exact: true }).click();
   await expect(page).toHaveURL(new RegExp(`q=Lead${a}`));
   await expect(rows).toHaveCount(1);
   // The list's own count (the owner's closed Export dialog says "1 lead" too).
   await expect(page.locator(".adm-count:visible")).toHaveText(t.leads.count_one);
-  await expect(page.getByLabel(t.leads.search_label)).toHaveValue(`Lead${a}`);
+  // exact: the filters line's "Remove the filter Search: …" link carries the word too.
+  await expect(page.getByLabel(t.leads.search_label, { exact: true })).toHaveValue(`Lead${a}`);
 
   // "Before": Lead1 wrote again from an address an older request used (Lead30).
   await page.goto("/admin/leads?q=lead1%40");

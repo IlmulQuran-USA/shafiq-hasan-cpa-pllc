@@ -104,7 +104,7 @@ export default function ComponentsPage() {
         </ul>
       </Section>
 
-      <Section id="type" title="Typography" note="DESIGN.md §4: Lato 700 headings, Source Sans 3 body (17px, 16px on phones, line height 1.65).">
+      <Section id="type" title="Typography" note="DESIGN.md §4: Plus Jakarta Sans, 700 headings, body text (17px, 16px on phones, line height 1.65).">
         <div className="flex flex-col gap-5">
           <Specimen label="H1 · clamp(30px, 4.2vw, 48px)">
             <p className="font-heading text-h1 font-bold text-heading">{site.business.name}</p>
@@ -117,14 +117,14 @@ export default function ComponentsPage() {
           </Specimen>
           <Specimen label="Body · 17px / 1.65, --text-body">
             <p className="max-w-(--narrow)">
-              Body text sits in Source Sans 3 at 17px with a line height of 1.65. A link in running text is{" "}
+              Body text sits in Plus Jakarta Sans at 17px with a line height of 1.65. A link in running text is{" "}
               <a href="#type">blue and underlined</a>, never colour alone.
             </p>
           </Specimen>
           <Specimen label="Small · 14px, --text-muted">
             <p className="text-small text-muted-foreground">Small print and helper text.</p>
           </Specimen>
-          <Specimen label="Menu · Lato 15px uppercase">
+          <Specimen label="Menu · Plus Jakarta Sans 15px uppercase">
             <p className="font-heading text-menu font-bold text-heading uppercase">Services</p>
           </Specimen>
         </div>

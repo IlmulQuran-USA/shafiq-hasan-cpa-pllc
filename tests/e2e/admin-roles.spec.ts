@@ -70,7 +70,8 @@ test("My activity: only my own rows, newest first, and the view itself is logged
   await expect(page).toHaveURL(/\/admin\/activity$/);
   await expect(page.getByRole("heading", { level: 1, name: t.activity.title })).toBeVisible();
   const log = page.getByRole("table");
-  await expect(log.getByRole("row").nth(1)).toContainText(t.actions.view_activity);
+  // Admin v3 C: each day starts with a heading row; the newest line follows it.
+  await expect(log.locator("tbody tr:not(.adm-day-row)").first()).toContainText(t.actions.view_activity);
   await expect(log).toContainText(t.actions.view_lead);
   await expect(log).toContainText(t.actions.view_list);
   // No person column: every row is mine. Another person's rows (the owner's audit views) never show.
@@ -90,10 +91,11 @@ test("owner: the log's filters, the chain check, and an unknown filter value ign
   await page.getByRole("link", { name: t.audit.check }).click();
   await expect(page).toHaveURL(/\/admin\/audit\?check=1$/);
   // Both chains (Stage 3): the log, then the notes.
-  await expect(page.locator(".adm-chain").first()).toHaveText(
-    /^The record is complete: each of the [\d,]+ entries is linked/,
-  );
-  await expect(page.locator(".adm-chain").nth(1)).toHaveText(/^The notes are complete: each of the [\d,]+ notes/);
+  // The sentences from content/admin.json, with {n} any count.
+  const sentence = (text: string) =>
+    new RegExp(`^${text.replace(/[.*+?^$()|[\]\\]/g, "\\$&").replace("{n}", "[\\d,]+")}`);
+  await expect(page.locator(".adm-chain").first()).toHaveText(sentence(t.audit.chain_ok));
+  await expect(page.locator(".adm-chain").nth(1)).toHaveText(sentence(t.audit.notes_ok));
   await page.goto("/admin/audit");
 
   // "Compare a fingerprint" (Stage 8): an entry that exists, a note that does not; the lookup is logged.
@@ -104,7 +106,7 @@ test("owner: the log's filters, the chain check, and an unknown filter value ign
   await expect(page).toHaveURL(/\/admin\/audit\?(.*&)?entry=1&note=999999(&|$)/);
   const compared = page.locator(".adm-compared");
   await expect(compared).toContainText(/Fingerprint of entry 1: [0-9a-f]{64}\./);
-  await expect(compared).toContainText("There is no note 999,999 in the record.");
+  await expect(compared).toContainText(t.audit.compare_note_missing.replace("{seq}", "999,999"));
   // The page reads the log before it logs the lookup: the row is there on the next load.
   await page.goto("/admin/audit");
   await expect(page.getByRole("table")).toContainText("compared entry 1 and note 999999");
@@ -117,7 +119,8 @@ test("owner: the log's filters, the chain check, and an unknown filter value ign
   await page.getByLabel(t.audit.action).selectOption({ label: t.actions.view_list });
   await page.getByRole("button", { name: t.audit.apply }).click();
   await expect(page).toHaveURL(/\/admin\/audit\?(.*&)?action=view_list(&|$)/);
-  const actions = page.getByRole("table").getByRole("rowheader");
+  // Each entry's action is its row header; the day headings (rowgroup headers) are left out.
+  const actions = page.getByRole("table").locator("tbody tr:not(.adm-day-row)").getByRole("rowheader");
   await expect(actions.first()).toHaveText(t.actions.view_list);
   expect(new Set(await actions.allTextContents())).toEqual(new Set([t.actions.view_list]));
   await expect(page.getByRole("link", { name: t.audit.clear })).toBeVisible();

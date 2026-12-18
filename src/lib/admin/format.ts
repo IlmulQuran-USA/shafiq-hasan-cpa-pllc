@@ -15,6 +15,35 @@ const WHEN = new Intl.DateTimeFormat("en-US", {
 });
 export const formatWhen = (iso: string) => WHEN.format(new Date(iso));
 
+const TIME = new Intl.DateTimeFormat("en-US", { timeZone: "America/Chicago", timeStyle: "short" });
+const DAY_KEY = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Chicago" });
+const DAY_HEAD = new Intl.DateTimeFormat("en-US", {
+  timeZone: "America/Chicago",
+  weekday: "long",
+  month: "long",
+  day: "numeric",
+  year: "numeric",
+});
+/** "3:04 PM" in Central time: a line under a day heading. */
+export const formatTime = (iso: string) => TIME.format(new Date(iso));
+/** "Wednesday, December 16, 2026": the Central-time day of `iso`, for a day heading. */
+export const formatDayHead = (iso: string) => DAY_HEAD.format(new Date(iso));
+
+/**
+ * Admin v3 C: rows grouped by their Central-time day, in the order given (newest first
+ * stays newest first). `at` is each row's ISO time.
+ */
+export function byDay<T>(rows: readonly T[], at: (row: T) => string) {
+  const days: { key: string; head: string; rows: T[] }[] = [];
+  for (const row of rows) {
+    const key = DAY_KEY.format(new Date(at(row)));
+    const last = days.at(-1);
+    if (last?.key === key) last.rows.push(row);
+    else days.push({ key, head: formatDayHead(at(row)), rows: [row] });
+  }
+  return days;
+}
+
 /** "{n} leads" with { n: 3 } → "3 leads". Unknown names stay as they are. */
 export const fill = (template: string, vars: Record<string, string | number>) =>
   template.replace(/\{(\w+)\}/g, (all, name: string) => (name in vars ? String(vars[name]) : all));

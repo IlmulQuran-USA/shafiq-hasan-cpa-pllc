@@ -68,8 +68,8 @@ Add a remote cache only if one of these becomes true: a public page must show da
 **Fonts**
 
 - `next/font` only: self-hosted, preloaded, `display: "swap"`, `latin` subset.
-- Two families, few weights: Lato 700 for headings and the menu; Source Sans 3 (variable) for text.
-- Give both a system fallback so the text does not jump when the font arrives.
+- One family, one variable file: Plus Jakarta Sans for headings, the menu and text.
+- Give it a system fallback so the text does not jump when the font arrives.
 
 **JavaScript**
 

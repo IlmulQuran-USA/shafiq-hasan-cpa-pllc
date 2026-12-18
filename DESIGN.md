@@ -90,8 +90,9 @@ No gradients on text. No other colors, except the two preview markers in section
 
 ## 4. Typography
 
-- **Headings and menu:** Lato Bold (700). **Paragraphs and forms:** Source Sans 3. Load both through `next/font` (self-hosted by Next.js, no request to Google at runtime), `latin` subset, `display: swap`, with a system fallback. No other families or decorative weights (`docs/00-PERFORMANCE.md`).
+- **One family:** Plus Jakarta Sans. Headings and menu in Bold (700); paragraphs and forms in Regular (400), with 500 and 600 where the components already use them. Load it through `next/font` (self-hosted by Next.js, no request to Google at runtime), one variable file, `latin` subset, `display: swap`, with a system fallback. No other families or decorative weights (`docs/00-PERFORMANCE.md`).
 - Body 17px (16px on phones), line height 1.65, color `--text-body`.
+- Line length: body paragraphs stop at `39em`, hero and banner lines at `33.5em`. That keeps the line lengths of before the font change: at most about 84 and 72 characters. Widths for text are set in `em`, never `ch`: this font's "0" is wide (0.73em against 0.46em for an average letter), so `ch` would make lines too long.
 - H1 `clamp(30px, 4.2vw, 48px)`. H2 `clamp(25px, 3vw, 34px)`. H3 19px. Heading line height 1.2, color `--text-heading`. Card titles (H3) may use `--color-primary`.
 - Small text 14px. Do not use tiny grey text for anything a visitor must read.
 - Menu text: UPPERCASE, 15px, `--text-heading`; `--color-primary` when active or hovered.
@@ -297,9 +298,9 @@ Icon tiles, the pill and area fills use the colors at low strength, not new colo
 ### Cards
 
 - **Card:** `--bg-primary`, 1px `--border-color`, `--radius-card`, `--shadow`, 20px padding (16px on phones).
-- **Card head:** the title (Lato 700, 16px, `--text-heading`) on the left, a small badge on the right (`--bg-secondary`, `--text-body`, 13px, 600, `--radius`), a 1px `--border-color` rule under it, 16px below.
+- **Card head:** the title (Plus Jakarta Sans 700, 16px, `--text-heading`) on the left, a small badge on the right (`--bg-secondary`, `--text-body`, 13px, 600, `--radius`), a 1px `--border-color` rule under it, 16px below.
 - **Number tile:** a 3px accent line across the top in its color, then:
-  - a 40px icon tile (`--radius`, the tint, the icon in the color) beside the number (Lato 700, 32px, tabular figures);
+  - a 40px icon tile (`--radius`, the tint, the icon in the color) beside the number (Plus Jakarta Sans 700, 32px, tabular figures);
   - the label above, in small UPPERCASE (13px, 700, letter spacing 0.6px, `--text-body`);
   - a 2px sparkline in its color over the range (no axis, hidden from screen readers);
   - one helper line (14px, `--text-muted`);
@@ -338,6 +339,17 @@ Icon tiles, the pill and area fills use the colors at low strength, not new colo
   9. Per person (owner only);
   10. Recent leads.
 - **Under 1100px:** one column. **Phones (375):** number tiles two a row, and nothing scrolls sideways except a table inside its own frame. Recent leads take two lines a lead.
+
+### Lists and pages (Admin v3 C)
+
+- **Status pills over the Leads table:** one rounded link per status (and "All") holding the status pill and its count (tabular figures, `--text-body`), 44px tall, 1px `--border-color`, `--bg-primary`. On hover the border is `--color-primary`; the chosen one has a 2px `--color-primary` ring (`aria-current`). The count is the leads that match every other filter.
+- **Filters in use:** a line under the search, "Filters in use", then one rounded 44px link per filter ("Status: New" and an × at 16px, 14px 600 `--text-heading`); each one removes its filter. "Clear all" closes the line, a bold link.
+- **The table head** of the Leads list stays at the top of the window while the rows scroll, once the table's box is 900px wide or more (the table then never scrolls sideways). Narrower it scrolls with the rows; phones have no head (one card per lead).
+- **Pills for a state that is not a lead's status** (Team: role, authenticator, state; Settings: On/Off, Required/Optional): the status pill's shape, never a status color. `--color-primary` for on or in effect, `--error` for a problem (no authenticator, sign-in blocked, Optional), `--text-muted` for off, staff or removed, `--adm-cat-7` for Owner and "Invitation sent". The word stays `--text-heading`.
+- **A line's icon tile** (a lead's timeline, My activity, the Audit log): the number tile's icon tile at 32px with an 18px icon, the color at 12%. Category colors and two neutral tones (`--text-muted` for a view, `--color-primary` for the team, sign-in and settings), never a status color, so the color names a kind of action, not a status.
+- **Day headings:** a lead's timeline, My activity and the Audit log are grouped by the firm's day (Central time), newest first: "Wednesday, December 16, 2026". In a list it is 14px 700 `--text-heading` over a 1px `--border-color` rule; in a table it is a row (`--bg-secondary`, 700) with `scope="rowgroup"`. A line under it shows only its time; the full date and time are its title.
+- **The step line** of one lead: New, Contacted, Booked, Closed in a card. 24px circles joined by a 2px line; a done step is a `--color-primary` circle with a white tick and a primary line after it; the lead's step is a primary dot with a 2px primary ring 2px out and its name at 700; a step to come is a hollow `--border-color` circle. A spam lead shows one sentence instead.
+- **Initials circle** (Team): 36px, `--color-primary` at 12% behind the initials (14px 700, `--color-primary`), hidden from screen readers (the name follows it).
 
 ### Motion
 

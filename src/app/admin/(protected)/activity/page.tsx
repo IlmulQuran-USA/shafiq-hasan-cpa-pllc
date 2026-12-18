@@ -1,9 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { ActionMark } from "@/components/admin/action-mark";
 import { Pager } from "@/components/admin/pager";
 import { AdminUnavailable, rpcCode } from "@/lib/admin/access";
 import { auditDetail, type AuditDetail } from "@/lib/admin/audit-detail";
-import { AUDIT_PAGE, fill, formatWhen, pageParam } from "@/lib/admin/format";
+import { AUDIT_PAGE, byDay, fill, formatTime, formatWhen, pageParam } from "@/lib/admin/format";
 import { requireStaffPage } from "@/lib/admin/guard";
 import { adminText } from "@/lib/admin/text";
 
@@ -57,14 +58,25 @@ export default async function ActivityPage({ searchParams }: PageProps<"/admin/a
                   <th scope="col">{t.columns.lead}</th>
                 </tr>
               </thead>
-              <tbody>
-                {rows.map((r, i) => (
+              {byDay(rows, (r) => r.at).map((day) => (
+                <tbody key={day.key}>
+                  <tr className="adm-day-row">
+                    <th colSpan={4} scope="rowgroup">
+                      {day.head}
+                    </th>
+                  </tr>
+                {day.rows.map((r, i) => (
                   <tr key={`${r.at}-${i}`}>
                     <td data-label={t.columns.at} className="adm-nowrap">
-                      <time dateTime={r.at}>{formatWhen(r.at)}</time>
+                      <time dateTime={r.at} title={formatWhen(r.at)}>
+                        {formatTime(r.at)}
+                      </time>
                     </td>
                     <th scope="row" data-label={t.columns.action}>
-                      {actionText[r.action] ?? r.action}
+                      <span className="adm-action">
+                        <ActionMark action={r.action} />
+                        {actionText[r.action] ?? r.action}
+                      </span>
                     </th>
                     <td data-label={t.columns.detail}>{auditDetail(r.action, r.detail)}</td>
                     <td data-label={t.columns.lead}>
@@ -76,7 +88,8 @@ export default async function ActivityPage({ searchParams }: PageProps<"/admin/a
                     </td>
                   </tr>
                 ))}
-              </tbody>
+                </tbody>
+              ))}
             </table>
           </div>
         </>

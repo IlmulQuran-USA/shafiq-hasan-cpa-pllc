@@ -37,6 +37,8 @@ export type Access =
       userId: string;
       role: Role;
       name: string;
+      /** The address in the verified token (getClaims), shown in the menu; "" when it has none. */
+      email: string;
       codeAt: number | null;
       /** aal1 only for staff without an authenticator under the "optional" policy. */
       aal: "aal1" | "aal2";
@@ -100,7 +102,8 @@ export async function readAccess(supabase: SupabaseClient<Database>): Promise<Ac
   }
   const { data: answer, error: dbError } = await supabase.rpc("admin_me");
   if (dbError) throw new AdminUnavailable(rpcCode(dbError));
-  return accessOf(userId, aal, answer, codeCheckedAt(claims.amr));
+  const email = typeof claims.email === "string" ? claims.email : "";
+  return accessOf(userId, aal, answer, codeCheckedAt(claims.amr), email);
 }
 
 /**
@@ -111,11 +114,17 @@ export async function readAccess(supabase: SupabaseClient<Database>): Promise<Ac
  *   case E1 lets in (staff, no authenticator, policy optional); otherwise the code screen
  *   for someone with an authenticator, the set-up screen for someone without.
  */
-export function accessOf(userId: string, aal: "aal1" | "aal2", answer: unknown, codeAt: number | null): Access {
+export function accessOf(
+  userId: string,
+  aal: "aal1" | "aal2",
+  answer: unknown,
+  codeAt: number | null,
+  email = "",
+): Access {
   const me = member(answer);
-  if (aal === "aal2") return me ? { state: "staff", userId, ...me, codeAt, aal } : { state: "no-access", userId };
+  if (aal === "aal2") return me ? { state: "staff", userId, ...me, email, codeAt, aal } : { state: "no-access", userId };
   if (me && me.role === "staff" && !me.hasFactor && me.policy === "optional") {
-    return { state: "staff", userId, ...me, codeAt: null, aal };
+    return { state: "staff", userId, ...me, email, codeAt: null, aal };
   }
   return hasFactorOf(answer) === false ? { state: "needs-enrol", userId } : { state: "needs-code", userId };
 }

@@ -56,6 +56,12 @@ describe("labelEvery: at most about seven axis labels, the last always", () => {
     expect(shown).toEqual([0, 5, 10, 15, 20, 25, 29]);
     expect(Array.from({ length: 13 }, (_, i) => i).filter(labelEvery(13, 4))).toEqual([0, 4, 8, 12]);
   });
+  it("on a phone, keeps a whole step before the last label (90 and 365 days)", () => {
+    // 91 days: every 23rd; 69 is 21 before the last (90), less than a step, so it goes.
+    expect(Array.from({ length: 91 }, (_, i) => i).filter(labelEvery(91, 4))).toEqual([0, 23, 46, 90]);
+    expect(Array.from({ length: 90 }, (_, i) => i).filter(labelEvery(90, 4))).toEqual([0, 23, 46, 89]);
+    expect(Array.from({ length: 12 }, (_, i) => i).filter(labelEvery(12, 4))).toEqual([0, 3, 6, 11]);
+  });
   it("shows the axis's every label when there are few, on a phone too", () => {
     expect(Array.from({ length: 4 }, (_, i) => i).filter(labelEvery(4, 4))).toEqual([0, 1, 2, 3]);
   });

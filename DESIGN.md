@@ -234,6 +234,12 @@ For the staff admin only (`/admin`). These tokens live in `src/app/admin/admin.c
 - **The current sort** on phones is marked by weight and its arrow, not by an underline or color alone: the current one is 700 with an up or down arrow; the others are 400 with a two-way arrow.
 - A chart's columns, points and slices are links drawn as shapes; their figures are never underlined.
 
+### Fields, buttons and the menu (the whole admin, sign-in screens included)
+
+- **Fields and buttons are 40px tall** (the public site keeps 48px), so a button beside a field is the field's height; **44px on a touch screen** (`pointer: coarse`). Set once on `.adm` with the site's own tokens (`--field-h`, `--button-h`, `--button-py` 9px, `--button-px` 18px) and the field's padding (`--adm-field-py` 7px, `--adm-field-px` 12px); never field by field. The six code boxes keep 48px (`--adm-otp-h`), and so do the menu's items and the phone's menu button (`--adm-menu-h`). Links drawn as boxes keep the 44px tap height (`--tap-min`).
+- **Under the person's name in the menu:** their email (from the verified sign-in token; no extra request), then the role, both small (`--text-small`) and `--text-muted`. A long address wraps and never widens the menu; the icons-only menu (761–1080px) hides it with the name.
+- **Table cells sit in the middle of their row** (`vertical-align: middle`), the checkbox, the status pill and a two-line cell alike. On phones, where a row becomes a card, each label sits on the first line of its value (`align-items: baseline`).
+
 ### Tags
 
 - **"Before"** (a lead whose address wrote in before): a quiet tag on its own line under the name, and under the company when there is one, starting where the name starts, never beside it; the same place in every row, at 1440 and at 375. `--bg-secondary` background, `--color-primary` text (6.5:1), no outline, 14px, 600, `--radius`, 0 8px padding. On a hovered row (which turns `--bg-secondary`) the tag turns `--bg-primary`, so it keeps its shape. Its title and its screen-reader text say "Contacted us before". It appears only in the Leads list.
@@ -301,14 +307,13 @@ Icon tiles, the pill and area fills use the colors at low strength, not new colo
 
 - **Card:** `--bg-primary`, 1px `--border-color`, `--radius-card`, `--shadow`, 20px padding (16px on phones).
 - **Card head:** the title (Plus Jakarta Sans 700, 16px, `--text-heading`) on the left, a small badge on the right (`--bg-secondary`, `--text-body`, 13px, 600, `--radius`), a 1px `--border-color` rule under it, 16px below.
-- **Number tile:** a 3px accent line across the top in its color, then:
-  - a 40px icon tile (`--radius`, the tint, the icon in the color) beside the number (Plus Jakarta Sans 700, 32px, tabular figures);
-  - the label above, in small UPPERCASE (13px, 700, letter spacing 0.6px, `--text-body`);
-  - a 2px sparkline in its color over the range (no axis, hidden from screen readers);
-  - one helper line (14px, `--text-muted`);
-  - the change against the same number of days before, as an arrow, a number and a word ("3 more", "No change");
-  - "View list" as a link, on the tiles that count leads.
-  - With the visit counter off, the two visitor tiles say "Counter is off".
+- **Number card** (compact, about 120px tall at 1440): a 3px accent line across the top in its color, 14px 16px padding, then:
+  - on the left a 44px icon tile (`--radius`, the tint, a 24px icon in the color);
+  - beside it the label in small UPPERCASE (13px, 700, letter spacing 0.6px, `--text-body`), then the figure (Plus Jakarta Sans 700, 28px, tabular figures) with a 2px sparkline in its color to its right (24px tall, up to 96px wide; no axis, hidden from screen readers);
+  - one helper line and the change against the same number of days before (an arrow, a number and a word, "3 more", "No change"), both 13px.
+  - **A card that counts leads is one link** to its list: the link covers the card, so there is no "View list" line; its name for screen readers stays "View list: {label} in this period". On hover the border turns `--color-primary` with `--shadow-hover`; keyboard focus rings the whole card.
+  - On phones (two a row) the tile is 36px beside the figure (24px) and the sparkline runs under them.
+  - With the visit counter off, the two visitor cards say "Counter is off". The Visitors page's four cards use the same look.
 - **Numbers** everywhere use tabular figures (`font-variant-numeric: tabular-nums`). **No text is under 12px**, axis labels included (12px, `--text-muted`).
 
 ### Charts
@@ -319,7 +324,7 @@ Icon tiles, the pill and area fills use the colors at low strength, not new colo
 - **Hover and focus:** both show a tooltip (an SVG `<text>` shown by CSS). Line and area charts show a dashed crosshair at the point in time.
 - **Columns** are in the first category color, with whole-number y ticks. Leads over time adds the days before as a grey 2px line with 8px markers, on the same axis. Each column links to its leads.
 - **Bars:** an 8px rounded track, the name on the left and the value on the right above it. Bars are sorted by count, largest first, with the firm's catch-all option ("Other") and "Not given" always last. A bar above zero is at least 12px long.
-- **Donut:** a 26px ring, the total in its centre, a legend under it (marker, name, count, percent).
+- **Donut:** 160px, a 26px ring, the total in its centre, a legend under it (marker, name, count, percent; 14px, so a name fits one line in a quarter-width card).
 - **Rings (Goals):** an 8px ring on `--bg-secondary`, the percent in its centre, the name and "x of y" beside it. "–" when there is nothing to divide by.
 - **Funnel:** one 20px bar for each stage, as wide as its number against the first stage. The name, the number and its share of the stage before are written as text. A stage of leads opens its list.
 - **Map:** Equal Earth, Natural Earth 1:110m (public domain), without Antarctica. It is shaded in the blue scale by visitors, with no pins and no links. A country with visits is a tab stop, and its tooltip gives its name, visitors and leads. Beside the map are the top eight countries, then "Other", then "Unknown" (always last). Each row has a name, a bar, the visitors and the leads.
@@ -329,22 +334,25 @@ Icon tiles, the pill and area fills use the colors at low strength, not new colo
 
 ### Layout
 
-- **At 1440, top to bottom** (twelve columns):
-  1. the head: the title, the range switch, and "Compared with the {n} days before";
-  2. eight number tiles, four a row;
+- **The head:** the title and the period ("… Central time", "Compared with the {n} days before") on the left. On the right, at the top: the range switch, small (32px links, 14px; 44px on a touch screen), and beside it **"Your time"**: the viewer's own date, time and time zone from the browser ("Fri, Dec 18, 2026 · 9:49 AM · Asia/Dhaka (GMT+6)"; label 13px 700 UPPERCASE, the time 14px 600 `--text-heading`). It is drawn in the browser only (nothing on the server), updated each minute, and its place is kept so nothing moves when it shows. The lists and charts stay in Central time. On phones the head stacks.
+- **At 1440, top to bottom** (twelve columns; numbers, then leads, then visits, then the lists of work):
+  1. the head;
+  2. eight number cards, four a row;
   3. Leads over time (8 columns) and Goals (4);
-  4. Visitors and leads by country (8) and From visit to client (4);
-  5. Visits over time (8) and Top pages (4);
-  6. Leads by status, By service, How they heard and By form (3 each);
-  7. When leads arrive (8) and Follow-ups this week (4);
-  8. Needs attention, Time to first contact and Your numbers (4 each);
+  4. Leads by status, By service, How they heard and By form (3 each): donuts for the two parts-of-a-whole with few parts (status, form), bars for the two long lists (service, how they heard);
+  5. When leads arrive (8) and Time to first contact (4);
+  6. Visits over time (8) and Top pages (4);
+  7. Visitors and leads by country (8) and From visit to client (4);
+  8. Needs attention, Follow-ups this week and Your numbers (4 each);
   9. Per person (owner only);
   10. Recent leads.
+- **The cards of a row share one height** (the tallest sets it). A card's main part takes the spare height and centres or spreads what it holds (a chart, figures, the goals' rings, the funnel's steps), so no large empty area gathers at its foot; a note and "Show as a table" stay last.
+- **The Visitors page** uses the same rows: Visits per day (7) beside Where visits come from (5); Visitors and leads by country (7) beside Most viewed pages (5). The counts per day are under the chart's "Show as a table".
 - **Under 1100px:** one column. **Phones (375):** number tiles two a row, and nothing scrolls sideways except a table inside its own frame. Recent leads take two lines a lead.
 
 ### Lists and pages (Admin v3 C)
 
-- **Status pills over the Leads table:** one rounded link per status (and "All") holding the status pill and its count (tabular figures, `--text-body`), 44px tall, 1px `--border-color`, `--bg-primary`. On hover the border is `--color-primary`; the chosen one has a 2px `--color-primary` ring (`aria-current`). The count is the leads that match every other filter.
+- **Status pills over the Leads table:** one rounded link per status (and "All") holding the status pill and its count (tabular figures, `--text-body`), 44px tall, 1px `--border-color`, `--bg-primary`. The coloured pill sits 5px from the link's top, bottom and left; 6px from the word to its count. On hover the border is `--color-primary`; the chosen one has a 2px `--color-primary` ring (`aria-current`). The count is the leads that match every other filter.
 - **Filters in use:** a line under the search, "Filters in use", then one rounded 44px link per filter ("Status: New" and an × at 16px, 14px 600 `--text-heading`); each one removes its filter. "Clear all" closes the line, a bold link.
 - **The table head** of the Leads list stays at the top of the window while the rows scroll, once the table's box is 900px wide or more (the table then never scrolls sideways). Narrower it scrolls with the rows; phones have no head (one card per lead).
 - **Pills for a state that is not a lead's status** (Team: role, authenticator, state; Settings: On/Off, Required/Optional): the status pill's shape, never a status color. `--color-primary` for on or in effect, `--error` for a problem (no authenticator, sign-in blocked, Optional), `--text-muted` for off, staff or removed, `--adm-cat-7` for Owner and "Invitation sent". The word stays `--text-heading`.

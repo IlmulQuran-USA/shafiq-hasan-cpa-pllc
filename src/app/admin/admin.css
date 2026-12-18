@@ -13,6 +13,32 @@
   color: var(--text-body);
   font-family: var(--font-family-body);
 }
+/* Fields and buttons (DESIGN.md §14, "Fields and buttons"): 40px in the whole admin, sign-in
+   screens included, so a field and the button beside it share one height; 44px on a touch
+   screen. Set here once as the site's own tokens, on .adm only: the public site keeps its
+   48px (globals.css). Menu items and the phone's menu button keep 48px (--adm-menu-h). */
+.adm {
+  --field-h: 40px;
+  --button-h: 40px;
+  --button-py: 9px;
+  --button-px: 18px;
+  --adm-field-py: 7px;
+  --adm-field-px: 12px;
+  --adm-menu-h: 48px;
+  --adm-otp-h: 48px;
+}
+@media (pointer: coarse) {
+  .adm {
+    --field-h: 44px;
+    --button-h: 44px;
+    --button-py: 11px;
+    --adm-field-py: 9px;
+  }
+}
+.adm .field-control {
+  padding-block: var(--adm-field-py);
+  padding-left: var(--adm-field-px);
+}
 /* A heading can carry a visitor's name or email, which may be one long word. */
 .adm :is(h1, h2, h3) {
   overflow-wrap: anywhere;
@@ -209,7 +235,7 @@
   position: relative;
   display: grid;
   place-items: center;
-  height: var(--field-h);
+  height: var(--adm-otp-h); /* the six boxes keep their 48px when the fields shrink */
   border: 1px solid var(--field-border);
   border-radius: var(--radius-field);
   background-color: var(--bg-primary);
@@ -270,7 +296,10 @@
 .adm-password {
   position: relative;
 }
+/* Its show/hide button is 44px to tap and sits inside the field, so a password field is
+   44px tall at every width (the admin's other fields are 40px). */
 .adm .adm-password-input {
+  min-height: var(--tap-min);
   padding-right: 52px;
 }
 /* Edge draws its own eye; one button is enough. */
@@ -505,7 +534,7 @@
 .adm .adm-menu-item {
   position: relative;
   display: flex;
-  min-height: var(--button-h);
+  min-height: var(--adm-menu-h);
   align-items: center;
   gap: 12px;
   padding: 0 12px;
@@ -566,7 +595,7 @@
   .adm-sidebar {
     overflow: visible;
   }
-  /* Same as .adm-sr: the name and role stay for screen readers. */
+  /* Same as .adm-sr: the name, email and role stay for screen readers. */
   .adm-sidebar .adm-who {
     position: absolute;
     width: 1px;
@@ -577,7 +606,7 @@
   }
 }
 
-/* Name, role and Sign out, at the foot of the menu. */
+/* Name, email, role and Sign out, at the foot of the menu. */
 .adm-account {
   display: grid;
   gap: 12px;
@@ -593,7 +622,16 @@
   color: var(--text-heading);
   font-weight: 600;
 }
+/* The address under the name: small and quiet; a long one wraps (overflow-wrap above) and
+   never widens the menu. Hidden with the name in the icons-only menu (761–1080px). */
+.adm-who-email {
+  min-width: 0;
+  color: var(--text-muted);
+  font-size: var(--text-small);
+  line-height: 1.35;
+}
 .adm-who-role {
+  margin-top: 2px;
   color: var(--text-muted);
   font-size: var(--text-small);
 }
@@ -606,8 +644,8 @@
 /* Phones: the menu button and the drawer (a native <dialog>). */
 .adm-menu-button {
   display: inline-flex;
-  width: var(--button-h);
-  height: var(--button-h);
+  width: var(--adm-menu-h);
+  height: var(--adm-menu-h);
   flex: none;
   align-items: center;
   justify-content: center;
@@ -787,7 +825,7 @@
   display: inline-flex;
   min-height: var(--tap-min);
   align-items: center;
-  gap: 8px;
+  gap: 6px;
   padding: 0 12px;
   border: 1px solid var(--border-color);
   border-radius: 999px;
@@ -797,8 +835,13 @@
   font-weight: 600;
   text-decoration: none;
 }
+/* The coloured pill sits 5px from the top, the bottom and the left of its chip. */
 .adm .adm-chips a.adm-chip:has(.adm-status) {
-  padding-left: 5px;
+  padding: 5px 12px 5px 5px;
+}
+.adm .adm-chips a.adm-chip .adm-status {
+  align-self: stretch;
+  padding-block: 0;
 }
 .adm .adm-chips a.adm-chip:hover {
   border-color: var(--color-primary);
@@ -809,10 +852,8 @@
   box-shadow: inset 0 0 0 1px var(--color-primary);
 }
 .adm-chip-n {
-  min-width: 1.5em;
   color: var(--text-body);
   font-variant-numeric: tabular-nums;
-  text-align: center;
 }
 
 /* The filters in use, each one a link that removes it, then "Clear all". */
@@ -926,7 +967,7 @@
   color: var(--text-body);
   font-weight: 400;
   text-align: left;
-  vertical-align: top;
+  vertical-align: middle;
 }
 .adm-table tbody tr:last-child > * {
   border-bottom: 0;
@@ -1054,6 +1095,8 @@
     justify-items: start; /* a status badge keeps its own width */
     overflow-wrap: anywhere; /* one long word (an email, a pasted link) wraps */
     gap: 8px;
+    /* A label sits on the first line of its value: a status pill, a link or two lines. */
+    align-items: baseline;
     padding: 4px 0;
     border: 0;
   }
@@ -1426,9 +1469,19 @@
   .adm-search-row {
     grid-template-columns: minmax(0, 1fr) auto;
   }
-  /* The button lines up with the box, not with its hint. */
+  /* The button lines up with the box, not with its label or hint: the field shares the
+     row's three lines (label, box, hint) and the button takes the box's line. */
+  .adm-search-row {
+    grid-template-rows: auto auto auto;
+    row-gap: 0;
+  }
+  .adm-search-row > .field {
+    display: grid;
+    grid-row: 1 / span 3;
+    grid-template-rows: subgrid;
+  }
   .adm-search-row > .btn {
-    margin-top: calc(var(--text-small) * 1.5 + 6px);
+    grid-row: 2;
   }
 }
 .adm-more summary {
@@ -1523,8 +1576,16 @@
   accent-color: var(--color-primary);
   cursor: pointer;
 }
-.adm-table td.adm-pick {
-  padding-top: 12px;
+@media (min-width: 761px) {
+  /* Block-level, so the tick box and a status pill alone in its cell sit on the row's middle
+     line (vertical-align: middle above); inline, they sat on the text's baseline, about 3px off. */
+  .adm-table td.adm-pick .adm-box {
+    display: block;
+  }
+  .adm-table td > .adm-status:only-child {
+    display: flex;
+    width: fit-content;
+  }
 }
 .adm-sub {
   display: block;
@@ -2412,8 +2473,79 @@
 .adm-dash {
   font-variant-numeric: tabular-nums;
 }
+/* The head (admin polish 5): the title and the period on the left; on the right, at the top,
+   the range switch (smaller) and the viewer's own time. On phones it stacks. */
 .adm-dash-head {
-  align-items: flex-end;
+  align-items: flex-start;
+}
+/* The text gives way first (its lines wrap), so the tools stay at the top right. */
+.adm-dash-head-text {
+  flex: 1 1 18rem;
+  min-width: 0;
+}
+.adm-dash-tools {
+  display: flex;
+  flex: 0 1 auto;
+  margin-left: auto;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 12px 20px;
+}
+.adm .adm-segmented-small ul {
+  gap: 2px;
+  padding: 3px;
+}
+.adm .adm-segmented-small a {
+  min-height: 32px;
+  padding: 0 12px;
+  font-size: var(--text-small);
+}
+@media (pointer: coarse) {
+  .adm .adm-segmented-small a {
+    min-height: var(--tap-min);
+  }
+}
+/* The clock is drawn in the browser only: its place is kept, so nothing moves when it shows. */
+/* The slot keeps the time's place (its two lines; from 761px about its width too), so
+   nothing moves when the browser fills it in. A fixed width, not a percentage: a percentage
+   counts as nothing when the row measures itself, and a short time ("UTC") then wrapped
+   under the switch. */
+.adm-clock-slot {
+  min-width: 0;
+  min-height: 2.6rem;
+}
+@media (min-width: 761px) {
+  .adm-clock-slot {
+    min-width: 19rem;
+  }
+}
+.adm-clock {
+  display: grid;
+  gap: 2px;
+  text-align: right;
+}
+.adm-clock-label {
+  color: var(--text-body);
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.6px;
+  text-transform: uppercase;
+}
+.adm-clock-value {
+  color: var(--text-heading);
+  font-size: var(--text-small);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+@media (max-width: 760px) {
+  .adm-dash-tools {
+    width: 100%;
+    justify-content: flex-start;
+  }
+  .adm-clock {
+    text-align: left;
+  }
 }
 .adm .adm-segmented {
   margin-bottom: 0;
@@ -2431,7 +2563,9 @@
 
 /* Cards: a head (title, badge, rule), then the body. */
 .adm-dash-card {
+  display: flex;
   min-width: 0;
+  flex-direction: column;
   padding: 20px;
   border: 1px solid var(--border-color);
   border-radius: var(--radius-card);
@@ -2442,6 +2576,30 @@
   .adm-dash-card {
     padding: 16px;
   }
+}
+/* A card in a row of one height (admin polish 7): its main part takes the spare height and
+   spreads or centres what it holds, so no large empty area gathers at the foot; a note and
+   "Show as a table" stay last. */
+.adm-dash-card > :is(.adm-chart-body, .adm-figures, .adm-rings, .adm-attn, .adm-heat-wrap) {
+  flex: 1 1 auto;
+}
+.adm-dash-card > .adm-chart-body {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+.adm-dash-card > :is(.adm-figures, .adm-attn) {
+  align-content: center;
+}
+.adm-dash-card > .adm-rings,
+.adm-chart-body > .adm-funnel {
+  flex: 1 1 auto;
+  align-content: space-evenly;
+}
+.adm-dash-card > .adm-heat-wrap {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
 }
 .adm-card-head {
   display: flex;
@@ -2526,10 +2684,6 @@
   gap: 20px;
   align-content: start;
 }
-/* Cards of a row that differ much in content keep their own height. */
-.adm-dash-own {
-  align-items: start;
-}
 @media (min-width: 761px) {
   .adm-dash-two {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -2576,18 +2730,31 @@
     grid-template-columns: repeat(6, minmax(0, 1fr));
   }
 }
+/* Number cards (admin polish 6): compact, about half the old height. The icon tile (44px,
+   a 24px icon) on the left; beside it the label, the figure with its sparkline, the helper
+   line and the change, small. A card that counts leads is one link to its list: the link
+   covers the card, so "View list" needs no line of its own. */
 .adm-metric {
   position: relative;
-  display: flex;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(48px, 96px);
+  align-content: start;
+  column-gap: 12px;
+  row-gap: 2px;
   min-width: 0;
-  flex-direction: column;
-  gap: 8px;
-  padding: 19px 16px 12px;
+  padding: 14px 16px 12px 72px; /* 16px, the 44px tile, 12px */
   overflow: hidden;
   border: 1px solid var(--border-color);
   border-radius: var(--radius-card);
   background-color: var(--bg-primary);
   box-shadow: var(--shadow);
+  transition:
+    border-color var(--dur-fast) var(--ease-out),
+    box-shadow var(--dur-fast) var(--ease-out);
+}
+.adm-metric > * {
+  grid-column: 1 / -1;
+  min-width: 0;
 }
 .adm-metric::before {
   position: absolute;
@@ -2601,19 +2768,22 @@
   font-size: 13px;
   font-weight: 700;
   letter-spacing: 0.6px;
+  line-height: 1.4;
   text-transform: uppercase;
 }
-.adm-metric-row {
+.adm .adm-metric-row {
+  grid-column: 1;
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 10px;
 }
 .adm-metric-tile {
-  position: relative;
+  position: absolute;
+  top: 14px;
+  left: 16px;
   display: grid;
-  flex: none;
-  width: 40px;
-  height: 40px;
+  width: 44px;
+  height: 44px;
   place-items: center;
   border-radius: var(--radius);
   color: var(--tone);
@@ -2629,43 +2799,96 @@
 }
 .adm-metric-tile svg {
   position: relative;
+  width: 24px;
+  height: 24px;
 }
 .adm-metric-value {
   min-width: 0;
   color: var(--text-heading);
   font-family: var(--font-family-heading);
-  font-size: 32px;
+  font-size: 28px;
   font-weight: 700;
-  line-height: 1.1;
+  line-height: 1.15;
   font-variant-numeric: tabular-nums;
 }
 .adm-metric-value-text {
   font-size: 16px;
   line-height: 1.3;
 }
-.adm-metric-help {
+.adm .adm-metric-spark {
+  grid-column: 2;
+  grid-row: 2;
+  align-self: center;
+}
+.adm-metric-spark .adm-spark {
+  height: 24px;
+}
+.adm-metric-help,
+.adm-metric-change {
   color: var(--text-muted);
-  font-size: var(--text-small);
+  font-size: 13px;
+  line-height: 1.4;
 }
 .adm-metric-change {
   display: flex;
-  align-items: flex-start;
-  gap: 6px;
+  align-items: center;
+  gap: 4px;
   color: var(--text-body);
-  font-size: var(--text-small);
 }
 .adm-metric-change svg {
   flex: none;
-  margin-top: 1px;
+  width: 14px;
+  height: 14px;
 }
-.adm-metric-link {
-  margin-top: auto;
+/* The link sits on the label's row (no row of its own); its ::after covers the card. */
+.adm .adm-metric-link {
+  grid-area: 1 / 2;
 }
-.adm .adm-metric-link a {
-  display: inline-flex;
-  min-height: var(--tap-min);
-  align-items: center;
-  font-weight: 700;
+.adm .adm-metric-cover::after {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  content: "";
+}
+.adm .adm-metric-cover:focus-visible {
+  outline: 0;
+}
+.adm-metric-linked:hover {
+  border-color: var(--color-primary);
+  box-shadow: var(--shadow-hover);
+}
+.adm-metric-linked:has(.adm-metric-cover:focus-visible) {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+/* Phones, two a row: the tile beside the figure, the sparkline under them. */
+@media (max-width: 760px) {
+  .adm-metric {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 12px;
+  }
+  .adm-metric-tile {
+    position: relative;
+    top: auto;
+    left: auto;
+    flex: none;
+    width: 36px;
+    height: 36px;
+  }
+  .adm-metric-tile svg {
+    width: 20px;
+    height: 20px;
+  }
+  .adm-metric-value {
+    font-size: 24px;
+  }
+  .adm .adm-metric-spark {
+    grid-column: 1;
+    grid-row: auto;
+  }
+  .adm .adm-metric-link {
+    grid-area: auto;
+  }
 }
 
 /* Status overview: dot, name, count, percent; each row opens its leads. */
@@ -3007,8 +3230,8 @@
 .adm .adm-bar {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
-  gap: 6px 12px;
-  padding: 6px 8px;
+  gap: 4px 12px;
+  padding: 5px 8px;
   border-radius: var(--radius);
   color: var(--text-heading);
   text-decoration: none;
@@ -3042,17 +3265,19 @@
 /* Donut: the ring, the total in its centre, the legend (the readable, clickable part). */
 .adm-donut {
   position: relative;
-  width: 180px;
-  height: 180px;
-  margin: 0 auto 16px;
+  width: 160px;
+  height: 160px;
+  margin: 0 auto 12px;
 }
 .adm-donut svg {
   display: block;
+  width: 100%;
+  height: 100%;
 }
 .adm-donut-track,
 .adm-donut-slice circle {
   fill: none;
-  stroke-width: 17.4; /* 26px at the drawn size */
+  stroke-width: 19.5; /* 26px at the drawn size (160px for a 120 viewBox) */
 }
 .adm-donut-track {
   stroke: var(--bg-secondary);
@@ -3092,6 +3317,7 @@
   gap: 10px;
   min-height: var(--tap-min);
   padding: 0 8px;
+  font-size: var(--text-small); /* a name fits one line in a quarter-width card */
   border-radius: var(--radius);
   color: var(--text-heading);
   text-decoration: none;
@@ -3207,22 +3433,7 @@
 }
 
 /* Visitors: the chart and its table, then pages and sources. */
-.adm-visits {
-  display: grid;
-  gap: 20px;
-}
-@media (min-width: 1081px) {
-  /* The chart card spans both rows; the second row takes the extra height, so the
-     sources card sits right under the pages card. */
-  .adm-visits {
-    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
-    grid-template-rows: auto 1fr;
-    align-items: start;
-  }
-  .adm-visits-days {
-    grid-row: span 2;
-  }
-}
+/* The Visitors page uses the Dashboard's rows (.adm-v3, .adm-v3-row): two rows of 7 and 5. */
 .adm-visits-chart {
   margin-bottom: 16px;
 }
@@ -3438,11 +3649,12 @@
   gap: 16px;
 }
 @media (min-width: 1100px) {
+  /* The cards of a row share one height (admin polish 7): the tallest sets it. */
   .adm-v3-row {
     display: grid;
     grid-template-columns: repeat(12, minmax(0, 1fr));
     gap: 16px;
-    align-items: start;
+    align-items: stretch;
   }
   .adm-v3-row > * {
     min-width: 0;
@@ -3456,14 +3668,14 @@
   .adm-span-5 {
     grid-column: span 5;
   }
+  .adm-span-7 {
+    grid-column: span 7;
+  }
   .adm-span-8 {
     grid-column: span 8;
   }
   .adm-span-12 {
     grid-column: span 12;
-  }
-  .adm-v3-row.adm-v3-same {
-    align-items: stretch;
   }
 }
 @media (max-width: 1099px) {
@@ -3622,7 +3834,7 @@
 .adm-geo-head.adm-geo-head-2 {
   display: none;
 }
-@container (min-width: 640px) {
+@container (min-width: 600px) {
   .adm-geo-list {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     align-items: start;

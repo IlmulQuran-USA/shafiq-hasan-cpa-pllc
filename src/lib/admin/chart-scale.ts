@@ -26,13 +26,14 @@ export function percent(value: number, total: number) {
 
 /**
  * Which of n labels on an x-axis to show so that at most about `most` do: every k-th and
- * the last. A label too close to the last one (less than three quarters of a step before
- * it) is left out, so the two never overlap. The charts use most = 7 when wide and 4 on a
- * narrow chart (a phone).
+ * the last. A label too close to the last one is left out, so the two never overlap: less
+ * than three quarters of a step before it, or on a narrow chart (most <= 4, a phone) less
+ * than a whole step. The last label ends at the chart's right edge, and on a phone a step is
+ * only about two labels wide: 90 days ending Dec 18 put "Nov 28" against "Dec 18" at 375px.
  */
 export function labelEvery(n: number, most = 7) {
   const k = Math.max(1, Math.ceil(n / most));
-  const room = Math.ceil(k * 0.75);
+  const room = most <= 4 ? k : Math.ceil(k * 0.75);
   return (i: number) => i === n - 1 || (i % k === 0 && n - 1 - i >= room);
 }
 

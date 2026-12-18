@@ -812,7 +812,12 @@
       "title": "Status overview",
       "row": "{name}: {count}, {pct} of the leads in this period"
     },
-    "compare_note": "Compared with the {n} days before."
+    "compare_note": "Compared with the {n} days before.",
+    "clock": {
+      "_about": "Top right of the Dashboard: the viewer's own date, time and time zone, read in their browser (Intl), so staff in any country see their own. The lists and charts stay in Central time.",
+      "label": "Your time",
+      "value": "{date} · {time} · {zone} ({offset})"
+    }
   },
   "visitors": {
     "title": "Visitors",

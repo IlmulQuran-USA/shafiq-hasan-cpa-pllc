@@ -163,44 +163,50 @@ test("the menu: the person's email under the name; a long one wraps and never wi
   }
 });
 
-test.describe("the Dashboard's head", () => {
-  test.use({ timezoneId: "Asia/Dhaka" });
+// Two zones: a long name and the shortest ("UTC"), which once wrapped under the switch.
+for (const [zone, shown] of [
+  ["Asia/Dhaka", "Asia\\/Dhaka \\(GMT\\+6\\)"],
+  ["UTC", "UTC \\(GMT(\\+0)?\\)"],
+] as const) {
+  test.describe(`the Dashboard's head (${zone})`, () => {
+    test.use({ timezoneId: zone });
 
-  test("the range switch on the right, the viewer's own time beside it; nothing of it on the server", async ({
-    page,
-  }) => {
-    await signIn(page, OWNER);
-    // The server's page has no clock: it is drawn in the browser only.
-    const html = await (await page.request.get("/admin")).text();
-    expect(html).not.toContain('class="adm-clock"');
-    await openDashboard(page);
-    const clock = page.locator(".adm-clock");
-    await expect(clock.locator(".adm-clock-label")).toHaveText(d.clock.label);
-    await expect(clock.locator("time")).toHaveText(
-      /^(Mon|Tue|Wed|Thu|Fri|Sat|Sun), [A-Z][a-z]{2} \d{1,2}, \d{4} · \d{1,2}:\d{2} (AM|PM) · Asia\/Dhaka \(GMT\+6\)$/,
-    );
-    const width = page.viewportSize()!.width;
-    const title = await box(page.getByRole("heading", { level: 1, name: d.title }));
-    const ranges = await box(page.getByRole("navigation", { name: d.charts.ranges_label }));
-    const time = await box(clock);
-    if (width > 760) {
-      expect(ranges.x).toBeGreaterThan(title.x + title.width);
-      expect(time.x).toBeGreaterThan(ranges.x + ranges.width);
-      expect(Math.abs(middle(time) - middle(ranges))).toBeLessThan(12);
-      // Smaller than the old switch (44px links): 32px on a mouse.
-      expect((await box(page.getByRole("navigation", { name: d.charts.ranges_label }).getByRole("link").first())).height).toBeCloseTo(
-        (await coarse(page)) ? 44 : 32,
-        0,
+    test("the range switch on the right, the viewer's own time beside it; nothing of it on the server", async ({
+      page,
+    }) => {
+      await signIn(page, OWNER);
+      // The server's page has no clock: it is drawn in the browser only.
+      const html = await (await page.request.get("/admin")).text();
+      expect(html).not.toContain('class="adm-clock"');
+      await openDashboard(page);
+      const clock = page.locator(".adm-clock");
+      await expect(clock.locator(".adm-clock-label")).toHaveText(d.clock.label);
+      await expect(clock.locator("time")).toHaveText(
+        new RegExp(`^(Mon|Tue|Wed|Thu|Fri|Sat|Sun), [A-Z][a-z]{2} \\d{1,2}, \\d{4} · \\d{1,2}:\\d{2} (AM|PM) · ${shown}$`),
       );
-    } else {
-      expect(ranges.y).toBeGreaterThan(title.y);
-      expect(time.y).toBeGreaterThanOrEqual(ranges.y + ranges.height - 1);
-    }
-    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
-    // The lists and charts stay in Central time; the note says so.
-    await expect(page.locator(".adm-dash-head .adm-intro")).toContainText("Central time");
+      const width = page.viewportSize()!.width;
+      const title = await box(page.getByRole("heading", { level: 1, name: d.title }));
+      const ranges = await box(page.getByRole("navigation", { name: d.charts.ranges_label }));
+      const time = await box(clock);
+      if (width > 760) {
+        expect(ranges.x).toBeGreaterThan(title.x + title.width);
+        expect(time.x).toBeGreaterThan(ranges.x + ranges.width);
+        expect(Math.abs(middle(time) - middle(ranges))).toBeLessThan(12);
+        // Smaller than the old switch (44px links): 32px on a mouse.
+        expect((await box(page.getByRole("navigation", { name: d.charts.ranges_label }).getByRole("link").first())).height).toBeCloseTo(
+          (await coarse(page)) ? 44 : 32,
+          0,
+        );
+      } else {
+        expect(ranges.y).toBeGreaterThan(title.y);
+        expect(time.y).toBeGreaterThanOrEqual(ranges.y + ranges.height - 1);
+      }
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+      // The lists and charts stay in Central time; the note says so.
+      await expect(page.locator(".adm-dash-head .adm-intro")).toContainText("Central time");
+    });
   });
-});
+}
 
 test("number cards: compact, a 44px icon tile with a 24px icon; four a row at 1440, two on phones; a card is its list's link", async ({
   page,

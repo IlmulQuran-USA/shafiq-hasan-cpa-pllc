@@ -2499,11 +2499,18 @@
   }
 }
 /* The clock is drawn in the browser only: its place is kept, so nothing moves when it shows. */
-/* The slot keeps the time's place (about its width and its two lines), so nothing moves
-   when the browser fills it in. */
+/* The slot keeps the time's place (its two lines; from 761px about its width too), so
+   nothing moves when the browser fills it in. A fixed width, not a percentage: a percentage
+   counts as nothing when the row measures itself, and a short time ("UTC") then wrapped
+   under the switch. */
 .adm-clock-slot {
-  min-width: min(100%, 19rem);
+  min-width: 0;
   min-height: 2.6rem;
+}
+@media (min-width: 761px) {
+  .adm-clock-slot {
+    min-width: 19rem;
+  }
 }
 .adm-clock {
   display: grid;

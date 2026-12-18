@@ -10,7 +10,7 @@ import { PUBLIC_ROUTES } from "./routes";
  * on every public page it saves:
  * - pictures-<width>.json: each picture slot drawn on the page, its box, the box of the
  *   text beside it (the other column of the same grid), the file the browser chose and
- *   its width, and how much of the file's width and height the box shows;
+ *   its width and bytes, and how much of the file's width and height the box shows;
  * - pictures-<page>-<n>-<width>.png: a screenshot of each section that holds a picture.
  * CI keeps them with the test output (the e2e-traces artifact), for the pull request.
  */
@@ -61,6 +61,8 @@ test("pictures beside text: boxes, files and screenshots on every public page", 
           const url = src ? new URL(src, location.href) : null;
           const file = url?.searchParams.get("url") ?? url?.pathname ?? "";
           const servedWidth = Number(url?.searchParams.get("w") ?? 0);
+          const entry = src ? (performance.getEntriesByName(src)[0] as PerformanceResourceTiming | undefined) : undefined;
+          const bytes = entry ? entry.encodedBodySize : null;
           const nat = image ? { w: image.naturalWidth, h: image.naturalHeight } : null;
           const box = r(el);
           // How much of the file the box shows (object-fit: cover): the share of its width and height.
@@ -76,6 +78,7 @@ test("pictures beside text: boxes, files and screenshots on every public page", 
             text: text ? r(text) : null,
             file,
             servedWidth,
+            bytes,
             natural: nat,
             shown,
             objectPosition: image ? getComputedStyle(image).objectPosition : "",

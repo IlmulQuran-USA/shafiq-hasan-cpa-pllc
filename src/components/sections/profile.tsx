@@ -6,9 +6,9 @@ import { RATIO, SectionImage } from "./section-image";
 import type { SectionProps } from "./types";
 
 /** Phones: the 104px square (.profile-has-photo). Tablets: up to 400px. Desktop: 5 of 12
- *  columns of the 1200px container after the 64px gap (.profile-grid). */
-const SIZES =
-  "(max-width: 760px) 104px, (max-width: 1080px) 400px, (max-width: 1248px) calc((100vw - 112px) * 5 / 12), 474px";
+ *  columns (404-474px), as tall as the text up to 600px, so the 4:5 file is drawn up to
+ *  480px wide (.profile-grid, DESIGN.md §7). */
+const SIZES = "(max-width: 760px) 104px, (max-width: 1080px) 400px, 480px";
 /** Where the photo is preloaded: wider than a phone (as the banner, `banner.tsx`). */
 const WIDE = "(min-width: 761px)";
 

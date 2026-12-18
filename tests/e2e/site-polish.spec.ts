@@ -12,6 +12,7 @@ test.describe.configure({ timeout: 180_000 });
  * 1. One logo size on every screen: 48px tall from 761px, 40px on phones, in the header,
  *    the footer, the admin menu, the admin's phone top bar and the sign-in screens.
  * 2. Every admin logo links to the public home page in a new tab.
+ * 3. From 1081px a picture beside text is as tall as the text, edges in line, up to 600px.
  * 4. No short orange line before a section label.
  */
 const loaded = async (img: Locator) => {
@@ -55,17 +56,21 @@ test("every admin logo links to the public home page in a new tab, and says so",
     await expect(link).toHaveAttribute("href", "/");
     await expect(link).toHaveAttribute("target", "_blank");
     await expect(link).toHaveAttribute("rel", "noopener noreferrer");
-    await expect(link).toHaveAccessibleName(/opens in a new tab/);
+    // A hidden logo (the other layout's) has no accessible name; the visible ones say where they go.
+    if (await link.isVisible()) await expect(link).toHaveAccessibleName(name);
   };
   await page.goto("/admin/login");
   const signInLink = page.locator(".adm-signin a.adm-logo");
+  await expect(signInLink).toBeVisible();
   await checkLink(signInLink);
-  await expect(signInLink).toHaveAccessibleName(name);
 
   await signIn(page);
-  for (const link of await page.locator("a.adm-logo").all()) await checkLink(link);
+  const logos = await page.locator("a.adm-logo").all();
+  expect(logos.length).toBeGreaterThan(0);
+  for (const link of logos) await checkLink(link);
   const menu = await openMenu(page);
   const link = menu.locator("a.adm-logo");
+  await expect(link).toBeVisible();
   await checkLink(link);
   // It opens the home page in a new tab; the admin stays where it was.
   const [tab] = await Promise.all([page.context().waitForEvent("page"), link.click()]);
@@ -116,4 +121,55 @@ test("section labels: no line before them, on every page; text, colour and size 
     }
   }
   expect(labels).toBeGreaterThan(10);
+});
+
+test("pictures beside text: from 1081px level with the text (up to 600px), filled, never stretched", async ({ page }) => {
+  test.skip(page.viewportSize()!.width <= 760, "The rule is for wide screens; phones and tablets keep the photo's shape (checked below at 768).");
+  const pages = ["/", "/about", "/services/tax", "/services/business-formation-consulting"];
+  const SLOT = ":is(.hero-with-media, .banner-with-media, .split-grid, .highlight-row) > .section-media:not(.image-placeholder, .image-missing)";
+  let checked = 0;
+  for (const width of [768, 1081, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    for (const path of pages) {
+      await open(page, path);
+      const rows = await page.locator(SLOT).evaluateAll((els) =>
+        els.map((el) => {
+          const box = el.getBoundingClientRect();
+          const text = [...el.parentElement!.children].find((c) => c !== el)!.getBoundingClientRect();
+          const img = el.querySelector("img")!;
+          return {
+            top: box.top, bottom: box.bottom, width: box.width, height: box.height,
+            textTop: text.top, textBottom: text.bottom, textHeight: text.height,
+            fit: getComputedStyle(img).objectFit,
+            imgW: img.getBoundingClientRect().width, imgH: img.getBoundingClientRect().height,
+          };
+        }),
+      );
+      for (const r of rows) {
+        const where = `${path} at ${width}`;
+        // The photo fills its box and is cut, never stretched.
+        expect(r.fit, where).toBe("cover");
+        expect(Math.abs(r.imgW - r.width), where).toBeLessThanOrEqual(1);
+        expect(Math.abs(r.imgH - r.height), where).toBeLessThanOrEqual(1);
+        if (width < 1081) {
+          // Tablets: the photo's own shape, as before (4:3).
+          expect(Math.abs(r.height - (r.width * 3) / 4), where).toBeLessThanOrEqual(1);
+          continue;
+        }
+        expect(r.height, where).toBeLessThanOrEqual(600.5);
+        if (r.textHeight <= 600) {
+          // Top and bottom edges in line with the text column's.
+          expect(Math.abs(r.top - r.textTop), where).toBeLessThanOrEqual(1);
+          expect(Math.abs(r.bottom - r.textBottom), where).toBeLessThanOrEqual(1);
+        } else {
+          // Taller text: the photo at its largest sharp size, centred on the text.
+          expect(Math.abs(r.height - 600), where).toBeLessThanOrEqual(1);
+          expect(Math.abs((r.top + r.bottom) / 2 - (r.textTop + r.textBottom) / 2), where).toBeLessThanOrEqual(1);
+        }
+        checked++;
+      }
+    }
+  }
+  // Home (hero and split), About (split), two service banners, at 1081 and 1440.
+  expect(checked).toBeGreaterThanOrEqual(10);
 });

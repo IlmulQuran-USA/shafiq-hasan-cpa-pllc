@@ -16,6 +16,28 @@ export const RATIO: Record<ImageRatio, { className: string; width: number; heigh
   "1/1": { className: "ratio-1-1", width: 800, height: 800 },
 };
 
+/**
+ * Where each photo keeps its subject when its box is cut narrower than the file. From
+ * 1081px a picture beside text is as tall as the text (globals.css, DESIGN.md §7), so the
+ * 4:3 files lose some of their width; the horizontal focus keeps the faces and the work
+ * in the frame (checked at 1081, the narrowest cut). A file not listed is centred.
+ */
+const FOCUS: Record<string, string> = {
+  "photos/hero-cpa-client-meeting-dallas.webp": "80% 50%",
+  "photos/client-meeting-financial-plan.webp": "35% 50%",
+  "photos/accounting-bookkeeping-services.webp": "60% 50%",
+  "photos/business-formation-llc.webp": "60% 50%",
+  "photos/irs-representation-help.webp": "70% 50%",
+  "photos/payroll-services-small-business.webp": "70% 50%",
+  "photos/tax-preparation-services.webp": "60% 50%",
+};
+
+/** The photo's focus point as an inline style (the public CSP allows style attributes). */
+export function focusStyle(file: string): { objectPosition: string } | undefined {
+  const at = FOCUS[file];
+  return at ? { objectPosition: at } : undefined;
+}
+
 /** What stands in for a photo that is not required and not there yet. */
 export type ImagePlaceholder = "illustration" | "person";
 
@@ -82,6 +104,7 @@ export function SectionImage({
           height={r.height}
           sizes={sizes}
           preload={preload}
+          style={focusStyle(image.file)}
           className="section-media-img"
         />
       </div>

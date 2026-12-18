@@ -94,7 +94,8 @@ export function Hero({ section, headingId, site, mode }: SectionProps<"hero">) {
           ratio="4/3"
           preload
           mode={mode}
-          sizes="(max-width: 1080px) min(calc(100vw - 48px), 640px), 500px"
+          // From 1081px as tall as the text (507-553px): the 4:3 file is drawn up to 740px wide.
+          sizes="(max-width: 1080px) min(calc(100vw - 48px), 640px), 740px"
           className="hero-media"
         />
       )}

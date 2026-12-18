@@ -2788,6 +2788,20 @@ html:has(.menu-sheet:popover-open, .search-sheet:popover-open) {
   .highlight-row {
     gap: 64px;
   }
+  /* Pictures level with their text (owner, 2026-12-18; DESIGN.md §7). Beside text, a
+     photo's box is as tall as its grid row, so its top and bottom edges line up with the
+     text column's, and the photo fills it (object-fit: cover, focus point per file in
+     section-image.tsx). The row is sized by the text and by the photo at its own shape
+     (the box's percentage height counts as auto until the row is sized), so a short text
+     never squashes a photo. Never taller than 600px: the 1600x1200 files are sharp at 2x
+     up to there. The row's alignment places a capped box (centre; top in the profile).
+     Placeholders keep their shape; tablets and phones are unchanged. */
+  :is(.hero-with-media, .banner-with-media, .split-grid, .highlight-row, .profile-has-photo)
+    > .section-media:not(.image-placeholder, .image-missing) {
+    height: 100%;
+    max-height: 600px;
+    aspect-ratio: auto;
+  }
 }
 
 /* Stats band: on phones it is below the first screen, so it fades in with the scroll

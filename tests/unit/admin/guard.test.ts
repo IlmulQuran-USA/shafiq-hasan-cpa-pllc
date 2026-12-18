@@ -34,8 +34,9 @@ const amr = (ago = 60) => [
   { method: "totp", timestamp: nowSec() - ago + 5 },
   { method: "password", timestamp: nowSec() - ago },
 ];
+const EMAIL = "staff.one@example.test";
 const claims = (extra: Record<string, unknown>) => ({
-  data: { claims: { sub: USER, amr: amr(), ...extra } },
+  data: { claims: { sub: USER, email: EMAIL, amr: amr(), ...extra } },
   error: null,
 });
 /** admin_me's answer for a member with MFA (Stage 5: with the authenticator and the policy). */
@@ -46,6 +47,7 @@ const STAFF_ACCESS = {
   userId: USER,
   role: "staff",
   name: "Staff One",
+  email: EMAIL,
   codeAt: null,
   aal: "aal2",
   hasFactor: true,
@@ -110,6 +112,18 @@ describe("readAccess: the same rule as public.is_staff_mfa() (asked through admi
     expect(client.rpc).toHaveBeenCalledWith("admin_me");
   });
 
+  it("the menu's email comes from the verified token: no other request; none in the token is empty", async () => {
+    client.auth.getClaims.mockResolvedValueOnce(claims({ aal: "aal2" }));
+    client.rpc.mockResolvedValueOnce({ data: ME, error: null });
+    expect(await readAccess(client as never)).toMatchObject({ state: "staff", email: EMAIL });
+    expect(client.rpc).toHaveBeenCalledTimes(1);
+    for (const email of [undefined, 42, null]) {
+      client.auth.getClaims.mockResolvedValueOnce(claims({ aal: "aal2", email }));
+      client.rpc.mockResolvedValueOnce({ data: ME, error: null });
+      expect(await readAccess(client as never)).toMatchObject({ state: "staff", email: "" });
+    }
+  });
+
   it("aal2: staff only when the database says so", async () => {
     client.auth.getClaims.mockResolvedValue(claims({ aal: "aal2" }));
     client.rpc.mockResolvedValueOnce({ data: { allowed: false }, error: null });
@@ -128,6 +142,7 @@ describe("readAccess: the same rule as public.is_staff_mfa() (asked through admi
       userId: USER,
       role: "owner",
       name: "Owner One",
+      email: EMAIL,
       codeAt: nowSec() - 60 + 5,
       aal: "aal2",
       hasFactor: true,
@@ -229,6 +244,7 @@ describe("guard for pages, actions and route handlers", () => {
       userId: USER,
       role: "staff",
       name: "Staff One",
+      email: EMAIL,
       codeAt: expect.any(Number),
       aal: "aal2",
       hasFactor: true,
@@ -250,6 +266,7 @@ describe("guard for pages, actions and route handlers", () => {
       userId: USER,
       role: "owner",
       name: "Owner One",
+      email: EMAIL,
       codeAt: expect.any(Number),
       aal: "aal2",
       hasFactor: true,
@@ -271,6 +288,7 @@ describe("guard for pages, actions and route handlers", () => {
       userId: USER,
       role: "staff",
       name: "Staff One",
+      email: EMAIL,
       codeAt: expect.any(Number),
       aal: "aal2",
       hasFactor: true,

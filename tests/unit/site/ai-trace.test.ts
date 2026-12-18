@@ -1,6 +1,6 @@
 import sharp from "sharp";
 import { describe, expect, it } from "vitest";
-import { AI_TRACE_WORDS, findTrace, imageMetadata, searchable } from "../../../scripts/ai-trace.mjs";
+import { AI_TRACE_WORDS, findTrace, imageMetadata, searchable } from "../../../scripts/ai-trace-lib.mjs";
 
 /*
  * The search behind "no trace of AI tools on the site" (scripts/ai-trace.mjs and

@@ -1,5 +1,5 @@
 import { expect, test, type APIResponse } from "@playwright/test";
-import { findTrace, isImage, searchable } from "../../scripts/ai-trace.mjs";
+import { findTrace, isImage, searchable } from "../../scripts/ai-trace-lib.mjs";
 import { DEV_ROUTES, PUBLIC_ROUTES } from "./routes";
 
 /*

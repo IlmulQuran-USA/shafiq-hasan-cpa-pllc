@@ -830,7 +830,7 @@ function Categories({ a, q, from }: { a: DashAnswer; q: DashQuery; from: string 
       title={title}
       badge={fill(c.badge_leads, { n: n(sum(list)) })}
       showTable={c.show_table}
-      className="adm-span-3"
+      className="adm-span-3 adm-dash-bars"
       table={
         sum(list) === 0
           ? undefined

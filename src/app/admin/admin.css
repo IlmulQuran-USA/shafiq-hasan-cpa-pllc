@@ -2208,10 +2208,11 @@
 /* Settings (admin polish 2, item 7): one panel in the theme's color with a border, the
    boxes white on it; two columns from 1081px, the boxes of a row one height. Inside a box
    the content takes its full width; the six code boxes keep their shape (34rem at most). */
+/* On phones a narrow band (8px), so the boxes keep nearly the screen's width. */
 .adm-settings-panel {
   display: grid;
-  gap: 16px;
-  padding: 16px;
+  gap: 12px;
+  padding: 8px;
   border: 1px solid var(--border-color);
   border-radius: var(--radius-card);
   background-color: var(--bg-secondary);
@@ -3311,6 +3312,19 @@
 .adm-bars {
   display: grid;
   gap: 4px;
+}
+/* By service and How they heard (admin polish 2, item 5): the rows spread over the card's
+   height, first at the top, last at the foot, so a shorter list leaves no empty band. */
+.adm-dash-bars > .adm-chart-body {
+  justify-content: flex-start;
+}
+.adm-dash-bars > .adm-chart-body > .adm-bars {
+  flex: 1 1 auto;
+  align-content: space-between;
+}
+/* An option with no leads is no link: its name is plain text, not in the link color. */
+.adm div.adm-bar .adm-bar-name {
+  color: var(--text-body);
 }
 .adm .adm-bar {
   display: grid;

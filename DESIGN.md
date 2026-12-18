@@ -354,7 +354,7 @@ Icon tiles, the pill and area fills use the colors at low strength, not new colo
 
 ### Settings (admin polish 2)
 
-- The four boxes (My account; the firm's sign-in rule; keeping form requests; note templates) sit in one panel: `--bg-secondary`, 1px `--border-color`, `--radius-card`, 20px padding and gap (16px on phones). The boxes stay cards (`--bg-primary`).
+- The four boxes (My account; the firm's sign-in rule; keeping form requests; note templates) sit in one panel: `--bg-secondary`, 1px `--border-color`, `--radius-card`, 20px padding and gap (on phones 8px padding and a 12px gap, so the boxes keep nearly the screen's width). The boxes stay cards (`--bg-primary`).
 - From 1081px: two columns, the boxes of a row one height. Below: one column. The order for the keyboard and screen readers is the order above. Staff, who see only their own account, get it across the panel.
 - Inside a box the content takes the box's full width (fields, the sign-in rule's choices, the warning, the templates' text). The six code boxes keep their shape (34rem at most).
 

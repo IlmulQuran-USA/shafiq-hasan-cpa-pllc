@@ -340,9 +340,9 @@ test("number cards: no empty row at the top; from 1081px the icon tile as tall a
   await cards.first().getByRole("link").focus();
   await page.keyboard.press("Shift+Tab");
   await page.keyboard.press("Tab");
-  const focused = await border(cards.first());
-  const tone = await toRgb(page, focused.tone);
-  expect(focused.sides).toEqual([tone, tone, tone, tone]);
+  // The border fades to the card's color over --dur-fast: wait for it, as on hover.
+  const tone = await toRgb(page, (await border(cards.first())).tone);
+  await expect.poll(async () => (await border(cards.first())).sides).toEqual([tone, tone, tone, tone]);
   expect(await cards.first().evaluate((e) => getComputedStyle(e).outlineStyle)).toBe("solid");
   // No "View list" line of its own; the link keeps its name, and a click anywhere on the card opens the list.
   await expect(cards.getByText(d.cards.view_list, { exact: true })).toHaveCount(0);

@@ -2615,7 +2615,7 @@
 /* The Visitors page (visitors-range, item 1): the date note on the left, the Dashboard's
    range switch on the right, its right edge above the number cards'; 20px above (the
    head's) and 20px below, as from the Dashboard's switch to its cards. On phones the two
-   stack, left-aligned, as the Dashboard's head does. */
+   stack (below). */
 .adm-visits-range {
   display: flex;
   flex-wrap: wrap;
@@ -2630,13 +2630,24 @@
 .adm-visits-range .adm-filter {
   margin-left: auto;
 }
+/* On phones: the note, then the switch across the cards' width (both edges in line with
+   theirs), each button as wide as its name plus 8px a side, so the four stay on one line at
+   375 in every browser (12px a side needs about 340px, the content is 343px wide). */
 @media (max-width: 760px) {
   .adm-visits-range {
     flex-direction: column;
-    align-items: flex-start;
+    align-items: stretch;
   }
   .adm-visits-range .adm-filter {
     margin-left: 0;
+  }
+  .adm-visits-range .adm-segmented-small li {
+    flex: 1 1 auto;
+  }
+  .adm .adm-visits-range .adm-segmented-small a {
+    justify-content: center;
+    width: 100%;
+    padding: 0 8px;
   }
 }
 

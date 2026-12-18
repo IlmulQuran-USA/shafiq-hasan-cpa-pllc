@@ -131,16 +131,16 @@ test("the range switch: the Dashboard's, on the right, its right edge the number
   console.log(
     `visitors range at ${width}: switch right ${(switcher.x + switcher.width).toFixed(1)}, cards right ${(cards.x + cards.width).toFixed(1)}, switch left ${switcher.x.toFixed(1)}, note left ${note.x.toFixed(1)}`,
   );
+  // Its right edge is the cards' right edge.
+  expect(Math.abs(switcher.x + switcher.width - (cards.x + cards.width))).toBeLessThanOrEqual(1);
+  expect(note.x).toBeCloseTo(cards.x, 0);
   if (width > 760) {
-    // On the note's line, at the right; its right edge is the cards' right edge.
-    expect(Math.abs(switcher.x + switcher.width - (cards.x + cards.width))).toBeLessThanOrEqual(1);
+    // On the note's line, at the right.
     expect(switcher.x).toBeGreaterThan(note.x + note.width);
-    expect(note.x).toBeCloseTo(cards.x, 0);
   } else {
-    // Stacked: the note, then the switch, both at the cards' left edge.
+    // Stacked: the note, then the switch across the cards' width.
     expect(switcher.y).toBeGreaterThanOrEqual(note.y + note.height - 1);
     expect(switcher.x).toBeCloseTo(cards.x, 0);
-    expect(note.x).toBeCloseTo(cards.x, 0);
   }
   expect(switcher.x + switcher.width).toBeLessThanOrEqual(width);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);

@@ -14,6 +14,11 @@ if (process.env.CI !== "true") {
 }
 const file = path.join(process.cwd(), "content/site.json");
 const before = readFileSync(file, "utf8");
+// Admin v3 D: once the firm has switched it on in content/site.json, there is nothing to do.
+if (/"visit_counter":\s*"on"/.test(before)) {
+  console.log('content/site.json: analytics.visit_counter is already "on" (the firm\'s setting).');
+  process.exit(0);
+}
 const after = before.replace(/("visit_counter":\s*)"off"/, '$1"on"');
 if (after === before) {
   console.error('content/site.json: no "visit_counter": "off" to switch on.');

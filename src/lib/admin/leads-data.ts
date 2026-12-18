@@ -29,7 +29,16 @@ export type ListRow = {
   before: boolean;
 };
 
-export type LeadsList = { rows: ListRow[]; total: number; today: string; people: Member[]; services: string[] };
+export type LeadsList = {
+  rows: ListRow[];
+  total: number;
+  today: string;
+  people: Member[];
+  services: string[];
+  /** Admin v3 C: per status, the leads that match every other filter. Absent before
+      20261217161123_leads_status_counts.sql is pushed: the pills then show no numbers. */
+  by_status?: Partial<Record<LeadStatus, number>>;
+};
 
 export type NoteKind = "note" | "no_answer" | "voicemail" | "emailed" | "spoke" | "carried_over";
 export type Note = {

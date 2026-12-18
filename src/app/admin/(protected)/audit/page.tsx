@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Card } from "@/components/admin/charts/chart-panel";
 import { DownloadDialog } from "@/components/admin/owner-dialogs";
+import { ActionMark } from "@/components/admin/action-mark";
 import { Pager } from "@/components/admin/pager";
 import { Button } from "@/components/ui/button";
 import { Field } from "@/components/ui/field";
@@ -18,7 +19,7 @@ import {
   auditHref as href,
   readAuditFilters,
 } from "@/lib/admin/audit-query";
-import { AUDIT_PAGE, fill, formatWhen, pageParam } from "@/lib/admin/format";
+import { AUDIT_PAGE, byDay, fill, formatTime, formatWhen, pageParam } from "@/lib/admin/format";
 import { requireOwnerPage } from "@/lib/admin/guard";
 import { adminText } from "@/lib/admin/text";
 
@@ -62,7 +63,7 @@ function chainNumber(v: string | string[] | undefined): number | null {
 /**
  * /admin/audit, owners only (C5): every row of the log, newest first, 50 a page, with
  * filters (person, action, lead, dates in Central time). The check of the chain (L1)
- * reads the whole log, so it runs only when the owner asks ("Check the record", ?check=1).
+ * reads the whole log, so it runs only when the owner asks ("Check the Audit log", ?check=1).
  * admin_audit_log writes its own "viewed the audit log" row first, with the filters, so
  * looking at the log is logged too. A staff member gets the "not found" page.
  *
@@ -368,11 +369,19 @@ export default async function AuditPage({
                     <th scope="col">{t.columns.lead}</th>
                   </tr>
                 </thead>
-                <tbody>
-                  {rows.map((r, i) => (
+                {byDay(rows, (r) => r.at).map((day) => (
+                  <tbody key={day.key}>
+                    <tr className="adm-day-row">
+                      <th colSpan={5} scope="rowgroup">
+                        {day.head}
+                      </th>
+                    </tr>
+                  {day.rows.map((r, i) => (
                     <tr key={`${r.at}-${i}`}>
                       <td data-label={t.columns.at} className="adm-nowrap">
-                        <time dateTime={r.at}>{formatWhen(r.at)}</time>
+                        <time dateTime={r.at} title={formatWhen(r.at)}>
+                          {formatTime(r.at)}
+                        </time>
                       </td>
                       <td data-label={t.columns.staff}>
                         {r.staff_name ?? (
@@ -384,7 +393,10 @@ export default async function AuditPage({
                         )}
                       </td>
                       <th scope="row" data-label={t.columns.action}>
-                        {actionText[r.action] ?? r.action}
+                        <span className="adm-action">
+                          <ActionMark action={r.action} />
+                          {actionText[r.action] ?? r.action}
+                        </span>
                       </th>
                       <td data-label={t.columns.detail}>
                         {auditDetail(r.action, r.detail, names)}
@@ -411,7 +423,8 @@ export default async function AuditPage({
                       </td>
                     </tr>
                   ))}
-                </tbody>
+                  </tbody>
+                ))}
               </table>
             </div>
           </>

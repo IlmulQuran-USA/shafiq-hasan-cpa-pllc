@@ -764,6 +764,106 @@
   background-color: var(--color-primary);
   color: var(--text-inverse);
 }
+
+/* Admin v3 C: the status pills over the Leads table. Each is a link with the count of
+   leads it would show (the other filters kept); the chosen one has a 2px primary ring. */
+.adm-chips {
+  margin-bottom: 16px;
+}
+.adm-chips ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.adm .adm-chips a.adm-chip {
+  display: inline-flex;
+  min-height: var(--tap-min);
+  align-items: center;
+  gap: 8px;
+  padding: 0 12px;
+  border: 1px solid var(--border-color);
+  border-radius: 999px;
+  background-color: var(--bg-primary);
+  color: var(--text-heading);
+  font-size: var(--text-small);
+  font-weight: 600;
+  text-decoration: none;
+}
+.adm .adm-chips a.adm-chip:has(.adm-status) {
+  padding-left: 5px;
+}
+.adm .adm-chips a.adm-chip:hover {
+  border-color: var(--color-primary);
+  text-decoration: none;
+}
+.adm .adm-chips a.adm-chip[aria-current="page"] {
+  border-color: var(--color-primary);
+  box-shadow: inset 0 0 0 1px var(--color-primary);
+}
+.adm-chip-n {
+  min-width: 1.5em;
+  color: var(--text-body);
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+/* The filters in use, each one a link that removes it, then "Clear all". */
+.adm-in-use {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  margin-bottom: 16px;
+}
+.adm-in-use-label {
+  /* On --bg-secondary small text takes --text-body (DESIGN.md: muted is 4.45:1 there). */
+  color: var(--text-body);
+  font-size: var(--text-small);
+  font-weight: 700;
+}
+.adm-in-use ul {
+  display: flex;
+  min-width: 0;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.adm .adm-in-use a.adm-in-use-item {
+  display: inline-flex;
+  max-width: 100%;
+  min-height: var(--tap-min);
+  align-items: center;
+  gap: 6px;
+  padding: 0 10px 0 14px;
+  border: 1px solid var(--border-color);
+  border-radius: 999px;
+  background-color: var(--bg-primary);
+  color: var(--text-heading);
+  font-size: var(--text-small);
+  font-weight: 600;
+  text-decoration: none;
+}
+.adm-in-use-item bdi {
+  overflow-wrap: anywhere;
+}
+.adm-in-use-item svg {
+  width: 16px;
+  height: 16px;
+  flex: none;
+  color: var(--text-body);
+}
+.adm .adm-in-use a.adm-in-use-item:hover {
+  border-color: var(--color-primary);
+  text-decoration: none;
+}
+.adm .adm-in-use a.adm-in-use-item:hover svg {
+  color: var(--color-primary);
+}
+.adm .adm-in-use a.adm-in-use-clear {
+  display: inline-flex;
+  min-height: var(--tap-min);
+  align-items: center;
+  font-weight: 700;
+}
 .adm-count {
   margin-bottom: 8px;
   /* On --bg-secondary small text takes --text-body (DESIGN.md: muted is 4.45:1 there). */
@@ -828,6 +928,30 @@
 }
 .adm-table tbody tr:hover {
   background-color: var(--bg-secondary);
+  /* --text-muted on --bg-secondary is 4.45:1, under AA: a hovered row's quiet text
+     (request, follow-up, "No one") takes the body colour instead. */
+  --text-muted: var(--text-body);
+}
+/* Admin v3 C: the Leads table's head stays at the top of the window while the rows
+   scroll. A head sticks only where nothing scrolls sideways, so the box clips instead of
+   scrolling, and only when it is wide enough for every column (from 900px; narrower, the
+   table keeps its sideways scroll and the head scrolls with the rows). Phones show one
+   card per lead with no head. */
+.adm-leads-box {
+  container-type: inline-size;
+}
+@container (min-width: 900px) {
+  .adm-leads-box > .adm-table-wrap {
+    overflow-x: clip;
+  }
+  .adm-leads thead th {
+    position: sticky;
+    z-index: 2;
+    top: 0;
+    /* The head's line: a border would scroll away with a sticky cell. */
+    border-bottom: 0;
+    box-shadow: inset 0 -1px 0 var(--border-color);
+  }
 }
 .adm a.adm-row-link {
   color: var(--link-color);
@@ -848,6 +972,34 @@
 }
 .adm-nowrap {
   white-space: nowrap;
+}
+/* Admin v3 C: an action with its icon tile (My activity, Audit log). */
+.adm-action {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+/* A day's heading row over its lines (My activity, Audit log). */
+.adm-table tbody tr.adm-day-row > th {
+  padding-block: 8px;
+  background-color: var(--bg-secondary);
+  color: var(--text-heading);
+  font-weight: 700;
+}
+.adm-table tbody tr.adm-day-row:hover {
+  background-color: transparent;
+}
+@media (max-width: 760px) {
+  .adm-table tbody tr.adm-day-row {
+    padding: 0;
+  }
+  .adm-table tbody tr.adm-day-row > th {
+    display: block;
+    padding: 8px 16px;
+  }
+  .adm-table tbody tr.adm-day-row > th::before {
+    content: none;
+  }
 }
 .adm-contact span {
   display: block;
@@ -968,6 +1120,38 @@
 .adm-status-spam {
   --pill: var(--adm-st-spam);
 }
+/* Admin v3 C: the same pill for a state that is not a lead's status (Team, Settings).
+   Never a status color (DESIGN.md section 14: each belongs to one lead status). */
+.adm-pill-ok {
+  --pill: var(--color-primary);
+}
+.adm-pill-info {
+  --pill: var(--adm-cat-7);
+}
+.adm-pill-muted {
+  --pill: var(--text-muted);
+}
+.adm-pill-bad {
+  --pill: var(--error);
+}
+/* A heading with its On/Off pill at the end of the line (Settings). */
+.adm-h-pill {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+}
+.adm-h-pill > .adm-h2,
+.adm-h-pill > .adm-h3 {
+  margin: 0;
+}
+/* The same space under the line as under the heading alone. */
+.adm-h-pill:has(> .adm-h2) {
+  margin-bottom: 16px;
+}
+.adm-h-pill:has(> .adm-h3) {
+  margin-bottom: 6px;
+}
 
 /* ── One lead ───────────────────────────────────────────────────────────────── */
 .adm-lead {
@@ -1025,15 +1209,36 @@
   color: var(--error);
   font-weight: 600;
 }
+/* Admin v3 C: the timeline in days (newest first), each line an icon tile and its words. */
 .adm-history {
+  display: grid;
+  gap: 20px;
+}
+.adm-tl-day {
   display: grid;
   gap: 12px;
 }
+.adm-tl-day-head {
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--border-color);
+  color: var(--text-heading);
+  font-size: var(--text-small);
+  font-weight: 700;
+}
+.adm-tl-day ol {
+  display: grid;
+  gap: 14px;
+}
 .adm-history li {
   display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: start;
+  gap: 12px;
+}
+.adm-tl-text {
+  display: grid;
+  min-width: 0;
   gap: 2px;
-  padding-left: 12px;
-  border-left: 3px solid var(--border-color);
 }
 .adm-history-what {
   color: var(--text-heading);
@@ -1571,11 +1776,115 @@
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
-.adm-history li.adm-tl-note {
-  border-left-color: var(--color-primary);
+/* The icon tile of a line (timeline, My activity, Audit log): the Dashboard card's tile,
+   32px, the colour at 12% behind the line drawing (DESIGN.md section 14). */
+.adm-mark {
+  position: relative;
+  display: grid;
+  flex: none;
+  width: 32px;
+  height: 32px;
+  place-items: center;
+  border-radius: var(--radius);
+  color: var(--tone);
 }
-.adm-history li.adm-tl-contact {
-  border-left-color: var(--text-heading);
+.adm-mark::before {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background-color: currentColor;
+  content: "";
+  opacity: 0.12;
+}
+.adm-mark svg {
+  position: relative;
+}
+
+/* The step line of one lead: New, Contacted, Booked, Closed. Done steps carry a tick, the
+   lead's step a filled dot with a ring; the line between steps is primary up to it. */
+.adm-steps {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  margin-bottom: 20px;
+  padding: 16px 12px;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-card);
+  background-color: var(--bg-primary);
+}
+.adm-step {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  color: var(--text-body);
+  font-size: var(--text-small);
+  text-align: center;
+}
+/* The line to the previous step, from its dot's centre to this one's. */
+.adm-step + .adm-step::before {
+  position: absolute;
+  top: 11px;
+  right: 50%;
+  left: -50%;
+  height: 2px;
+  background-color: var(--border-color);
+  content: "";
+}
+.adm-step-done + .adm-step::before {
+  background-color: var(--color-primary);
+}
+.adm-step-dot {
+  position: relative;
+  display: grid;
+  width: 24px;
+  height: 24px;
+  place-items: center;
+  border: 2px solid var(--border-color);
+  border-radius: 50%;
+  background-color: var(--bg-primary);
+  color: var(--text-inverse);
+}
+.adm-step-done .adm-step-dot {
+  border-color: var(--color-primary);
+  background-color: var(--color-primary);
+}
+.adm-step-now .adm-step-dot {
+  border-color: var(--color-primary);
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+.adm-step-now .adm-step-dot::after {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background-color: var(--color-primary);
+  content: "";
+}
+.adm-step-done,
+.adm-step-now {
+  color: var(--text-heading);
+}
+.adm-step-now {
+  font-weight: 700;
+}
+.adm-steps-spam {
+  margin-bottom: 20px;
+  color: var(--text-body);
+}
+@media (forced-colors: active) {
+  .adm-step-dot,
+  .adm-step + .adm-step::before {
+    forced-color-adjust: none;
+    border-color: CanvasText;
+    background-color: Canvas;
+    color: CanvasText;
+  }
+  .adm-step-done .adm-step-dot,
+  .adm-step-now .adm-step-dot::after,
+  .adm-step-done + .adm-step::before {
+    background-color: CanvasText;
+    color: Canvas;
+  }
 }
 @media (forced-colors: active) {
   .adm-due-overdue,
@@ -1747,17 +2056,39 @@
 .adm-team-email {
   overflow-wrap: anywhere;
 }
-.adm-team-nofactor {
-  color: var(--error);
-  font-weight: 600;
-}
 .adm-team-status {
-  display: grid;
-  gap: 2px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
 }
-.adm-team-status > span + span {
-  color: var(--error);
-  font-weight: 600;
+/* Admin v3 C: the name with an initials circle (decorative: the name follows it). */
+.adm-team-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+.adm-avatar {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  flex: none;
+  width: 36px;
+  height: 36px;
+  place-items: center;
+  border-radius: 50%;
+  color: var(--color-primary);
+  font-family: var(--font-family-heading);
+  font-size: var(--text-small);
+  font-weight: 700;
+}
+.adm-avatar::before {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  border-radius: inherit;
+  background-color: currentColor;
+  content: "";
+  opacity: 0.12;
 }
 .adm-team tbody tr[data-removed] > :not(:last-child) {
   color: var(--text-muted);
@@ -1795,6 +2126,13 @@
   margin-bottom: 8px;
 }
 .adm-settings .adm-h3 {
+  margin-top: 16px;
+}
+/* Beside a pill, the line takes the space above, so heading and pill share one middle. */
+.adm-settings .adm-h-pill > .adm-h3 {
+  margin-top: 0;
+}
+.adm-settings .adm-h-pill:has(> .adm-h3) {
   margin-top: 16px;
 }
 .adm-settings-gap {
@@ -2041,6 +2379,13 @@
 .adm-tone-cat-7,
 .adm-tone-total {
   --tone: var(--adm-cat-7);
+}
+/* Admin v3 C: the two neutral tones of a line's icon tile (a view; the team and settings). */
+.adm-tone-muted {
+  --tone: var(--text-muted);
+}
+.adm-tone-primary {
+  --tone: var(--color-primary);
 }
 .adm-tone-cat-8 {
   --tone: var(--adm-cat-8);

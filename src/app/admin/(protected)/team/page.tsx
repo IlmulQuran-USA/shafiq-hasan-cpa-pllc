@@ -12,10 +12,25 @@ const t = adminText.team;
 const roles = adminText.header.roles;
 
 /** A person's state in words: Active, Invitation sent, Removed, and whether sign-in is blocked. */
-function status(r: TeamRow) {
-  if (r.removed) return r.banned ? [t.status.removed] : [t.status.removed, t.status.not_blocked];
-  if (r.banned) return [t.status.blocked];
-  return [r.accepted ? t.status.active : t.status.invited];
+/** The person's state, each as a pill: [text, tone]. */
+function status(r: TeamRow): [string, Tone][] {
+  if (r.removed) return r.banned ? [[t.status.removed, "muted"]] : [[t.status.removed, "muted"], [t.status.not_blocked, "bad"]];
+  if (r.banned) return [[t.status.blocked, "bad"]];
+  return [r.accepted ? [t.status.active, "ok"] : [t.status.invited, "info"]];
+}
+
+type Tone = "ok" | "info" | "muted" | "bad";
+
+/** Admin v3 C: a pill with a dot, the same as a lead's status (DESIGN.md section 14). */
+function Pill({ tone, children }: { tone: Tone; children: React.ReactNode }) {
+  return <span className={`adm-status adm-pill-${tone}`}>{children}</span>;
+}
+
+/** Up to two letters for the circle beside a name: the first of the first and last word. */
+function initials(name: string) {
+  const words = name.trim().split(/\s+/).filter(Boolean);
+  const first = (w: string | undefined) => (w ? Array.from(w)[0] : "");
+  return (first(words[0]) + (words.length > 1 ? first(words.at(-1)) : "")).toLocaleUpperCase("en-US");
 }
 
 /**
@@ -77,17 +92,28 @@ export default async function TeamPage({ searchParams }: PageProps<"/admin/team"
             {team.rows.map((r) => (
               <tr key={r.userId} data-removed={r.removed ? "" : undefined}>
                 <th scope="row" data-label={t.columns.name}>
-                  <span>
-                    {r.name}
-                    {r.userId === team.me && <span className="adm-team-you"> ({t.you})</span>}
+                  <span className="adm-team-name">
+                    <span className="adm-avatar" aria-hidden="true">
+                      {initials(r.name)}
+                    </span>
+                    <span>
+                      {r.name}
+                      {r.userId === team.me && <span className="adm-team-you"> ({t.you})</span>}
+                    </span>
                   </span>
                 </th>
                 <td data-label={t.columns.email} className="adm-team-email">
                   {r.email}
                 </td>
-                <td data-label={t.columns.role}>{r.role ? roles[r.role] : <span className="adm-none">—</span>}</td>
+                <td data-label={t.columns.role}>
+                  {r.role ? (
+                    <Pill tone={r.role === "owner" ? "info" : "muted"}>{roles[r.role]}</Pill>
+                  ) : (
+                    <span className="adm-none">—</span>
+                  )}
+                </td>
                 <td data-label={t.columns.authenticator}>
-                  {r.hasFactor ? t.factor_yes : <span className="adm-team-nofactor">{t.factor_no}</span>}
+                  {r.hasFactor ? <Pill tone="ok">{t.factor_yes}</Pill> : <Pill tone="bad">{t.factor_no}</Pill>}
                 </td>
                 <td data-label={t.columns.last_sign_in} className="adm-nowrap">
                   {r.lastSignInAt ? (
@@ -98,8 +124,10 @@ export default async function TeamPage({ searchParams }: PageProps<"/admin/team"
                 </td>
                 <td data-label={t.columns.status}>
                   <span className="adm-team-status">
-                    {status(r).map((s) => (
-                      <span key={s}>{s}</span>
+                    {status(r).map(([s, tone]) => (
+                      <Pill key={s} tone={tone}>
+                        {s}
+                      </Pill>
                     ))}
                   </span>
                 </td>

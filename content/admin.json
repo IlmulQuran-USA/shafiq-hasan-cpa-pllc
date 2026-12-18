@@ -24,7 +24,7 @@
     "errors": {
       "email": "Enter your email address.",
       "password": "Enter your password.",
-      "invalid": "The email or password is not correct.",
+      "invalid": "The email or password is not correct. Check both and try again, or choose \"Forgot your password?\".",
       "rate_limited": "Too many attempts. Wait a few minutes and try again.",
       "captcha": "Please complete the security check again.",
       "unavailable": "Sign-in is not available right now. Please try again later."
@@ -112,7 +112,7 @@
     "sending": "Saving…",
     "errors": {
       "short": "Use at least 12 characters.",
-      "mismatch": "The two passwords are not the same.",
+      "mismatch": "The two passwords are not the same. Type the same password in both boxes.",
       "weak": "This password is too easy to guess. Use upper- and lower-case letters, numbers and a symbol.",
       "same": "Choose a password you have not used here before.",
       "unavailable": "The password could not be saved right now. Please try again later.",
@@ -171,7 +171,7 @@
       "service": "Service"
     },
     "open": "Open lead from {name}",
-    "empty_all": "No leads yet. Requests from the website's forms will appear here.",
+    "empty_all": "No leads yet: requests sent through the website's forms will appear here as they arrive.",
     "past_end": "There are no leads on this page.",
     "first_page": "Go to the first page",
     "page_of": "Page {page} of {pages}",
@@ -204,7 +204,14 @@
     "from": "Received from",
     "to": "Received to",
     "apply": "Show",
-    "clear": "Clear the filters",
+    "clear": "Clear all",
+    "status_filter": "Show by status",
+    "status_all": "All",
+    "status_count_one": "1 lead",
+    "status_count_many": "{n} leads",
+    "in_use": "Filters in use",
+    "in_use_item": "{label}: {value}",
+    "remove_filter": "Remove the filter {filter}",
     "bad_dates": "The From date must be on or before the To date.",
     "size_label": "Rows per page",
     "sort_label": "Sort by {column}",
@@ -213,8 +220,8 @@
     "before": "Before",
     "before_title": "Contacted us before",
     "no_one": "No one",
-    "empty_filtered": "No leads match.",
-    "empty_view": "No leads in this view.",
+    "empty_filtered": "No leads match: change the search or filters, or choose \"Clear all\" to see every lead.",
+    "empty_view": "No leads in this view yet: choose \"All leads\" to see every lead.",
     "select_all": "Select every lead on this page",
     "select_one": "Select the lead from {name}",
     "bulk": {
@@ -236,7 +243,7 @@
       "errors": {
         "nothing": "Choose a new status or a new person first.",
         "outcome": "Choose how these leads ended.",
-        "missing": "One of these leads no longer exists. Nothing was changed.",
+        "missing": "One of these leads no longer exists. Nothing was changed. Reload the page and choose again.",
         "too_many": "Choose 30 leads or fewer. Nothing was changed.",
         "invalid": "Nothing was changed. Please choose again.",
         "unavailable": "Nothing was changed. Please try again.",
@@ -278,14 +285,14 @@
     "saving": "Saving",
     "errors": {
       "invalid": "That did not look right. Please choose again.",
-      "missing": "This lead no longer exists.",
+      "missing": "This lead no longer exists. Go back to the Leads list.",
       "unavailable": "The change was not saved. Please try again.",
       "outcome": "Choose how this lead ended.",
       "date": "Choose a day from today to two years ahead.",
       "member": "Choose a current team member.",
       "note_empty": "Write the note first.",
       "note_long": "Keep the note to {max} characters or fewer.",
-      "nothing": "Nothing to change.",
+      "nothing": "Nothing was changed. Choose a new value first.",
       "too_many": "Choose 30 leads or fewer."
     },
     "history": "History",
@@ -332,12 +339,15 @@
       "carried_over": "The single note, carried over (before v2)"
     },
     "add_note": "Add a note",
+    "steps_label": "Where this lead is",
+    "step_done": "done",
+    "step_spam": "Marked as spam: it is out of these steps.",
     "note_label": "New note",
     "note_placeholder": "Spoke with the client; documents expected next week.",
     "note_save": "Add note",
     "adding": "Adding",
     "timeline": "Notes and history",
-    "timeline_empty": "No notes yet.",
+    "timeline_empty": "No notes yet: notes, contacts and changes will appear here once you add a note or log a contact.",
     "author_unknown": "author unknown",
     "next_day": "Follow up next business day ({date})",
     "done": {
@@ -360,7 +370,7 @@
   "actions": {
     "view_list": "Viewed the leads list",
     "view_lead": "Viewed a lead",
-    "export": "Exported leads (CSV)",
+    "export": "Downloaded leads (CSV)",
     "audit_downloaded": "Downloaded the Audit log",
     "view_audit": "Viewed the audit log",
     "status_changed": "Changed the status",
@@ -394,7 +404,7 @@
     "template_removed": "Removed a note template"
   },
   "export": {
-    "button": "Export CSV",
+    "button": "Download CSV",
     "hint": "Downloads every lead the current view, search and filters show, as a spreadsheet file. Owners only. The download and its reason are recorded in the Audit log.",
     "file": "leads",
     "headers": {
@@ -419,7 +429,7 @@
   },
   "audit": {
     "title": "Audit log",
-    "intro": "Every view, export and change in the admin, by everyone, newest first. Nobody can edit or delete these entries. Only owners see this page.",
+    "intro": "Every view, download and change in the admin, by everyone, newest first. Nobody can edit or delete these entries. Only owners see this page.",
     "columns": {
       "at": "When",
       "staff": "Person",
@@ -432,7 +442,7 @@
     "export_detail": "{rows} rows",
     "export_detail_one": "1 row",
     "list_detail": "page {page}",
-    "empty": "No entries yet.",
+    "empty": "No entries yet: every view, download and change in the admin will appear here as it happens.",
     "unknown": "outside the admin",
     "retention_person": "The retention rule",
     "filters": "Filter the log",
@@ -443,10 +453,10 @@
     "any_person": "Everyone",
     "any_action": "Every action",
     "apply": "Show",
-    "clear": "Clear the filters",
+    "clear": "Clear all",
     "one_lead": "Showing the entries for one lead.",
     "all_leads": "Show every lead",
-    "empty_filtered": "No entries match these filters.",
+    "empty_filtered": "No entries match: change the filters, or choose \"Clear all\" to see every entry.",
     "count_one": "1 entry",
     "count_many": "{n} entries",
     "role_detail": "{person}: {from} to {to}",
@@ -454,14 +464,14 @@
     "factor_detail": "Authenticator app",
     "by_detail": "by {person}",
     "someone": "someone outside the admin",
-    "chain_ok": "The record is complete: each of the {n} entries is linked to the one before it, and none has been changed or removed.",
-    "chain_broken": "Warning: the record has been changed outside the admin. The first entry that no longer matches is number {seq}. Tell the firm's owner and your IT contact today.",
-    "chain_head_broken": "Warning: the newest entries of the record were removed outside the admin. Tell the firm's owner and your IT contact today.",
+    "chain_ok": "The Audit log is complete. Each of the {n} entries is linked to the one before it. None has been changed or removed.",
+    "chain_broken": "Warning: the Audit log has been changed outside the admin. The first entry that no longer matches is number {seq}. Tell the firm's owner and your IT contact today.",
+    "chain_head_broken": "Warning: the newest entries of the Audit log were removed outside the admin. Tell the firm's owner and your IT contact today.",
     "bad_dates": "The From date must be on or before the To date.",
     "this_lead": "Entries for this lead",
-    "check": "Check the record",
+    "check": "Check the Audit log",
     "check_hint": "Checks every entry against the one before it. This can take a few seconds.",
-    "chain_head": "Fingerprint of entry {seq}: {head}. Every Monday the firm's record email gets the newest fingerprint; to compare one from an email, use \"Compare a fingerprint\" below.",
+    "chain_head": "Fingerprint of entry {seq}: {head}. Every Monday, the firm's record email gets the newest fingerprint. To check one from an email, use \"Compare a fingerprint\" below.",
     "assign_detail": "{from} to {to}",
     "no_one": "no one",
     "bulk_detail": "{n} leads",
@@ -469,7 +479,7 @@
     "first_contact": "{change}, at the first contact",
     "no_date": "no date",
     "former_member": "a former team member",
-    "notes_ok": "The notes are complete: each of the {n} notes and contacts is linked to the one before it, and none has been changed. Notes of deleted leads keep their place.",
+    "notes_ok": "The notes are complete. Each of the {n} notes and contacts is linked to the one before it. None has been changed. Notes of deleted leads keep their place.",
     "notes_broken": "Warning: the notes have been changed outside the admin. The first note that no longer matches is number {seq}. Tell the firm's owner and your IT contact today.",
     "notes_head_broken": "Warning: the newest notes were removed outside the admin. Tell the firm's owner and your IT contact today.",
     "notes_head": "Fingerprint of note {seq}: {head}.",
@@ -493,7 +503,7 @@
     "retention_off": "Off",
     "visitors_detail": "{from} to {to}",
     "compare_title": "Compare a fingerprint",
-    "compare_hint": "Enter the entry number and the note number from a Monday record email. Each fingerprint shown here must be the same as the one in the email; if one is different, tell your IT contact today.",
+    "compare_hint": "Enter the entry number and the note number from a Monday record email. Each fingerprint shown here must match the one in the email. If one is different, tell your IT contact today.",
     "compare_entry": "Entry number",
     "compare_note": "Note number",
     "compare_entry_placeholder": "1024",
@@ -501,8 +511,8 @@
     "compare_show": "Find the fingerprints",
     "compare_entry_result": "Fingerprint of entry {seq}: {head}.",
     "compare_note_result": "Fingerprint of note {seq}: {head}.",
-    "compare_entry_missing": "There is no entry {seq} in the record.",
-    "compare_note_missing": "There is no note {seq} in the record.",
+    "compare_entry_missing": "There is no entry {seq} in the Audit log.",
+    "compare_note_missing": "There is no note {seq} in the Audit log.",
     "compare_bad": "Enter a whole number from 1.",
     "compare_none": "Enter an entry number, a note number, or both.",
     "fingerprint_entry_detail": "compared entry {entry}",
@@ -512,7 +522,7 @@
   "activity": {
     "title": "My activity",
     "intro": "What you did in the admin, newest first. Only you and the firm's owners can see this.",
-    "empty": "Nothing yet.",
+    "empty": "Nothing yet: what you view and change in the admin will appear here as you work.",
     "columns": {
       "at": "When",
       "action": "Action",
@@ -526,7 +536,7 @@
     "_about": "The Dashboard at /admin (docs/admin-v2-plan.md C11, H, I, L5, L9). Every member sees the firm-wide numbers and their own; the per-person table is the owner's.",
     "title": "Dashboard",
     "week_note": "This week: {from} to {to}, Central time.",
-    "empty": "No leads yet. New ones appear here as soon as a form is sent.",
+    "empty": "No leads yet: new ones will appear here as soon as someone sends a form on the website.",
     "cards": {
       "label": "Leads received this week, by where they are now",
       "new": "New",
@@ -572,7 +582,7 @@
       "new_late_hint": "No contact yet after 8 office hours. Weekends and the firm's closed days do not count.",
       "overdue": "Follow-ups overdue",
       "unassigned": "Not given to anyone",
-      "none": "Nothing here.",
+      "none": "Nothing needs attention: late new leads, overdue follow-ups and unassigned leads will appear here.",
       "received": "Received {when}",
       "due": "Follow-up was {day}",
       "nobody": "nobody yet",
@@ -790,7 +800,7 @@
       "filter_label": "Filter",
       "remove": "Remove the filter: {filter}",
       "see_all": "See them all in Leads",
-      "none": "No leads match this filter in this period.",
+      "none": "No leads match this filter in this period: choose a longer period or clear the filter.",
       "view_all": "View all leads"
     },
     "range_badge": {
@@ -808,7 +818,7 @@
     "title": "Visitors",
     "intro": "Visits to the website, counted by the site itself, without cookies. Only counts are kept: no address and no browser details. To count each person once a day, a one-way code is kept for that day only.",
     "off": "The visit counter is off. It starts once the firm has updated its Privacy Policy and turned the counter on.",
-    "empty": "No visits counted yet.",
+    "empty": "No visits counted yet: visits will appear here once the visit counter is on and people open the website.",
     "ranges_label": "Period",
     "ranges": {
       "7": "Last 7 days",
@@ -897,15 +907,15 @@
       "rate_limited": "Too many tries. Wait a minute, then enter a new code.",
       "invalid": "The request was not accepted. Nothing was changed. Close this window and try again.",
       "missing": "One of these leads no longer exists. Nothing was deleted. Reload the page and choose again.",
-      "refused": "Only an owner can do this. Nothing was changed.",
+      "refused": "Only an owner can do this. Nothing was changed. Ask the firm's owner.",
       "unavailable": "This is not available right now. Nothing was changed. Please try again in a minute."
     },
     "export": {
-      "title": "Export leads",
+      "title": "Download leads",
       "intro": "The file has every lead the current view, search and filters show, on every page, with their contact details. It is recorded in the Audit log with your reason.",
       "count_one": "1 lead",
       "count_many": "{n} leads",
-      "reason_label": "Why are you exporting?",
+      "reason_label": "Why are you downloading them?",
       "reason_placeholder": "Monthly backup",
       "reason_hint": "For example: \"Monthly backup\" or \"March leads for our bookkeeper\". 10 to 300 characters. Do not include names or contact details.",
       "submit": "Download the file",
@@ -914,9 +924,9 @@
     },
     "audit_export": {
       "button": "Download CSV",
-      "hint": "The entries the filters show, as a spreadsheet file. The download is recorded in the log.",
+      "hint": "The entries the filters show, as a spreadsheet file. The download is recorded in the Audit log.",
       "title": "Download the Audit log",
-      "intro": "The file has the entries the current filters show, newest first, up to 20,000. The download is recorded in the log.",
+      "intro": "The file has the entries the current filters show, newest first, up to 20,000. The download is recorded in the Audit log.",
       "submit": "Download the file",
       "sending": "Preparing the file",
       "done": "The file is downloading.",
@@ -950,7 +960,7 @@
     "_about": "The owner's Team page (docs/admin-v2-plan.md C8, C9, D, I; checklist 6.1 to 6.6, L11).",
     "title": "Team",
     "intro": "Everyone who can use the staff admin, and everyone who could before. Only owners see this page. Every change here is recorded in the Audit log.",
-    "only_you": "Only you so far. Invite a colleague.",
+    "only_you": "Only you so far. Invite a team member.",
     "invite_button": "Invite a person",
     "list_label": "Team members",
     "columns": {
@@ -1073,6 +1083,8 @@
     "title": "Settings",
     "intro": "Your own account, and for owners, the firm's sign-in rule and the note templates.",
     "account": "My account",
+    "pill_on": "On",
+    "pill_off": "Off",
     "password": {
       "title": "Change your password",
       "intro": "Enter a code from your authenticator app, then the new password twice. At least 12 characters.",
@@ -1082,7 +1094,7 @@
       "repeat_placeholder": "Type the same password again",
       "submit": "Change the password",
       "sending": "Saving",
-      "no_factor": "Without an authenticator, change your password with the reset email: sign out, then choose \"Forgot your password?\" on the sign-in page. Or set up an authenticator first."
+      "no_factor": "Without an authenticator, change your password with the reset email. Sign out, then choose \"Forgot your password?\" on the sign-in page. Or set up an authenticator first."
     },
     "authenticator": {
       "title": "Authenticator app",
@@ -1103,6 +1115,10 @@
     },
     "firm": {
       "title": "The firm's sign-in rule",
+      "pill": {
+        "required": "Required",
+        "optional": "Optional"
+      },
       "intro": "Who must use an authenticator app. Only owners can change this.",
       "legend": "Authenticator app",
       "current": "In effect now: {rule}.",
@@ -1113,7 +1129,7 @@
       "required_hint": "Every sign-in needs the password and a 6-digit code. Recommended.",
       "optional_hint": "Staff without an authenticator may sign in with a password alone. Owners, and anyone who has set one up, still need the code.",
       "warning_title": "Before you change this",
-      "warning": "The FTC Safeguards Rule asks firms that hold customer financial information to use multi-factor authentication for anyone who accesses that information. The leads hold clients' names and contact details. Letting staff sign in with a password alone may not meet that rule or the firm's written information security plan. Check with the person responsible for the firm's information security before you change it.",
+      "warning": "The FTC Safeguards Rule asks firms that hold customer financial information to use multi-factor authentication. It applies to anyone who accesses that information. The leads hold clients' names and contact details. Letting staff sign in with a password alone may not meet that rule or the firm's written information security plan. Check with the person responsible for the firm's information security before you change it.",
       "acknowledge": "I have read this warning.",
       "submit": "Save the rule",
       "sending": "Saving"
@@ -1142,11 +1158,11 @@
     "errors": {
       "password_short": "Use at least 12 characters.",
       "password_long": "Use at most 72 characters.",
-      "password_mismatch": "The two passwords are not the same.",
+      "password_mismatch": "The two passwords are not the same. Type the same password in both boxes.",
       "password_weak": "This password is too easy to guess. Choose a longer or less common one.",
       "password_same": "That is your current password. Choose a new one.",
       "acknowledge": "Tick the box to confirm you have read the warning.",
-      "refused": "This is not allowed for your account. Nothing was changed."
+      "refused": "This is not allowed for your account. Nothing was changed. Ask the firm's owner."
     },
     "done": {
       "password": "Your password is changed.",
@@ -1161,10 +1177,10 @@
     "templates": {
       "_about": "Note templates (docs/admin-v2-plan.md P2): owners only change the list; every member can use it on a lead's page.",
       "title": "Note templates",
-      "intro": "Short texts any team member can put into a note or a contact note on a lead's page, then change before saving. Only owners can change this list.",
+      "intro": "Short texts any team member can put into a note or a contact note on a lead's page. They can change the text before saving. Only owners can change this list.",
       "no_client": "Do not put client details in a template: no names, contact details, amounts or tax information. Every team member can read the list.",
       "count": "{n} of {max} templates.",
-      "empty": "No templates yet.",
+      "empty": "No templates yet: templates an owner adds below will appear here for everyone.",
       "full": "The list is full. Remove a template to add another.",
       "add_title": "Add a template",
       "title_label": "Title",
@@ -1213,7 +1229,7 @@
     "audit": "Audit log, entry {seq}: {head}",
     "notes": "Notes, note {seq}: {head}",
     "no_notes": "Notes: none yet.",
-    "compare": "To compare, open the admin's Audit log, choose \"Check the record\", and enter these numbers under \"Compare a fingerprint\": each fingerprint shown must be the same as here.",
+    "compare": "To compare, open the admin's Audit log and choose \"Check the Audit log\". Enter these numbers under \"Compare a fingerprint\". Each fingerprint shown there must match the one here.",
     "keep": "Keep this email. If a fingerprint is ever different, tell your IT contact the same day.",
     "leads_title": "Leads last week ({from} to {to}):",
     "leads_received": "- Received: {n} (spam not counted)",

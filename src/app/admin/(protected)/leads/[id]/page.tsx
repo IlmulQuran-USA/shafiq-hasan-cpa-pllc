@@ -11,11 +11,12 @@ import {
   PersonForm,
   StatusForm,
 } from "@/components/admin/lead-work";
+import { ActionMark, NoteMark } from "@/components/admin/action-mark";
 import { DeleteDialog } from "@/components/admin/owner-dialogs";
 import { AdminUnavailable, rpcCode } from "@/lib/admin/access";
 import { auditDetail, type AuditDetail } from "@/lib/admin/audit-detail";
 import { addDays, formatDay, nextBusinessDay } from "@/lib/admin/dates";
-import { fill, formatWhen, fullName, isUuid, type LeadStatus } from "@/lib/admin/format";
+import { byDay, fill, formatTime, formatWhen, fullName, isUuid, type LeadStatus } from "@/lib/admin/format";
 import { requireStaffPage } from "@/lib/admin/guard";
 import { timeline, type LeadFull } from "@/lib/admin/leads-data";
 import { readTemplates } from "@/lib/admin/templates";
@@ -132,6 +133,8 @@ export default async function LeadPage({ params, searchParams }: PageProps<"/adm
         </div>
       )}
 
+      <Steps status={lead.status} />
+
       <div className="adm-lead">
         <div className="adm-side">
           <section className="adm-panel" aria-labelledby="adm-details-h">
@@ -242,40 +245,60 @@ export default async function LeadPage({ params, searchParams }: PageProps<"/adm
             {items.length === 0 ? (
               <p className="adm-none">{t.timeline_empty}</p>
             ) : (
-              <ol className="adm-history">
-                {items.map((item, i) =>
-                  item.type === "note" ? (
-                    <li
-                      key={`n${item.note.id}`}
-                      className={item.note.kind === "note" ? "adm-tl-note" : "adm-tl-contact"}
-                    >
-                      <span className="adm-history-what">{kindText[item.note.kind]}</span>
-                      {item.note.body && (
-                        <p className="adm-tl-body" dir="auto">
-                          {item.note.body}
-                        </p>
+              <div className="adm-history">
+                {byDay(items, (item) => item.at).map((day) => (
+                  <div key={day.key} className="adm-tl-day">
+                    <h3 className="adm-tl-day-head">{day.head}</h3>
+                    <ol>
+                      {day.rows.map((item, i) =>
+                        item.type === "note" ? (
+                          <li
+                            key={`n${item.note.id}`}
+                            className={item.note.kind === "note" ? "adm-tl-note" : "adm-tl-contact"}
+                          >
+                            <NoteMark kind={item.note.kind} />
+                            <div className="adm-tl-text">
+                              <span className="adm-history-what">{kindText[item.note.kind]}</span>
+                              {item.note.body && (
+                                <p className="adm-tl-body" dir="auto">
+                                  {item.note.body}
+                                </p>
+                              )}
+                              <span className="adm-history-meta">
+                                <time dateTime={item.at} title={formatWhen(item.at)}>
+                                  {formatTime(item.at)}
+                                </time>{" "}
+                                {item.note.author ? fill(t.history_by, { name: item.note.author }) : t.author_unknown}
+                              </span>
+                            </div>
+                          </li>
+                        ) : (
+                          <li key={`h${day.key}-${i}`}>
+                            <ActionMark action={item.row.action} />
+                            <div className="adm-tl-text">
+                              <span className="adm-history-what">
+                                {item.times > 1
+                                  ? fill(t.times, {
+                                      action: actionText[item.row.action] ?? item.row.action,
+                                      n: item.times,
+                                    })
+                                  : (actionText[item.row.action] ?? item.row.action)}
+                                {detailText(item.row.action, item.row.detail as AuditDetail, names)}
+                              </span>
+                              <span className="adm-history-meta">
+                                <time dateTime={item.at} title={formatWhen(item.at)}>
+                                  {formatTime(item.at)}
+                                </time>{" "}
+                                {item.row.staff_name ? fill(t.history_by, { name: item.row.staff_name }) : t.history_unknown}
+                              </span>
+                            </div>
+                          </li>
+                        ),
                       )}
-                      <span className="adm-history-meta">
-                        <time dateTime={item.at}>{formatWhen(item.at)}</time>{" "}
-                        {item.note.author ? fill(t.history_by, { name: item.note.author }) : t.author_unknown}
-                      </span>
-                    </li>
-                  ) : (
-                    <li key={`h${i}`}>
-                      <span className="adm-history-what">
-                        {item.times > 1
-                          ? fill(t.times, { action: actionText[item.row.action] ?? item.row.action, n: item.times })
-                          : (actionText[item.row.action] ?? item.row.action)}
-                        {detailText(item.row.action, item.row.detail as AuditDetail, names)}
-                      </span>
-                      <span className="adm-history-meta">
-                        <time dateTime={item.at}>{formatWhen(item.at)}</time>{" "}
-                        {item.row.staff_name ? fill(t.history_by, { name: item.row.staff_name }) : t.history_unknown}
-                      </span>
-                    </li>
-                  ),
-                )}
-              </ol>
+                    </ol>
+                  </div>
+                ))}
+              </div>
             )}
             {/* The owner can also see this lead's rows in the Audit log (C5), with the log's filters. */}
             {role === "owner" && (
@@ -295,6 +318,40 @@ export default async function LeadPage({ params, searchParams }: PageProps<"/adm
 function detailText(action: string, detail: AuditDetail, names: ReadonlyMap<string, string>) {
   const text = auditDetail(action, detail, names);
   return text ? ` (${text})` : "";
+}
+
+const STEPS = ["new", "contacted", "booked", "closed"] as const;
+
+/**
+ * Admin v3 C: New → Contacted → Booked → Closed, with the lead's place in it. A step
+ * before the lead's status is done; spam is outside the steps and says so instead.
+ */
+function Steps({ status }: { status: LeadStatus }) {
+  if (status === "spam") return <p className="adm-steps-spam">{t.step_spam}</p>;
+  const at = STEPS.indexOf(status);
+  return (
+    <ol className="adm-steps" aria-label={t.steps_label}>
+      {STEPS.map((s, i) => (
+        <li
+          key={s}
+          className={i < at ? "adm-step adm-step-done" : i === at ? "adm-step adm-step-now" : "adm-step"}
+          aria-current={i === at ? "step" : undefined}
+        >
+          <span className="adm-step-dot" aria-hidden="true">
+            {i < at && (
+              <svg viewBox="0 0 16 16" width="12" height="12" focusable="false">
+                <path d="M3.5 8.5l3 3 6-7" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+              </svg>
+            )}
+          </span>
+          <span className="adm-step-name">
+            {statusText[s]}
+            {i < at && <span className="adm-sr">, {t.step_done}</span>}
+          </span>
+        </li>
+      ))}
+    </ol>
+  );
 }
 
 function DueBadge({ due }: { due: "today" | "overdue" }) {

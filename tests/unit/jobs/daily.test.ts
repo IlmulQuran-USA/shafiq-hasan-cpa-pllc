@@ -246,7 +246,7 @@ describe("Monday: the record email", () => {
     expect(text).toContain(`Audit log, entry 1,234: ${AUDIT_HEAD}`);
     expect(text).toContain(`Notes, note 56: ${NOTES_HEAD}`);
     expect(text).toContain(
-      'choose "Check the record", and enter these numbers under "Compare a fingerprint"',
+      'choose "Check the Audit log". Enter these numbers under "Compare a fingerprint"',
     );
     // Fingerprints and numbers only: no address, no lead data, no HTML.
     expect(text).not.toMatch(/@|<|https?:/);

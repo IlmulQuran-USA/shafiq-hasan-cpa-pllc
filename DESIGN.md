@@ -340,6 +340,17 @@ Icon tiles, the pill and area fills use the colors at low strength, not new colo
   10. Recent leads.
 - **Under 1100px:** one column. **Phones (375):** number tiles two a row, and nothing scrolls sideways except a table inside its own frame. Recent leads take two lines a lead.
 
+### Lists and pages (Admin v3 C)
+
+- **Status pills over the Leads table:** one rounded link per status (and "All") holding the status pill and its count (tabular figures, `--text-body`), 44px tall, 1px `--border-color`, `--bg-primary`. On hover the border is `--color-primary`; the chosen one has a 2px `--color-primary` ring (`aria-current`). The count is the leads that match every other filter.
+- **Filters in use:** a line under the search, "Filters in use", then one rounded 44px link per filter ("Status: New" and an × at 16px, 14px 600 `--text-heading`); each one removes its filter. "Clear all" closes the line, a bold link.
+- **The table head** of the Leads list stays at the top of the window while the rows scroll, once the table's box is 900px wide or more (the table then never scrolls sideways). Narrower it scrolls with the rows; phones have no head (one card per lead).
+- **Pills for a state that is not a lead's status** (Team: role, authenticator, state; Settings: On/Off, Required/Optional): the status pill's shape, never a status color. `--color-primary` for on or in effect, `--error` for a problem (no authenticator, sign-in blocked, Optional), `--text-muted` for off, staff or removed, `--adm-cat-7` for Owner and "Invitation sent". The word stays `--text-heading`.
+- **A line's icon tile** (a lead's timeline, My activity, the Audit log): the number tile's icon tile at 32px with an 18px icon, the color at 12%. Category colors and two neutral tones (`--text-muted` for a view, `--color-primary` for the team, sign-in and settings), never a status color, so the color names a kind of action, not a status.
+- **Day headings:** a lead's timeline, My activity and the Audit log are grouped by the firm's day (Central time), newest first: "Wednesday, December 16, 2026". In a list it is 14px 700 `--text-heading` over a 1px `--border-color` rule; in a table it is a row (`--bg-secondary`, 700) with `scope="rowgroup"`. A line under it shows only its time; the full date and time are its title.
+- **The step line** of one lead: New, Contacted, Booked, Closed in a card. 24px circles joined by a 2px line; a done step is a `--color-primary` circle with a white tick and a primary line after it; the lead's step is a primary dot with a 2px primary ring 2px out and its name at 700; a step to come is a hollow `--border-color` circle. A spam lead shows one sentence instead.
+- **Initials circle** (Team): 36px, `--color-primary` at 12% behind the initials (14px 700, `--color-primary`), hidden from screen readers (the name follows it).
+
 ### Motion
 
 Columns and bars may grow once when the page loads (`transform` only, `--dur-slow`, `--ease-out`, the 60ms `--stagger` at most six steps). Hover and focus fade within `--dur-fast`. Under `prefers-reduced-motion: reduce` nothing grows or moves (section 9, rule 6).

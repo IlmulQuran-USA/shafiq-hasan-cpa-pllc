@@ -354,8 +354,8 @@ async function save(res: Response, fallback: string) {
 }
 
 /**
- * "Export CSV" (the leads the list shows) and "Download CSV" (the Audit log's entries for
- * its filters): a dialog that sends the filters, a reason for the leads, and a code when
+ * "Download CSV" on the Leads page (the leads the list shows) and on the Audit log (its
+ * entries for its filters): a dialog that sends the filters, a reason for the leads, and a code when
  * one is needed, then saves the file. `fields` are the page's view, search and filters.
  */
 export function DownloadDialog({

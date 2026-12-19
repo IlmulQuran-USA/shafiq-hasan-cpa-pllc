@@ -9,7 +9,7 @@ import { fill } from "@/lib/admin/format";
 import { requireStaffPage } from "@/lib/admin/guard";
 import { adminText } from "@/lib/admin/text";
 import { CountryPanel } from "@/components/admin/country-panel";
-import type { CountryCount } from "@/lib/admin/dashboard";
+import { countingSince, sinceCounting, type CountryCount } from "@/lib/admin/dashboard";
 import { pageName } from "@/lib/admin/page-names";
 import { counterOn } from "@/lib/visits/hosts";
 
@@ -35,6 +35,9 @@ type Answer = {
 };
 
 const n = (v: number) => v.toLocaleString("en-US");
+const PLURAL = new Intl.PluralRules("en-US");
+const unit = (kind: "lead" | "visit", v: number) =>
+  fill(c.units[`${kind}_${PLURAL.select(v) === "one" ? "one" : "other"}`], { n: n(v) });
 const MONTH = new Intl.DateTimeFormat("en-US", { timeZone: "UTC", month: "long", year: "numeric" });
 
 /** Per day for up to 90 days; per month (newest first) for a year. */
@@ -80,8 +83,22 @@ export default async function VisitorsPage({ searchParams }: PageProps<"/admin/v
     (s, d) => ({ views: s.views + d.views, entries: s.entries + d.entries, people: s.people + d.people }),
     { views: 0, entries: 0, people: 0 },
   );
-  const per100 =
-    total.entries > 0 ? ((a.leads / total.entries) * 100).toLocaleString("en-US", { maximumFractionDigits: 1 }) : "–";
+  // Leads per 100 visits over the days the counter was on only (as on the Dashboard): a
+  // range that began before the counter would compare all its leads with a few days'
+  // visits. The answer holds the range's leads as one number, so when counting began
+  // inside the range the page asks again from that day (one more view_visitors row,
+  // with those dates); with the whole range counted, nothing changes.
+  const asDays = a.days.map((d) => ({ day: d.day, leads: 0, visits: d.entries, people: d.people }));
+  const since = countingSince(asDays);
+  const counted = sinceCounting(asDays, since);
+  let leads = a.leads;
+  if (since !== null && counted.partial) {
+    const again = await supabase.rpc("admin_visits", { p_from: since, p_to: today });
+    if (again.error) throw new AdminUnavailable(rpcCode(again.error));
+    leads = (again.data as unknown as Answer).leads;
+  }
+  const visits = since === null ? total.entries : counted.visits;
+  const per100 = visits > 0 ? ((leads / visits) * 100).toLocaleString("en-US", { maximumFractionDigits: 1 }) : "–";
   const monthly = range > 90;
   // The chart reads oldest first; the table below stays newest first.
   const chartRows = rows(a.days, range).reverse();
@@ -135,9 +152,11 @@ export default async function VisitorsPage({ searchParams }: PageProps<"/admin/v
               "rate",
               t.stats.leads,
               per100,
-              total.entries > 0
-                ? fill(t.stats.leads_hint, { leads: n(a.leads), visits: n(total.entries) })
-                : t.stats.leads_none,
+              visits === 0
+                ? t.stats.leads_none
+                : since !== null && counted.partial
+                  ? fill(t.stats.leads_since, { leads: unit("lead", leads), visits: unit("visit", visits), day: formatDay(since) })
+                  : fill(t.stats.leads_hint, { leads: unit("lead", leads), visits: unit("visit", visits) }),
               "adm-tone-cat-2",
             ],
           ] as [DashIconName, string, string, string, string][]

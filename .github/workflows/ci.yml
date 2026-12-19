@@ -136,10 +136,11 @@ jobs:
           retention-days: 14
 
   visits:
-    # The visit counter switched on (Stage 6, docs/admin-v2-plan.md G and J2). The committed
-    # content keeps it "off", the firm's default, which the check job and both Lighthouse
-    # jobs test. This job switches it on in its own checkout only
-    # (scripts/visit-counter-on.mjs: never committed or deployed), builds, and proves in
+    # The visit counter on (Stage 6, docs/admin-v2-plan.md G and J2). The committed content
+    # has it "on" since 2026-12-17 and it stays on (the owner's decision of 2026-12-19,
+    # tests/unit/visits/counter-stays-on.test.ts), so the check job and both Lighthouse jobs
+    # build it on too; no job builds it off (docs/10-OPEN-ITEMS.md).
+    # scripts/visit-counter-on.mjs finds it already on and changes nothing. This job builds, and proves in
     # Chromium and WebKit at 375 and 1440: one GET per page view after the load event, no
     # cookie and no storage, nothing from automated browsers or the admin's pages, a form
     # still sent after 30 page views (tests/e2e/visits.spec.ts); the public CSP with no

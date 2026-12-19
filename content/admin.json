@@ -563,7 +563,8 @@
       "visitors": "Visitors",
       "visitors_hint": "People counted once a day",
       "per100": "Leads per 100 visitors",
-      "per100_hint": "{leads} leads from {people} visitors",
+      "per100_hint": "{leads} from {people}",
+      "per100_since": "{leads} from {people} since {day}, when counting began",
       "per100_none": "No visitors counted yet",
       "per100_off": "Shown when the visit counter is on",
       "received_range": "Received in this period",
@@ -661,7 +662,9 @@
         "visit_one": "{n} visit",
         "visit_other": "{n} visits",
         "person_one": "{n} person",
-        "person_other": "{n} people"
+        "person_other": "{n} people",
+        "visitor_one": "{n} visitor",
+        "visitor_other": "{n} visitors"
       },
       "badge_leads": "{n} leads",
       "donut_total": "leads",
@@ -700,7 +703,8 @@
         "clients": "Became a client",
         "share": "{pct} of the step before",
         "note": "Contacted counts every lead past New. Booked counts leads now booked or closed as clients.",
-        "off_note": "Visitors appear here once the visit counter is on."
+        "off_note": "Visitors appear here once the visit counter is on.",
+        "since_note": "Visitors are counted since {day}; the share of leads shows once a whole period is counted."
       },
       "sources": {
         "title": "Visits over time",
@@ -842,7 +846,8 @@
       "views": "Page views",
       "views_hint": "Every page opened, including pages within a visit.",
       "leads": "Leads per 100 visits",
-      "leads_hint": "{leads} leads (spam not counted) from {visits} visits.",
+      "leads_hint": "{leads} (spam not counted) from {visits}.",
+      "leads_since": "{leads} (spam not counted) from {visits} since {day}, when counting began.",
       "leads_none": "No visits yet in this period."
     },
     "days": {

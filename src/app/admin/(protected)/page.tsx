@@ -23,6 +23,7 @@ import {
   SOURCE_GROUPS,
   categoryTone,
   countChange,
+  countedPeriods,
   optionRows,
   dashArgs,
   dashDates,
@@ -58,6 +59,7 @@ import { DEFAULT_QUERY, leadsHref } from "@/lib/admin/leads-query";
 import { homeTarget } from "@/lib/admin/routing";
 import { adminText } from "@/lib/admin/text";
 import { pageName } from "@/lib/admin/page-names";
+import { countText, per100Tile, unitText } from "@/lib/admin/per100";
 import { counterOn } from "@/lib/visits/hosts";
 
 export const metadata: Metadata = { title: adminText.dashboard.title };
@@ -65,9 +67,7 @@ export const metadata: Metadata = { title: adminText.dashboard.title };
 const t = adminText.dashboard;
 const c = t.charts;
 const n = (v: number) => v.toLocaleString("en-US");
-const PLURAL = new Intl.PluralRules("en-US");
-const unit = (kind: "lead" | "visit" | "person", v: number) =>
-  fill(c.units[`${kind}_${PLURAL.select(v) === "one" ? "one" : "other"}`], { n: n(v) });
+const unit = unitText;
 const MONTH = new Intl.DateTimeFormat("en-US", { timeZone: "UTC", month: "short", year: "numeric" });
 const MONTH_SHORT = new Intl.DateTimeFormat("en-US", { timeZone: "UTC", month: "short" });
 const noWeekday = (s: string) => s.replace(/^\w+, /, "");
@@ -229,12 +229,6 @@ function Change({ dir, text }: { dir: Direction; text: string }) {
   );
 }
 
-const countText = (ch: { dir: Direction; n: number }, digits = 0) =>
-  ch.dir === "same"
-    ? t.cards.same_range
-    : fill(t.cards[ch.dir === "up" ? "more_range" : "fewer_range"], {
-        n: ch.n.toLocaleString("en-US", { maximumFractionDigits: digits }),
-      });
 
 function Metrics({ a, from, counting }: { a: DashAnswer; from: string; counting: boolean }) {
   const f = firstContactRange(a.contacts);
@@ -244,8 +238,6 @@ function Metrics({ a, from, counting }: { a: DashAnswer; from: string; counting:
     a.status_days.find((r) => r.day === day)?.[k] ?? 0;
   const sum = (list: DashDay[], k: "leads" | "people") => list.reduce((s, x) => s + x[k], 0);
   const people = { now: sum(a.days, "people"), before: sum(a.before, "people") };
-  const rate = (leads: number, ppl: number) => (ppl > 0 ? (leads / ppl) * 100 : null);
-  const rates = { now: rate(now.total, people.now), before: rate(before.total, people.before) };
   const hours = hoursChange(f.this.median, f.last.median);
 
   type Tile = {
@@ -321,23 +313,8 @@ function Metrics({ a, from, counting }: { a: DashAnswer; from: string; counting:
       label: t.cards.per100,
       icon: "rate",
       tone: "adm-tone-per100",
-      value: !counting
-        ? t.cards.counter_off
-        : rates.now === null
-          ? t.cards.per100_none
-          : rates.now.toLocaleString("en-US", { maximumFractionDigits: 1 }),
-      text: !counting || rates.now === null,
       // With the counter off, no visitor number anywhere: the hint says why there is none.
-      help: counting ? fill(t.cards.per100_hint, { leads: n(now.total), people: n(people.now) }) : t.cards.per100_off,
-      change:
-        counting && rates.now !== null && rates.before !== null
-          ? (() => {
-              const ch = countChange(Math.round(rates.now * 10), Math.round(rates.before * 10));
-              return { dir: ch.dir, text: countText({ dir: ch.dir, n: ch.n / 10 }, 1) };
-            })()
-          : counting
-            ? { dir: "same", text: t.cards.no_compare_range }
-            : undefined,
+      ...per100Tile(a, counting),
       spark: counting ? a.days.map((x) => (x.people > 0 ? (x.leads / x.people) * 100 : 0)) : undefined,
     },
   ];
@@ -462,6 +439,7 @@ function Goals({ a }: { a: DashAnswer }) {
 function VisitToClient({ a, from, counting }: { a: DashAnswer; from: string; counting: boolean }) {
   const k = c.funnel;
   const steps = funnel(a, counting);
+  const counted = countedPeriods(a);
   const href = {
     visitors: undefined,
     leads: leadsBetween(from, a.today),
@@ -494,7 +472,13 @@ function VisitToClient({ a, from, counting }: { a: DashAnswer; from: string; cou
           href: href[s.key],
         }))}
       />
-      <p className="adm-note adm-card-foot">{counting ? k.note : `${k.note} ${k.off_note}`}</p>
+      <p className="adm-note adm-card-foot">
+        {!counting
+          ? `${k.note} ${k.off_note}`
+          : counted.now.partial && counted.since
+            ? `${k.note} ${fill(k.since_note, { day: formatDay(counted.since) })}`
+            : k.note}
+      </p>
     </ChartPanel>
   );
 }

@@ -4,11 +4,14 @@ import {
   optionRows,
   categoryTone,
   countryRows,
+  countedPeriods,
+  countingSince,
   funnel,
   goals,
   groupTone,
   heatStep,
   seqStep,
+  sinceCounting,
   sourceGroup,
   visitsByGroup,
   type DashAnswer,
@@ -77,6 +80,7 @@ describe("visit sources in five groups", () => {
 describe("goals and the funnel", () => {
   const a = {
     days: [{ day: "2026-12-01", leads: 10, visits: 300, people: 200 }],
+    before: [],
     range_cards: { this: counts({ new: 4, contacted: 2, booked: 2, closed: 2, clients: 1, total: 10 }), before: counts({}) },
     contacts: [
       // Monday 10:00 Central to Monday 12:00: 2 office hours, in time.
@@ -201,5 +205,77 @@ describe("By service and How they heard: every option of the firm's list (admin 
     );
     expect(rows.slice(0, 3).map((k) => k.key)).toEqual(["Bookkeeping", "IRS", "Retired"]);
     expect(rows).toHaveLength(3 + 4);
+  });
+});
+
+/* rate-since-counting: leads compared with visitors only over the days the counter was on. */
+
+/** `count` days from `first` (oldest first); `on(i)` says whether the counter counted day i. */
+const period = (first: string, count: number, on: (i: number) => boolean, leads = 1) =>
+  Array.from({ length: count }, (_, i) => {
+    const d = new Date(`${first}T12:00:00Z`);
+    d.setUTCDate(d.getUTCDate() + i);
+    return { day: d.toISOString().slice(0, 10), leads, visits: on(i) ? 30 : 0, people: on(i) ? 20 : 0 };
+  });
+
+describe("countingSince and sinceCounting", () => {
+  it("the first day with a visit or a person; none is null", () => {
+    expect(countingSince(period("2026-11-01", 5, (i) => i >= 3))).toBe("2026-11-04");
+    expect(countingSince([{ day: "2026-11-01", leads: 2, visits: 0, people: 1 }])).toBe("2026-11-01");
+    expect(countingSince(period("2026-11-01", 5, () => false))).toBeNull();
+    expect(countingSince([])).toBeNull();
+  });
+  it("the counter on for the last 2 of 30 days: those 2 days' leads and visitors, partial", () => {
+    const days = period("2026-11-20", 30, (i) => i >= 28);
+    expect(sinceCounting(days, countingSince(days))).toEqual({ leads: 2, people: 40, visits: 60, days: 2, partial: true });
+  });
+  it("the counter on for the whole period: every day, not partial", () => {
+    const days = period("2026-11-20", 30, () => true);
+    expect(sinceCounting(days, "2026-10-01")).toEqual({ leads: 30, people: 600, visits: 900, days: 30, partial: false });
+  });
+  it("no visit yet: nothing counted, not partial", () => {
+    expect(sinceCounting(period("2026-11-20", 30, () => false), null)).toEqual({
+      leads: 0,
+      people: 0,
+      visits: 0,
+      days: 0,
+      partial: false,
+    });
+  });
+  it("countedPeriods: the period before is counted from the same day", () => {
+    const before = period("2026-10-21", 30, (i) => i >= 10);
+    const days = period("2026-11-20", 30, () => true);
+    const c = countedPeriods({ before, days });
+    expect(c.since).toBe("2026-10-31");
+    expect(c.now).toMatchObject({ days: 30, partial: false });
+    expect(c.before).toMatchObject({ days: 20, partial: true, leads: 20 });
+  });
+});
+
+describe("the funnel while the counter began inside the range", () => {
+  const answer = (days: ReturnType<typeof period>, before: ReturnType<typeof period>) =>
+    ({
+      days,
+      before,
+      range_cards: { this: counts({ new: 10, contacted: 10, booked: 6, closed: 4, clients: 2, total: 30 }), before: counts({}) },
+    }) as unknown as DashAnswer;
+  it("the counter on for the last 2 of 30 days: Leads has no share of Visitors; the other steps as ever", () => {
+    const steps = funnel(answer(period("2026-11-20", 30, (i) => i >= 28), period("2026-10-21", 30, () => false)), true);
+    expect(steps.map((s) => [s.key, s.value])).toEqual([
+      ["visitors", 40],
+      ["leads", 30],
+      ["contacted", 20],
+      ["booked", 8],
+      ["clients", 2],
+    ]);
+    expect(steps.map((s) => s.ofBefore)).toEqual([null, null, 20 / 30, 8 / 20, 2 / 8]);
+  });
+  it("the counter on for the whole period and the days before: every share as today", () => {
+    const steps = funnel(answer(period("2026-11-20", 30, () => true), period("2026-10-21", 30, () => true)), true);
+    expect(steps.map((s) => s.ofBefore)).toEqual([null, 30 / 600, 20 / 30, 8 / 20, 2 / 8]);
+  });
+  it("the counter on, no visit yet: no share, as today", () => {
+    const steps = funnel(answer(period("2026-11-20", 30, () => false), period("2026-10-21", 30, () => false)), true);
+    expect(steps[1].ofBefore).toBeNull();
   });
 });

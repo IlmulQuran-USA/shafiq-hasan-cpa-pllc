@@ -297,14 +297,44 @@ export function goals(a: DashAnswer, cal: OfficeCalendar = FIRM_CALENDAR) {
   };
 }
 
+/** The first day on which the counter recorded a visit, in the days given (oldest first); null when none. */
+export function countingSince(days: DashDay[]): string | null {
+  return days.find((d) => d.visits > 0 || d.people > 0)?.day ?? null;
+}
+
+/** A period's leads and visitors over the days the counter was on. `partial`: it began inside the period. */
+export function sinceCounting(period: DashDay[], since: string | null) {
+  const counted = since === null ? [] : period.filter((d) => d.day >= since);
+  return {
+    leads: counted.reduce((s, d) => s + d.leads, 0),
+    people: counted.reduce((s, d) => s + d.people, 0),
+    visits: counted.reduce((s, d) => s + d.visits, 0),
+    days: counted.length,
+    partial: counted.length > 0 && counted.length < period.length,
+  };
+}
+
+/**
+ * The range and the period before, each over the days the counter was on (the counter
+ * was turned on 2026-12-17: a period that began before it would compare all its leads with
+ * a few days' visitors). `a.before` and `a.days` are oldest first.
+ */
+export function countedPeriods(a: Pick<DashAnswer, "days" | "before">) {
+  const since = countingSince([...a.before, ...a.days]);
+  return { since, now: sinceCounting(a.days, since), before: sinceCounting(a.before, since) };
+}
+
 /**
  * From visit to client: each step with its number and its share of the step before.
  * Contacted is every lead past New (Contacted, Booked or Closed); Booked is Booked or
  * Closed as a client; a client is Closed as a client. Visitors only while the counter is on.
+ * When the counter began inside the range, Leads has no share of Visitors (the leads of
+ * the whole range against a few days' visitors would mislead); the other steps are as ever.
  */
 export function funnel(a: DashAnswer, withVisitors: boolean) {
   const c = a.range_cards.this;
   const visitors = a.days.reduce((s, d) => s + d.people, 0);
+  const partial = withVisitors && countedPeriods(a).now.partial;
   const steps = [
     ...(withVisitors ? [{ key: "visitors" as const, value: visitors }] : []),
     { key: "leads" as const, value: c.total },
@@ -314,7 +344,12 @@ export function funnel(a: DashAnswer, withVisitors: boolean) {
   ];
   return steps.map((s, i) => ({
     ...s,
-    ofBefore: i === 0 ? null : steps[i - 1].value > 0 ? s.value / steps[i - 1].value : null,
+    ofBefore:
+      i === 0 || (partial && s.key === "leads")
+        ? null
+        : steps[i - 1].value > 0
+          ? s.value / steps[i - 1].value
+          : null,
   }));
 }
 

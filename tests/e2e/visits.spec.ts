@@ -7,10 +7,11 @@ import { PUBLIC_ROUTES, site } from "./routes";
  * G7, J2 point 6). Chromium and WebKit, at 375 and 1440.
  *
  * The firm's setting (content/site.json analytics.visit_counter) is read when the site
- * is built. The "check" job builds the real content ("off", the default) and runs the
- * "off" tests; the "visits" job of .github/workflows/ci.yml builds a copy switched "on"
- * (scripts/visit-counter-on.mjs, CI only, never committed) and runs the "on" tests. The
- * endpoint's own tests run in both.
+ * is built. It is committed "on" since 2026-12-17 and stays on (the owner's decision of
+ * 2026-12-19), so the "check" job and the "visits" job of .github/workflows/ci.yml both
+ * build it on and run the "on" tests (scripts/visit-counter-on.mjs finds it already on).
+ * No job builds it off, so the "off" test below is skipped everywhere
+ * (docs/10-OPEN-ITEMS.md). The endpoint's own tests run in both.
  *
  * Every e2e host is 127.0.0.1, not a live host name, so /v never writes anything here:
  * the database side is tested in tests/db/visits.test.ts, the route in

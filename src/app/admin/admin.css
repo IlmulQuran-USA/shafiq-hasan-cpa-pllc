@@ -2612,6 +2612,44 @@
 .adm .adm-segmented a {
   border-color: transparent;
 }
+/* The Visitors page (visitors-range, item 1): the date note on the left, the Dashboard's
+   range switch on the right, its right edge above the number cards'; 20px above (the
+   head's) and 20px below, as from the Dashboard's switch to its cards. On phones the two
+   stack (below). */
+.adm-visits-range {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  margin-bottom: 20px;
+}
+.adm-visits-range .adm-count {
+  margin-bottom: 0;
+}
+.adm-visits-range .adm-filter {
+  margin-left: auto;
+}
+/* On phones: the note, then the switch across the cards' width (both edges in line with
+   theirs), each button as wide as its name plus 8px a side, so the four stay on one line at
+   375 in every browser (12px a side needs about 340px, the content is 343px wide). */
+@media (max-width: 760px) {
+  .adm-visits-range {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .adm-visits-range .adm-filter {
+    margin-left: 0;
+  }
+  .adm-visits-range .adm-segmented-small li {
+    flex: 1 1 auto;
+  }
+  .adm .adm-visits-range .adm-segmented-small a {
+    justify-content: center;
+    width: 100%;
+    padding: 0 8px;
+  }
+}
 
 /* Cards: a head (title, badge, rule), then the body. */
 .adm-dash-card {

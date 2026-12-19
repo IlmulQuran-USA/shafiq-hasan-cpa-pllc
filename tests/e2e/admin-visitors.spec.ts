@@ -105,6 +105,47 @@ test("owner: the last 12 months, per month, newest first", async ({ page }) => {
   await expect(months.last().locator("td").first()).toHaveText("0");
 });
 
+test("the range switch: the Dashboard's, on the right, its right edge the number cards' right edge; on phones under the note", async ({
+  page,
+}) => {
+  await signIn(page);
+  await page.goto("/admin/visitors");
+  const nav = page.getByRole("navigation", { name: v.ranges_label });
+  // The Dashboard's switch: the same classes, the same short names.
+  await expect(nav).toHaveClass(/(^| )adm-filter( |$)/);
+  await expect(nav).toHaveClass(/(^| )adm-segmented( |$)/);
+  await expect(nav).toHaveClass(/(^| )adm-segmented-small( |$)/);
+  expect(Object.values(v.ranges)).toEqual(["7 days", "30 days", "90 days", "12 months"]);
+  await expect(nav.getByRole("link")).toHaveText(Object.values(v.ranges));
+
+  const width = page.viewportSize()!.width;
+  const box = async (l: ReturnType<typeof page.locator>) => (await l.boundingBox())!;
+  const note = await box(page.locator(".adm-visits-range .adm-count"));
+  const switcher = await box(nav);
+  const cards = await box(page.locator(".adm-metrics-4"));
+  const links = await nav.getByRole("link").evaluateAll((els) => els.map((e) => e.getBoundingClientRect().top));
+  // The four buttons on one line, at every width (375 included).
+  expect(Math.max(...links) - Math.min(...links)).toBeLessThanOrEqual(0.5);
+  // Above the cards, 20px clear of them.
+  expect(cards.y - (switcher.y + switcher.height)).toBeCloseTo(20, 0);
+  console.log(
+    `visitors range at ${width}: switch right ${(switcher.x + switcher.width).toFixed(1)}, cards right ${(cards.x + cards.width).toFixed(1)}, switch left ${switcher.x.toFixed(1)}, note left ${note.x.toFixed(1)}`,
+  );
+  // Its right edge is the cards' right edge.
+  expect(Math.abs(switcher.x + switcher.width - (cards.x + cards.width))).toBeLessThanOrEqual(1);
+  expect(note.x).toBeCloseTo(cards.x, 0);
+  if (width > 760) {
+    // On the note's line, at the right.
+    expect(switcher.x).toBeGreaterThan(note.x + note.width);
+  } else {
+    // Stacked: the note, then the switch across the cards' width.
+    expect(switcher.y).toBeGreaterThanOrEqual(note.y + note.height - 1);
+    expect(switcher.x).toBeCloseTo(cards.x, 0);
+  }
+  expect(switcher.x + switcher.width).toBeLessThanOrEqual(width);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+});
+
 test("signed out: the Visitors page sends to the sign-in page", async ({ page }) => {
   await page.goto("/admin/visitors");
   await expect(page).toHaveURL(/\/admin\/login/);

@@ -349,6 +349,7 @@ Icon tiles, the pill and area fills use the colors at low strength, not new colo
   9. Per person (owner only);
   10. Recent leads.
 - **The cards of a row share one height** (the tallest sets it). A card's main part takes the spare height and centres or spreads what it holds (a chart, figures, the goals' rings, the funnel's steps), so no large empty area gathers at its foot; a note and "Show as a table" stay last.
+- **The Visitors page's range switch** is the Dashboard's (small, 32px links, 14px; 44px on a touch screen), named "7 days", "30 days", "90 days", "12 months". It sits on the right of the date note, its right edge above the number cards' right edge, 20px above them. On phones the note and the switch stack, and the switch spans the cards' width (each button its name plus 8px a side), so the four buttons stay on one line at 375 with no sideways scroll.
 - **The Visitors page** uses the same rows: Visits per day (7) beside Where visits come from (5); Visitors and leads by country (7) beside Most viewed pages (5). The counts per day are under the chart's "Show as a table".
 - **Under 1100px:** one column. **Phones (375):** number tiles two a row, and nothing scrolls sideways except a table inside its own frame. Recent leads take two lines a lead.
 

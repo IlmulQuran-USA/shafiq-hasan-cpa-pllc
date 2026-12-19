@@ -108,18 +108,22 @@ export default async function VisitorsPage({ searchParams }: PageProps<"/admin/v
         </p>
       )}
 
-      <nav aria-label={t.ranges_label} className="adm-filter">
-        <ul>
-          {RANGES.map((r) => (
-            <li key={r}>
-              <Link href={href(r)} prefetch={false} aria-current={r === range ? "page" : undefined}>
-                {t.ranges[String(r) as keyof typeof t.ranges]}
-              </Link>
-            </li>
-          ))}
-        </ul>
-      </nav>
-      <p className="adm-count">{fill(t.range_note, { from: formatDay(from), to: formatDay(today) })}</p>
+      {/* The date note on the left, the range switch on the right: the Dashboard's switch,
+          its right edge above the number cards' (visitors-range, item 1). */}
+      <div className="adm-visits-range">
+        <p className="adm-count">{fill(t.range_note, { from: formatDay(from), to: formatDay(today) })}</p>
+        <nav aria-label={t.ranges_label} className="adm-filter adm-segmented adm-segmented-small">
+          <ul>
+            {RANGES.map((r) => (
+              <li key={r}>
+                <Link href={href(r)} prefetch={false} aria-current={r === range ? "page" : undefined}>
+                  {t.ranges[String(r) as keyof typeof t.ranges]}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </nav>
+      </div>
 
       <dl className="adm-metrics adm-metrics-4">
         {(
